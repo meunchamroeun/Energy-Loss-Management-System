@@ -52,7 +52,7 @@ i18n.add({
   pv_pp:          { en: 'Phnom Penh',                            km: 'ភ្នំពេញ' },
   pv_kc:          { en: 'Kampong Cham',                          km: 'កំពង់ចាម' },
   pv_sr:          { en: 'Siem Reap',                             km: 'សៀមរាប' },
-  r_nohes:        { en: 'Customer not linked to the cabin',      km: 'អតិថិជនមិនទាន់ភ្ជាប់ទៅកាប៊ីន' },
+  r_nohes:        { en: 'Meter not on HES (MultiDrive)',         km: 'នាឡិកាស្ទង់មិនទាន់ភ្ជាប់ HES (MultiDrive)' },
   r_overload:     { en: 'Overload',                              km: 'លើសបន្ទុក' },
   r_abnormal:     { en: 'Abnormal use',                          km: 'ការប្រើខុសប្រក្រតី' },
   r_reactive:     { en: 'Reactive energy check',                 km: 'ពិនិត្យថាមពល Reactive' },

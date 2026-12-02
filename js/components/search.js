@@ -184,7 +184,7 @@ const SearchKit = (() => {
   const LIMIT = 7;
   let _open = null;
   function searchSelect(sel) {
-    if (!sel || sel.dataset.ss || sel.multiple || sel.options.length <= LIMIT) return;
+    if (!sel || sel.dataset.ss || sel.multiple || (sel.options.length <= LIMIT && !sel.hasAttribute('data-ss-always'))) return;
     sel.dataset.ss = '1';
     const box = document.createElement('div');
     box.className = 'ss-box ' + (sel.className || '');

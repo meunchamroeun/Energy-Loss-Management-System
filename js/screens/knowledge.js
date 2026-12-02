@@ -128,7 +128,7 @@ const KnowledgeScreen = (() => {
     month() {
       return steps([
         `<strong>${L('Load profile ពី HES ចូល', 'HES load profile comes in')}</strong> — ${L('នាឡិកាស្ទង់ដែលភ្ជាប់ HES ផ្ញើទិន្នន័យដោយស្វ័យប្រវត្តិ។', 'Meters on HES send their data automatically.')}${where('OMMD', page('nv_meter', 'pg_meter_hes'))}`,
-        `<strong>${L('បញ្ចូលអំណាននាឡិកាស្ទង់ Offline នៅចុងខែ ២៤:០០', 'Offline readings entered at month end 24:00')}</strong> — ${L('បុគ្គលិកស្រង់លេខ ឬនាំចូលឯកសារ Handheld។', 'Staff read the register or import a Handheld file.')}${where(dept('gen') + ', ' + dept('trn') + ', ' + dept('dst'), page('nv_meter', 'pg_meter_manual'))}`,
+        `<strong>${L('បញ្ចូលអំណាននាឡិកាស្ទង់ Offline នៅចុងខែ ២៤:០០', 'Offline readings entered at month end 24:00')}</strong> — ${L('អំណាននាឡិកាស្ទង់ Offline នៃរោងចក្រ និង GS បញ្ចូលនៅ ទិន្នន័យនាឡិកាស្ទង់ › បញ្ចូលដោយដៃ នៅចុងខែ ២៤:០០ (បញ្ចូលអំណាន ឬនាំចូលឯកសារ)។ EDC CHECK ស្រង់ដោយដៃ ឬ Handheld។', 'Offline readings of plants and GS are entered in Meter Data › Manual at month end 24:00 (Enter readings or Import file). EDC CHECK is read by hand or Handheld.')}${where(dept('gen') + ', ' + dept('trn') + ', ' + dept('dst'), page('nv_meter', 'pg_meter_manual'))}`,
         `<strong>${L('Billing ស្វ័យប្រវត្តិ ចុងខែ', 'Automatic billing at month end')}</strong> — ${L('អំណានអតិថិជននៅចុងខែ ២៤:០០ សម្រាប់ Loss កាប៊ីន។', 'Customer readings at month end 24:00 for cabin loss.')}${where('Oone Billing', page('nv_bill', 'pg_bill_upload'))}`,
         `<strong>${L('ផលិតកម្ម ពិនិត្យ Main/Backup ដកថាមពលតេស្ត ហើយបញ្ជាក់ A', 'Generation checks Main/Backup, takes out test energy and confirms A')}</strong>${where(dept('gen'), page('kb_s_gen') + ' › ' + i18n.t('pg_gen_confirm'))}`,
         `<strong>${L('បញ្ជូន គណនា Loss ខ្សែ ត្រង់ស្វូ និង Busbar ពិនិត្យតុល្យភាពមិនធម្មតា ហើយបញ្ជាក់', 'Transmission computes line, transformer and busbar loss, checks abnormal balances and confirms')}</strong>${where(dept('trn'), page('nv_trn') + ' · ' + page('nv_confirm'))}`,
@@ -284,6 +284,7 @@ const KnowledgeScreen = (() => {
         [L('កាប៊ីន', 'Cabin'), 'Cabin', L('ត្រង់ស្វូចែកចាយ ឬកាប៊ីន MV/LV។', 'Distribution transformer or MV/LV cabin.')],
         ['EDC CHECK', 'EDC CHECK', L('នាឡិកាស្ទង់ពិនិត្យនៅកាប៊ីន ធៀបនឹងការលក់។', 'Check meter at the cabin, compared with sales.')],
         ['HES', 'HES', L('ប្រព័ន្ធទទួលទិន្នន័យនាឡិកាស្ទង់ពីចម្ងាយ។', 'Head-end system that reads meters remotely.')],
+        ['MultiDrive', 'MultiDrive', L('ឈ្មោះ HES ដែល EDC ប្រើ · MultiDrive = HES។', 'The HES used by EDC · MultiDrive = HES.')],
         ['Load profile', 'Load profile', L('តម្លៃ Register តាមចន្លោះពេល ពី HES។', 'Register values at intervals, from HES.')],
         [L('នាឡិកាស្ទង់ Offline', 'Offline meter'), 'Offline meter', L('មិនភ្ជាប់ HES · ស្រង់ដោយដៃ ឬ Handheld។', 'Not on HES · read by hand or Handheld.')],
         ['Handheld', 'Handheld', L('ឧបករណ៍ស្រង់អំណាននៅនឹងកន្លែង ហើយនាំចូលជាឯកសារ។', 'Device that reads the meter on site; its file is imported.')],

@@ -22,7 +22,30 @@ i18n.add({
   mn_by:         { en: 'Entered by',                    km: 'បញ្ចូលដោយ' },
   mn_energy:     { en: 'Energy (kWh)',                  km: 'ថាមពល (kWh)' },
   mn_enter:      { en: 'Enter reading',                 km: 'បញ្ចូលអំណាន' },
-  mn_fix:        { en: 'Correct',                       km: 'កែ' },
+  mn_fix:        { en: 'Edit reading',                  km: 'កែអំណាន' },
+  mn_new:        { en: 'Enter readings',                km: 'បញ្ចូលអំណាន' },
+  mn_import:     { en: 'Import file',                   km: 'នាំចូលឯកសារ' },
+  mn_imp_file:   { en: 'Excel / CSV of readings, or a file exported from the meter (CSV / DLMS)', km: 'Excel / CSV នៃអំណាន ឬឯកសារនាំចេញពីនាឡិកាស្ទង់ (CSV / DLMS)' },
+  mn_imp_intro:  { en: 'Columns: location, meter, reading at month end 24:00, read at, read by. The file is checked against the offline meter list before import.', km: 'ជួរឈរ៖ ទីតាំង នាឡិកាស្ទង់ អំណានចុងខែ ២៤:០០ ពេលស្រង់ អ្នកស្រង់។ ឯកសារត្រូវពិនិត្យធៀបនឹងបញ្ជីនាឡិកាស្ទង់ Offline មុននាំចូល។' },
+  mn_src_import: { en: 'Manual import',                 km: 'នាំចូលដោយដៃ' },
+  mn_entered_by: { en: 'Entered by {{who}} · {{at}}',   km: 'បញ្ចូលដោយ {{who}} · {{at}}' },
+  mn_reader:     { en: 'Read by (staff)',               km: 'ស្រង់ដោយ (បុគ្គលិក)' },
+  mn_energy_f:   { en: 'Energy = (reading − previous) × multiplier', km: 'ថាមពល = (អំណាន − អំណានមុន) × មេគុណ' },
+  mn_check:      { en: 'Main / Backup check',           km: 'ពិនិត្យ Main / Backup' },
+  mn_chk_ok:     { en: 'within the limit',              km: 'ក្នុងកម្រិត' },
+  mn_chk_raise:  { en: 'over the limit · alert in Monitoring › Alerts', km: 'លើសកម្រិត · មានការជូនដំណឹងក្នុង ការតាមដាន › ការជូនដំណឹង' },
+  mn_no_backup:  { en: 'no Backup meter for this point',  km: 'គ្មាននាឡិកាស្ទង់ Backup សម្រាប់ចំណុចនេះ' },
+  mn_mate_wait:  { en: 'the check runs when {{m}} is entered', km: 'ពិនិត្យនៅពេលបញ្ចូល {{m}}' },
+  mv_cal:        { en: 'Reading calendar',              km: 'ប្រតិទិនស្រង់អំណាន' },
+  rc_sub:        { en: 'Month-end 24:00 reading of each plant and GS with offline meters · 2 reading days after month end', km: 'អំណានចុងខែ ២៤:០០ នៃរោងចក្រ និង GS ដែលមាននាឡិកាស្ទង់ Offline · រយៈពេលស្រង់ ២ ថ្ងៃក្រោយចុងខែ' },
+  rc_entered:    { en: 'Entered',                       km: 'បានបញ្ចូល' },
+  rc_late:       { en: 'Late',                          km: 'យឺត' },
+  rc_missed:     { en: 'Missed',                        km: 'ខកខាន' },
+  rc_due:        { en: 'Due',                           km: 'ដល់ពេលស្រង់' },
+  rc_entered_d:  { en: 'within the reading days',       km: 'ក្នុងរយៈពេលស្រង់' },
+  rc_late_d:     { en: 'entered after them',            km: 'បញ្ចូលក្រោយរយៈពេល' },
+  rc_missed_d:   { en: 'not entered, reading days passed', km: 'មិនទាន់បញ្ចូល ហួសរយៈពេល' },
+  rc_due_d:      { en: 'next month end 24:00',          km: 'ចុងខែបន្ទាប់ ២៤:០០' },
   mn_waiting:    { en: 'Waiting only',                  km: 'តែកំពុងរង់ចាំ' },
   mn_rule:       { en: 'Staff go to the meter on the reading day, record the register at month end 24:00 and enter it here. Energy = (reading − previous) × multiplier.', km: 'នៅថ្ងៃស្រង់លេខ បុគ្គលិកទៅនាឡិកាស្ទង់ កត់អំណាននៅចុងខែ ២៤:០០ ហើយបញ្ចូលនៅទីនេះ។ ថាមពល = (អំណាន − អំណានមុន) × មេគុណ។' },
   mn_low:        { en: 'The reading is lower than the previous reading.', km: 'អំណានតិចជាងអំណានមុន។' },
@@ -121,9 +144,12 @@ const MeterScreen = (() => {
   }
 
   /* ═══ 2. Manual entry (offline meters, levels 1–2) ═══ */
-  function _manual() { return _mv === 'chk' ? _check() : _manualL12(); }
-  const mvSeg = () => `<div class="view-switcher">${[['l12', 'mv_l12'], ['chk', 'mv_chk']].map(([k, l]) => `<button class="view-btn${_mv === k ? ' active' : ''}" data-mv="${k}">${i18n.t(l)}</button>`).join('')}</div>`;
+  function _manual() { return _mv === 'chk' ? _check() : _mv === 'cal' ? _calendar() : _manualL12(); }
+  const mvSeg = () => `<div class="view-switcher">${[['l12', 'mv_l12'], ['chk', 'mv_chk'], ['cal', 'mv_cal']].map(([k, l]) => `<button class="view-btn${_mv === k ? ' active' : ''}" data-mv="${k}">${i18n.t(l)}</button>`).join('')}</div>`;
   const bindMv = $c => $c.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { _mv = b.dataset.mv; Router.reload(); });
+  /* departments whose offline readings this user may enter (enter:gen / enter:trn, admin) */
+  const entryDepts = () => ['gen', 'trn'].filter(d => Access.can('enter', d));
+  const srcLine = r => r.waiting ? '' : `<div class="sub-date">${r.src === 'import' ? i18n.t('mn_src_import') + ' · ' : ''}${i18n.t('mn_entered_by', { who: UI.esc(r.by || '—'), at: r.at || '—' })}</div>`;
 
   function _manualL12() {
     const m = DataService.getMonth();
@@ -131,10 +157,13 @@ const MeterScreen = (() => {
     const list = all.filter(r => (_dept === 'all' || r.dept === _dept) && (!_wait || r.waiting));
     const shown = ElmsPager.slice('mn', list);
     const wait = all.filter(r => r.waiting).length;
-    const rows = shown.map(r => ({ cls: r.waiting ? 'row-hl' : '', cells: [UI.deptChip(r.dept), `<strong>${UI.esc(r.node)}</strong>`, r.point, `${UI.num(r.prev, 2)}<div class="sub-date">${r.prevDate}</div>`,
+    const ED = entryDepts();
+    const rows = shown.map(r => ({ cls: r.waiting ? 'row-hl' : '', cells: [UI.deptChip(r.dept), `<strong>${UI.esc(r.node)}</strong>`, UI.esc(r.point), `${UI.num(r.prev, 2)}<div class="sub-date">${r.prevDate}</div>`,
       r.cur === null ? UI.noData() : `${UI.num(r.cur, 2)}<div class="sub-date">${r.curDate}</div>`, `<span class="nw">×${UI.num(r.mult)}</span>`, r.kwh === null ? UI.noData() : UI.num(r.kwh),
-      UI.status(r.waiting ? 'missing' : 'manual'), UI.esc(r.by || '—'),
-      `<button class="btn ${r.waiting ? 'btn-primary' : 'btn-ghost'} btn-sm" data-mn="${r.key}" data-need="enter:${r.dept}">${r.waiting ? i18n.t('mn_enter') : i18n.t('mn_fix')}</button>`] }));
+      UI.status(r.waiting ? 'missing' : 'manual') + srcLine(r),
+      `<button class="btn ${r.waiting ? 'btn-primary' : 'btn-ghost'} btn-sm nw" data-mn="${r.key}" data-need="enter:${r.dept}">${r.waiting ? i18n.t('mn_enter') : i18n.t('mn_fix')}</button>`] }));
+    const tools = ED.length ? `<div class="mn-tools"><button class="btn btn-primary btn-sm" id="mn-new">${UI.icon('plus')} ${i18n.t('mn_new')}</button>
+        <button class="btn btn-ghost btn-sm" id="mn-imp">${UI.icon('upload')} ${i18n.t('mn_import')}</button></div>` : '';
     return {
       html: `<div class="kpi-grid">
           ${UI.kpi({ label: L('នាឡិកាស្ទង់ Offline', 'Offline meters'), value: all.length, sub: L('ផលិតកម្ម និងបញ្ជូន · កម្រិត ១–២', 'Generation and Transmission · levels 1–2') })}
@@ -144,43 +173,223 @@ const MeterScreen = (() => {
         </div>` +
         `<div class="filter-bar"><div class="filter-controls">${mvSeg()}${deptSel(_dept)}
           <label class="chk-inline"><input type="checkbox" id="mn-wait" ${_wait ? 'checked' : ''}> ${i18n.t('mn_waiting')}</label></div></div>` +
-        UI.card({ title: i18n.t('pg_meter_manual') + ' · ' + UI.monthLabel(m), sub: i18n.t('mn_rule'),
+        UI.card({ title: i18n.t('pg_meter_manual') + ' · ' + UI.monthLabel(m), sub: i18n.t('mn_rule'), right: tools,
           body: UI.table([{ label: i18n.t('department') }, { label: L('ទីតាំង', 'Location') }, { label: i18n.t('mp_point') }, { label: i18n.t('mn_prev'), align: 'r' }, { label: i18n.t('mn_cur'), align: 'r' },
-            { label: i18n.t('mp_mult'), align: 'r' }, { label: i18n.t('mn_energy'), align: 'r' }, { label: i18n.t('status') }, { label: i18n.t('mn_by') }, { label: '' }], rows) + ElmsPager.foot('mn', shown.length, list.length) }),
+            { label: i18n.t('mp_mult'), align: 'r' }, { label: i18n.t('mn_energy'), align: 'r' }, { label: i18n.t('status') }, { label: '' }], rows) + ElmsPager.foot('mn', shown.length, list.length) }),
       bind($c) {
         bindMv($c);
         $c.querySelector('#m-dept').onchange = e => { _dept = e.target.value; ElmsPager.reset('mn'); Router.reload(); };
         $c.querySelector('#mn-wait').onchange = e => { _wait = e.target.checked; ElmsPager.reset('mn'); Router.reload(); };
-        $c.querySelectorAll('[data-mn]').forEach(b => b.onclick = () => {
-          const r = all.find(x => x.key === b.dataset.mn);
-          const [y, mo] = m.split('-').map(Number);
-          const end = m + '-' + new Date(y, mo, 0).getDate() + 'T23:59';
-          UI.formModal({
-            title: (r.waiting ? i18n.t('mn_enter') : i18n.t('mn_fix')) + ' · ' + r.node + ' · ' + r.point,
-            intro: i18n.t('mn_rule'),
-            fields: [
-              { id: 'prev', label: i18n.t('mn_prev'), type: 'static', value: UI.num(r.prev, 2) + ' · ' + r.prevDate },
-              { id: 'value', label: i18n.t('mn_cur') + ' (kWh register)', type: 'number', step: '0.01', half: true, value: r.cur === null ? '' : r.cur },
-              { id: 'date', label: i18n.t('mn_when'), type: 'datetime-local', half: true, value: end },
-              { id: 'mult', label: i18n.t('mp_mult'), type: 'static', value: '×' + UI.num(r.mult) },
-              { id: 'by', label: i18n.t('mn_by'), half: true, value: (AuthService.getUser() || {}).name || '' },
-              { id: 'reason', label: i18n.t('reason'), half: true, value: r.waiting ? L('ស្រង់លេខនៅនឹងកន្លែង', 'Read on site') : '' },
-            ],
-            validate: v => {
-              const n = parseFloat(v.value);
-              if (isNaN(n)) return L('សូមបញ្ចូលអំណាន', 'Enter the reading');
-              if (n < r.prev) return i18n.t('mn_low');
-              if (n - r.prev > r.step * 3) return i18n.t('mn_high');
-              if (!r.waiting && !v.reason) return L('សូមបញ្ចូលមូលហេតុនៃការកែ', 'Enter a reason for the correction');
-              return '';
-            },
-            onSave: v => {
-              SetupData.saveManual(m, r.key, parseFloat(v.value), v.date.replace('T', ' '), v.by || '—', r.waiting);
-              DataService.logAudit(i18n.t('au_manual'), r.node + ' · ' + r.point, UI.num(parseFloat(v.value), 2) + (v.reason ? ' · ' + v.reason : ''), r.dept);
-              Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
-            },
-          });
+        $c.querySelectorAll('[data-mn]').forEach(b => b.onclick = () => _entryForm(m, b.dataset.mn));
+        const nb = $c.querySelector('#mn-new'); if (nb) nb.onclick = () => _entryForm(m, null);
+        const ib = $c.querySelector('#mn-imp'); if (ib) ib.onclick = () => _importFile(m);
+      },
+    };
+  }
+
+  /* Enter readings: department → location (searchable) → meter; previous reading filled in;
+     energy = (reading − previous) × multiplier shown live; Main/Backup check on Save */
+  function _entryForm(m, key) {
+    const all = SetupData.manualRows(m);
+    const ED = entryDepts();
+    if (!ED.length) return;
+    let r = key ? all.find(x => x.key === key) : (all.find(x => x.waiting && ED.includes(x.dept) && (_dept === 'all' || x.dept === _dept)) || all.find(x => ED.includes(x.dept)));
+    if (!r || !ED.includes(r.dept)) return;
+    const end = m + '-' + String(new Date(+m.slice(0, 4), +m.slice(5), 0).getDate()).padStart(2, '0');
+    const me = (AuthService.getUser() || {}).name || '';
+    const bd = document.createElement('div');
+    bd.className = 'modal-backdrop';
+    const nodes = d => [...new Set(all.filter(x => x.dept === d).map(x => x.node))];
+    const optsNode = d => nodes(d).map(n => { const w = all.filter(x => x.dept === d && x.node === n && x.waiting).length; return `<option value="${UI.esc(n)}">${UI.esc(n)}${w ? ' · ' + i18n.t('st_missing') + ' ' + w : ''}</option>`; }).join('');
+    const optsMeter = (d, n) => all.filter(x => x.dept === d && x.node === n).map(x => `<option value="${x.key}">${UI.esc(x.point)}${x.waiting ? ' · ' + i18n.t('st_missing') : ''}</option>`).join('');
+    bd.innerHTML = `<div class="modal mn-modal">
+      <div class="modal-header"><div class="modal-title">${i18n.t('mn_new')} · ${UI.monthLabel(m)}</div></div>
+      <div class="modal-body"><p class="form-intro">${i18n.t('mn_rule')}</p>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">${i18n.t('department')}</label><select class="form-input" id="mf-dept">${ED.map(d => `<option value="${d}">${UI.deptLabel(d)}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label">${L('ទីតាំង (GS / រោងចក្រ)', 'Location (GS / plant)')}</label><select class="form-input" id="mf-node" data-ss-always></select></div>
+        </div>
+        <div class="form-group"><label class="form-label">${i18n.t('mp_meter')}</label><select class="form-input" id="mf-key"></select></div>
+        <div class="form-group"><label class="form-label">${i18n.t('mn_prev')}</label><div class="form-static" id="mf-prev"></div></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">${i18n.t('mn_cur')} 24:00 (kWh register)</label><input class="form-input" id="mf-val" type="number" step="0.01"></div>
+          <div class="form-group"><label class="form-label">${i18n.t('mn_when')}</label><input class="form-input" id="mf-date" type="datetime-local" value="${end}T23:59"><div class="form-hint">${L('ចុងខែ ២៤:០០', 'Month end 24:00')}</div></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">${i18n.t('mp_mult')}</label><input class="form-input" id="mf-mult" type="number" step="any"><div class="form-hint" id="mf-mult-hint"></div></div>
+          <div class="form-group"><label class="form-label">${i18n.t('mn_reader')}</label><input class="form-input" id="mf-reader" value="${UI.esc(me)}"></div>
+        </div>
+        <div class="form-group" id="mf-reason-g"><label class="form-label">${i18n.t('reason')}</label><input class="form-input" id="mf-reason"></div>
+        <div class="mn-live" id="mf-live"></div>
+        <div class="form-err" hidden></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
+    document.getElementById('modal-container').appendChild(bd);
+    const $ = id => bd.querySelector('#' + id);
+    const close = () => bd.remove();
+    bd.querySelector('[data-x]').onclick = close;
+    bd.addEventListener('click', e => { if (e.target === bd) close(); });
+
+    /* keep the searchable box label in step when a value is set from code */
+    const sync = id => { const ss = bd.querySelector('#' + id + '-ss .ss-label'), el = $(id); if (ss && el.selectedIndex >= 0) ss.textContent = el.options[el.selectedIndex].textContent; };
+    function setMeter(k) {
+      r = all.find(x => x.key === k);
+      $('mf-key').value = r.key; sync('mf-key');
+      $('mf-prev').textContent = UI.num(r.prev, 2) + ' · ' + r.prevDate;
+      $('mf-val').value = r.cur === null ? '' : r.cur;
+      $('mf-mult').value = r.mult;
+      $('mf-mult-hint').textContent = L('តាមការកំណត់', 'Configured') + ' ×' + UI.num(r.multCfg);
+      $('mf-reason-g').hidden = r.waiting;
+      $('mf-reason').value = '';
+      live();
+    }
+    function setNode(n) {
+      $('mf-node').value = n; sync('mf-node');
+      $('mf-key').innerHTML = optsMeter($('mf-dept').value, n);
+      const first = all.find(x => x.dept === $('mf-dept').value && x.node === n && x.waiting) || all.find(x => x.dept === $('mf-dept').value && x.node === n);
+      setMeter(first.key);
+    }
+    function setDept(d) {
+      $('mf-dept').value = d;
+      $('mf-node').innerHTML = optsNode(d);
+    }
+    /* energy and the Main/Backup preview, as the user types */
+    function live() {
+      const v = parseFloat($('mf-val').value), k = parseFloat($('mf-mult').value) || r.mult;
+      const mate = all.find(x => x.pair === r.pair && x.key !== r.key);
+      const e = isNaN(v) ? null : (v - r.prev) * k;
+      const t = SetupData.thresholds().find(x => x.key === r.dept + '_mb') || {};
+      let mb = '';
+      if (!mate) mb = `<div class="muted-sm">${i18n.t('mn_no_backup')}</div>`;
+      else if (mate.kwh === null) mb = `<div class="muted-sm">${i18n.t('mn_mate_wait', { m: UI.esc(mate.point) })}</div>`;
+      else {
+        const main = r.role === 'Main' ? e : mate.kwh, bk = r.role === 'Main' ? mate.kwh : e;
+        const diff = e === null || !main ? null : (main - bk) / main * 100;
+        mb = `<div class="muted-sm">${UI.esc(mate.point)}: <strong>${UI.num(mate.kwh)} kWh</strong>${diff === null ? '' : ` · ${L('ខុសគ្នា', 'difference')} <strong>${UI.num(diff, 2)}%</strong> · ${UI.num(Math.abs(main - bk))} kWh · ${L('កម្រិត', 'limit')} ${t.pct}% · ${UI.num(t.kwh)} kWh`}</div>`;
+      }
+      $('mf-live').innerHTML = `<div class="mn-live-row"><span>${i18n.t('mn_energy_f')}</span><strong>${e === null ? '—' : UI.num(e) + ' kWh'}</strong></div>
+        <div class="muted-sm">${isNaN(v) ? '' : `(${UI.num(v, 2)} − ${UI.num(r.prev, 2)}) × ${UI.num(k)}`}</div>${mb}`;
+    }
+    setDept(r.dept);
+    SearchKit.searchSelect($('mf-node'));
+    setNode(r.node); setMeter(r.key);
+    $('mf-dept').onchange = () => { setDept($('mf-dept').value); setNode(nodes($('mf-dept').value)[0]); };
+    $('mf-node').onchange = () => setNode($('mf-node').value);
+    $('mf-key').onchange = () => setMeter($('mf-key').value);
+    $('mf-val').oninput = live; $('mf-mult').oninput = live;
+    $('mf-val').focus();
+
+    bd.querySelector('[data-ok]').onclick = () => {
+      const v = parseFloat($('mf-val').value), k = parseFloat($('mf-mult').value), reader = $('mf-reader').value.trim(), reason = $('mf-reason').value.trim();
+      const err = isNaN(v) ? L('សូមបញ្ចូលអំណាន', 'Enter the reading') : v < r.prev ? i18n.t('mn_low') : (v - r.prev) > r.step * 3 ? i18n.t('mn_high')
+        : !(k > 0) ? L('សូមបញ្ចូលមេគុណ', 'Enter the multiplier') : !reader ? L('សូមបញ្ចូលឈ្មោះបុគ្គលិកដែលស្រង់', 'Enter the staff member who read it')
+        : !r.waiting && !reason ? L('សូមបញ្ចូលមូលហេតុនៃការកែ', 'Enter a reason for the correction') : '';
+      const $e = bd.querySelector('.form-err');
+      if (err) { $e.textContent = err; $e.hidden = false; return; }
+      let date = $('mf-date').value.replace('T', ' ');
+      if (date === end + ' 23:59') date = end + ' 24:00';
+      SetupData.saveManual(m, r.key, v, date, me || reader, r.waiting, { reader, mult: k, src: 'hand' });
+      DataService.logAudit(i18n.t('au_manual'), r.node + ' · ' + r.point + ' · ' + m, UI.num(v, 2) + ' × ' + UI.num(k) + ' · ' + L('ស្រង់ដោយ', 'read by') + ' ' + reader + (reason ? ' · ' + reason : ''), r.dept);
+      close();
+      const c = SetupData.manualCheck(m, r.key);
+      if (c && (c.state === 'ok' || c.state === 'raise')) DataService.logAudit(i18n.t('mn_check'), r.node + ' · ' + r.name + ' · ' + m, UI.num(c.diff, 2) + '% · ' + UI.num(c.gap) + ' kWh · ' + i18n.t(c.state === 'raise' ? 'mn_chk_raise' : 'mn_chk_ok'), r.dept);
+      Toast.show(i18n.t('saved_ok'), 'success');
+      Sidebar.render(); TopBar.render(); Router.reload();
+      _checkResult([c]);
+    };
+  }
+
+  /* result of the Main/Backup check, shown right after Save or Import */
+  function _checkResult(list) {
+    list = list.filter(Boolean);
+    if (!list.length) return;
+    const line = c => {
+      const head = `<strong>${UI.esc(c.node)} · ${UI.esc(c.name)}</strong>`;
+      if (c.state === 'single') return UI.checkLine(true, head + ' · ' + i18n.t('mn_no_backup'));
+      if (c.state === 'pending') return UI.checkLine(false, head + ' · ' + i18n.t('mn_mate_wait', { m: UI.esc((c.r.key === c.main.key ? c.bk : c.main).point) }));
+      return UI.checkLine(c.state === 'ok', `${head} · Main ${UI.num(c.main.kwh)} kWh · Backup ${UI.num(c.bk.kwh)} kWh · ${UI.num(c.diff, 2)}% · ${UI.num(c.gap)} kWh — ` +
+        (c.state === 'ok' ? i18n.t('mn_chk_ok') : i18n.t('mn_chk_raise')) + ` <span class="muted-sm">(${c.t.pct}% · ${UI.num(c.t.kwh)} kWh)</span>`);
+    };
+    UI.formModal({ title: i18n.t('mn_check'), confirmText: 'OK',
+      fields: [{ id: 'r', label: '', type: 'static', value: `<div class="cf-checks">${list.map(line).join('')}</div>` }] });
+  }
+
+  /* Import file: Excel/CSV of readings, or a file exported from the meter (CSV/DLMS) → preview → Import */
+  function _importFile(m) {
+    const ED = entryDepts();
+    UI.formModal({
+      title: i18n.t('mn_import'),
+      intro: i18n.t('mn_imp_intro'),
+      fields: [
+        { id: 'file', label: i18n.t('mn_imp_file'), type: 'file', accept: '.xlsx,.xls,.csv,.txt,.xml,.dlms' },
+        { id: 'dept', label: i18n.t('department'), type: 'select', half: true, options: ED.map(d => [d, UI.deptLabel(d)]), value: _dept !== 'all' && ED.includes(_dept) ? _dept : ED[0] },
+        { id: 'month', label: i18n.t('month'), type: 'select', half: true, options: DataService.MONTHS.map(x => [x, UI.monthLabel(x)]), value: m },
+      ],
+      confirmText: i18n.t('ck_preview'),
+      validate: v => v.file ? '' : i18n.t('up_need_file'),
+      onSave: v => {
+        const rows = SetupData.manualRows(v.month).filter(r => r.dept === v.dept);
+        const waiting = rows.filter(r => r.waiting);
+        const read = waiting.length ? waiting : rows.slice(0, 6);
+        /* reading in the file: Main follows its Backup closely, a meter without a pair follows its usual step */
+        const valOf = r => { const mate = rows.find(x => x.pair === r.pair && x.key !== r.key && x.kwh !== null); return mate ? Math.round((r.prev + mate.kwh / r.mult * 1.0012) * 100) / 100 : r.expect; };
+        const extra = [{ id: v.dept === 'gen' ? 'K3 · M9/B9' : 'GS01 · Line 9', note: L('នាឡិកាស្ទង់មិនមានក្នុងបញ្ជី', 'meter not in the meter list') },
+          { id: v.dept === 'gen' ? 'HPLSS2 · M1/B1' : 'GS KDS · Line 1', note: L('នាឡិកាស្ទង់ភ្ជាប់ HES រួចហើយ', 'meter already on HES') }];
+        const prevRows = read.map(r => `<tr><td><strong>${UI.esc(r.node)}</strong></td><td>${UI.esc(r.point)}</td><td class="ta-r num">${UI.num(valOf(r), 2)}</td><td><span class="badge badge-success">${i18n.t('ck_matched')}</span></td></tr>`).join('') +
+          extra.map(x => `<tr><td colspan="2">${UI.esc(x.id)}</td><td class="ta-r num">—</td><td><span class="badge badge-warning">${i18n.t('ck_unmatched')}</span> <span class="muted-sm">${x.note}</span></td></tr>`).join('');
+        UI.formModal({
+          title: i18n.t('ck_preview') + ' · ' + UI.esc(v.file),
+          fields: [{ id: 'pv', label: `${UI.deptLabel(v.dept)} · ${UI.monthLabel(v.month)}`, type: 'static', value: `<div class="cf-checks">
+              ${UI.checkLine(true, L(`${read.length} អំណានត្រូវនឹងនាឡិកាស្ទង់ Offline`, `${read.length} readings match an offline meter`))}
+              ${UI.checkLine(false, L(`${extra.length} ជួរមិនត្រូវគ្នា · មិននាំចូល`, `${extra.length} rows not matched · not imported`))}
+              ${UI.checkLine(true, L('ពេលស្រង់ ចុងខែ ២៤:០០', 'Read at month end 24:00'))}
+            </div>
+            <div class="table-wrap" style="max-height:260px;overflow:auto;margin-top:8px;"><table class="data-table"><thead><tr><th>${L('ទីតាំង', 'Location')}</th><th>${i18n.t('mp_point')}</th><th class="ta-r">${i18n.t('mn_cur')}</th><th>${i18n.t('status')}</th></tr></thead><tbody>${prevRows}</tbody></table></div>` }],
+          confirmText: i18n.t('up_import'),
+          onSave: () => {
+            const end = v.month + '-' + String(new Date(+v.month.slice(0, 4), +v.month.slice(5), 0).getDate()).padStart(2, '0') + ' 24:00';
+            const me = (AuthService.getUser() || {}).name || '—';
+            read.forEach(r => SetupData.saveManual(v.month, r.key, valOf(r), end, me, r.waiting, { reader: me, mult: r.mult, src: 'import', file: v.file }));
+            DataService.logAudit(i18n.t('mn_import'), UI.deptLabel(v.dept) + ' · ' + v.file, i18n.t('ck_imported', { n: read.length }) + ' · ' + i18n.t('mn_src_import') + ' · ' + UI.monthLabel(v.month), v.dept);
+            const pairs = [...new Set(read.map(r => r.pair))];
+            const res = pairs.map(p => SetupData.manualCheck(v.month, read.find(r => r.pair === p).key));
+            res.filter(c => c && (c.state === 'ok' || c.state === 'raise')).forEach(c => DataService.logAudit(i18n.t('mn_check'), c.node + ' · ' + c.name + ' · ' + v.month, UI.num(c.diff, 2) + '% · ' + i18n.t(c.state === 'raise' ? 'mn_chk_raise' : 'mn_chk_ok'), c.dept));
+            Toast.show(i18n.t('ck_imported', { n: read.length }), 'success');
+            Sidebar.render(); TopBar.render(); Router.reload();
+            _checkResult(res);
+          },
         });
+      },
+    });
+  }
+
+  /* Reading calendar: month-end 24:00 reading of each plant and GS: due, entered, late or missed */
+  function _calendar() {
+    const C = SetupData.readingCalendar();
+    const locs = C.locs.filter(l => _dept === 'all' || l.dept === _dept);
+    const ST = { entered: 'badge-success', late: 'badge-warning', missed: 'badge-error', due: 'badge-info' };
+    const cell = (l, mm) => {
+      const c = C.cells[l.dept + '|' + l.node + '|' + mm];
+      if (!c) return '—';
+      const t = c.st === 'missed' ? `${c.miss}/${c.n}` : c.st === 'late' ? `${c.late}/${c.n}` : `${c.n}`;
+      return `<span class="badge ${ST[c.st]} rc-cell" title="${i18n.t('rc_' + c.st)} · ${t}">${i18n.t('rc_' + c.st)}${c.st === 'missed' || c.st === 'late' ? ' ' + t : ''}</span>`;
+    };
+    const count = st => locs.reduce((s, l) => s + C.months.filter(mm => (C.cells[l.dept + '|' + l.node + '|' + mm] || {}).st === st).length, 0);
+    const head = [{ label: i18n.t('department') }, { label: L('ទីតាំង', 'Location') }].concat(C.months.map(mm => ({ label: UI.monthLabel(mm).replace(' 2026', '').replace(' ២០២៦', '') })));
+    const rows = locs.map(l => [UI.deptChip(l.dept), `<strong>${UI.esc(l.node)}</strong>`].concat(C.months.map(mm => cell(l, mm))));
+    return {
+      html: `<div class="kpi-grid">
+          ${UI.kpi({ icon: 'check-circle', label: i18n.t('rc_entered'), value: count('entered'), sub: L('ក្នុងរយៈពេលស្រង់ ២ ថ្ងៃ', 'within the 2 reading days'), tone: 'ok' })}
+          ${UI.kpi({ icon: 'clock', label: i18n.t('rc_late'), value: count('late'), sub: L('បញ្ចូលក្រោយរយៈពេលស្រង់', 'entered after the reading days'), tone: count('late') ? 'warn' : '' })}
+          ${UI.kpi({ icon: 'alert-triangle', label: i18n.t('rc_missed'), value: count('missed'), sub: L('មិនទាន់បញ្ចូល · ហួសរយៈពេល', 'not entered · reading days passed'), tone: count('missed') ? 'warn' : '' })}
+          ${UI.kpi({ icon: 'database', label: i18n.t('rc_due'), value: UI.monthLabel(C.due), sub: C.dueAt + ' · ' + locs.length + ' ' + L('ទីតាំង', 'locations') })}
+        </div>` +
+        `<div class="filter-bar"><div class="filter-controls">${mvSeg()}${deptSel(_dept)}</div></div>` +
+        UI.card({ title: i18n.t('mv_cal'), sub: i18n.t('rc_sub'),
+          body: UI.table(head, rows) + `<div class="note-line" style="padding:10px 16px;">${['entered', 'late', 'missed', 'due'].map(st => `<span class="badge ${ST[st]}">${i18n.t('rc_' + st)}</span> ${i18n.t('rc_' + st + '_d')}`).join(' &nbsp; ')}</div>` }),
+      bind($c) {
+        bindMv($c);
+        $c.querySelector('#m-dept').onchange = e => { _dept = e.target.value; Router.reload(); };
       },
     };
   }

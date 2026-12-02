@@ -182,18 +182,40 @@ const SetupData = (() => {
     return { groups, silent, pts };
   }
 
-  /* ── 6. Manual entry for offline meters (levels 1, 2) ── */
+  /* ── 6. Manual entry for offline meters (levels 1, 2) ──
+     Offline meters come in Main / Backup pairs (Main odd, Backup even); an odd last meter has no Backup.
+     In the open month (Oct 2026) six readings are left waiting so the entry flow can be shown:
+     three plant meters and three GS meters (GS05 Line 1, GS Takeo Line 272, Line 172 → GS 10). */
+  const MANUAL_WAIT = { '2026-10': ['gen|K1|1', 'gen|C7|1', 'gen|IED|1', 'trn|GS05|1', 'trn|GS Takeo|1', 'trn|GS10|1'] };
+  const READ_DAYS = 2;   /* reading window after month end 24:00 (Configuration › Thresholds, missing reading) */
+  function trnPairName(code, p) {
+    if (code === 'GS Takeo' && p === 1) return 'Line 272';
+    if (code === 'GS10' && p === 1) return 'Line 172 → GS 10';
+    return p <= 2 ? 'Line ' + p : p <= 4 ? 'Transformer ' + (p - 2) : 'Feeder ' + (p - 4);
+  }
+  function monthEnd(m) { const [y, mo] = m.split('-').map(Number); return m + '-' + pad(new Date(y, mo, 0).getDate(), 2); }
+  function nextMonth(m) { const [y, mo] = m.split('-').map(Number); return mo === 12 ? (y + 1) + '-01' : y + '-' + pad(mo + 1, 2); }
+  function manualWaiting(m, key) { return (MANUAL_WAIT[m] || []).includes(key) && !(Storage.get('manual_' + m) || {})[key]; }
+
   function manualRows(m) {
     const saved = Storage.get('manual_' + m) || {};
     const prevM = DataService.MONTHS[DataService.MONTHS.indexOf(m) - 1] || '2025-12';
+    const W = MANUAL_WAIT[m] || [];
     const rows = [];
     DataService.PLANTS.filter(p => p.offline).forEach(p => {
-      for (let i = 1; i <= p.offline; i++) rows.push({ key: 'gen|' + p.code + '|' + i, dept: 'gen', node: p.code, point: 'M' + Math.ceil(i / 2) + '/B' + Math.ceil(i / 2) + ' · ' + (i % 2 ? 'Main' : 'Backup'), kv: p.direct ? '22 kV' : p.kv, waiting: false });
+      for (let i = 1; i <= p.offline; i++) {
+        const n = Math.ceil(i / 2), role = i % 2 ? 'Main' : 'Backup', name = 'M' + n + '/B' + n;
+        rows.push({ key: 'gen|' + p.code + '|' + i, dept: 'gen', node: p.code, name, role, pair: 'gen|' + p.code + '|' + n, point: name + ' · ' + role, kv: p.direct ? '22 kV' : p.kv });
+      }
     });
     TrnData.readings(m).forEach(r => {
-      const missing = r.offline - (r.manualIn - Object.keys(saved).filter(k => k.startsWith('trn|' + r.code + '|') && saved[k].w).length);
-      for (let i = 1; i <= r.offline; i++) rows.push({ key: 'trn|' + r.code + '|' + i, dept: 'trn', node: r.code, point: (i <= 2 ? 'Line ' : i <= 5 ? 'Transformer ' : 'Feeder ') + i, kv: '22 kV', waiting: i > r.offline - missing });
+      for (let i = 1; i <= r.offline; i++) {
+        const n = Math.ceil(i / 2), single = i === r.offline && i % 2 === 1;
+        const role = single ? 'Main' : i % 2 ? 'Main' : 'Backup', name = trnPairName(r.code, n);
+        rows.push({ key: 'trn|' + r.code + '|' + i, dept: 'trn', node: r.code, name, role, single, pair: 'trn|' + r.code + '|' + n, point: name + ' · ' + role, kv: '22 kV' });
+      }
     });
+    const nm = nextMonth(m);
     return rows.map(r => {
       const pt = points().find(p => p.dept === r.dept && p.node === r.node) || { mult: 1 };
       /* register in kWh on the meter (secondary side); energy = Δregister × multiplier */
@@ -205,15 +227,68 @@ const SetupData = (() => {
       const idx = DataService.MONTHS.indexOf(m);
       const prev = Math.round((step0 * (40 + _u('b' + r.key) * 300) + step0 * idx) * 100) / 100;
       const s = saved[r.key];
-      const cur = s ? s.value : r.waiting ? null : Math.round((prev + step) * 100) / 100;
-      return Object.assign(r, { prev, prevDate: prevM + '-' + (prevM.endsWith('02') ? '28' : '30') + ' 24:00', cur, curDate: s ? s.date : (cur === null ? null : m + '-' + (m.endsWith('02') ? '28' : '30') + ' 24:00'),
-        by: s ? s.by : (cur === null ? '' : (r.dept === 'gen' ? 'Vanna' : 'Dara')), mult: pt.mult, step: step0, kwh: cur === null ? null : (cur - prev) * pt.mult, saved: !!s, waiting: cur === null });
+      const wait = W.includes(r.key);
+      const cur = s ? s.value : wait ? null : Math.round((prev + step) * 100) / 100;
+      const mult = s && s.mult ? s.mult : pt.mult;
+      /* seeded entries: entered on the 1st of the next month in the morning; a few after the reading window */
+      const late = _u('lt' + r.key + m) < 0.012;
+      const seedAt = nm + '-' + (late ? '0' + (4 + Math.floor(_u('ld' + r.key) * 3)) : '01') + ' ' + pad(8 + Math.floor(_u('eh' + r.key + m) * 3), 2) + ':' + pad(Math.floor(_u('em' + r.key + m) * 60), 2);
+      const who = r.dept === 'gen' ? 'Vanna' : 'Dara';
+      return Object.assign(r, { prev, prevDate: monthEnd(prevM) + ' 24:00', cur, curDate: s ? s.date : (cur === null ? null : monthEnd(m) + ' 24:00'),
+        by: s ? s.by : (cur === null ? '' : who), reader: s ? (s.reader || s.by) : (cur === null ? '' : who), at: s ? s.at : (cur === null ? '' : seedAt), src: s ? (s.src || 'hand') : (cur === null ? '' : 'hand'), file: s ? s.file || '' : '',
+        mult, multCfg: pt.mult, step: step0, expect: Math.round((prev + step) * 100) / 100, kwh: cur === null ? null : (cur - prev) * mult, saved: !!s, waiting: cur === null });
     });
   }
-  function saveManual(m, key, value, date, by, wasWaiting) {
+  /* d: { value, date, by, reader, mult, src ('hand' | 'import'), file } */
+  function saveManual(m, key, value, date, by, wasWaiting, d) {
     const s = Storage.get('manual_' + m) || {};
-    s[key] = { value, date, by, w: !!(wasWaiting || (s[key] && s[key].w)) };
+    const at = new Date().toISOString().replace('T', ' ').slice(0, 16);
+    s[key] = Object.assign({ value, date, by, w: !!(wasWaiting || (s[key] && s[key].w)), at, src: 'hand' }, d || {});
     Storage.set('manual_' + m, s);
+  }
+
+  /* Main / Backup check of one pair, run when a reading is saved; the result is kept for Monitoring › Alerts */
+  function manualCheck(m, key) {
+    const rows = manualRows(m);
+    const r = rows.find(x => x.key === key);
+    if (!r) return null;
+    const mate = rows.find(x => x.pair === r.pair && x.key !== r.key);
+    const out = { r, mate, dept: r.dept, node: r.node, name: r.name };
+    if (!mate) return Object.assign(out, { state: 'single' });
+    const main = r.role === 'Main' ? r : mate, bk = r.role === 'Main' ? mate : r;
+    Object.assign(out, { main, bk });
+    if (main.kwh === null || bk.kwh === null) return Object.assign(out, { state: 'pending' });
+    const t = thresholds().find(x => x.key === r.dept + '_mb') || { pct: 0.4, kwh: 10000 };
+    const diff = main.kwh ? (main.kwh - bk.kwh) / main.kwh * 100 : 0, gap = Math.abs(main.kwh - bk.kwh);
+    const raise = Math.abs(diff) > t.pct && gap >= t.kwh;
+    const all = Storage.get('mb_manual_' + m) || {};
+    all[r.pair] = { dept: r.dept, node: r.node, name: r.name, diff, gap, raise };
+    Storage.set('mb_manual_' + m, all);
+    return Object.assign(out, { state: raise ? 'raise' : 'ok', diff, gap, t });
+  }
+  function manualChecks(m) { return Storage.get('mb_manual_' + m) || {}; }
+
+  /* Reading calendar: the month-end 24:00 reading of each plant and GS with offline meters.
+     entered (within the reading window) · late (entered after it) · missed (not entered, window passed) ·
+     due (the next month end, not read yet). */
+  function readingCalendar() {
+    const months = DataService.MONTHS;
+    const locs = [];
+    months.forEach(m => manualRows(m).forEach(r => { if (!locs.find(l => l.dept === r.dept && l.node === r.node)) locs.push({ dept: r.dept, node: r.node }); }));
+    const cells = {};
+    months.forEach(m => {
+      const rows = manualRows(m);
+      const win = new Date(monthEnd(m) + 'T00:00:00'); win.setDate(win.getDate() + 1 + READ_DAYS);
+      locs.forEach(l => {
+        const rs = rows.filter(r => r.dept === l.dept && r.node === l.node);
+        const miss = rs.filter(r => r.waiting).length;
+        const lateN = rs.filter(r => !r.waiting && r.at && new Date(r.at.replace(' ', 'T')) > win).length;
+        cells[l.dept + '|' + l.node + '|' + m] = { st: miss ? 'missed' : lateN ? 'late' : 'entered', n: rs.length, miss, late: lateN };
+      });
+    });
+    const due = nextMonth(months[months.length - 1]);
+    locs.forEach(l => { cells[l.dept + '|' + l.node + '|' + due] = { st: 'due', n: manualRows(months[months.length - 1]).filter(r => r.dept === l.dept && r.node === l.node).length }; });
+    return { months: months.concat([due]), due, dueAt: monthEnd(due) + ' 24:00', locs, cells, days: READ_DAYS };
   }
 
   /* ── 7. Units and monthly customer consumption uploads (study section 8) ── */
@@ -434,6 +509,6 @@ const SetupData = (() => {
   function addHistImport(x) { const l = histImports(); l.push(x); Storage.set('hist_imports', l); }
 
   return { PERMS, RIGHTS, roles, setPerm, users, addUser, setUser, links, addLink, linkChanges, points, editPoint, meterLog, thresholds, saveThreshold, audit,
-    hesStatus, manualRows, saveManual, units, cycleOf, uploads, addUpload, customers, setLink, dataStatus,
+    MANUAL_WAIT, hesStatus, manualRows, saveManual, manualCheck, manualChecks, manualWaiting, readingCalendar, units, cycleOf, uploads, addUpload, customers, setLink, dataStatus,
     checkRows, saveCheck, plans, setPlan, genPlan, histImports, addHistImport };
 })();

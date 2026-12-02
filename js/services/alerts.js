@@ -50,6 +50,15 @@ const AlertService = (() => {
       key: 'gen|miss|' + m + '|' + r.key, dept: 'gen', type: 'al_missing', where: r.node + ' · ' + r.point,
       pct: null, kwh: null, month: m, link: '/gen/main-backup', src: 'sample' }));
 
+    /* Generation and Transmission: Main / Backup check run when an offline reading is saved (Meter data › Manual) */
+    const mm = SetupData.manualChecks(m);
+    Object.keys(mm).forEach(k => {
+      const c = mm[k];
+      if (!c.raise) return;
+      out.push({ key: c.dept + '|mbm|' + m + '|' + k, dept: c.dept, type: 'al_mb', where: c.node + ' · ' + c.name, pct: c.diff, kwh: c.gap, month: m,
+        limit: th(c.dept + '_mb').pct, link: c.dept === 'gen' ? '/gen/main-backup' : '/trn/loss', src: 'manual' });
+    });
+
     /* Transmission: Main vs Backup, negative or too large balance, missing reading */
     const TYPE = { 'Main vs Backup': 'al_mb', 'Missing reading': 'al_missing', 'Negative loss': 'al_balance' };
     TrnData.alerts(m).forEach(a => out.push({ key: 'trn|' + m + '|' + a.where, dept: 'trn', type: TYPE[a.type_en] || 'al_balance', where: a.where,

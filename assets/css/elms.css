@@ -493,3 +493,11 @@ select.ss-native { display: none !important; }
 .tb-pop-all { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 4px; padding: 8px; border: 0; border-top: 1px solid var(--c-border); background: none; color: var(--c-primary); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 .tb-pop-all .ic { width: 12px; height: 12px; }
 .tb-pop-all:hover { background: var(--c-surface-2); }
+
+/* ── Meter data › Manual: Enter readings, Import file, Reading calendar ─── */
+.mn-tools { display: flex; gap: 8px; flex-wrap: nowrap; white-space: nowrap; }
+.mn-modal { max-width: 640px; }
+.mn-live { margin-top: 6px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--c-surface-2); border: 1px solid var(--c-border); display: grid; gap: 4px; }
+.mn-live-row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.875rem; }
+.mn-live-row strong { font-size: 1rem; }
+.rc-cell { white-space: nowrap; }

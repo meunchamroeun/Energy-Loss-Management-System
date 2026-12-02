@@ -21,8 +21,8 @@ i18n.add({
 });
 
 const LoginScreen = (() => {
-  const DEMO = ['admin', 'manager', 'operator', 'analyst', 'viewer', 'generation'];
   /* accounts listed in the Demo credentials box, in this order */
+  /* one list for the Demo role select and the Demo credentials box */
   const DEMO_HINT = [
     ['admin',      'Dara Sokha',  'dh_admin'],
     ['manager',    'Virak Seng',  'dh_manager'],
@@ -63,7 +63,7 @@ const LoginScreen = (() => {
               <label class="form-label" for="lg-role">${i18n.t('qr_title')}</label>
               <select class="form-input form-select" id="lg-role">
                 <option value="">${i18n.t('qr_choose')}</option>
-                ${DEMO.map(l => SetupData.users().find(u => u.login === l && u.active)).filter(Boolean).map(u => `<option value="${u.login}">${u.login} · ${i18n.t(u.role)}</option>`).join('')}
+                ${DEMO_HINT.map(([u, n, r]) => `<option value="${u}">${u} · ${n} · ${i18n.t(r)}</option>`).join('')}
               </select>
               <div class="login-role-card" id="lg-role-card" hidden></div>
             </div>

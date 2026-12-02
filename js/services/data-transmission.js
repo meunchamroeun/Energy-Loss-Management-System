@@ -58,7 +58,8 @@ const TrnData = (() => {
       let bus230 = g.kv.startsWith('230') ? eIn * Math.abs(_noise('b' + g.code + m, 0.0006)) : null;
       let status = g.hes === g.meters ? 'measured' : 'manual';
       if (g.code === 'GS05' && m === '2026-10') bus230 = -291954; /* like TF‑06 (Oct 2025) */
-      if (g.code === 'GS10' && m === '2026-10') status = 'partial';
+      /* a GS with a month-end reading still waiting in Meter data › Manual is partial */
+      if ((SetupData.MANUAL_WAIT[m] || []).some(k => k.startsWith('trn|' + g.code + '|') && SetupData.manualWaiting(m, k))) status = 'partial';
       const loss = tr + mv + imp;
       return { code: g.code, kv: g.kv, zone: g.zone, eIn, tr, mv, imp, bus230, loss, pct: loss / eIn * 100, status, tcon: g.tcon };
     });
@@ -92,7 +93,7 @@ const TrnData = (() => {
       let recv = send - lossShare;
       let status = 'measured';
       if (s.tcon) status = 'estimated';
-      if (s.id === '172' && m === '2026-10') { recv = null; status = 'missing'; }
+      if (s.id === '172' && SetupData.manualWaiting(m, 'trn|GS10|1')) { recv = null; status = 'missing'; }   /* received at GS10, read by hand */
       return { id: s.id, from: s.from, to: s.to, kv: s.kv, zone: s.zone, send, recv,
         loss: recv === null ? null : send - recv, pct: recv === null ? null : pct, status, since: s.since, reg: s.reg, tcon: s.tcon };
     });
@@ -224,7 +225,7 @@ const TrnData = (() => {
     const b = DataService.balance(m);
     const rows = FEEDERS.map(f => ({ key: f.key, gs: f.gs, f: f.f, pilot: f.pilot,
       kwh: b.E * f.w * (1 + _noise(f.key + m, 0.04)),
-      status: f.gs === 'GS39' ? 'manual' : (f.gs === 'GS10' && m === '2026-10' ? 'partial' : 'measured') }));
+      status: f.gs === 'GS39' ? 'manual' : (f.gs === 'GS10' && SetupData.manualWaiting(m, 'trn|GS10|1') ? 'partial' : 'measured') }));
     const listed = rows.reduce((s, r) => s + r.kwh, 0);
     rows.push({ key: 'OTHER', agg: true, kwh: b.E - listed, status: 'measured' });
     return rows;
@@ -234,12 +235,11 @@ const TrnData = (() => {
   function readings(m) {
     return GS.map(g => {
       const offline = g.meters - g.hes;
-      let manualIn = offline;
-      if (m === '2026-10' && g.code === 'GS10') manualIn = offline - 1;
-      /* readings entered in Meter data › Manual entry for meters that were waiting */
+      /* readings still waiting in Meter data › Manual (open month: GS05, GS Takeo, GS10) */
+      const W = (typeof SetupData !== 'undefined' && SetupData.MANUAL_WAIT[m]) || [];
       const sv = Storage.get('manual_' + m) || {};
-      const saved = Object.keys(sv).filter(k => k.startsWith('trn|' + g.code + '|') && sv[k].w).length;
-      manualIn = Math.min(offline, manualIn + saved);
+      const missing = W.filter(k => k.startsWith('trn|' + g.code + '|') && !sv[k]).length;
+      const manualIn = offline - missing;
       return { code: g.code, meters: g.meters, hes: g.hes, offline, manualIn, complete: g.hes + manualIn === g.meters };
     });
   }
@@ -261,7 +261,7 @@ const TrnData = (() => {
     ];
     const lines115 = [
       { id: '171', dir: 'out', label: 'GS 78 · GS KPS T‑Con', v: e * 0.09, st: 'estimated' },
-      { id: '172', dir: 'out', label: 'GS 10', v: e * 0.08, st: m === '2026-10' ? 'missing' : 'measured' },
+      { id: '172', dir: 'out', label: 'GS 10', v: e * 0.08, st: SetupData.manualWaiting(m, 'trn|GS10|1') ? 'missing' : 'measured' },
     ];
     const tr22 = [{ id: 'TR.135', mva: 50, v: e * 0.11 }, { id: 'TR.137', mva: 75, v: e * 0.16 }];
     const inc22 = ['F433 (F5)', 'F434 (F17)', 'F435 (F30)', 'F437'].map((id, i) => ({ id, v: e * (0.065 - i * 0.008) }));
@@ -277,7 +277,9 @@ const TrnData = (() => {
     const out = [];
     const gx = gsLoss(m).find(r => r.code === 'GS05');
     if (gx.bus230 !== null && gx.bus230 < 0) out.push({ dept: 'trn', where: 'GS05 · Busbar 230 kV', type_km: 'Loss អវិជ្ជមាន', type_en: 'Negative loss', pct: gx.bus230 / gx.eIn * 100, kwh: Math.abs(gx.bus230), month: m, src: 'sample' });
-    if (m === '2026-10') out.push({ dept: 'trn', where: 'Line 172 → GS 10', type_km: 'អំណានបាត់', type_en: 'Missing reading', pct: null, kwh: null, month: m, src: 'sample' });
+    /* offline GS meters whose month-end 24:00 reading is still waiting in Meter data › Manual */
+    SetupData.manualRows(m).filter(r => r.dept === 'trn' && r.waiting).forEach(r =>
+      out.push({ dept: 'trn', where: r.node + ' · ' + r.point, type_km: 'អំណានបាត់', type_en: 'Missing reading', pct: null, kwh: null, month: m, src: 'sample' }));
     if (m === '2026-10') out.push({ dept: 'trn', where: 'GS KPS · F7 M/B', type_km: 'Main ធៀប Backup', type_en: 'Main vs Backup', pct: 0.46, kwh: 14230, month: m, src: 'sample' });
     if (m === '2026-09') out.push({ dept: 'trn', where: 'GS Takeo · Line 272 M/B', type_km: 'Main ធៀប Backup', type_en: 'Main vs Backup', pct: 0.48, kwh: 412300, month: m, src: 'sample' });
     return out;
