@@ -11,8 +11,8 @@ i18n.add({
   trn_title:        { en: 'Transmission',                                  km: 'បញ្ជូន' },
   trn_sub:          { en: 'Energy and loss from the substation line meters to the 22 kV outgoing feeders. Gives B to level 1 and E to Distribution.', km: 'ថាមពល និង Loss ពីនាឡិកាស្ទង់ខ្សែនៅអនុស្ថានីយ៍ ដល់ Feeder 22 kV ចេញ។ ផ្តល់ B ទៅកម្រិត ១ និង E ទៅនាយកដ្ឋានចែកចាយ។' },
   trn_kpi_gs:       { en: 'Substations (GS)',                              km: 'អនុស្ថានីយ៍ (GS)' },
-  trn_kpi_files:    { en: 'Excel files today',                             km: 'ឯកសារ Excel សព្វថ្ងៃ' },
-  trn_kpi_close:    { en: 'Month close today',                             km: 'ការបញ្ជាក់ប្រចាំខែសព្វថ្ងៃ' },
+  trn_kpi_files:    { en: 'Line segments',                                 km: 'ចន្លោះខ្សែ' },
+  trn_kpi_close:    { en: 'Open alerts',                                   km: 'ការជូនដំណឹងនៅបើក' },
   trn_kpi_hes:      { en: 'Meters on HES (listed GS)',                     km: 'នាឡិកាស្ទង់ភ្ជាប់ HES (GS ក្នុងបញ្ជី)' },
   weeks:            { en: 'weeks',                                         km: 'សប្តាហ៍' },
   zone:             { en: 'Zone',                                          km: 'Zone' },
@@ -56,17 +56,17 @@ i18n.add({
   ch_until:         { en: 'Until',                                         km: 'រហូតដល់' },
   ch_obj:           { en: 'Line / transformer / feeder',                   km: 'ខ្សែ / ត្រង់ស្វូ / Feeder' },
   ch_split:         { en: 'Month split',                                   km: 'ការបែងចែកខែ' },
-  ch_split_sub:     { en: 'Each period uses the formula valid on those days (TFR‑09)', km: 'រយៈពេលនីមួយៗប្រើរូបមន្តដែលមានសុពលភាពក្នុងថ្ងៃទាំងនោះ (TFR‑09)' },
+  ch_split_sub:     { en: 'Each period uses the formula valid on those days', km: 'រយៈពេលនីមួយៗប្រើរូបមន្តដែលមានសុពលភាពក្នុងថ្ងៃទាំងនោះ' },
   period:           { en: 'Period',                                        km: 'រយៈពេល' },
   days:             { en: 'days',                                          km: 'ថ្ងៃ' },
   cut_loss:         { en: 'Loss period: 1st 00:00 → month end 24:00',      km: 'រយៈពេល Loss៖ ថ្ងៃទី ១ ០០:០០ → ចុងខែ ២៤:០០' },
   cut_bill:         { en: 'Billing period C, D: day 27',                   km: 'រយៈពេល Billing C, D៖ ថ្ងៃទី ២៧' },
-  cut_same_lp:      { en: 'Both periods come from the same load profile (TFR‑05).', km: 'រយៈពេលទាំងពីរ គណនាពី Load Profile ដដែល (TFR‑05)។' },
+  cut_same_lp:      { en: 'Both periods come from the same load profile.', km: 'រយៈពេលទាំងពីរ គណនាពី Load Profile ដដែល។' },
   cd_customers:     { en: 'Large customers C, D at the GS',                km: 'អតិថិជនធំ C, D នៅ GS' },
   cd_month:         { en: 'Month end 24:00 (kWh)',                         km: 'ចុងខែ ២៤:០០ (kWh)' },
   cd_day27:         { en: 'Day 27 (kWh)',                                  km: 'ថ្ងៃទី ២៧ (kWh)' },
   readings_title:   { en: 'Readings at month end 24:00',                   km: 'អំណាននៅចុងខែ ២៤:០០' },
-  readings_rule:    { en: 'A month is calculated only when all its readings are in, so no negative figures appear for months not yet read.', km: 'គណនាខែណាមួយ តែពេលមានអំណានគ្រប់ ដើម្បីកុំឲ្យមានតួលេខអវិជ្ជមាន សម្រាប់ខែដែលមិនទាន់ស្រង់លេខ។' },
+  readings_rule:    { en: 'Smart Meters send the load profile through HES. Offline meters are read at 24:00 on the last day of the month and entered by hand in OMMD.', km: 'Smart Meter ផ្ញើ Load Profile តាម HES។ នាឡិកាស្ទង់ Offline ស្រង់លេខម៉ោង ២៤:០០ ថ្ងៃចុងខែ ហើយបញ្ចូលដោយដៃក្នុង OMMD។' },
   manual_entered:   { en: 'Manual entered',                                km: 'បានបញ្ចូលដោយដៃ' },
   complete:         { en: 'Complete',                                      km: 'គ្រប់' },
   incomplete:       { en: 'Incomplete',                                    km: 'មិនគ្រប់' },
@@ -76,11 +76,11 @@ i18n.add({
   pilot_set:        { en: 'Pilot',                                         km: 'សាកល្បង' },
   other_feeders:    { en: 'Other feeders',                                 km: 'Feeder ផ្សេងទៀត' },
   trn_confirm_q:    { en: 'Confirm B, E and loss L1–L2 for {{month}}?',     km: 'បញ្ជាក់ B, E និង Loss L1–L2 សម្រាប់ {{month}}?' },
-  trn_confirm_block:{ en: 'Readings are not complete for this month.',     km: 'អំណានខែនេះមិនទាន់គ្រប់។' },
+  trn_confirm_block:{ en: 'Some readings are still missing; their values show the status Missing.', km: 'អំណានខ្លះនៅបាត់ ហើយតម្លៃទាំងនោះបង្ហាញស្ថានភាព «បាត់ទិន្នន័យ»។' },
   trn_confirmed:    { en: 'B and E confirmed and handed over',             km: 'បានបញ្ជាក់ B និង E ហើយប្រគល់' },
-  sld_title:        { en: 'Single line diagram · GS‑X',                    km: 'Diagram ខ្សែតែមួយ · GS‑X' },
-  sld_sub:          { en: 'Drawn from the GS monthly sheet (Oct 2025). The transmission .vsdx has not been received (TF‑10).', km: 'គូរពីតារាងអនុស្ថានីយ៍ប្រចាំខែ (តុលា ២០២៥)។ មិនទាន់ទទួល .vsdx នៃបណ្តាញបញ្ជូន (TF‑10)។' },
-  sld_other:        { en: 'Single line diagram not received for this GS', km: 'មិនទាន់ទទួល Diagram ខ្សែតែមួយ សម្រាប់ GS នេះ' },
+  sld_title:        { en: 'Single line diagram · GS05',                    km: 'Diagram ខ្សែតែមួយ · GS05' },
+  sld_sub:          { en: 'Energy on each point and the balance results of the GS.', km: 'ថាមពលលើចំណុចនីមួយៗ និងលទ្ធផល Balance របស់ GS។' },
+  sld_other:        { en: 'No single line diagram for this GS yet',      km: 'មិនទាន់មាន Diagram ខ្សែតែមួយ សម្រាប់ GS នេះ' },
   rep_consolidated: { en: 'Consolidated report · all GS',                  km: 'របាយការណ៍សរុប · គ្រប់ GS' },
   rep_detailed:     { en: 'Detailed report · per GS',                      km: 'របាយការណ៍លម្អិត · តាម GS' },
   rep_letter:       { en: 'Monthly letter to the Director General',        km: 'លិខិតប្រចាំខែជូនអគ្គនាយក' },
@@ -89,14 +89,14 @@ i18n.add({
   excel_csv:        { en: 'Excel (CSV)',                                   km: 'Excel (CSV)' },
   highest_line:     { en: 'Highest line',                                  km: 'ខ្សែខ្ពស់បំផុត' },
   trn_alerts:       { en: 'Transmission alerts',                           km: 'ការជូនដំណឹងបញ្ជូន' },
-  alert_rules:      { en: 'Rollover · Main vs Backup above threshold · negative loss · segment with no data · month identical to the previous one', km: 'នាឡិកាស្ទង់វិលលេខ · Main និង Backup លើសកម្រិត · Loss អវិជ្ជមាន · ចន្លោះខ្សែគ្មានទិន្នន័យ · ខែនេះដូចខែមុនទាំងស្រុង' },
+  alert_rules:      { en: 'Main vs Backup above the alert threshold · missing reading · negative loss', km: 'Main និង Backup លើសកម្រិតជូនដំណឹង · អំណានបាត់ · Loss អវិជ្ជមាន' },
 });
 
 const TransmissionScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
-  let _gs = 'GS‑X';
+  let _gs = 'GS05';
   let _chGs = 'GS12';
-  let _repGs = 'GS‑X';
+  let _repGs = 'GS05';
 
   function mount(params, path) {
     const $c = document.getElementById('content');
@@ -106,7 +106,7 @@ const TransmissionScreen = (() => {
     }[path] || _substations;
     const body = page();
     $c.innerHTML = UI.pageHeader({
-      title: i18n.t('trn_title') + ' · ' + i18n.t(Sidebar.findItem(path).label),
+      title: UI.titleFor(path),
       sub: i18n.t('trn_sub'),
       tabs: Sidebar.groupItems('trn'), active: path,
       actions: body.actions || '',
@@ -142,8 +142,8 @@ const TransmissionScreen = (() => {
     return {
       html: `<div class="kpi-grid">
           ${UI.kpi({ label: i18n.t('trn_kpi_gs'), value: T.gs, sub: L('Solar 13 · BESS 3 · ចន្លោះខ្សែ 192', 'Solar 13 · BESS 3 · 192 line segments'), badge: UI.studyBadge('6.A') })}
-          ${UI.kpi({ label: i18n.t('trn_kpi_files'), value: T.files, sub: L('ភ្ជាប់ដោយ VLOOKUP → ទិន្នន័យតែមួយក្នុង OMMD', 'tied with VLOOKUP → one data set in OMMD'), badge: UI.studyBadge('TF‑01') })}
-          ${UI.kpi({ label: i18n.t('trn_kpi_close'), value: T.closeWeeks + ' <small>' + i18n.t('weeks') + '</small>', sub: L('គោលដៅ៖ គណនាស្វ័យប្រវត្តិពីអំណាន', 'target: computed from readings'), badge: UI.studyBadge('6') })}
+          ${UI.kpi({ label: i18n.t('trn_kpi_files'), value: T.segments, sub: L('115 kV និង 230 kV · ផ្ញើ − ទទួល', '115 kV and 230 kV · sending − receiving') })}
+          ${UI.kpi({ label: i18n.t('trn_kpi_close'), value: al.length, sub: L('Main/Backup · អំណានបាត់ · Loss អវិជ្ជមាន', 'Main/Backup · missing reading · negative loss'), tone: al.length ? 'warn' : '' })}
           ${UI.kpi({ label: i18n.t('trn_kpi_hes'), value: UI.num(hes / meters * 100, 0) + '%', sub: hes + ' / ' + meters + ' · ' + L('ផ្សេងទៀតបញ្ចូលដោយដៃ', 'rest entered by hand'), badge: UI.sampleBadge() })}
         </div>` +
         UI.card({ title: i18n.t('pg_trn_gs') + ' · ' + UI.monthLabel(m), sub: L('ចុចកូដ GS ដើម្បីមើលទីតាំងនាឡិកាស្ទង់ (Main, Backup, CT, VT, មេគុណ, register)', 'Click a GS code to see its meter locations (Main, Backup, CT, VT, multiplier, register)'), right: UI.sampleBadge(),
@@ -164,7 +164,7 @@ const TransmissionScreen = (() => {
 
   function _pointsModal(code) {
     const g = TrnData.GS.find(x => x.code === code);
-    const pts = code === 'GS‑X'
+    const pts = code === 'GS05'
       ? [['Line 272', 'line', '230 kV', '1.8.0 / 2.8.0'], ['Line 273', 'line', '230 kV', '1.8.0 / 2.8.0'], ['Line 278', 'line', '230 kV', '1.8.0'], ['Line 279', 'line', '230 kV', '2.8.0'],
          ['TR.231/131', 'transformer', '230/115 kV', '1.8.0'], ['TR.135', 'transformer', '115/22 kV', '1.8.0'], ['Line 172', 'line', '115 kV', '2.8.0'],
          ['F433 (F5)', 'incoming', '22 kV', '1.8.0'], ['F27 · Vattanac II', 'feeder', '22 kV', '1.8.0 / 2.8.0'], ['F4', 'auxiliary', '22 kV', '1.8.0'], ['Capacitor', 'capacitor', '22 kV', '3.8.0 / 4.8.0']]
@@ -186,7 +186,7 @@ const TransmissionScreen = (() => {
         { label: L('ចំណុច', 'Point') }, { label: i18n.t('plant_type') }, { label: i18n.t('voltage') }, { label: i18n.t('role') }, { label: i18n.t('serial') },
         { label: 'CT' }, { label: 'VT' }, { label: i18n.t('multiplier'), align: 'r' }, { label: i18n.t('register') }, { label: i18n.t('source') },
       ], rows)}
-      <div class="note-line">${L('លេខស៊េរីរក្សាជាអត្ថបទ។ ទិសដៅថាមពលអាស្រ័យលើ register (ខ្សែ 278 និង 279 ប្រើ 2.8.0, TF‑08)។ តួនាទី និងមេគុណត្រូវបញ្ជាក់ មុនគណនា Loss ត្រង់ស្វូ (TF‑09)។', 'Serial numbers are kept as text. Energy direction depends on the register (lines 278 and 279 use 2.8.0, TF‑08). Roles and multipliers must be confirmed before transformer loss is computed (TF‑09).')}</div></div>
+      <div class="note-line">${L('លេខស៊េរីរក្សាជាអត្ថបទ។ ទិសដៅថាមពលអាស្រ័យលើ register (ខ្សែ 278 និង 279 ប្រើ 2.8.0)។', 'Serial numbers are kept as text. Energy direction depends on the register (lines 278 and 279 use 2.8.0).')}</div></div>
       <div class="modal-footer"><button class="btn btn-primary" data-x>${i18n.t('close')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     bd.querySelector('[data-x]').onclick = () => bd.remove();
@@ -229,9 +229,8 @@ const TransmissionScreen = (() => {
         `<div class="dashboard-grid-2">
           ${UI.card({ title: L('Loss តាមផ្នែក', 'Loss by part') + ' · ' + UI.monthLabel(m), sub: L('% នៃថាមពលចូល', '% of energy in'),
             body: UI.table([{ label: L('ផ្នែក', 'Part') }, { label: i18n.t('level') }, { label: 'kWh', align: 'r' }, { label: '%', align: 'r' }, { label: i18n.t('status') }], partsRows,
-              { foot: [i18n.t('total'), '', UI.num(b.trn.kwh), UI.pct(b.trn.pct), ''] }) +
-              (isOct ? `<div class="note-line warn">⚠ ${L('លិខិតជូនអគ្គនាយកបង្ហាញសរុប 2.58% (45,993,396 kWh) ខុសពីផលបូកផ្នែក 2.68%។', 'The letter to the Director General shows a total of 2.58% (45,993,396 kWh), which differs from the sum of parts 2.68%.')} ${UI.confirmBadge()}</div>` : '') })}
-          ${UI.card({ title: L('រូបមន្តដែលប្រើ', 'Formulas used'), sub: L('Present GS Loss v5 (មេសា ២០២៥) · រក្សាជាទិន្នន័យ មានថ្ងៃ និងកំណែ (TFR‑07)', 'Present GS Loss v5 (Apr 2025) · kept as data with dates and versions (TFR‑07)'),
+              { foot: [i18n.t('total'), '', UI.num(b.trn.kwh), UI.pct(b.trn.pct), ''] }) })}
+          ${UI.card({ title: L('រូបមន្តដែលប្រើ', 'Formulas used'), sub: L('រក្សាជាទិន្នន័យ មានថ្ងៃចាប់ផ្តើមប្រើ និងកំណែ', 'kept as data with a start date and version'),
             right: UI.studyBadge('6.A.1'),
             body: UI.table([{ label: 'Loss' }, { label: i18n.t('formula') }], TrnData.FORMULAS.map(f => [i18n.t(f.key), `<code class="expr">${f.expr}</code>`])) })}
         </div>` +
@@ -243,7 +242,7 @@ const TransmissionScreen = (() => {
           body: UI.table([{ label: i18n.t('segment') }, { label: i18n.t('from_to') }, { label: i18n.t('voltage') }, { label: i18n.t('sending'), align: 'r' },
             { label: i18n.t('receiving'), align: 'r' }, { label: 'Loss (MWh)', align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('status') }], lnRows,
             { foot: [i18n.t('total'), '', '', '', '', mwh(b.l1.kwh), UI.pct(b.l1.pct), ''] }) +
-            `<div class="note-line">${L('ខ្សែ 171 ជា T‑Connection៖ ចុងទទួលបែងចែក GS78 និង GS KPS ដូច្នេះតម្លៃជាការប៉ាន់ស្មាន។ តម្លៃអវិជ្ជមាន ឬបាត់ បង្ហាញស្ថានភាព ហើយមិនលាក់ទេ (TFR‑12)។', 'Line 171 is a T‑Connection: the receiving end is split between GS78 and GS KPS, so the value is estimated. Negative or missing values show their status and are never hidden (TFR‑12).')}</div>` }),
+            `<div class="note-line">${L('ខ្សែ 171 ជា T‑Connection៖ ចុងទទួលបែងចែក GS78 និង GS KPS ដូច្នេះតម្លៃជាការប៉ាន់ស្មាន។ តម្លៃអវិជ្ជមាន ឬបាត់ បង្ហាញស្ថានភាព ហើយមិនលាក់ទេ។', 'Line 171 is a T‑Connection: the receiving end is split between GS78 and GS KPS, so the value is estimated. Negative or missing values show their status and are never hidden.')}</div>` }),
     };
   }
 
@@ -261,10 +260,10 @@ const TransmissionScreen = (() => {
 
     return {
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: i18n.t('energy_in') + ' · ' + UI.monthLabel(m), value: UI.gwh(s.total) + ' <small>GWh</small>', sub: L('ខែតុលា ២០២៦៖ ប្រភព 48 និង BESS 6 = 1,781.7 GWh', 'Oct 2026: 48 sources and 6 BESS = 1,781.7 GWh'), badge: UI.studyBadge('6.A.1') })}
-          ${UI.kpi({ label: L('សន្លឹកប្រភព', 'Source sheets'), value: 60, sub: L('ជំនួសដោយទិន្នន័យ HES និងបញ្ចូលដោយដៃ', 'replaced by HES data and manual entry'), badge: UI.studyBadge('6.A.1') })}
-          ${UI.kpi({ label: i18n.t('src_reverse'), value: UI.gwh(s.rows.find(r => r.reverse).kwh, 1) + ' <small>GWh</small>', sub: L('រាប់ជាប្រភពចូល GS (TFR‑08)', 'counted as a source into the GS (TFR‑08)'), badge: UI.sampleBadge() })}
-          ${UI.kpi({ label: 'BESS', value: L('Net ឬ Gross?', 'Net or gross?'), sub: L('សេចក្តីសម្រេច ផ្នែកទី ១០', 'decision, section 10'), badge: UI.confirmBadge() })}
+          ${UI.kpi({ label: i18n.t('energy_in') + ' · ' + UI.monthLabel(m), value: UI.gwh(s.total) + ' <small>GWh</small>', sub: L('ប្រភព 48 · BESS 6', '48 sources · 6 BESS'), badge: UI.studyBadge('6.A.1') })}
+          ${UI.kpi({ label: i18n.t('src_import'), value: UI.gwh(s.rows.find(r => r.key === 'src_import').kwh, 1) + ' <small>GWh</small>', sub: 'EVN · EGAT · EDL' })}
+          ${UI.kpi({ label: i18n.t('src_reverse'), value: UI.gwh(s.rows.find(r => r.reverse).kwh, 1) + ' <small>GWh</small>', sub: L('រាប់ជាប្រភពចូល GS', 'counted as a source into the GS'), badge: UI.sampleBadge() })}
+          ${UI.kpi({ label: 'BESS', value: UI.gwh(s.rows.find(r => r.bess).kwh, 1) + ' <small>GWh</small>', sub: L('BESS 6 ចំណុច · Net', '6 BESS points · net') })}
         </div>` +
         `<div class="dashboard-grid-2">
           ${UI.card({ title: i18n.t('pg_trn_src') + ' · ' + UI.monthLabel(m), sub: L('ប្រភពដើមនៃ Loss បញ្ជូន គឺថាមពលដែលមកដល់អនុស្ថានីយ៍', 'The origin for transmission loss is the energy that reaches the substation'), right: UI.sampleBadge(),
@@ -272,9 +271,9 @@ const TransmissionScreen = (() => {
               { foot: [i18n.t('total'), '48 + 6', UI.gwh(s.total, 1), '100%', ''] }) })}
           <div>
             ${UI.card({ title: L('ចំណែកតាមប្រភព', 'Share by source'), body: `<div class="donut-wrap" id="src-donut"></div>`, cls: 'mb-md' })}
-            ${UI.card({ title: i18n.t('src_import'), sub: L('Scope នៃប្រភពក្រៅប្រទេសត្រូវបញ្ជាក់', 'Scope of foreign sources to confirm'),
+            ${UI.card({ title: i18n.t('src_import'), sub: L('ចំណុចតភ្ជាប់ឆ្លងព្រំដែន', 'Cross-border connection points'),
               body: UI.table([{ label: i18n.t('source') }, { label: 'GWh', align: 'r' }, { label: i18n.t('status') }], impRows) +
-                `<div class="note-line">${L('ករណីក្នុងការសិក្សា៖ ថៃ ខែវិច្ឆិកា −443 GWh ព្រោះខែនោះមិនទាន់ស្រង់លេខ។ ELMS គណនាខែ តែពេលអំណានគ្រប់។', 'Study case: Thailand, November −443 GWh because that month was not read yet. ELMS calculates a month only when all readings are in.')}</div>` })}
+                `<div class="note-line">${L('ប្រភពទិន្នន័យ៖ HES Load Profile ឬបញ្ចូលដោយដៃសម្រាប់នាឡិកាស្ទង់ Offline។', 'Data source: HES load profile, or manual entry for offline meters.')}</div>` })}
           </div>
         </div>` +
         UI.card({ title: L('ថាមពលចូលប្រចាំខែ ឆ្នាំ ២០២៦ (GWh)', 'Monthly energy in, 2026 (GWh)'), right: UI.sampleBadge(), body: '<div id="src-bars"></div>' }),
@@ -301,8 +300,8 @@ const TransmissionScreen = (() => {
         <div class="split-lbl">${i18n.t('period')} ${i + 1} · ${p.formula}</div><div class="split-days">${p.from}–${p.to} (${p.days} ${i18n.t('days')})</div></div>`).join('');
 
     return {
-      actions: `<button class="btn btn-primary btn-sm" id="ch-add">+ ${i18n.t('ch_add')}</button>`,
-      html: UI.card({ title: i18n.t('pg_trn_change'), sub: L('ត្រង់ស្វូ Mobile · T‑Connection · ខ្សែកាត់ចូល GS ថ្មី · ការភ្ជាប់ខ្សែថ្មី · ការផ្លាស់ Feeder — កត់ត្រាជាមួយថ្ងៃ និងមូលហេតុ ជំនួសពណ៌ និងកំណត់សម្គាល់ក្នុង Excel (TF‑07)', 'Mobile transformer · T‑Connection · line cut into a new GS · new line · feeder move — recorded with a date and reason instead of colours and notes in Excel (TF‑07)'),
+      actions: `<button class="btn btn-primary btn-sm" id="ch-add" data-need="enter:trn">${UI.icon('plus')} ${i18n.t('ch_add')}</button>`,
+      html: UI.card({ title: i18n.t('pg_trn_change'), sub: L('ត្រង់ស្វូ Mobile · T‑Connection · ខ្សែកាត់ចូល GS ថ្មី · ការភ្ជាប់ខ្សែថ្មី · ការផ្លាស់ Feeder — កត់ត្រាជាមួយថ្ងៃ និងមូលហេតុ', 'Mobile transformer · T‑Connection · line cut into a new GS · new line · feeder move — recorded with a date and reason'),
           body: UI.table([{ label: 'ID' }, { label: i18n.t('ch_date') }, { label: i18n.t('gs') }, { label: L('ប្រភេទ', 'Type') }, { label: i18n.t('ch_obj') }, { label: i18n.t('reason') }, { label: i18n.t('source') }], rows), cls: 'mb-md' }) +
         UI.card({ title: i18n.t('ch_split') + ' · ' + UI.monthLabel(m), sub: i18n.t('ch_split_sub'),
           right: `<select class="filter-select" id="ch-gs">${gsWith.map(g => `<option ${g === _chGs ? 'selected' : ''}>${g}</option>`).join('')}</select>`,
@@ -334,7 +333,7 @@ const TransmissionScreen = (() => {
           <div class="form-group"><label class="form-label">${i18n.t('ch_until')}</label><input class="form-input" type="date" id="nc-until"></div>
         </div>
         <div class="form-group"><label class="form-label">${i18n.t('reason')}</label><input class="form-input" id="nc-reason"></div>
-        <div class="note-line">${L('ការផ្លាស់ប្តូរ និងរូបមន្តថ្មីត្រូវកត់ក្នុង Audit log (TFR‑10)។', 'The change and its new formula are written to the audit log (TFR‑10).')}</div>
+        <div class="note-line">${L('ការផ្លាស់ប្តូរ និងរូបមន្តថ្មីត្រូវកត់ក្នុង Audit log។', 'The change and its new formula are written to the audit log.')}</div>
       </div>
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
@@ -364,13 +363,13 @@ const TransmissionScreen = (() => {
 
     const cdRows = cd.map(c => [`<strong>${UI.esc(c.name)}</strong> ${c.src === 'study' ? UI.studyBadge('6') : UI.sampleBadge()}`, c.cls, c.gs, c.kv, UI.kwh(c.month), UI.kwh(c.day27), `<span class="muted-sm">${c.diff > 0 ? '+' : ''}${UI.num(c.diff)}</span>`]);
     const rdRows = rd.map(r => ({ cls: r.complete ? '' : 'row-alert', cells: [`<strong>${r.code}</strong>`, r.meters, r.hes, r.offline, `${r.manualIn} / ${r.offline}`,
-      r.complete ? `<span class="badge badge-success">${i18n.t('complete')}</span>` : `<span class="badge badge-error">${i18n.t('incomplete')}</span>`] }));
+      r.complete ? UI.status('measured') : UI.status('missing')] }));
     const feRows = fe.map(f => ({ cls: f.agg ? 'row-agg' : '', cells: [f.agg ? i18n.t('other_feeders') : `<strong>${f.key}</strong>`, f.agg ? '' : f.gs, f.agg ? '' : f.f,
       f.pilot ? `<span class="badge badge-info">${i18n.t('pilot_set')} ${f.pilot}</span>` : '', mwh(f.kwh), UI.status(f.status)] }));
 
     const cfHtml = cf.state === 'confirmed'
-      ? `<span class="badge badge-success">✓ ${i18n.t('cf_confirmed_by', { who: cf.by, date: cf.date })}</span>`
-      : `<button class="btn btn-primary btn-sm" id="trn-confirm">${i18n.t('cf_confirm_btn')}</button>`;
+      ? `<span class="badge badge-success">${UI.icon('check')} ${i18n.t('cf_confirmed_by', { who: UI.who(cf.by), date: cf.date })}</span>`
+      : `<button class="btn btn-primary btn-sm" id="trn-confirm" data-need="confirm:trn">${i18n.t('cf_confirm_btn')}</button>`;
 
     return {
       html: UI.card({ title: L('រយៈពេលពីរ ពី Load Profile ដដែល', 'Two periods from the same load profile'), sub: i18n.t('cut_same_lp'), cls: 'mb-md',
@@ -384,13 +383,13 @@ const TransmissionScreen = (() => {
           </div>` }) +
         `<div class="dashboard-grid-2 grid-eq">
           ${UI.card({ title: i18n.t('readings_title') + ' · ' + UI.monthLabel(m), sub: i18n.t('readings_rule'), right: UI.sampleBadge(),
-            body: UI.table([{ label: i18n.t('gs') }, { label: i18n.t('meters'), align: 'r' }, { label: 'HES', align: 'r' }, { label: 'Offline', align: 'r' }, { label: i18n.t('manual_entered'), align: 'r' }, { label: i18n.t('status') }], rdRows) })}
-          ${UI.card({ title: i18n.t('cd_customers'), sub: L('តម្លៃពីរ ពី Load Profile ដដែល · អតិថិជនធំគិតជាថាមពលចេញ (TFR‑08)', 'Two values from the same load profile · large customers count as energy out (TFR‑08)'),
-            body: UI.table([{ label: i18n.t('customers') }, { label: L('ថ្នាក់', 'Class') }, { label: i18n.t('gs') }, { label: i18n.t('voltage') }, { label: i18n.t('cd_month'), align: 'r' }, { label: i18n.t('cd_day27'), align: 'r' }, { label: 'Δ', align: 'r' }], cdRows) +
-              `<div class="note-line">${L('ត្រូវបញ្ជាក់ថា C និង D ចេញវិក្កយបត្រក្នុង Oone Billing ឬទេ (ផ្នែកទី ៨)។', 'To confirm whether C and D are billed in Oone Billing (section 8).')} ${UI.confirmBadge()}</div>` })}
+            body: UI.table([{ label: i18n.t('gs') }, { label: i18n.t('meters'), align: 'r' }, { label: 'HES', align: 'r' }, { label: 'Offline', align: 'r' }, { label: i18n.t('manual_entered'), align: 'r' }, { label: i18n.t('status') }], rdRows) +
+              `<div class="note-line">${i18n.t('cut_same_lp')}</div>` })}
+          ${UI.card({ title: i18n.t('cd_customers'), sub: L('តម្លៃពីរ ពី Load Profile ដដែល · អតិថិជនធំគិតជាថាមពលចេញ', 'Two values from the same load profile · large customers count as energy out'),
+            body: UI.table([{ label: i18n.t('customers') }, { label: L('ថ្នាក់', 'Class') }, { label: i18n.t('gs') }, { label: i18n.t('voltage') }, { label: i18n.t('cd_month'), align: 'r' }, { label: i18n.t('cd_day27'), align: 'r' }, { label: 'Δ', align: 'r' }], cdRows) })}
         </div>` +
         UI.card({ title: L('ការប្រគល់ពីនាយកដ្ឋានបញ្ជូន', 'Hand-over from the Transmission Dept') + ' · ' + UI.monthLabel(m), right: cfHtml,
-          sub: incomplete.length ? `<span class="err-txt">${i18n.t('trn_confirm_block')} (${incomplete.map(r => r.code).join(', ')})</span>` : L('អំណានគ្រប់ · អាចបញ្ជាក់បាន', 'Readings complete · ready to confirm'),
+          sub: incomplete.length ? `<span class="warn-txt">${i18n.t('trn_confirm_block')} (${incomplete.map(r => r.code).join(', ')})</span>` : L('អំណានគ្រប់', 'All readings in'),
           body: `<div class="handover-grid">
             <div class="handover-box"><div class="handover-h">${i18n.t('handover_b')}</div><div class="handover-v">${UI.gwh(b.B, 1)} <small>GWh</small></div>
               <div class="muted-sm">A ${UI.gwh(b.aTrn, 1)} − L1 ${UI.gwh(b.l1.kwh, 2)} GWh</div>${UI.status(b.l1.status)}</div>
@@ -400,12 +399,11 @@ const TransmissionScreen = (() => {
               <div class="muted-sm">B − L2 − (C + D)</div>${UI.status('measured')}</div>
           </div>` +
           UI.table([{ label: 'Feeder (GS + F)' }, { label: i18n.t('gs') }, { label: 'Feeder' }, { label: '' }, { label: 'MWh', align: 'r' }, { label: i18n.t('status') }], feRows) +
-          `<div class="note-line">${i18n.t('feeder_key')} — ${L('ដូចជា GS39 F7 (ស្នើពីតារាងអនុស្ថានីយ៍)', 'such as GS39 F7 (proposed from the substation sheet)')} ${UI.confirmBadge()}</div>` }),
+          `<div class="note-line">${i18n.t('feeder_key')}</div>` }),
       bind($c) {
         const $b = $c.querySelector('#trn-confirm');
         if ($b) $b.onclick = () => {
-          if (incomplete.length) { Toast.show(i18n.t('trn_confirm_block'), 'warning', 4000); return; }
-          Modal.confirm({ title: i18n.t('cf_confirm_btn'), message: i18n.t('trn_confirm_q', { month: UI.monthLabel(m) }), confirmText: i18n.t('confirm'),
+          Modal.confirm({ title: i18n.t('cf_confirm_btn'), message: i18n.t('trn_confirm_q', { month: UI.monthLabel(m) }) + (incomplete.length ? '<br><br>' + UI.icon('alert-triangle', { cls: 'ic-inline warn' }) + ' ' + i18n.t('trn_confirm_block') + ' (' + incomplete.map(r => r.code).join(', ') + ')' : ''), confirmText: i18n.t('confirm'),
             onConfirm: () => { const u = AuthService.getUser(); TrnData.confirmTrn(m, u ? u.name : 'Transmission Dept'); Toast.show(i18n.t('trn_confirmed'), 'success'); Router.reload(); } });
         };
       },
@@ -417,11 +415,11 @@ const TransmissionScreen = (() => {
     const m = DataService.getMonth();
     const gsList = TrnData.GS.map(g => g.code);
     const sel = `<select class="filter-select" id="sld-gs">${gsList.map(g => `<option ${g === _gs ? 'selected' : ''}>${g}</option>`).join('')}</select>`;
-    if (_gs !== 'GS‑X') {
+    if (_gs !== 'GS05') {
       return {
         html: UI.card({ title: i18n.t('pg_trn_sld') + ' · ' + _gs, right: sel,
-          body: `<div class="next-step"><div class="next-step-icon">📐</div><div class="next-step-title">${i18n.t('sld_other')}</div>
-            <div class="next-step-desc">${L('ស្នើ Diagram ខ្សែតែមួយ (.vsdx) ពីនាយកដ្ឋានបញ្ជូន (TF‑10) ហើយនាំចូល ពេលទទួលបាន (TFR‑16)។', 'Request the single line diagram (.vsdx) from the Transmission Dept (TF‑10) and import it when received (TFR‑16).')}</div></div>` }),
+          body: `<div class="next-step"><div class="next-step-icon">${UI.icon('ruler', { size: 40 })}</div><div class="next-step-title">${i18n.t('sld_other')}</div>
+            <div class="next-step-desc">${L('Diagram នឹងបង្ហាញ ពេល GS នេះត្រូវបានបញ្ចូលក្នុងការភ្ជាប់បណ្តាញ។', 'The diagram appears once this GS is entered in the network links.')}</div></div>` }),
         bind($c) { $c.querySelector('#sld-gs').onchange = e => { _gs = e.target.value; Router.reload(); }; },
       };
     }
@@ -536,10 +534,9 @@ const TransmissionScreen = (() => {
       actions: `<button class="btn btn-ghost btn-sm" id="rp-csv">${i18n.t('excel_csv')}</button><button class="btn btn-primary btn-sm" id="rp-pdf">${i18n.t('print_pdf')}</button>`,
       html: `<div class="report-area">` +
         `<div class="dashboard-grid-2">
-          ${UI.card({ title: i18n.t('rep_letter') + ' · ' + UI.monthLabel(m), sub: L('ចេញពីប្រព័ន្ធ ជំនួសតារាង Excel', 'Produced from the system instead of Excel'), right: UI.srcBadge(isOct ? 'study' : 'sample', '6.A.1'),
+          ${UI.card({ title: i18n.t('rep_letter') + ' · ' + UI.monthLabel(m), sub: L('Loss តាមផ្នែក', 'Loss by part'), right: UI.srcBadge(isOct ? 'study' : 'sample', '6.A.1'),
             body: UI.table([{ label: L('ផ្នែក', 'Part') }, { label: '%', align: 'r' }, { label: 'kWh', align: 'r' }], letterRows,
-              { foot: [i18n.t('total') + L(' (ផលបូក)', ' (sum)'), UI.pct(b.trn.pct), UI.num(b.trn.kwh)] }) +
-              (isOct ? `<div class="note-line warn">⚠ ${L('សរុបក្នុងលិខិត៖ 2.58% · 45,993,396 kWh', 'Letter total: 2.58% · 45,993,396 kWh')} ${UI.confirmBadge()}</div>` : '') })}
+              { foot: [i18n.t('total') + L(' (ផលបូក)', ' (sum)'), UI.pct(b.trn.pct), UI.num(b.trn.kwh)] }) })}
           ${UI.card({ title: i18n.t('rep_zone'), sub: L('ចន្លោះខ្សែក្នុងបញ្ជី', 'Listed segments'), right: UI.sampleBadge(),
             body: UI.table([{ label: i18n.t('zone') }, { label: i18n.t('segment'), align: 'r' }, { label: i18n.t('sending'), align: 'r' }, { label: 'Loss (MWh)', align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('highest_line') }], zoneRows) })}
         </div>` +
@@ -560,8 +557,8 @@ const TransmissionScreen = (() => {
         $c.querySelector('#rp-gs').onchange = e => { _repGs = e.target.value; Router.reload(); };
         $c.querySelector('#rp-pdf').onclick = () => window.print();
         $c.querySelector('#rp-csv').onclick = () => ExportService.csv('ELMS_transmission_report_' + m,
-          ['GS', 'Zone', 'Energy in kWh', 'Transformer loss kWh', 'MV loss kWh', '22kV import loss kWh', 'GS loss %', 'Data status', 'Source'],
-          gs.map(r => [r.agg ? 'Other GS (' + r.n + ')' : r.code, r.zone ? TrnData.ZONES[r.zone].en : '', Math.round(r.eIn), Math.round(r.tr), Math.round(r.mv), Math.round(r.imp), r.pct.toFixed(3), r.status, 'sample']));
+          ['GS', 'Zone', 'Energy in kWh', 'Transformer loss kWh', 'MV loss kWh', '22kV import loss kWh', 'GS loss %', 'Data status'],
+          gs.map(r => [r.agg ? 'Other GS (' + r.n + ')' : r.code, r.zone ? TrnData.ZONES[r.zone].en : '', Math.round(r.eIn), Math.round(r.tr), Math.round(r.mv), Math.round(r.imp), r.pct.toFixed(3), r.status]));
       },
     };
   }

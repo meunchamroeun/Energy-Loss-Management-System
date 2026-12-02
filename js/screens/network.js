@@ -1,0 +1,232 @@
+'use strict';
+/* ═══════════════════════════════════════════════════════════
+   Network Tree — GS → 22 kV feeder → cabin → customers
+   Sample hierarchy layout (search, filters, count tiles, nested rows
+   with pills). Built only from the data the other pages use:
+   TrnData.FEEDERS / feederE, DstData.month(m).cabins and pairs,
+   SetupData.customers (customer codes under EDC CHECK cabins).
+   ═══════════════════════════════════════════════════════════ */
+i18n.add({
+  nt_sub:        { en: 'GS → 22 kV feeder → cabin → customers', km: 'GS → Feeder 22 kV → កាប៊ីន → អតិថិជន' },
+  nt_expand:     { en: 'Expand all',            km: 'ពង្រីកទាំងអស់' },
+  nt_collapse:   { en: 'Collapse all',          km: 'បង្រួមទាំងអស់' },
+  nt_search:     { en: 'Search GS, feeder, cabin or customer code…', km: 'ស្វែងរក GS, Feeder, កាប៊ីន ឬកូដអតិថិជន…' },
+  nt_gs:         { en: 'Substations (GS)',      km: 'អនុស្ថានីយ៍ (GS)' },
+  nt_feeders:    { en: 'Feeders',               km: 'Feeder' },
+  nt_feeder1:    { en: 'Feeder',                km: 'Feeder' },
+  nt_cabins:     { en: 'Cabins',                km: 'កាប៊ីន' },
+  nt_customers:  { en: 'Customer codes',        km: 'កូដអតិថិជន' },
+  nt_all_types:  { en: 'All cabin types',       km: 'គ្រប់ប្រភេទកាប៊ីន' },
+  nt_tree:       { en: 'Network tree',          km: 'មែកធាងបណ្តាញ' },
+  nt_tree_sub:   { en: 'Click a row to open or close it', km: 'ចុចលើជួរ ដើម្បីបើក ឬបិទ' },
+  nt_of:         { en: '{{a}} of {{b}} feeders', km: 'Feeder {{a}} ក្នុង {{b}}' },
+  nt_none:       { en: 'Nothing matches the filter', km: 'គ្មានលទ្ធផលត្រូវនឹងតម្រង' },
+  nt_no_cabins:  { en: 'No cabin data for this feeder', km: 'គ្មានទិន្នន័យកាប៊ីនសម្រាប់ Feeder នេះ' },
+  nt_no_cust:    { en: 'Customer codes are linked only under EDC CHECK cabins', km: 'កូដអតិថិជនភ្ជាប់តែក្រោមកាប៊ីន EDC CHECK' },
+  nt_col_cab:    { en: 'Cabin · type',          km: 'កាប៊ីន · ប្រភេទ' },
+  nt_col_loss:   { en: 'Cabin loss (0–12%)',    km: 'Loss កាប៊ីន (0–12%)' },
+  nt_col_val:    { en: 'Loss % · kVA · customers', km: 'Loss % · kVA · អតិថិជន' },
+  nt_pair:       { en: 'Pair {{p}}',            km: 'គូ {{p}}' },
+  nt_unlinked:   { en: 'Codes not linked',      km: 'កូដមិនទាន់ភ្ជាប់' },
+});
+
+const NetworkScreen = (() => {
+  const L = (km, en) => i18n.L(km, en);
+  let _q = '', _gs = 'all', _ty = 'all';
+  const _open = new Set();
+
+  const ICO = {
+    chevron: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>`,
+    gs:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+    feeder:  Sidebar.ICONS.feeder, /* same feeder icon as the sidebar */
+    cabin:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M13 7l-3 5h4l-3 5"/></svg>`,
+    user:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+    search:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>`,
+  };
+  const lossCol = v => v === null || v === undefined ? 'var(--c-muted)' : v < 0 ? '#3B82F6' : v >= 5 ? '#EF4444' : v >= 3 ? '#F59E0B' : '#10B981';
+  const pctTxt = v => v === null || v === undefined ? i18n.t('no_data') : UI.num(v, 2) + '%';
+
+  /* ── Tree from existing data ── */
+  function _tree(m) {
+    const d = DstData.month(m);
+    const fe = TrnData.feederE(m).filter(f => !f.agg);
+    const cust = SetupData.customers();
+    const q = _q.toLowerCase();
+    const gsList = [...new Set(TrnData.FEEDERS.map(f => f.gs))];
+    return gsList.filter(g => _gs === 'all' || g === _gs).map(g => {
+      const gsInfo = TrnData.GS.find(x => x.code === g) || { kv: '115/22 kV' };
+      const feeders = TrnData.FEEDERS.filter(f => f.gs === g).map(f => {
+        const e = fe.find(x => x.key === f.key) || {};
+        const pair = d.pairs.find(p => p.a === f.key || p.b === f.key) || null;
+        let cabins = d.cabins.filter(c => c.feeder === f.key && (_ty === 'all' || c.type === _ty)).map(c => {
+          const cs = cust.filter(x => x.home === c.dp);
+          return Object.assign({}, c, { cust: cs });
+        });
+        const hit = s => String(s).toLowerCase().includes(q);
+        if (q && !hit(g) && !hit(f.key)) {
+          cabins = cabins.filter(c => hit(c.dp) || c.cust.some(x => hit(x.code))).map(c => hit(c.dp) ? c : Object.assign({}, c, { cust: c.cust.filter(x => hit(x.code)) }));
+          if (!cabins.length) return null;
+        }
+        if (!q && _ty !== 'all' && !cabins.length) return null;
+        return { key: f.key, f: f.f, pilot: f.pilot, kwh: e.kwh, status: e.status, pair, cabins };
+      }).filter(Boolean);
+      return { code: g, kv: gsInfo.kv, feeders };
+    }).filter(g => g.feeders.length);
+  }
+
+  function mount() {
+    const m = DataService.getMonth();
+    const gsList = [...new Set(TrnData.FEEDERS.map(f => f.gs))];
+    const $c = document.getElementById('content');
+    $c.innerHTML = UI.pageHeader({
+      title: UI.titleFor('/network/hierarchy'), sub: i18n.t('nt_sub'),
+      actions: `<button class="btn btn-ghost btn-sm" id="nt-exp">${i18n.t('nt_expand')}</button><button class="btn btn-ghost btn-sm" id="nt-col">${i18n.t('nt_collapse')}</button>`,
+    });
+    /* own filters in the filter bar: search, GS, cabin type */
+    const fc = $c.querySelector('.filter-controls');
+    fc.insertAdjacentHTML('afterbegin', `
+      <div class="fl-table-search-wrap" style="width:260px;"><span class="fl-search-icon">${ICO.search}</span>
+        <input type="text" id="nt-q" class="fl-table-search" style="width:260px;" placeholder="${UI.esc(i18n.t('nt_search'))}" value="${UI.esc(_q)}"></div>
+      <select class="filter-select" id="nt-gs"><option value="all">${i18n.t('mt_all_gs')}</option>${gsList.map(g => `<option value="${g}" ${_gs === g ? 'selected' : ''}>${g}</option>`).join('')}</select>
+      <select class="filter-select" id="nt-ty"><option value="all">${i18n.t('nt_all_types')}</option>${['mv', 'lv', 'check', 'none'].map(t => `<option value="${t}" ${_ty === t ? 'selected' : ''}>${i18n.t('ty_' + t)}</option>`).join('')}</select>
+      <span class="filter-indicator" id="nt-ind" style="display:none;"></span>`);
+    $c.insertAdjacentHTML('beforeend', `<div id="nt-kpis"></div><div id="nt-main"></div>`);
+    UI.bindPage($c);
+    if (!_open.size) gsList.forEach(g => _open.add('gs:' + g));
+
+    $c.querySelector('#nt-q').addEventListener('input', e => {
+      _q = e.target.value.trim();
+      if (_q) _tree(m).forEach(g => { _open.add('gs:' + g.code); g.feeders.forEach(f => { _open.add('f:' + f.key); f.cabins.forEach(c => _open.add('c:' + c.dp)); }); });
+      _render();
+    });
+    $c.querySelector('#nt-gs').addEventListener('change', e => { _gs = e.target.value; _render(); });
+    $c.querySelector('#nt-ty').addEventListener('change', e => { _ty = e.target.value; _render(); });
+    $c.querySelector('#nt-exp').addEventListener('click', () => { _tree(m).forEach(g => { _open.add('gs:' + g.code); g.feeders.forEach(f => _open.add('f:' + f.key)); }); _render(); });
+    $c.querySelector('#nt-col').addEventListener('click', () => { _open.clear(); _render(); });
+    _render();
+  }
+
+  function _render() {
+    const m = DataService.getMonth();
+    const tree = _tree(m);
+    const fds = tree.flatMap(g => g.feeders), cabs = fds.flatMap(f => f.cabins), cust = cabs.flatMap(c => c.cust);
+    const metered = cabs.filter(c => c.hasMeter).length;
+    const unlinked = cust.filter(c => c.link !== 'linked').length;
+
+    document.getElementById('nt-kpis').innerHTML = `<div class="kpi-grid">
+      ${UI.kpi({ icon: 'network', label: i18n.t('nt_gs'), value: tree.length, sub: L('មាន Feeder ក្នុងបញ្ជី', 'with listed feeders') })}
+      ${UI.kpi({ icon: 'feeder', label: i18n.t('nt_feeders'), value: fds.length, sub: L(`${fds.filter(f => f.pilot).length} ក្នុងសាកល្បង EDC CHECK`, `${fds.filter(f => f.pilot).length} in the EDC CHECK pilot`), ring: fds.length ? fds.filter(f => f.pilot).length / fds.length * 100 : 0 })}
+      ${UI.kpi({ icon: 'gauge', label: i18n.t('nt_cabins'), value: cabs.length, sub: L(`${metered} មាននាឡិកាស្ទង់`, `${metered} with a meter`), ring: cabs.length ? metered / cabs.length * 100 : 0 })}
+      ${UI.kpi({ icon: 'users', label: i18n.t('nt_customers'), value: UI.num(cust.length), sub: i18n.t('nt_unlinked') + ' ' + unlinked, tone: unlinked ? 'warn' : 'ok', ring: cust.length ? (cust.length - unlinked) / cust.length * 100 : 100 })}
+    </div>`;
+    UI.drawRings(document.getElementById('nt-kpis'));
+
+    const all = TrnData.FEEDERS.length;
+    const ind = document.getElementById('nt-ind');
+    ind.textContent = i18n.t('nt_of', { a: fds.length, b: all });
+    ind.style.display = fds.length < all ? '' : 'none';
+
+    /* attention: cabins above the threshold and codes not linked */
+    const T = DstData.THRESHOLD;
+    const att = cabs.filter(c => c.lossPct !== null && c.lossPct !== undefined && (c.lossPct >= T.pct || c.lossPct < 0))
+      .sort((a, b) => (b.lossKwh || 0) - (a.lossKwh || 0))
+      .map(c => ({ key: 'c:' + c.dp, id: c.dp, val: UI.num(c.lossPct, 2) + '%', sub: `${c.feeder} · ${UI.num(c.lossKwh)} kWh`, sev: c.lossPct < 0 ? 'info' : c.lossKwh >= T.kwh ? 'error' : 'warning' }));
+    cabs.filter(c => c.cust.some(x => x.link !== 'linked')).forEach(c => att.push({ key: 'c:' + c.dp, id: c.dp, val: c.cust.filter(x => x.link !== 'linked').length, sub: i18n.t('nt_unlinked') + ' · ' + c.feeder, sev: 'warning' }));
+
+    const treeHtml = tree.length ? tree.map(_gsBlock).join('') : `<div style="padding:40px;text-align:center;color:var(--c-muted);">${i18n.t('nt_none')}</div>`;
+    document.getElementById('nt-main').innerHTML = `<div class="fl-main-grid elms-main-row" style="margin-bottom:var(--space-md);">
+      <div class="card"><div class="card-header"><div><div class="card-title">${UI.icon('network')} ${i18n.t('nt_tree')}</div><div class="card-subtitle">${i18n.t('nt_tree_sub')} · ${UI.monthLabel(m)}</div></div></div>
+        <div class="hier-tree">${treeHtml}</div></div>
+      <div style="display:flex;flex-direction:column;gap:var(--space-md);min-width:0;">
+        <div class="card" style="flex:1;"><div class="card-header"><div class="card-title">${UI.icon('alert-triangle')} ${i18n.t('att_title')}</div><span class="badge ${att.length ? 'badge-error' : 'badge-success'}">${att.length}</span></div>
+          <div>${UI.attention(att.slice(0, 14))}</div></div>
+      </div></div>`;
+
+    const main = document.getElementById('nt-main');
+    main.querySelectorAll('[data-tg]').forEach(el => el.addEventListener('click', () => {
+      const k = el.dataset.tg;
+      _open.has(k) ? _open.delete(k) : _open.add(k);
+      _render();
+    }));
+    main.querySelectorAll('.fl-crit-item[data-detail]').forEach(el => el.addEventListener('click', () => {
+      const dp = el.dataset.detail.slice(2);
+      const c = cabs.find(x => x.dp === dp);
+      if (!c) return;
+      _open.add('gs:' + c.feeder.split('‑')[0]); _open.add('f:' + c.feeder); _open.add('c:' + c.dp);
+      _render();
+      const row = document.querySelector(`[data-tg="c:${CSS.escape(c.dp)}"]`);
+      if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }));
+  }
+
+  function _gsBlock(g) {
+    const k = 'gs:' + g.code, open = _open.has(k);
+    const cabs = g.feeders.reduce((s, f) => s + f.cabins.length, 0);
+    const kwh = g.feeders.reduce((s, f) => s + (f.kwh || 0), 0);
+    return `<div class="hier-company-block">
+      <div class="hier-company-header" data-tg="${k}">
+        <span class="hier-chevron ${open ? 'open' : ''}">${ICO.chevron}</span>
+        <span class="hier-company-icon">${ICO.gs}</span>
+        <div class="hier-company-info"><span class="hier-company-name">${g.code}</span><span class="hier-company-full">${g.kv}</span></div>
+        <div class="hier-node-stats">
+          <span class="hier-stat-pill">${g.feeders.length} ${g.feeders.length === 1 ? i18n.t('nt_feeder1') : i18n.t('nt_feeders')}</span>
+          <span class="hier-stat-pill">${cabs} ${i18n.t('nt_cabins')}</span>
+          <span class="hier-stat-pill">E ${UI.gwh(kwh, 2)} GWh</span>
+        </div>
+      </div>
+      <div class="hier-children ${open ? '' : 'hier-hidden'}">${g.feeders.map(_feederBlock).join('')}</div>
+    </div>`;
+  }
+
+  function _feederBlock(f) {
+    const k = 'f:' + f.key, open = _open.has(k);
+    const p = f.pair, col = lossCol(p ? p.pct : null);
+    const nCust = f.cabins.reduce((s, c) => s + c.cust.length, 0);
+    return `<div class="hier-sub-block">
+      <div class="hier-sub-header" data-tg="${k}">
+        <span class="hier-chevron ${open ? 'open' : ''}">${ICO.chevron}</span>
+        <span class="hier-sub-icon" style="color:var(--c-primary);">${ICO.feeder}</span>
+        <div class="hier-sub-info"><span class="hier-sub-id">${f.pilot ? 'EDC CHECK · ' + i18n.t('set') + ' ' + f.pilot.replace(/\D/g, '') : L('ក្រៅសាកល្បង', 'outside the pilot')}</span>
+          <span class="hier-sub-name">${f.key}</span>
+          <span class="hier-sub-kv">22 kV · E ${UI.gwh(f.kwh, 2)} GWh</span></div>
+        <div class="hier-node-stats">
+          ${p ? `<span class="hier-stat-pill" style="color:${col};border-color:${col}30;">L3 ${pctTxt(p.pct)} · ${i18n.t('nt_pair', { p: p.id })}</span>` : ''}
+          <span class="hier-stat-pill">${f.cabins.length} ${i18n.t('nt_cabins')}</span>
+          <span class="hier-stat-pill">${nCust} ${i18n.t('mt_customers')}</span>
+          ${UI.status(f.status || 'missing')}
+        </div>
+      </div>
+      <div class="hier-children ${open ? '' : 'hier-hidden'}">
+        ${f.cabins.length ? `<div class="hier-feeder-col-header"><span>${i18n.t('nt_col_cab')}</span><span>${i18n.t('nt_col_loss')}</span><span>${i18n.t('nt_col_val')}</span></div>
+        ${f.cabins.map(_cabinRow).join('')}` : `<div class="muted-sm" style="padding:10px 34px;color:var(--c-muted);font-size:0.75rem;">${i18n.t('nt_no_cabins')}</div>`}
+      </div>
+    </div>`;
+  }
+
+  function _cabinRow(c) {
+    const k = 'c:' + c.dp, open = _open.has(k);
+    const v = c.type === 'check' ? c.lossPct : null;
+    const col = lossCol(v);
+    const w = v === null || v === undefined ? 0 : Math.min(Math.abs(v) / 12 * 100, 100);
+    const cust = c.cust.length ? `<div class="hier-children ${open ? '' : 'hier-hidden'}" style="padding-left:44px;">
+        ${c.cust.map(x => `<div class="hier-feeder-row" style="cursor:default;">
+          <span class="hier-feeder-icon" style="color:var(--c-muted);">${ICO.user}</span>
+          <div class="hier-feeder-left"><span class="hier-feeder-id">${x.code}</span><span class="hier-feeder-branch">${UI.esc(x.name)} · ${i18n.t('cls_' + x.cls)}</span></div>
+          <div class="hier-feeder-bar-col"><span class="hier-feeder-meta">${x.meter || '—'}</span></div>
+          <div class="hier-feeder-right"><span class="badge ${x.link === 'linked' ? 'badge-success' : 'badge-warning'}" style="font-size:0.625rem;padding:1px 6px;">${i18n.t('lks_' + x.link)}</span></div>
+        </div>`).join('')}</div>` : '';
+    return `<div class="hier-feeder-row" ${c.cust.length ? `data-tg="${k}"` : ''}>
+        <span class="hier-feeder-icon" style="color:var(--c-muted);">${c.cust.length ? `<span class="hier-chevron ${open ? 'open' : ''}" style="display:inline-flex;">${ICO.chevron}</span>` : ICO.cabin}</span>
+        <div class="hier-feeder-left"><span class="hier-feeder-id">${c.dp}</span><span class="hier-feeder-branch">${i18n.t('ty_' + c.type)}${c.type === 'check' && c.route ? ' · ' + c.route : ''}</span></div>
+        <div class="hier-feeder-bar-col"><div class="hier-feeder-bar-track"><div class="hier-feeder-bar-tech" style="width:${w}%;background:${col};"></div></div></div>
+        <div class="hier-feeder-right">
+          <span class="hier-feeder-loss" style="color:${col};">${c.type === 'check' ? pctTxt(v) : '—'}</span>
+          <span class="hier-feeder-meta">${c.kva} kVA</span>
+          <span class="hier-feeder-meta">${c.cust.length || '—'}</span>
+          ${UI.status(c.type === 'check' ? (c.lossStatus || c.status) : c.status)}
+        </div>
+      </div>${cust}`;
+  }
+
+  return { mount, unmount() {} };
+})();

@@ -21,10 +21,10 @@ const TrnData = (() => {
   const L2_SUM = L2_SPLIT.tr + L2_SPLIT.mv + L2_SPLIT.imp22;
 
   /* ── Substations (SUBSTATION) ──────────────────────────
-     GS‑X = the GS of the Oct 2025 monthly sheet (study 6.A.1); its name is not in the study.
+     GS05 = the GS of the Oct 2025 monthly sheet (study 6.A.1); its name is not in the study.
      share = share of energy in at GS level (sample). */
   const GS = [
-    { code: 'GS‑X',      kv: '230/115/22 kV', zone: 'z_pp',    share: 0.105, meters: 64, hes: 52, sheet: true },
+    { code: 'GS05',      kv: '230/115/22 kV', zone: 'z_pp',    share: 0.105, meters: 64, hes: 52, sheet: true },
     { code: 'GS01',      kv: '115/22 kV',     zone: 'z_pp',    share: 0.071, meters: 38, hes: 38 },
     { code: 'GS02',      kv: '115/22 kV',     zone: 'z_pp',    share: 0.064, meters: 34, hes: 30 },
     { code: 'GS09',      kv: '115/22 kV',     zone: 'z_pp',    share: 0.058, meters: 30, hes: 30 },
@@ -57,7 +57,7 @@ const TrnData = (() => {
       const imp = L2_SPLIT.imp22 * f * g.share;
       let bus230 = g.kv.startsWith('230') ? eIn * Math.abs(_noise('b' + g.code + m, 0.0006)) : null;
       let status = g.hes === g.meters ? 'measured' : 'manual';
-      if (g.code === 'GS‑X' && m === '2026-10') bus230 = -291954; /* like TF‑06 (Oct 2025) */
+      if (g.code === 'GS05' && m === '2026-10') bus230 = -291954; /* like TF‑06 (Oct 2025) */
       if (g.code === 'GS10' && m === '2026-10') status = 'partial';
       const loss = tr + mv + imp;
       return { code: g.code, kv: g.kv, zone: g.zone, eIn, tr, mv, imp, bus230, loss, pct: loss / eIn * 100, status, tcon: g.tcon };
@@ -71,14 +71,14 @@ const TrnData = (() => {
 
   /* ── Line segments (L1) — 192 segments, sending − receiving ── */
   const SEGMENTS = [
-    { id: '272', from: 'GS Takeo', to: 'GS‑X',  kv: 230, zone: 'z_south', w: 0.060 },
-    { id: '273', from: 'GS Takeo', to: 'GS‑X',  kv: 230, zone: 'z_south', w: 0.058 },
-    { id: '274', from: 'GS‑X',     to: 'GS KDS', kv: 230, zone: 'z_pp',   w: 0.034, since: '2024-06-21' },
-    { id: '275', from: 'GS‑X',     to: 'GS KDS', kv: 230, zone: 'z_pp',   w: 0.033, since: '2024-06-21' },
-    { id: '278', from: 'GS12',     to: 'GS‑X',  kv: 230, zone: 'z_pp',    w: 0.041 },
-    { id: '279', from: 'GS‑X',     to: 'GS12',  kv: 230, zone: 'z_pp',    w: 0.012, reg: '2.8.0' },
-    { id: '171', from: 'GS‑X',     to: 'GS78 · GS KPS (T‑Con)', kv: 115, zone: 'z_west', w: 0.026, tcon: true },
-    { id: '172', from: 'GS‑X',     to: 'GS10',  kv: 115, zone: 'z_pp',    w: 0.022 },
+    { id: '272', from: 'GS Takeo', to: 'GS05',  kv: 230, zone: 'z_south', w: 0.060 },
+    { id: '273', from: 'GS Takeo', to: 'GS05',  kv: 230, zone: 'z_south', w: 0.058 },
+    { id: '274', from: 'GS05',     to: 'GS KDS', kv: 230, zone: 'z_pp',   w: 0.034, since: '2024-06-21' },
+    { id: '275', from: 'GS05',     to: 'GS KDS', kv: 230, zone: 'z_pp',   w: 0.033, since: '2024-06-21' },
+    { id: '278', from: 'GS12',     to: 'GS05',  kv: 230, zone: 'z_pp',    w: 0.041 },
+    { id: '279', from: 'GS05',     to: 'GS12',  kv: 230, zone: 'z_pp',    w: 0.012, reg: '2.8.0' },
+    { id: '171', from: 'GS05',     to: 'GS78 · GS KPS (T‑Con)', kv: 115, zone: 'z_west', w: 0.026, tcon: true },
+    { id: '172', from: 'GS05',     to: 'GS10',  kv: 115, zone: 'z_pp',    w: 0.022 },
     { id: 'L‑0910', from: 'GS10',  to: 'GS09',  kv: 115, zone: 'z_pp',    w: 0.015 },
     { id: 'L‑0102', from: 'GS01',  to: 'GS02',  kv: 115, zone: 'z_pp',    w: 0.012 },
     { id: 'L‑TK39', from: 'GS Takeo', to: 'GS39', kv: 115, zone: 'z_south', w: 0.018 },
@@ -145,16 +145,16 @@ const TrnData = (() => {
     Object.assign(rest, { kwh: b.aTrn - used, status: 'measured', n: 48 + 6 - SOURCE_GROUPS.filter(g => !g.rest && !g.reverse).reduce((s, g) => s + g.n, 0) });
     const imp = rows.find(r => r.key === 'src_import');
     const imports = IMPORTS.map(i => ({ code: i.code, km: i.km, en: i.en, kwh: imp.kwh * i.share,
-      status: i.code === 'EGAT' && m === '2026-10' ? 'estimated' : 'measured' }));
+      status: i.code === 'EGAT' ? 'manual' : 'measured' })); /* HES load profile, or manual entry for an offline meter */
     return { rows, imports, total: b.aTrn };
   }
 
   /* ── Network changes (NETWORK_CHANGE) — split the month ── */
   const CHANGES_BASE = [
-    { id: 'NC‑01', date: '2024-06-21', gs: 'GS‑X', type: 'ch_newline', obj: '274, 275 → GS KDS', reason_km: 'ខ្សែ 274 និង 275 ភ្ជាប់ទៅ GS KDS', reason_en: 'Lines 274 and 275 connected to GS KDS', src: 'study' },
+    { id: 'NC‑01', date: '2024-06-21', gs: 'GS05', type: 'ch_newline', obj: '274, 275 → GS KDS', reason_km: 'ខ្សែ 274 និង 275 ភ្ជាប់ទៅ GS KDS', reason_en: 'Lines 274 and 275 connected to GS KDS', src: 'study' },
     { id: 'NC‑02', date: '2025-03-01', gs: 'GS KPS', type: 'ch_tcon', obj: '171', reason_km: 'ខ្សែ 171 «To GS 78, GS KPS T‑Con»', reason_en: 'Line 171 "To GS 78, GS KPS T‑Con"', src: 'study' },
     { id: 'NC‑03', date: '2026-07-09', gs: 'GS39', type: 'ch_mobile', obj: 'TR Mobile 25 MVA', reason_km: 'ជួសជុល TR.1', reason_en: 'TR.1 under repair', src: 'sample', until: '2026-08-02' },
-    { id: 'NC‑04', date: '2026-09-18', gs: 'GS Takeo', type: 'ch_cutin', obj: 'L‑TK39 → GS (new, sample)', reason_km: 'ខ្សែកាត់ចូល GS ថ្មី', reason_en: 'Line cut into a new GS', src: 'sample' },
+    { id: 'NC‑04', date: '2026-09-18', gs: 'GS Takeo', type: 'ch_cutin', obj: 'L‑TK39 → GS TK‑2 (new)', reason_km: 'ខ្សែកាត់ចូល GS ថ្មី', reason_en: 'Line cut into a new GS', src: 'sample' },
     { id: 'NC‑05', date: '2026-10-14', gs: 'GS12', type: 'ch_mobile', obj: 'TR Mobile 50 MVA', reason_km: 'ថែទាំ TR.232/132', reason_en: 'Maintenance of TR.232/132', src: 'sample', until: '2026-10-27' },
     { id: 'NC‑06', date: '2026-10-22', gs: 'GS KPS', type: 'ch_feeder', obj: 'F7 → GS78', reason_km: 'ផ្លាស់ Feeder F7', reason_en: 'Feeder F7 moved', src: 'sample' },
   ];
@@ -195,8 +195,8 @@ const TrnData = (() => {
   const CD = [
     { code: 'C‑01', name: 'K‑Cement',      cls: 'C', gs: 'GS Takeo', kv: '115 kV', share: 0.31, src: 'study' },
     { code: 'C‑02', name: 'Chip Mong',     cls: 'C', gs: 'GS KPS',   kv: '115 kV', share: 0.22, src: 'study' },
-    { code: 'D‑01', name: 'Industrial Park (sample)', cls: 'D', gs: 'GS KDS', kv: '22 kV', share: 0.27, src: 'sample' },
-    { code: 'D‑02', name: 'Steel mill (sample)',      cls: 'D', gs: 'GS‑X',  kv: '22 kV', share: 0.20, src: 'sample' },
+    { code: 'D‑01', name: 'Industrial customer 01', cls: 'D', gs: 'GS KDS', kv: '22 kV', share: 0.27, src: 'sample' },
+    { code: 'D‑02', name: 'Industrial customer 02',      cls: 'D', gs: 'GS05',  kv: '22 kV', share: 0.20, src: 'sample' },
   ];
   function cdEnergy(m) {
     const b = DataService.balance(m);
@@ -209,20 +209,20 @@ const TrnData = (() => {
 
   /* ── 22 kV feeder hand-over E (key: GS code + feeder number) ── */
   const FEEDERS = [
-    { key: 'GS01‑F40', gs: 'GS01', f: 'F40', w: 0.009, pilot: 'Set 1' },
-    { key: 'GS11‑F9',  gs: 'GS11', f: 'F9',  w: 0.008, pilot: 'Set 1' },
-    { key: 'GS02‑F33', gs: 'GS02', f: 'F33', w: 0.007, pilot: 'Set 2' },
-    { key: 'GS09‑F8',  gs: 'GS09', f: 'F8',  w: 0.006, pilot: 'Set 2' },
-    { key: 'GS01‑F28', gs: 'GS01', f: 'F28', w: 0.008, pilot: 'Set 3' },
-    { key: 'GS09‑F1',  gs: 'GS09', f: 'F1',  w: 0.007, pilot: 'Set 3' },
-    { key: 'GS09‑F17', gs: 'GS09', f: 'F17', w: 0.006, pilot: 'Set 3' },
-    { key: 'GS02‑F19', gs: 'GS02', f: 'F19', w: 0.007, pilot: 'Set 3' },
-    { key: 'GS39‑F7',  gs: 'GS39', f: 'F7',  w: 0.004 },
+    { key: 'GS01‑F40', gs: 'GS01', f: 'F40', w: 0.0015, pilot: 'Set 1' },
+    { key: 'GS11‑F9',  gs: 'GS11', f: 'F9',  w: 0.0013, pilot: 'Set 1' },
+    { key: 'GS02‑F33', gs: 'GS02', f: 'F33', w: 0.0030, pilot: 'Set 2' },
+    { key: 'GS09‑F8',  gs: 'GS09', f: 'F8',  w: 0.0028, pilot: 'Set 2' },
+    { key: 'GS01‑F28', gs: 'GS01', f: 'F28', w: 0.0037, pilot: 'Set 3' },
+    { key: 'GS09‑F1',  gs: 'GS09', f: 'F1',  w: 0.0034, pilot: 'Set 3' },
+    { key: 'GS09‑F17', gs: 'GS09', f: 'F17', w: 0.0033, pilot: 'Set 3' },
+    { key: 'GS02‑F19', gs: 'GS02', f: 'F19', w: 0.0036, pilot: 'Set 3' },
+    { key: 'GS39‑F7',  gs: 'GS39', f: 'F7',  w: 0.0018 },
   ];
   function feederE(m) {
     const b = DataService.balance(m);
     const rows = FEEDERS.map(f => ({ key: f.key, gs: f.gs, f: f.f, pilot: f.pilot,
-      kwh: b.E * f.w * (1 + _noise(f.key + m, 0.1)),
+      kwh: b.E * f.w * (1 + _noise(f.key + m, 0.04)),
       status: f.gs === 'GS39' ? 'manual' : (f.gs === 'GS10' && m === '2026-10' ? 'partial' : 'measured') }));
     const listed = rows.reduce((s, r) => s + r.kwh, 0);
     rows.push({ key: 'OTHER', agg: true, kwh: b.E - listed, status: 'measured' });
@@ -235,14 +235,18 @@ const TrnData = (() => {
       const offline = g.meters - g.hes;
       let manualIn = offline;
       if (m === '2026-10' && g.code === 'GS10') manualIn = offline - 1;
+      /* readings entered in Meter data › Manual entry for meters that were waiting */
+      const sv = Storage.get('manual_' + m) || {};
+      const saved = Object.keys(sv).filter(k => k.startsWith('trn|' + g.code + '|') && sv[k].w).length;
+      manualIn = Math.min(offline, manualIn + saved);
       return { code: g.code, meters: g.meters, hes: g.hes, offline, manualIn, complete: g.hes + manualIn === g.meters };
     });
   }
 
-  /* ── Single line diagram data for GS‑X (from the Oct 2025 sheet) ── */
+  /* ── Single line diagram data for GS05 (from the Oct 2025 sheet) ── */
   function sld(m) {
     const b = DataService.balance(m);
-    const gx = gsLoss(m).find(r => r.code === 'GS‑X');
+    const gx = gsLoss(m).find(r => r.code === 'GS05');
     const e = gx.eIn;
     const mwh = v => v / 1000;
     const lines230 = [
@@ -263,17 +267,18 @@ const TrnData = (() => {
     const out22 = ['F1', 'F2', 'F3', 'F6', 'F7', 'F9', 'F12', 'F15', 'F18', 'F21', 'F24', 'F27', 'F30', 'F33', 'F36']
       .map((id, i) => ({ id, v: e * (0.018 + (i % 4) * 0.004), ipp: id === 'F27' ? 'Vattanac II' : null }));
     const aux = [{ id: 'F4', v: e * 0.0008 }, { id: 'F16', v: e * 0.0007 }];
-    return { code: 'GS‑X', e, gx, lines230, trs, lines115, tr22, inc22, out22, aux, mwh, month: m, b };
+    return { code: 'GS05', e, gx, lines230, trs, lines115, tr22, inc22, out22, aux, mwh, month: m, b };
   }
   function L2(km, en) { return i18n.L(km, en); }
 
   /* ── Alerts (Transmission) for the dashboard / bell ── */
   function alerts(m) {
     const out = [];
-    const gx = gsLoss(m).find(r => r.code === 'GS‑X');
-    if (gx.bus230 !== null && gx.bus230 < 0) out.push({ dept: 'trn', where: 'GS‑X · Busbar 230 kV', type_km: 'Balance អវិជ្ជមាន', type_en: 'Negative balance', pct: gx.bus230 / gx.eIn * 100, kwh: Math.abs(gx.bus230), month: m, src: 'sample' });
+    const gx = gsLoss(m).find(r => r.code === 'GS05');
+    if (gx.bus230 !== null && gx.bus230 < 0) out.push({ dept: 'trn', where: 'GS05 · Busbar 230 kV', type_km: 'Loss អវិជ្ជមាន', type_en: 'Negative loss', pct: gx.bus230 / gx.eIn * 100, kwh: Math.abs(gx.bus230), month: m, src: 'sample' });
     if (m === '2026-10') out.push({ dept: 'trn', where: 'Line 172 → GS 10', type_km: 'អំណានបាត់', type_en: 'Missing reading', pct: null, kwh: null, month: m, src: 'sample' });
-    if (m === '2026-10') out.push({ dept: 'trn', where: 'GS KPS · F7', type_km: 'Main ធៀប Backup', type_en: 'Main vs Backup', pct: 0.21, kwh: 14230, month: m, src: 'sample' });
+    if (m === '2026-10') out.push({ dept: 'trn', where: 'GS KPS · F7 M/B', type_km: 'Main ធៀប Backup', type_en: 'Main vs Backup', pct: 0.46, kwh: 14230, month: m, src: 'sample' });
+    if (m === '2026-09') out.push({ dept: 'trn', where: 'GS Takeo · Line 272 M/B', type_km: 'Main ធៀប Backup', type_en: 'Main vs Backup', pct: 0.48, kwh: 412300, month: m, src: 'sample' });
     return out;
   }
 

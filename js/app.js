@@ -7,7 +7,11 @@
   ThemeService.init();
   AuthService.init();
 
+  /* a stored session for an account no longer listed (or disabled) is closed */
+  if (AuthService.isLoggedIn() && !(Access.me() && Access.me().active)) AuthService.logout();
   Router.setAuthCheck(() => AuthService.isLoggedIn());
+  /* rights from Setup › Users & roles: guard each page, then strip controls the role may not use */
+  Router.setGuard(path => Access.canRoute(path), Access.DeniedScreen, $c => Access.apply($c));
 
   Router.register('/login',     LoginScreen);
   Router.register('/dashboard', DashboardScreen);
@@ -20,12 +24,27 @@
   ['/trn/substations', '/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld', '/trn/report']
     .forEach(r => Router.register(r, TransmissionScreen));
 
+  /* Distribution menu */
+  ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period', '/dst/cabin', '/dst/alerts', '/dst/province']
+    .forEach(r => Router.register(r, DistributionScreen));
+
+  /* Energy balance menu (the Dashboard is its first page) */
+  ['/bal/levels', '/bal/tl-ntl', '/bal/confirm']
+    .forEach(r => Router.register(r, BalanceScreen));
+
+  /* Setup, Meter data and Billing data menus */
+  Router.register('/network/hierarchy', NetworkScreen);
+  Router.register('/setup', SetupScreen);
+  ['/setup/network', '/setup/meters', '/setup/thresholds', '/setup/users', '/setup/audit'].forEach(r => Router.register(r, SetupScreen));
+  ['/meter/hes', '/meter/manual', '/meter/upload', '/meter/status'].forEach(r => Router.register(r, MeterScreen));
+  ['/bill/upload', '/bill/links'].forEach(r => Router.register(r, BillingScreen));
+
   /* Pages of other menus show "built in the next step" until added */
   Router.setFallback(UI.NextStepScreen);
 
   const hash = window.location.hash.replace('#', '').split('?')[0];
   if (AuthService.isLoggedIn()) { Sidebar.render(); TopBar.render(); }
-  Router.go(AuthService.isLoggedIn() ? (hash && hash !== '/login' ? hash : '/dashboard') : '/login');
+  Router.go(AuthService.isLoggedIn() ? (hash && hash !== '/login' ? hash : Access.home()) : '/login');
 
   /* One toggle re-renders the whole UI in the other language */
   document.addEventListener('lms:langchange', () => {

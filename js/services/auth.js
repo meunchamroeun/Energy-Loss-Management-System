@@ -7,18 +7,21 @@ const AuthService = (() => {
   const PASSWORD = 'edc1234';
   let _user = null;
 
-  const ROLES = ['role_mgmt', 'role_gen', 'role_trn', 'role_dst', 'role_ict', 'role_loss'];
+  const ROLES = ['role_mgmt', 'role_gen', 'role_trn', 'role_dst', 'role_ict', 'role_loss', 'role_prov'];
 
   function init() { _user = Storage.get('user'); }
 
   function login(username, password, role) {
-    if (password !== PASSWORD) return { ok: false, error: i18n.t('login_err_bad') };
     const name = username.trim();
+    /* only active accounts listed in Setup › Users & roles can sign in */
+    const known = SetupData.users().find(u => u.login === name.toLowerCase());
+    if (!known || !known.active || password !== PASSWORD) return { ok: false, error: i18n.t('login_err_bad') };
     _user = {
-      username: name,
-      name: name.charAt(0).toUpperCase() + name.slice(1),
-      initials: name.slice(0, 2).toUpperCase(),
-      role: ROLES.includes(role) ? role : 'role_mgmt',
+      username: known.login,
+      name: known.name,
+      initials: known.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(),
+      role: known.role,
+      unit: known.unit,
     };
     Storage.set('user', _user);
     return { ok: true };

@@ -129,8 +129,8 @@ const DataService = (() => {
   /* L3–L5 on the pilot only (Set 1: GS01‑F40 / GS11‑F9). Sample values. */
   const PILOT_LEVELS = {
     l3: { pct: 1.84, kwh: 61420,  status: 'measured', note_km: 'គូ Feeder GS01‑F40 / GS11‑F9 (សំណុំ ១)', note_en: 'Feeder pair GS01‑F40 / GS11‑F9 (Set 1)' },
-    l4: { pct: 3.12, kwh: 18930,  status: 'partial',  note_km: 'កាប៊ីនមាន EDC CHECK និង Billing រយៈពេលដូចគ្នា', note_en: 'Cabins with EDC CHECK and billing in the same period' },
-    l5: { pct: null, kwh: null,   status: 'missing',  note_km: 'Billing មិនទាន់ស្ថិតក្នុងរយៈពេលដូចគ្នា', note_en: 'Billing not yet in the same period' },
+    l4: { pct: 3.12, kwh: 18930,  status: 'partial',  note_km: 'កាប៊ីន EDC CHECK លើ GS01‑F40 · Billing រយៈពេលដូចគ្នា', note_en: 'EDC CHECK cabins on GS01‑F40 · billing in the same period' },
+    l5: { pct: null, kwh: null,   status: 'missing',  note_km: 'កាប៊ីន EDC CHECK លើ GS11‑F9 · Billing មិនទាន់ស្ថិតក្នុងរយៈពេលដូចគ្នា', note_en: 'EDC CHECK cabins on GS11‑F9 · billing not yet in the same period' },
   };
 
   /* ── Monthly confirmation by department ──────────────── */
@@ -140,9 +140,9 @@ const DataService = (() => {
     const idx = MONTHS.indexOf(m);
     const last = MONTHS.length - 1;
     const base = {
-      gen: idx < last ? { state: 'confirmed', by: 'Generation Dept', date: _confirmDate(m, 6) } : { state: 'pending' },
-      trn: idx < last ? { state: 'confirmed', by: 'Transmission Dept', date: _confirmDate(m, 12) } : { state: 'pending' },
-      dst: idx < last ? { state: 'confirmed', by: 'Distribution Business Dept', date: _confirmDate(m, 18) } : { state: 'not_ready' },
+      gen: idx < last ? { state: 'confirmed', by: 'role_gen', date: _confirmDate(m, 6) } : { state: 'pending' },
+      trn: idx < last ? { state: 'confirmed', by: 'role_trn', date: _confirmDate(m, 12) } : { state: 'pending' },
+      dst: idx < last ? { state: 'confirmed', by: 'role_dst', date: _confirmDate(m, 18) } : { state: 'not_ready' },
     };
     return Object.assign(base, saved);
   }
@@ -243,7 +243,7 @@ const DataService = (() => {
   }
 
   const COD_TARIFF = [
-    { plant: 'ODMPI',    cod: '2026-12-01', tariff: 7.85, from: '2026-12-01', note_km: 'ថ្ងៃ COD ត្រូវបញ្ជាក់ពីនាយកដ្ឋានផែនការ', note_en: 'COD date to confirm with Planning Dept', confirm: true },
+    { plant: 'ODMPI',    cod: '2026-12-01', tariff: 7.85, from: '2026-12-01', note_km: 'ថ្ងៃ COD ពីនាយកដ្ឋានផែនការ', note_en: 'COD date from the Planning Dept' },
     { plant: 'Tai Seng', cod: '2026-06-15', tariff: 3.88, from: '2026-06-15', note_km: 'អំណានដំបូងគ្រប 2 ខែ (មេសា–មិថុនា)', note_en: 'First reading covers 2 months (Apr–Jun)' },
     { plant: 'HSPGC',    cod: '2023-03-01', tariff: 7.70, from: '2023-03-01' },
     { plant: 'HPLSS2',   cod: '2018-12-20', tariff: 6.95, from: '2019-01-01' },
@@ -253,7 +253,7 @@ const DataService = (() => {
   const FORMULAS = [
     { plant: 'HPLSS2', ver: 'v1', expr: 'Export − Import − Auxiliary', from: '2018-12-20', ref: 'PPA 2013', state: 'formula_old',
       terms: [['Export', 'HPLSS2‑M1 · 2.8.0', 1], ['Import', 'HPLSS2‑M1 · 1.8.0', 1], ['Auxiliary', 'HPLSS2‑AUX · 1.8.0', 1]] },
-    { plant: 'HPLSS2', ver: 'v2', expr: 'Export − Import − Auxiliary − Wheeling', from: '2021-10-13', ref: 'Minutes 13 Oct 2021', state: 'formula_current',
+    { plant: 'HPLSS2', ver: 'v2', expr: 'Export − Import − Auxiliary − Wheeling', from: '2021-10-13', ref: 'PPA amendment 2021', state: 'formula_current',
       terms: [['Export', 'HPLSS2‑M1 · 2.8.0', 1], ['Import', 'HPLSS2‑M1 · 1.8.0', 1], ['Auxiliary', 'HPLSS2‑AUX · 1.8.0', 1], ['Wheeling', null, 0]] },
     { plant: 'LSRC', ver: 'v1', expr: 'Export − Import − Auxiliary', from: '2015-01-15', ref: 'PPA 2010', state: 'formula_current',
       terms: [['Export', 'LSRC‑M1 · 2.8.0', 1], ['Import', 'LSRC‑M1 · 1.8.0', 1], ['Auxiliary', 'LSRC‑AUX · 1.8.0', 1]] },
@@ -314,11 +314,10 @@ const DataService = (() => {
       pct: r.diff, kwh: r.gap, month: m, src: 'sample',
     }));
     if (typeof TrnData !== 'undefined') TrnData.alerts(m).forEach(a => list.push(a));
-    list.push(
-      { dept: 'dst', where: 'Kampong Cham · P‑54', type_km: 'មិនប្រើ MultiDrive', type_en: 'Not on MultiDrive', pct: 90.21, kwh: 147678, month: '2026-08', src: 'study' },
-      { dept: 'dst', where: 'Kampong Cham · PS08‑1', type_km: 'លើសបន្ទុក', type_en: 'Overload', pct: null, kwh: 28648, month: '2026-08', src: 'study' },
-      { dept: 'dst', where: 'Kampong Cham · P110', type_km: 'Loss អវិជ្ជមាន', type_en: 'Negative loss', pct: -0.41, kwh: 987, month: '2026-08', src: 'study' },
-    );
+    if (typeof DstData !== 'undefined') DstData.alerts(m).filter(a => a.raised && a.state !== 'ack').forEach(a => list.push({
+      dept: 'dst', province: a.province, where: i18n.t('pv_' + a.province) + ' · ' + a.cabin,
+      type_km: i18n.t(a.grp), type_en: i18n.t(a.grp), pct: a.pct, kwh: a.kwh, month: a.month, src: a.src,
+    }));
     return list.sort((a, b) => (Math.abs(b.kwh || 0)) - (Math.abs(a.kwh || 0)));
   }
   function alertCount() { return alerts(getMonth()).length; }
@@ -331,10 +330,11 @@ const DataService = (() => {
   ];
 
   /* ── Audit log (shared, used by Setup › Audit log) ──── */
-  function logAudit(what, target, detail) {
+  function logAudit(what, target, detail, dept) {
     const log = Storage.get('audit') || [];
     const u = (typeof AuthService !== 'undefined' && AuthService.getUser()) || { name: '—' };
-    log.unshift({ at: new Date().toISOString().replace('T', ' ').slice(0, 16), user: u.name, what, target, detail: detail || '' });
+    if (!dept && typeof Router !== 'undefined' && Router.current) { const g = (Router.current() || '').split('/')[1]; dept = ['gen', 'trn', 'dst'].includes(g) ? g : ''; }
+    log.unshift({ at: new Date().toISOString().replace('T', ' ').slice(0, 16), user: u.name, what, target, detail: detail || '', dept: dept || '' });
     Storage.set('audit', log.slice(0, 200));
   }
 

@@ -20,7 +20,7 @@ const GenerationScreen = (() => {
     }[path] || _plants;
     const body = page();
     $c.innerHTML = UI.pageHeader({
-      title: i18n.t('gen_title') + ' · ' + i18n.t(Sidebar.findItem(path).label),
+      title: UI.titleFor(path),
       sub: i18n.t('gen_sub'),
       tabs: _tabs(), active: path,
       month: path !== '/gen/formula',
@@ -38,8 +38,8 @@ const GenerationScreen = (() => {
     const inv = DataService.GEN_INVENTORY;
 
     const kpis = `<div class="kpi-grid">
-      ${UI.kpi({ label: i18n.t('gen_kpi_plants'), value: T.rows, sub: L('47 ផ្នែកលម្អិត · C5 និង C6 បញ្ចូលគ្នា', '47 detail sections · C5 and C6 merged'), badge: UI.studyBadge('5.A.1') })}
-      ${UI.kpi({ label: i18n.t('gen_kpi_meters'), value: T.meters, sub: 'L&G 202 · EDMI 114 · Mitsubishi 6 · CEWE 2', badge: UI.studyBadge('5.A.1') })}
+      ${UI.kpi({ label: i18n.t('gen_kpi_plants'), value: T.rows, sub: L('ឥន្ធនៈ ៩ · វារីអគ្គិសនី ៩ · ធ្យូងថ្ម ៥ · ជីវម៉ាស ៣ · សូឡា ២២', 'Fuel 9 · Hydro 9 · Coal 5 · Biomass 3 · Solar 22'), badge: UI.studyBadge('5.A.1') })}
+      ${UI.kpi({ label: i18n.t('gen_kpi_meters'), value: T.meters, sub: 'L&G 202 · EDMI 114 · Mitsubishi 6 · CEWE 2', status: L('ភ្ជាប់ HES ', 'on HES ') + (T.meters - DataService.GEN_OFFLINE_METERS) + '/' + T.meters, ring: (T.meters - DataService.GEN_OFFLINE_METERS) / T.meters * 100, tone: 'ok', badge: UI.studyBadge('5.A.1') })}
       ${UI.kpi({ label: i18n.t('gen_kpi_offline'), value: DataService.GEN_OFFLINE_METERS, sub: L('ស្រង់លេខ ហើយបញ្ចូលក្នុង OMMD', 'read on site and entered in OMMD'), badge: UI.sampleBadge() })}
       ${UI.kpi({ label: i18n.t('gen_kpi_mb'), value: open, sub: UI.monthLabel(m) + ' · ' + L('កម្រិត 0.4%', 'threshold 0.4%'), badge: UI.sampleBadge(), tone: open ? 'warn' : '' })}
     </div>`;
@@ -124,28 +124,28 @@ const GenerationScreen = (() => {
         UI.kwh(r.main), UI.kwh(r.backup),
         `<span class="${r.over ? 'err-txt' : ''}">${UI.num(r.diff, 2)}%</span>`, UI.kwh(r.gap),
         stBadge(r) + (r.reason ? `<div class="muted-sm">${UI.esc(r.reason)}</div>` : ''),
-        r.state === 'mb_state_open' ? `<button class="btn btn-ghost btn-sm" data-ack="${UI.esc(r.key)}">${i18n.t('mb_ack_btn')}</button>` : '',
+        r.state === 'mb_state_open' ? `<button class="btn btn-ghost btn-sm" data-ack="${UI.esc(r.key)}" data-need="enter:gen">${i18n.t('mb_ack_btn')}</button>` : '',
       ],
     }));
 
     return {
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: i18n.t('alert_threshold'), value: '0.4%', sub: L('Main ធៀប Backup តាម register (BR‑04)', 'Main vs Backup per register (BR‑04)'), badge: UI.studyBadge('5.A') })}
+          ${UI.kpi({ label: i18n.t('alert_threshold'), value: '0.4%', sub: L('Main ធៀប Backup តាម register', 'Main vs Backup per register'), badge: UI.studyBadge('5.A') })}
           ${UI.kpi({ label: i18n.t('mb_state_open'), value: open, sub: UI.monthLabel(m), tone: open ? 'warn' : '', badge: UI.sampleBadge() })}
           ${UI.kpi({ label: i18n.t('mb_state_ack'), value: ack, sub: L('មានមូលហេតុកត់ត្រា', 'reason recorded'), badge: UI.sampleBadge() })}
           ${UI.kpi({ label: L('លើស 0.4% តែគម្លាតតូច', 'Over 0.4% but small gap'), value: small, sub: L('មិនជូនដំណឹង (kWh អប្បបរមា)', 'no alert (minimum kWh)'), badge: UI.confirmBadge() })}
         </div>` +
         UI.card({
           title: i18n.t('pg_gen_mb'), sub: i18n.t('mb_rule'),
-          right: `<div class="seg">
-            <button class="seg-btn${_mbFilter === 'alerts' ? ' active' : ''}" data-f="alerts">${i18n.t('alerts')}</button>
-            <button class="seg-btn${_mbFilter === 'all' ? ' active' : ''}" data-f="all">${i18n.t('all')}</button></div>`,
+          right: `<div class="view-switcher">
+            <button class="view-btn${_mbFilter === 'alerts' ? ' active' : ''}" data-f="alerts">${i18n.t('alerts')}</button>
+            <button class="view-btn${_mbFilter === 'all' ? ' active' : ''}" data-f="all">${i18n.t('all')}</button></div>`,
           body: UI.table([
             { label: i18n.t('plant') }, { label: 'Main / Backup' }, { label: i18n.t('register') }, { label: i18n.t('source') },
             { label: i18n.t('main_kwh'), align: 'r' }, { label: i18n.t('backup_kwh'), align: 'r' }, { label: i18n.t('diff_pct'), align: 'r' },
             { label: L('គម្លាត kWh', 'Gap kWh'), align: 'r' }, { label: i18n.t('status') }, { label: '' },
           ], rows, { empty: L('គ្មានការជូនដំណឹងខែនេះ', 'No alerts this month') }) +
-          `<div class="note-line">${L('ការត្រួតពិនិត្យដំណើរការផងដែរ ពេលបញ្ចូលអំណានដោយដៃ។ ពេល Main និង Backup មិនត្រូវគ្នា ប្រើ Main ជាលំនាំដើម (BR‑05 ត្រូវបញ្ជាក់)។', 'The check also runs when a reading is entered by hand. When Main and Backup disagree, Main is used by default (BR‑05, to confirm).')}</div>`,
+          `<div class="note-line">${L('ការត្រួតពិនិត្យដំណើរការផងដែរ ពេលបញ្ចូលអំណានដោយដៃ។ ពេល Main និង Backup មិនត្រូវគ្នា ប្រើ Main ជាលំនាំដើម។', 'The check also runs when a reading is entered by hand. When Main and Backup disagree, Main is used by default.')}</div>`,
         }),
       bind($c) {
         $c.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { _mbFilter = b.dataset.f; Router.reload(); });
@@ -189,14 +189,14 @@ const GenerationScreen = (() => {
     });
 
     return {
-      actions: `<button class="btn btn-primary btn-sm" id="tp-add">+ ${i18n.t('add_test')}</button>`,
+      actions: `<button class="btn btn-primary btn-sm" id="tp-add" data-need="enter:gen">${UI.icon('plus')} ${i18n.t('add_test')}</button>`,
       html:
-        UI.card({ title: i18n.t('test_periods'), sub: L('ថាមពលតេស្តត្រូវដកចេញពីថាមពលផលិតដែលគិតលុយបាន ប៉ុន្តែនៅក្នុងថាមពលបញ្ចូលជាក់ស្តែង (BR‑01, BR‑07)', 'Test energy is taken out of billable generation but stays in physical injection (BR‑01, BR‑07)'), right: UI.sampleBadge(),
+        UI.card({ title: i18n.t('test_periods'), sub: L('ថាមពលតេស្តត្រូវដកចេញពីថាមពលផលិតដែលគិតលុយបាន ប៉ុន្តែនៅក្នុងថាមពលបញ្ចូលជាក់ស្តែង', 'Test energy is taken out of billable generation but stays in physical injection'), right: UI.sampleBadge(),
           body: UI.table([
             { label: 'ID' }, { label: i18n.t('plant') }, { label: i18n.t('test_reason') }, { label: i18n.t('start') }, { label: i18n.t('end') },
             { label: i18n.t('test_energy') + ' (kWh)', align: 'r' }, { label: '' },
           ], testRows), cls: 'mb-md' }) +
-        UI.card({ title: i18n.t('cod_table'), sub: L('ពីនាយកដ្ឋានផែនការ · ថាមពលមុន COD តាមដានដោយឡែក (BR‑03)', 'From the Planning Dept · energy before COD is tracked separately (BR‑03)'), right: UI.sampleBadge(),
+        UI.card({ title: i18n.t('cod_table'), sub: L('ពីនាយកដ្ឋានផែនការ · ថាមពលមុន COD តាមដានដោយឡែក', 'From the Planning Dept · energy before COD is tracked separately'), right: UI.sampleBadge(),
           body: UI.table([
             { label: i18n.t('plant') }, { label: i18n.t('cod_date') }, { label: i18n.t('tariff'), align: 'r' }, { label: i18n.t('valid_from') },
             { label: i18n.t('pre_cod') + ' · ' + UI.monthLabel(m) + ' (kWh)', align: 'r' }, { label: i18n.t('note') },
@@ -260,19 +260,19 @@ const GenerationScreen = (() => {
           <div class="formula-current">${i18n.t('formula_current')}: <code class="expr big">Net = ${cur.expr}</code></div>
         </div>` +
         `<div class="dashboard-grid-2">
-          ${UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions'), sub: L('រូបមន្តមានថ្ងៃចូលជាធរមាន និងឯកសារយោង (BR‑02, BR‑10)', 'Each version has a start date and an agreement reference (BR‑02, BR‑10)'),
-            right: `<button class="btn btn-primary btn-sm" id="fx-new">+ ${i18n.t('new_version')}</button>`,
+          ${UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions'), sub: L('រូបមន្តមានថ្ងៃចូលជាធរមាន និងឯកសារយោង', 'Each version has a start date and an agreement reference'),
+            right: `<button class="btn btn-primary btn-sm" id="fx-new" data-need="enter:gen">${UI.icon('plus')} ${i18n.t('new_version')}</button>`,
             body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: i18n.t('valid_from') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }], verRows) })}
           ${UI.card({ title: i18n.t('formula_terms'), sub: i18n.t('formula_note'),
             body: UI.table([{ label: L('ធាតុ', 'Term') }, { label: L('Channel នាឡិកាស្ទង់', 'Meter channel') }, { label: i18n.t('source') }], termRows) +
-              (missing.length ? `<div class="note-line warn">⚠ ${L('ធាតុ «' + missing.map(t => t[0]).join(', ') + '» គ្មានប្រភពទិន្នន័យ។ កំណែនេះត្រូវបានរក្សាទុកពីមុន ប៉ុន្តែកំណែថ្មីមិនអាចរក្សាទុកបានទេ រហូតមានប្រភព (ករណី HPLSS2 កំណត់ហេតុ 13 តុលា 2021)។', 'Term "' + missing.map(t => t[0]).join(', ') + '" has no data source. A new version cannot be saved until it has one (HPLSS2 case, Minutes of 13 Oct 2021).')} ${UI.studyBadge('BR‑10')}</div>` : '') })}
+              (missing.length ? `<div class="note-line warn">${UI.icon('alert-triangle', { cls: 'ic-inline' })} ${L('ធាតុ «' + missing.map(t => t[0]).join(', ') + '» គ្មានប្រភពទិន្នន័យ។ កំណែថ្មីមិនអាចរក្សាទុកបានទេ រហូតធាតុនេះមានប្រភពទិន្នន័យ។', 'Term "' + missing.map(t => t[0]).join(', ') + '" has no data source. A new version cannot be saved until it has one.')}</div>` : '') })}
         </div>` +
-        `<div class="note-line">${L('ពេលនាឡិកាស្ទង់មិននៅចំណុចយោង អាចអនុវត្តមេគុណកែតម្រូវដែលបានអនុម័ត ហើយបង្ហាញទាំងតម្លៃមុន និងក្រោយកែតម្រូវ (FR‑06)។', 'When a meter is not at the reference point, an approved correction factor can be applied; both corrected and uncorrected values are shown (FR‑06).')}</div>`,
+        `<div class="note-line">${L('ពេលនាឡិកាស្ទង់មិននៅចំណុចយោង អាចអនុវត្តមេគុណកែតម្រូវដែលបានអនុម័ត ហើយបង្ហាញទាំងតម្លៃមុន និងក្រោយកែតម្រូវ។', 'When a meter is not at the reference point, an approved correction factor can be applied; both corrected and uncorrected values are shown.')}</div>`,
       bind($c) {
         $c.querySelector('#fx-plant').onchange = e => { _formulaPlant = e.target.value; Router.reload(); };
         $c.querySelector('#fx-new').onclick = () => {
-          if (missing.length) Toast.show(L('មិនអាចរក្សាទុក៖ ធាតុគ្មានប្រភពទិន្នន័យ (BR‑10)', 'Cannot save: a term has no data source (BR‑10)'), 'warning', 4000);
-          else Toast.show(L('កំណែថ្មីត្រូវការការអនុម័ត មុនចូលជាធរមាន (Prototype)', 'A new version needs approval before it takes effect (prototype)'), 'info', 4000);
+          if (missing.length) Toast.show(L('មិនអាចរក្សាទុក៖ ធាតុគ្មានប្រភពទិន្នន័យ', 'Cannot save: a term has no data source'), 'warning', 4000);
+          else Toast.show(L('កំណែថ្មីត្រូវការការអនុម័ត មុនចូលជាធរមាន', 'A new version needs approval before it takes effect'), 'info', 4000);
         };
       },
     };
@@ -307,8 +307,8 @@ const GenerationScreen = (() => {
     const bs = ms.map(DataService.balance);
 
     const cfBadge = cf.state === 'confirmed'
-      ? `<span class="badge badge-success">✓ ${i18n.t('cf_confirmed_by', { who: cf.by, date: cf.date })}</span>`
-      : `<button class="btn btn-primary btn-sm" id="eo-confirm">${i18n.t('cf_confirm_btn')}</button>`;
+      ? `<span class="badge badge-success">${UI.icon('check')} ${i18n.t('cf_confirmed_by', { who: UI.who(cf.by), date: cf.date })}</span>`
+      : `<button class="btn btn-primary btn-sm" id="eo-confirm" data-need="confirm:gen">${i18n.t('cf_confirm_btn')}</button>`;
 
     return {
       actions: `<button class="btn btn-ghost btn-sm" id="eo-csv">${i18n.t('export_csv')}</button>`,
@@ -316,10 +316,10 @@ const GenerationScreen = (() => {
           ${UI.kpi({ label: i18n.t('out_physical'), value: UI.gwh(sum('phys')) + ' <small>GWh</small>', sub: UI.monthLabel(m), badge: UI.sampleBadge() })}
           ${UI.kpi({ label: i18n.t('out_a') + ' (230/115 kV)', value: UI.gwh(b.aTrn) + ' <small>GWh</small>', sub: L('ភ្ជាប់នាឡិកាស្ទង់រោងចក្រ → នាឡិកាស្ទង់ខ្សែ GS', 'plant meter → GS line meter'), badge: m === '2026-10' ? UI.studyBadge('6.A.1') : UI.sampleBadge() })}
           ${UI.kpi({ label: i18n.t('direct_supply'), value: UI.gwh(b.direct) + ' <small>GWh</small>', sub: L('ជួរដាច់ដោយឡែកក្នុងកម្រិត ១', 'separate line in level 1'), badge: UI.sampleBadge() })}
-          ${UI.kpi({ label: i18n.t('pg_bal_confirm'), value: cf.state === 'confirmed' ? '✓' : '…', sub: cf.state === 'confirmed' ? cf.date : i18n.t('cf_pending'),
+          ${UI.kpi({ label: i18n.t('pg_bal_confirm'), value: cf.state === 'confirmed' ? UI.icon('check', { cls: 'ic-kpi ok' }) : UI.icon('clock', { cls: 'ic-kpi' }), sub: cf.state === 'confirmed' ? cf.date : i18n.t('cf_pending'),
               badge: (openMB ? `<span class="badge badge-error">${openMB} Main/Backup</span> ` : '') + (estimated ? `<span class="badge badge-warning">${estimated} ${i18n.t('st_estimated')}</span>` : ''), tone: cf.state === 'confirmed' ? '' : 'warn' })}
         </div>` +
-        UI.card({ title: i18n.t('pg_gen_out') + ' · ' + UI.monthLabel(m), sub: L('ថាមពលចេញ = Export − Import − Auxiliary − Wheeling តាមរូបមន្តរោងចក្រ · ថាមពលអវិជ្ជមានត្រូវរក្សាសញ្ញា (BR‑11)', 'Energy out = Export − Import − Auxiliary − Wheeling by plant formula · negative values keep their sign (BR‑11)'),
+        UI.card({ title: i18n.t('pg_gen_out') + ' · ' + UI.monthLabel(m), sub: L('ថាមពលចេញ = Export − Import − Auxiliary − Wheeling តាមរូបមន្តរោងចក្រ · ថាមពលអវិជ្ជមានត្រូវរក្សាសញ្ញា', 'Energy out = Export − Import − Auxiliary − Wheeling by plant formula · negative values keep their sign'),
           right: cfBadge,
           body: UI.table([
             { label: i18n.t('plant') }, { label: i18n.t('plant_type') }, { label: i18n.t('voltage') },
@@ -343,7 +343,7 @@ const GenerationScreen = (() => {
           if (openMB) { Toast.show(i18n.t('gen_confirm_block'), 'warning', 4500); Router.go('/gen/main-backup'); return; }
           Modal.confirm({
             title: i18n.t('cf_confirm_btn'), message: i18n.t('gen_confirm_q', { month: UI.monthLabel(m) }) +
-              (estimated ? '<br><br>⚠ ' + L(estimated + ' តម្លៃប៉ាន់ស្មាន ត្រូវអនុម័តជាមួយការបញ្ជាក់នេះ (FR‑05)។', estimated + ' estimated value(s) are approved with this confirmation (FR‑05).') : ''),
+              (estimated ? '<br><br>' + UI.icon('alert-triangle', { cls: 'ic-inline warn' }) + ' ' + L(estimated + ' តម្លៃប៉ាន់ស្មាន ត្រូវអនុម័តជាមួយការបញ្ជាក់នេះ។', estimated + ' estimated value(s) are approved with this confirmation.') : ''),
             confirmText: i18n.t('confirm'),
             onConfirm: () => {
               const u = AuthService.getUser();

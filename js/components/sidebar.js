@@ -1,84 +1,208 @@
 'use strict';
 /* ═══════════════════════════════════════════════════════════
-   Sidebar — Menu OMMD › Loss Management (study section 4)
+   Sidebar — flat grouped list as in the sample (EDC-LMS v1).
+   Group label in small caps, then items with an icon; no nesting.
+   Every route of the prototype belongs to one item (deep links keep
+   working; a sub-route marks its parent item active).
+   Pages (old menus gen / trn / dst / bal / meter / bill / setup) are
+   kept as PAGES for rights (Access) and breadcrumbs.
    ═══════════════════════════════════════════════════════════ */
+
+i18n.add({
+  grp_overview:   { en: 'Overview',              km: 'ទិដ្ឋភាពទូទៅ' },
+  grp_loss:       { en: 'Loss Analysis',         km: 'វិភាគ Loss' },
+  grp_bal:        { en: 'Energy Balance',        km: 'តុល្យភាពថាមពល' },
+  grp_network:    { en: 'Network',               km: 'បណ្តាញ' },
+  grp_monitoring: { en: 'Monitoring',            km: 'ការតាមដាន' },
+  grp_data:       { en: 'Data',                  km: 'ទិន្នន័យ' },
+  grp_reports:    { en: 'Reports',               km: 'របាយការណ៍' },
+  grp_config:     { en: 'Configuration',         km: 'ការកំណត់' },
+  nv_gen:         { en: 'Generation',            km: 'ផលិតកម្ម' },
+  nv_trn:         { en: 'Transmission Loss',     km: 'Loss បញ្ជូន' },
+  nv_feeder:      { en: 'Feeder Loss',           km: 'Loss Feeder' },
+  nv_cabin:       { en: 'Cabin Loss',            km: 'Loss កាប៊ីន' },
+  nv_levels:      { en: 'Loss Levels',           km: 'កម្រិត Loss' },
+  nv_tlntl:       { en: 'TL & NTL',              km: 'TL និង NTL' },
+  nv_confirm:     { en: 'Period Confirmation',   km: 'ការបញ្ជាក់ប្រចាំខែ' },
+  nv_tree:        { en: 'Network Tree',          km: 'មែកធាងបណ្តាញ' },
+  nv_stations:    { en: 'Substations & Feeders', km: 'អនុស្ថានីយ៍ និង Feeder' },
+  nv_alerts:      { en: 'Alerts',                km: 'ការជូនដំណឹង' },
+  nv_trend:       { en: 'Trend Analysis',        km: 'និន្នាការ' },
+  nv_meter:       { en: 'Meter Data',            km: 'ទិន្នន័យនាឡិកាស្ទង់' },
+  nv_bill:        { en: 'Billing Data',          km: 'ទិន្នន័យ Billing' },
+  nv_reports:     { en: 'Loss Reports',          km: 'របាយការណ៍ Loss' },
+  nv_config:      { en: 'System Configuration',  km: 'ការកំណត់ប្រព័ន្ធ' },
+  pg_net_tree:    { en: 'Network tree',          km: 'មែកធាងបណ្តាញ' },
+  pg_setup_hub:   { en: 'System configuration',  km: 'ការកំណត់ប្រព័ន្ធ' },
+  sg_gen_plants:  { en: 'Plants & meters',       km: 'រោងចក្រ និងនាឡិកាស្ទង់' },
+  sg_gen_mb:      { en: 'Main / Backup',         km: 'Main / Backup' },
+  sg_gen_test:    { en: 'Test & COD',            km: 'តេស្ត និង COD' },
+  sg_gen_formula: { en: 'Formula',               km: 'រូបមន្ត' },
+  sg_gen_out:     { en: 'Energy out (A)',        km: 'ថាមពលចេញ (A)' },
+  sg_trn_loss:    { en: 'L1 + L2 loss',          km: 'Loss L1 + L2' },
+  sg_trn_src:     { en: 'Sources',               km: 'ប្រភព' },
+  sg_trn_change:  { en: 'Changes',               km: 'ការផ្លាស់ប្តូរ' },
+  sg_trn_cutoff:  { en: 'Cut-off',               km: 'ថ្ងៃកត់' },
+  sg_trn_sld:     { en: 'SLD',                   km: 'Diagram' },
+  sg_dst_feeders: { en: 'Feeders & cabins',      km: 'Feeder និងកាប៊ីន' },
+  sg_dst_pairs:   { en: 'Pairs & open points',   km: 'គូ និង Open point' },
+  sg_dst_check:   { en: 'EDC CHECK',             km: 'EDC CHECK' },
+  sg_dst_period:  { en: 'Period check',          km: 'ពិនិត្យរយៈពេល' },
+  sg_meter_hes:   { en: 'HES',                   km: 'HES' },
+  sg_meter_manual:{ en: 'Manual',                km: 'បញ្ចូលដោយដៃ' },
+  sg_meter_upload:{ en: 'Upload',                km: 'Upload' },
+  sg_meter_status:{ en: 'Status',                km: 'ស្ថានភាព' },
+  sg_bill_upload: { en: 'Upload',                km: 'Upload' },
+  sg_bill_links:  { en: 'Links',                 km: 'ការភ្ជាប់' },
+  sb_sub:         { en: 'Energy Loss Management', km: 'គ្រប់គ្រងការបាត់បង់ថាមពល' },
+});
+
 const Sidebar = (() => {
   let _collapsed = false;
-  let _open = new Set(Storage.get('nav_open') || []);
 
+  /* ── Icons: the sample's ICONS object, plus new icons in the same style ── */
   const S = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
   const ICONS = {
-    dashboard: `<svg ${S}><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`,
-    setup:     `<svg ${S}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
-    meter:     `<svg ${S}><circle cx="12" cy="13" r="8"/><path d="M12 13l3.5-3.5"/><path d="M8 3h8"/></svg>`,
-    gen:       `<svg ${S}><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`,
-    trn:       `<svg ${S}><line x1="12" y1="2" x2="12" y2="22"/><path d="M2 9l10-7 10 7"/><path d="M2 15l10 7 10-7"/><line x1="6" y1="6" x2="18" y2="6"/><line x1="4" y1="18" x2="20" y2="18"/></svg>`,
-    dst:       `<svg ${S}><path d="M2 9h20"/><path d="M6 9v7"/><path d="M12 9v7"/><path d="M18 9v7"/><path d="M3 16h6"/><path d="M9 16h6"/><path d="M15 16h6"/></svg>`,
-    bal:       `<svg ${S}><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-3 7a3 3 0 0 0 6 0z"/><path d="M19 7l-3 7a3 3 0 0 0 6 0z"/><path d="M8 21h8"/></svg>`,
-    bill:      `<svg ${S}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
-    chevron:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`,
-    caret:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`,
+    dashboard:   `<svg ${S}><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`,
+    generation:  `<svg ${S}><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`,
+    substation:  `<svg ${S}><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+    feeder:      `<svg ${S}><path d="M2 9h20"/><path d="M6 9v7"/><path d="M12 9v7"/><path d="M18 9v7"/><path d="M3 16h6"/><path d="M9 16h6"/><path d="M15 16h6"/></svg>`,
+    transformer: `<svg ${S}><rect x="4.5" y="1" width="3" height="6" rx="1.5"/><line x1="4.2" y1="2.8" x2="7.8" y2="2.8"/><line x1="4.2" y1="4.5" x2="7.8" y2="4.5"/><rect x="10.5" y="1" width="3" height="6" rx="1.5"/><line x1="10.2" y1="2.8" x2="13.8" y2="2.8"/><line x1="10.2" y1="4.5" x2="13.8" y2="4.5"/><rect x="16.5" y="1" width="3" height="6" rx="1.5"/><line x1="16.2" y1="2.8" x2="19.8" y2="2.8"/><line x1="16.2" y1="4.5" x2="19.8" y2="4.5"/><rect x="2" y="7" width="20" height="2" rx="0.5"/><rect x="0.5" y="10.5" width="2.5" height="8" rx="0.5"/><rect x="21" y="10.5" width="2.5" height="8" rx="0.5"/><rect x="3" y="9" width="18" height="13" rx="0.5"/><path d="M13.5 10.5 L9.5 16 L12 16 L10.5 21 L14.5 15.5 L12 15.5 Z"/></svg>`,
+    network:     `<svg ${S}><circle cx="12" cy="5" r="3"/><circle cx="4" cy="19" r="3"/><circle cx="20" cy="19" r="3"/><line x1="12" y1="8" x2="4" y2="16"/><line x1="12" y1="8" x2="20" y2="16"/></svg>`,
+    map:         `<svg ${S}><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>`,
+    alert:       `<svg ${S}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+    trend:       `<svg ${S}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>`,
+    report:      `<svg ${S}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>`,
+    settings:    `<svg ${S}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+    knowledge:   `<svg ${S}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+    chevron:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`,
+    layers:      `<svg ${S}><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
+    split:       `<svg ${S}><path d="M12 22V12"/><path d="M12 12L5 4"/><path d="M12 12l7-8"/><polyline points="5 9 5 4 10 4"/><polyline points="14 4 19 4 19 9"/></svg>`,
+    checkCircle: `<svg ${S}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+    gauge:       `<svg ${S}><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>`,
+    database:    `<svg ${S}><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>`,
+    users:       `<svg ${S}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    clipboard:   `<svg ${S}><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>`,
   };
 
-  /* Menu order follows the study table (section 4) */
-  const NAV = [
-    { id: 'setup', label: 'nav_setup', icon: 'setup', users: 'EDC‑ICT, Oone', items: [
-      { label: 'pg_setup_network', route: '/setup/network' },
-      { label: 'pg_setup_meters',  route: '/setup/meters' },
-      { label: 'pg_setup_thresh',  route: '/setup/thresholds' },
-      { label: 'pg_setup_audit',   route: '/setup/audit' },
-    ]},
-    { id: 'meter', label: 'nav_meter', icon: 'meter', items: [
-      { label: 'pg_meter_hes',    route: '/meter/hes' },
-      { label: 'pg_meter_manual', route: '/meter/manual' },
-      { label: 'pg_meter_upload', route: '/meter/upload' },
-      { label: 'pg_meter_status', route: '/meter/status' },
-    ]},
-    { id: 'gen', label: 'nav_gen', icon: 'gen', items: [
-      { label: 'pg_gen_plants',  route: '/gen/plants' },
-      { label: 'pg_gen_mb',      route: '/gen/main-backup', badge: () => DataService.mainBackup(DataService.getMonth()).filter(r => r.state === 'mb_state_open').length },
-      { label: 'pg_gen_test',    route: '/gen/test-cod' },
-      { label: 'pg_gen_formula', route: '/gen/formula' },
-      { label: 'pg_gen_out',     route: '/gen/energy-out' },
-    ]},
-    { id: 'trn', label: 'nav_trn', icon: 'trn', items: [
-      { label: 'pg_trn_gs',     route: '/trn/substations' },
-      { label: 'pg_trn_loss',   route: '/trn/loss' },
-      { label: 'pg_trn_src',    route: '/trn/sources' },
-      { label: 'pg_trn_change', route: '/trn/changes' },
-      { label: 'pg_trn_cutoff', route: '/trn/cutoff' },
-      { label: 'pg_trn_sld',    route: '/trn/sld' },
-      { label: 'pg_trn_report', route: '/trn/report' },
-    ]},
-    { id: 'dst', label: 'nav_dst', icon: 'dst', items: [
-      { label: 'pg_dst_feeders',  route: '/dst/feeders' },
-      { label: 'pg_dst_pairs',    route: '/dst/pairs' },
-      { label: 'pg_dst_check',    route: '/dst/check' },
-      { label: 'pg_dst_period',   route: '/dst/period' },
-      { label: 'pg_dst_cabin',    route: '/dst/cabin' },
-      { label: 'pg_dst_alerts',   route: '/dst/alerts' },
-      { label: 'pg_dst_province', route: '/dst/province' },
-    ]},
-    { id: 'bal', label: 'nav_bal', icon: 'bal', items: [
-      { label: 'nav_dashboard',  route: '/dashboard' },
-      { label: 'pg_bal_levels',  route: '/bal/levels' },
-      { label: 'pg_bal_tlntl',   route: '/bal/tl-ntl' },
-      { label: 'pg_bal_confirm', route: '/bal/confirm' },
-    ]},
-    { id: 'bill', label: 'nav_bill', icon: 'bill', items: [
-      { label: 'pg_bill_upload', route: '/bill/upload' },
-      { label: 'pg_bill_links',  route: '/bill/links' },
-    ]},
+  /* ── Pages: every route, its label and its menu (for rights) ── */
+  const PAGES = [
+    { route: '/dashboard',         label: 'nav_dashboard',    menu: 'bal' },
+    { route: '/gen/plants',        label: 'pg_gen_plants',    menu: 'gen', seg: 'sg_gen_plants' },
+    { route: '/gen/main-backup',   label: 'pg_gen_mb',        menu: 'gen', seg: 'sg_gen_mb' },
+    { route: '/gen/test-cod',      label: 'pg_gen_test',      menu: 'gen', seg: 'sg_gen_test' },
+    { route: '/gen/formula',       label: 'pg_gen_formula',   menu: 'gen', seg: 'sg_gen_formula' },
+    { route: '/gen/energy-out',    label: 'pg_gen_out',       menu: 'gen', seg: 'sg_gen_out' },
+    { route: '/trn/loss',          label: 'pg_trn_loss',      menu: 'trn', seg: 'sg_trn_loss' },
+    { route: '/trn/sources',       label: 'pg_trn_src',       menu: 'trn', seg: 'sg_trn_src' },
+    { route: '/trn/changes',       label: 'pg_trn_change',    menu: 'trn', seg: 'sg_trn_change' },
+    { route: '/trn/cutoff',        label: 'pg_trn_cutoff',    menu: 'trn', seg: 'sg_trn_cutoff' },
+    { route: '/trn/sld',           label: 'pg_trn_sld',       menu: 'trn', seg: 'sg_trn_sld' },
+    { route: '/trn/substations',   label: 'pg_trn_gs',        menu: 'trn' },
+    { route: '/trn/report',        label: 'pg_trn_report',    menu: 'trn' },
+    { route: '/dst/feeders',       label: 'pg_dst_feeders',   menu: 'dst', seg: 'sg_dst_feeders' },
+    { route: '/dst/pairs',         label: 'pg_dst_pairs',     menu: 'dst', seg: 'sg_dst_pairs' },
+    { route: '/dst/check',         label: 'pg_dst_check',     menu: 'dst', seg: 'sg_dst_check' },
+    { route: '/dst/period',        label: 'pg_dst_period',    menu: 'dst', seg: 'sg_dst_period' },
+    { route: '/dst/cabin',         label: 'pg_dst_cabin',     menu: 'dst' },
+    { route: '/dst/alerts',        label: 'pg_dst_alerts',    menu: 'dst' },
+    { route: '/dst/province',      label: 'pg_dst_province',  menu: 'dst' },
+    { route: '/network/hierarchy', label: 'pg_net_tree',      menu: 'dst' },
+    { route: '/bal/levels',        label: 'pg_bal_levels',    menu: 'bal' },
+    { route: '/bal/tl-ntl',        label: 'pg_bal_tlntl',     menu: 'bal' },
+    { route: '/bal/confirm',       label: 'pg_bal_confirm',   menu: 'bal' },
+    { route: '/meter/hes',         label: 'pg_meter_hes',     menu: 'meter', seg: 'sg_meter_hes' },
+    { route: '/meter/manual',      label: 'pg_meter_manual',  menu: 'meter', seg: 'sg_meter_manual' },
+    { route: '/meter/upload',      label: 'pg_meter_upload',  menu: 'meter', seg: 'sg_meter_upload' },
+    { route: '/meter/status',      label: 'pg_meter_status',  menu: 'meter', seg: 'sg_meter_status' },
+    { route: '/bill/upload',       label: 'pg_bill_upload',   menu: 'bill', seg: 'sg_bill_upload' },
+    { route: '/bill/links',        label: 'pg_bill_links',    menu: 'bill', seg: 'sg_bill_links' },
+    { route: '/setup',             label: 'pg_setup_hub',     menu: 'setup' },
+    { route: '/setup/network',     label: 'pg_setup_network', menu: 'setup' },
+    { route: '/setup/meters',      label: 'pg_setup_meters',  menu: 'setup' },
+    { route: '/setup/thresholds',  label: 'pg_setup_thresh',  menu: 'setup' },
+    { route: '/setup/users',       label: 'pg_setup_users',   menu: 'setup' },
+    { route: '/setup/audit',       label: 'pg_setup_audit',   menu: 'setup' },
   ];
 
-  function allItems() {
-    return NAV.flatMap(g => g.items.map(it => Object.assign({ group: g.id, groupLabel: g.label }, it)));
+  /* ── Sidebar items (order and groups as asked) ── */
+  const NAV = [
+    { group: 'grp_overview', items: [
+      { id: 'dashboard', label: 'nav_dashboard', icon: 'dashboard', route: '/dashboard', routes: ['/dashboard'] },
+    ]},
+    { group: 'grp_loss', items: [
+      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/main-backup', '/gen/test-cod', '/gen/formula', '/gen/energy-out'], seg: true },
+      { id: 'trn',    label: 'nv_trn',    icon: 'substation',  route: '/trn/loss',    routes: ['/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld'], seg: true },
+      { id: 'feeder', label: 'nv_feeder', icon: 'feeder',      route: '/dst/feeders', routes: ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period'], seg: true },
+      { id: 'cabin',  label: 'nv_cabin',  icon: 'transformer', route: '/dst/cabin',   routes: ['/dst/cabin'] },
+    ]},
+    { group: 'grp_bal', items: [
+      { id: 'levels',  label: 'nv_levels',  icon: 'layers',      route: '/bal/levels',  routes: ['/bal/levels'] },
+      { id: 'tlntl',   label: 'nv_tlntl',   icon: 'split',       route: '/bal/tl-ntl',  routes: ['/bal/tl-ntl'] },
+      { id: 'confirm', label: 'nv_confirm', icon: 'checkCircle', route: '/bal/confirm', routes: ['/bal/confirm'] },
+    ]},
+    { group: 'grp_network', items: [
+      { id: 'tree',     label: 'nv_tree',     icon: 'network', route: '/network/hierarchy', routes: ['/network/hierarchy'] },
+      { id: 'stations', label: 'nv_stations', icon: 'map',     route: '/trn/substations',   routes: ['/trn/substations'] },
+    ]},
+    { group: 'grp_monitoring', items: [
+      { id: 'alerts', label: 'nv_alerts', icon: 'alert', route: '/dst/alerts',   routes: ['/dst/alerts'], badge: true },
+      { id: 'trend',  label: 'nv_trend',  icon: 'trend', route: '/dst/province', routes: ['/dst/province'] },
+    ]},
+    { group: 'grp_data', items: [
+      { id: 'meter', label: 'nv_meter', icon: 'gauge',    route: '/meter/hes',   routes: ['/meter/hes', '/meter/manual', '/meter/upload', '/meter/status'], seg: true },
+      { id: 'bill',  label: 'nv_bill',  icon: 'database', route: '/bill/upload', routes: ['/bill/upload', '/bill/links'], seg: true },
+    ]},
+    { group: 'grp_reports', items: [
+      { id: 'reports', label: 'nv_reports', icon: 'report', route: '/trn/report', routes: ['/trn/report'] },
+    ]},
+    { group: 'grp_config', items: [
+      { id: 'config', label: 'nv_config', icon: 'settings', route: '/setup', routes: ['/setup', '/setup/network', '/setup/meters', '/setup/thresholds', '/setup/users', '/setup/audit'] },
+    ]},
+  ];
+  const ITEMS = NAV.flatMap(g => g.items.map(it => Object.assign({ group: g.group }, it)));
+
+  /* ── Lookups used by the router, top bar, rights and pages ── */
+  function navItemFor(route) { return ITEMS.find(it => it.routes.includes(route)) || null; }
+  function findItem(route) {
+    const p = PAGES.find(x => x.route === route);
+    if (!p) return null;
+    const it = navItemFor(route);
+    return { route, label: p.label, menu: p.menu, group: p.menu, groupLabel: it ? it.group : 'grp_overview', navLabel: it ? it.label : p.label };
   }
-  function findItem(route) { return allItems().find(i => i.route === route); }
-  function groupOf(route) { const it = findItem(route); return it ? it.group : null; }
-  function groupItems(groupId) {
-    const g = NAV.find(x => x.id === groupId);
-    return g ? g.items.map(it => ({ route: it.route, label: i18n.t(it.label), badge: it.badge ? it.badge() : 0 })) : [];
+  function groupOf(route) { const p = PAGES.find(x => x.route === route); return p ? p.menu : null; }
+  function allItems() { return PAGES.map(p => Object.assign({ group: p.menu }, p)); }
+  function groupItems(menu) { return PAGES.filter(p => p.menu === menu).map(p => ({ route: p.route, label: i18n.t(p.label) })); }
+  /* segmented control: sibling pages of the sidebar item */
+  function segFor(route) {
+    const it = navItemFor(route);
+    if (!it || !it.seg) return [];
+    return it.routes.map(r => { const p = PAGES.find(x => x.route === r); return { route: r, label: i18n.t(p.seg || p.label) }; });
+  }
+  /* first page of an item the user can open */
+  function _target(it) {
+    const ok = r => typeof Access === 'undefined' || Access.canRoute(r);
+    if (it.id === 'config') return ok('/setup') ? '/setup' : null;
+    return it.routes.find(ok) || null;
+  }
+
+  function _alertBadge() {
+    if (typeof DataService === 'undefined') return 0;
+    const own = typeof Access !== 'undefined' ? Access.province() : null;
+    return DstData.alerts(DataService.getMonth()).filter(a => a.raised && a.state !== 'ack' && (!own || a.province === own)).length;
+  }
+
+  function _buildNavItem(it) {
+    const to = _target(it);
+    if (!to) return '';
+    const n = it.badge ? _alertBadge() : 0;
+    const badge = n ? `<span class="nav-item-badge badge-warn">${n}</span>` : '';
+    return `
+      <div class="nav-item" data-route="${to}" data-item="${it.id}" title="${UI.esc(i18n.t(it.label))}">
+        ${ICONS[it.icon] || ''}
+        <span class="nav-item-label">${i18n.t(it.label)}</span>
+        ${badge}
+      </div>`;
   }
 
   function render() {
@@ -86,58 +210,36 @@ const Sidebar = (() => {
     if (!$sb) return;
     if (Storage.get('sidebar_collapsed')) { _collapsed = true; $sb.classList.add('collapsed'); }
 
-    const cur = Router.current();
-    const curGroup = groupOf(cur);
-    if (curGroup) _open.add(curGroup);
-
-    const groups = NAV.map(g => {
-      const open = _open.has(g.id);
-      const items = g.items.map(it => {
-        const b = it.badge ? it.badge() : 0;
-        return `<div class="nav-item nav-sub" data-route="${it.route}" title="${UI.esc(i18n.t(it.label))}">
-          <span class="nav-item-label">${i18n.t(it.label)}</span>${b ? `<span class="nav-item-badge badge-warn">${b}</span>` : ''}
-        </div>`;
-      }).join('');
-      return `<div class="nav-group nav-fold${open ? ' open' : ''}${g.id === curGroup ? ' has-active' : ''}" data-group="${g.id}">
-        <div class="nav-item nav-head" data-toggle="${g.id}" title="${UI.esc(i18n.t(g.label))}">
-          ${ICONS[g.icon]}<span class="nav-item-label">${i18n.t(g.label)}</span><span class="nav-caret">${ICONS.caret}</span>
-        </div>
-        <div class="nav-sub-list">${items}</div>
-      </div>`;
+    const navHTML = NAV.map(g => {
+      const items = g.items.map(_buildNavItem).join('');
+      return items.trim() ? `
+      <div class="nav-group">
+        <div class="nav-group-label">${i18n.t(g.group)}</div>
+        ${items}
+      </div>` : '';
     }).join('');
 
     $sb.innerHTML = `
       <div class="sidebar-header">
-        <div class="sidebar-logo"><img src="assets/images/icon.png" alt="OMMD" class="sidebar-logo-img"></div>
+        <div class="sidebar-logo"><img src="assets/images/icon.png" alt="ELMS" class="sidebar-logo-img"></div>
         <div class="sidebar-app-name">
-          <strong>${i18n.t('module_name')}</strong>
-          <span>${i18n.t('module_sub')}</span>
+          <strong>ELMS</strong>
+          <span>${i18n.t('sb_sub')}</span>
         </div>
         <button class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="Toggle sidebar">${ICONS.chevron}</button>
       </div>
-      <nav class="sidebar-nav" id="sidebar-nav">
-        <div class="nav-group-label">${i18n.t('ommd')} › ${i18n.t('module_name')}</div>
-        <div class="nav-item" data-route="/dashboard" title="${i18n.t('nav_dashboard')}">
-          ${ICONS.dashboard}<span class="nav-item-label">${i18n.t('nav_dashboard')}</span>
-        </div>
-        ${groups}
-      </nav>
+      <nav class="sidebar-nav" id="sidebar-nav">${navHTML}</nav>
       <div class="sidebar-footer">
-        <div class="sidebar-prototype-badge">${i18n.t('prototype_badge')}</div>
-        <div class="sidebar-version"><span>v0.1 · 2 Dec 2026</span><span class="sidebar-confidential">${i18n.t('sample_data')}</span></div>
+        <div class="sidebar-prototype-badge">UI PROTOTYPE · v2</div>
+        <div class="sidebar-version">
+          <span>v2.0.0</span>
+          <span class="sidebar-confidential">CONFIDENTIAL</span>
+        </div>
       </div>`;
 
     $sb.querySelector('#sidebar-collapse-btn').addEventListener('click', toggleCollapse);
-    $sb.querySelectorAll('.nav-item[data-route]').forEach(el => el.addEventListener('click', () => Router.go(el.dataset.route)));
-    $sb.querySelectorAll('[data-toggle]').forEach(el => el.addEventListener('click', () => {
-      const id = el.dataset.toggle;
-      if (_collapsed) { Router.go(NAV.find(g => g.id === id).items[0].route); return; }
-      const $g = el.parentElement;
-      $g.classList.toggle('open');
-      if ($g.classList.contains('open')) _open.add(id); else _open.delete(id);
-      Storage.set('nav_open', [..._open]);
-    }));
-    setActive(cur);
+    $sb.querySelectorAll('.nav-item[data-route]').forEach(el => el.addEventListener('click', () => { closeMobile(); Router.go(el.dataset.route); }));
+    setActive(Router.current());
   }
 
   function toggleCollapse() {
@@ -151,17 +253,15 @@ const Sidebar = (() => {
     document.getElementById('sidebar-overlay').classList.add('visible');
   }
   function closeMobile() {
-    document.getElementById('sidebar').classList.remove('mobile-open');
-    document.getElementById('sidebar-overlay').classList.remove('visible');
+    const $s = document.getElementById('sidebar'), $o = document.getElementById('sidebar-overlay');
+    if ($s) $s.classList.remove('mobile-open');
+    if ($o) $o.classList.remove('visible');
   }
 
+  /* a sub-route marks its parent item active */
   function setActive(route) {
-    const g = groupOf(route);
-    document.querySelectorAll('#sidebar .nav-item[data-route]').forEach(el => el.classList.toggle('active', el.dataset.route === route));
-    document.querySelectorAll('#sidebar .nav-fold').forEach(el => {
-      el.classList.toggle('has-active', el.dataset.group === g);
-      if (el.dataset.group === g && !el.classList.contains('open')) { el.classList.add('open'); _open.add(g); }
-    });
+    const it = navItemFor(route);
+    document.querySelectorAll('#sidebar .nav-item').forEach(el => el.classList.toggle('active', !!it && el.dataset.item === it.id));
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -169,5 +269,5 @@ const Sidebar = (() => {
     if ($o) $o.addEventListener('click', closeMobile);
   });
 
-  return { render, toggleCollapse, openMobile, closeMobile, setActive, findItem, groupOf, groupItems, allItems, NAV };
+  return { render, toggleCollapse, openMobile, closeMobile, setActive, findItem, groupOf, groupItems, allItems, navItemFor, segFor, NAV, PAGES, ICONS };
 })();

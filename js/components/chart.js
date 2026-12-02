@@ -119,5 +119,57 @@ const Chart = (() => {
       </svg>`;
   }
 
-  return { line, bar, donut };
+
+  /* ── Mini donut (KPI ring), as in the sample ─────────── */
+  function miniDonut(container, pct, color = 'var(--c-primary)') {
+    const r = 20, circ = 2 * Math.PI * r;
+    const v = Math.max(0, Math.min(100, pct || 0));
+    const arc = (v / 100) * circ;
+    container.innerHTML = `
+      <svg viewBox="0 0 48 48">
+        <circle cx="24" cy="24" r="${r}" fill="none" stroke="var(--c-surface-2)" stroke-width="6"/>
+        <circle cx="24" cy="24" r="${r}" fill="none" stroke="${color}" stroke-width="6"
+          stroke-dasharray="${arc} ${circ}" stroke-dashoffset="${circ / 4}"
+          transform="rotate(-90 24 24)" stroke-linecap="round"/>
+      </svg>`;
+  }
+
+  /* ── Stacked TL / NTL trend with a plan line (sample style).
+     Months with null are left out of the line (gap), never drawn as 0. */
+  function stackedTrend(container, { tech, ntl, months, plan = null, planLabel = '' }) {
+    const W = 580, H = 220, padL = 40, padR = 70, padT = 20, padB = 34;
+    const cw = W - padL - padR, ch = H - padT - padB;
+    const n = months.length;
+    const tot = tech.map((t, i) => t === null || ntl[i] === null ? null : t + ntl[i]);
+    const vals = tot.filter(v => v !== null).concat(tech.filter(v => v !== null), plan !== null ? [plan] : [], ntl.filter(v => v !== null));
+    const ticks = _ticks(Math.min(0, ...vals), Math.max(...vals) * 1.15);
+    const yMin = ticks[0], yMax = ticks[ticks.length - 1];
+    const toX = i => padL + (n === 1 ? cw / 2 : i * cw / (n - 1));
+    const toY = v => padT + ch - ((v - yMin) / (yMax - yMin)) * ch;
+    let grid = ticks.map(v => `<line x1="${padL}" y1="${toY(v)}" x2="${W - padR}" y2="${toY(v)}" stroke="var(--c-border)" stroke-dasharray="2 3"/>
+      <text x="${padL - 5}" y="${toY(v) + 3.5}" text-anchor="end" fill="var(--c-muted)" font-size="9">${_fmt(v, '%')}</text>`).join('');
+    if (plan !== null) grid += `<line x1="${padL}" y1="${toY(plan)}" x2="${W - padR}" y2="${toY(plan)}" stroke="#10B981" stroke-width="1.5" stroke-dasharray="6 4" opacity="0.8"/>
+      <text x="${W - padR + 4}" y="${toY(plan) + 3.5}" fill="#10B981" font-size="8.5" font-weight="600">${planLabel || plan + '%'}</text>`;
+    const xl = months.map((m, i) => `<text x="${toX(i)}" y="${H - 6}" text-anchor="middle" fill="var(--c-muted)" font-size="9">${m}</text>`).join('');
+    /* contiguous runs without null */
+    const runs = []; let cur = [];
+    tot.forEach((v, i) => { if (v === null) { if (cur.length) runs.push(cur); cur = []; } else cur.push(i); });
+    if (cur.length) runs.push(cur);
+    let shapes = '';
+    runs.forEach(run => {
+      const base = toY(Math.max(0, yMin));
+      const techPts = run.map(i => `${toX(i)},${toY(tech[i])}`).join(' ');
+      shapes += `<polygon points="${toX(run[0])},${base} ${techPts} ${toX(run[run.length - 1])},${base}" fill="#F59E0B" fill-opacity="0.18"/>`;
+      const totPts = run.map(i => `${toX(i)},${toY(tot[i])}`);
+      const back = run.slice().reverse().map(i => `${toX(i)},${toY(tech[i])}`);
+      shapes += `<polygon points="${totPts.concat(back).join(' ')}" fill="#EF4444" fill-opacity="0.18"/>`;
+      shapes += `<polyline points="${totPts.join(' ')}" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+      shapes += run.map(i => `<circle cx="${toX(i)}" cy="${toY(tot[i])}" r="3" fill="#EF4444" stroke="var(--c-surface)" stroke-width="1.5"><title>${months[i]}: ${tot[i].toFixed(2)}%</title></circle>`).join('');
+    });
+    const last = [...tot.keys()].reverse().find(i => tot[i] !== null);
+    if (last !== undefined) shapes += `<text x="${toX(last)}" y="${toY(tot[last]) - 8}" text-anchor="middle" fill="#EF4444" font-size="9" font-weight="700">${tot[last].toFixed(2)}%</text>`;
+    container.innerHTML = `<div class="chart-container" style="overflow:visible;"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;">${grid}${shapes}${xl}</svg></div>`;
+  }
+
+  return { line, bar, donut, miniDonut, stackedTrend };
 })();
