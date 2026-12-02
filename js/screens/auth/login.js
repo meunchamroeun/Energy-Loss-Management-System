@@ -3,7 +3,19 @@
    Login — stands in for the OMMD login (ELMS has no login of
    its own; it uses OMMD users and roles).
    ═══════════════════════════════════════════════════════════ */
+i18n.add({
+  qr_title:    { en: 'Demo role',                          km: 'តួនាទីសាកល្បង' },
+  qr_choose:   { en: 'Choose a role to fill the account…', km: 'ជ្រើសតួនាទី ដើម្បីបំពេញគណនី…' },
+  qr_admin:    { en: 'Every menu and right',                km: 'គ្រប់ Menu និងគ្រប់សិទ្ធិ' },
+  qr_manager:  { en: 'Every menu and right',                km: 'គ្រប់ Menu និងគ្រប់សិទ្ធិ' },
+  qr_operator: { en: 'Transmission, energy balance, meter data, thresholds', km: 'បញ្ជូន តុល្យភាពថាមពល ទិន្នន័យនាឡិកាស្ទង់ កម្រិតជូនដំណឹង' },
+  qr_analyst:  { en: 'Same menus as operator, view only',   km: 'Menu ដូច operator តែមើលប៉ុណ្ណោះ' },
+  qr_viewer:   { en: 'Alerts and trend, Siem Reap only',    km: 'ការជូនដំណឹង និងនិន្នាការ តែខេត្តសៀមរាប' },
+});
+
 const LoginScreen = (() => {
+  const DEMO = ['admin', 'manager', 'operator', 'analyst', 'viewer'];
+  const initials = n => n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
 
   function mount() {
     const $s = document.getElementById('screen');
@@ -31,6 +43,14 @@ const LoginScreen = (() => {
               <p>${i18n.t('login_sub')}</p>
             </div>
             <div id="lg-err" class="login-err" style="display:none"></div>
+            <div class="form-group login-role-pick">
+              <label class="form-label" for="lg-role">${i18n.t('qr_title')}</label>
+              <select class="form-input form-select" id="lg-role">
+                <option value="">${i18n.t('qr_choose')}</option>
+                ${DEMO.map(l => SetupData.users().find(u => u.login === l && u.active)).filter(Boolean).map(u => `<option value="${u.login}">${u.login} · ${i18n.t(u.role)}</option>`).join('')}
+              </select>
+              <div class="login-role-card" id="lg-role-card" hidden></div>
+            </div>
             <div class="form-group">
               <label class="form-label" for="lg-user">${i18n.t('username_label')}</label>
               <input class="form-input" id="lg-user" type="text" placeholder="admin" autocomplete="username">
@@ -60,6 +80,17 @@ const LoginScreen = (() => {
       Router.go(Access.home());
     };
     $s.querySelector('#lg-btn').onclick = go;
+    /* choosing a demo role fills its account; Sign in (or Enter) opens it */
+    const $r = $s.querySelector('#lg-role'), $card = $s.querySelector('#lg-role-card');
+    $r.onchange = () => {
+      const u = SetupData.users().find(x => x.login === $r.value);
+      if (!u) { $card.hidden = true; $u.value = ''; $p.value = ''; return; }
+      $u.value = u.login; $p.value = 'edc1234'; $e.style.display = 'none';
+      $card.innerHTML = `<span class="login-role-av">${initials(u.name)}</span><span class="login-role-txt"><strong>${UI.esc(u.name)}</strong> · ${i18n.t(u.role)}<small>${i18n.t('qr_' + u.login)}</small></span>`;
+      $card.hidden = false;
+      $s.querySelector('#lg-btn').focus();
+    };
+    $r.addEventListener('keydown', e => { if (e.key === 'Enter' && $r.value) go(); });
     [$u, $p].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }));
     $p.focus();
   }
