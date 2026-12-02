@@ -1,0 +1,304 @@
+'use strict';
+/* ═══════════════════════════════════════════════════════════
+   i18n — ខ្មែរ / English (one toggle for every screen)
+   Khmer wording follows the ELMS project word lists.
+   ═══════════════════════════════════════════════════════════ */
+const i18n = (() => {
+  const SUPPORTED = ['km', 'en'];
+  let _lang = 'km';
+
+  const D = {
+    /* ── App ─────────────────────────────────────────────── */
+    ommd:               { en: 'OMMD',                                km: 'OMMD' },
+    module_name:        { en: 'Loss Management',                     km: 'Loss Management' },
+    module_sub:         { en: 'ELMS · Module of OMMD',               km: 'ELMS · Module របស់ OMMD' },
+    sample_data:        { en: 'Sample data',                         km: 'ទិន្នន័យគំរូ' },
+    sample_note:        { en: 'Figures marked sample are for the UI review only. Figures from the study are labelled with their source.', km: 'តួលេខដែលមានស្លាក «ទិន្នន័យគំរូ» សម្រាប់ពិនិត្យ UI ប៉ុណ្ណោះ។ តួលេខពីការសិក្សាមានប្រភពភ្ជាប់។' },
+    study_source:       { en: 'Study figure',                        km: 'តួលេខពីការសិក្សា' },
+    to_confirm:         { en: 'To confirm',                          km: 'ត្រូវបញ្ជាក់' },
+    prototype_badge:    { en: 'UI Prototype · v4 study',             km: 'UI Prototype · ការសិក្សា v4' },
+    cancel:             { en: 'Cancel',                              km: 'បោះបង់' },
+    save:               { en: 'Save',                                km: 'រក្សាទុក' },
+    close:              { en: 'Close',                               km: 'បិទ' },
+    confirm:            { en: 'Confirm',                             km: 'បញ្ជាក់' },
+    export_csv:         { en: 'Export CSV',                          km: 'នាំចេញ CSV' },
+    export_excel:       { en: 'Excel',                               km: 'Excel' },
+    export_pdf:         { en: 'PDF',                                 km: 'PDF' },
+    search:             { en: 'Search…',                             km: 'ស្វែងរក…' },
+    all:                { en: 'All',                                 km: 'ទាំងអស់' },
+    month:              { en: 'Month',                               km: 'ខែ' },
+    total:              { en: 'Total',                               km: 'សរុប' },
+    details:            { en: 'Details',                             km: 'លម្អិត' },
+    status:             { en: 'Status',                              km: 'ស្ថានភាព' },
+    reason:             { en: 'Reason',                              km: 'មូលហេតុ' },
+    note:               { en: 'Note',                                km: 'កំណត់សម្គាល់' },
+    yes:                { en: 'Yes',                                 km: 'បាទ/ចាស' },
+    no:                 { en: 'No',                                  km: 'ទេ' },
+    next_step:          { en: 'Built in the next step',              km: 'នឹងបង្កើតជំហានបន្ទាប់' },
+    next_step_desc:     { en: 'This page is part of the Loss Management menu and will be added in the next build step.', km: 'ទំព័រនេះស្ថិតក្នុង Menu Loss Management ហើយនឹងបន្ថែមក្នុងជំហានបន្ទាប់។' },
+    back_dashboard:     { en: 'Back to Dashboard',                   km: 'ត្រឡប់ទៅ Dashboard' },
+
+    /* ── Login (OMMD) ────────────────────────────────────── */
+    login_title:        { en: 'Sign in to OMMD',                     km: 'ចូល OMMD' },
+    login_sub:          { en: 'ELMS uses the OMMD login and user roles.', km: 'ELMS ប្រើ Login និងតួនាទីអ្នកប្រើរបស់ OMMD។' },
+    login_brand_sub:    { en: 'Electricité du Cambodge · OMMD<br>Loss Management Module (ELMS)', km: 'អគ្គិសនីកម្ពុជា · OMMD<br>Loss Management Module (ELMS)' },
+    username_label:     { en: 'Username',                            km: 'ឈ្មោះអ្នកប្រើ' },
+    password_label:     { en: 'Password',                            km: 'ពាក្យសម្ងាត់' },
+    role_label:         { en: 'Role (prototype)',                    km: 'តួនាទី (Prototype)' },
+    login_btn:          { en: 'Sign in',                             km: 'ចូល' },
+    login_demo:         { en: 'Prototype: any username, password <strong>edc1234</strong>.', km: 'Prototype៖ ឈ្មោះណាក៏បាន ពាក្យសម្ងាត់ <strong>edc1234</strong>។' },
+    login_err_empty:    { en: 'Enter your username and password.',   km: 'សូមបញ្ចូលឈ្មោះអ្នកប្រើ និងពាក្យសម្ងាត់។' },
+    login_err_bad:      { en: 'Wrong password (prototype: edc1234).', km: 'ពាក្យសម្ងាត់មិនត្រូវ (Prototype៖ edc1234)។' },
+    logout:             { en: 'Sign out',                            km: 'ចេញ' },
+    logout_confirm:     { en: 'Sign out of OMMD?',                   km: 'ចេញពី OMMD?' },
+    badge_5levels:      { en: '5 loss levels',                       km: 'Loss ៥ កម្រិត' },
+    badge_hes:          { en: 'HES load profile',                    km: 'HES Load Profile' },
+    badge_alerts:       { en: 'Alerts by kWh',                       km: 'ការជូនដំណឹងតាម kWh' },
+    badge_monthly:      { en: 'Monthly, cut-off 24:00',              km: 'ប្រចាំខែ ថ្ងៃកត់ ២៤:០០' },
+
+    /* ── Roles ───────────────────────────────────────────── */
+    role_mgmt:          { en: 'Management',                          km: 'ថ្នាក់ដឹកនាំ' },
+    role_gen:           { en: 'Generation Dept',                     km: 'នាយកដ្ឋានផលិតកម្ម' },
+    role_trn:           { en: 'Transmission Dept',                   km: 'នាយកដ្ឋានបញ្ជូន' },
+    role_dst:           { en: 'Distribution Business Dept',          km: 'នាយកដ្ឋានអាជីវកម្មចែកចាយ' },
+    role_ict:           { en: 'EDC‑ICT',                             km: 'EDC‑ICT' },
+    role_loss:          { en: 'Loss office',                         km: 'ការិយាល័យគ្រប់គ្រងការបាត់បង់' },
+
+    /* ── Menu (OMMD › Loss Management) ──────────────────── */
+    nav_dashboard:      { en: 'Dashboard',                           km: 'Dashboard' },
+    nav_setup:          { en: 'Setup',                               km: 'ការកំណត់' },
+    nav_meter:          { en: 'Meter data',                          km: 'ទិន្នន័យនាឡិកាស្ទង់' },
+    nav_gen:            { en: 'Generation',                          km: 'ផលិតកម្ម' },
+    nav_trn:            { en: 'Transmission',                        km: 'បញ្ជូន' },
+    nav_dst:            { en: 'Distribution',                        km: 'ចែកចាយ' },
+    nav_bal:            { en: 'Energy balance',                      km: 'Energy balance' },
+    nav_bill:           { en: 'Billing data',                        km: 'ទិន្នន័យ Billing' },
+
+    pg_setup_network:   { en: 'Network links',                       km: 'ការភ្ជាប់បណ្តាញ' },
+    pg_setup_meters:    { en: 'Meter locations & multipliers',       km: 'ទីតាំងនាឡិកាស្ទង់ និងមេគុណ' },
+    pg_setup_thresh:    { en: 'Alert thresholds',                    km: 'កម្រិតជូនដំណឹង' },
+    pg_setup_audit:     { en: 'Audit log',                           km: 'Audit log' },
+
+    pg_meter_hes:       { en: 'HES status',                          km: 'ស្ថានភាព HES' },
+    pg_meter_manual:    { en: 'Manual entry',                        km: 'បញ្ចូលដោយដៃ' },
+    pg_meter_upload:    { en: 'Monthly consumption upload',          km: 'Upload ថាមពលប្រើប្រាស់ប្រចាំខែ' },
+    pg_meter_status:    { en: 'Data status',                         km: 'ស្ថានភាពទិន្នន័យ' },
+
+    pg_gen_plants:      { en: 'Plants & meters',                     km: 'រោងចក្រ និងនាឡិកាស្ទង់' },
+    pg_gen_mb:          { en: 'Main vs Backup',                      km: 'Main ធៀប Backup' },
+    pg_gen_test:        { en: 'Test period & COD',                   km: 'រយៈពេលតេស្ត និង COD' },
+    pg_gen_formula:     { en: 'Formula per plant',                   km: 'រូបមន្តតាមរោងចក្រ' },
+    pg_gen_out:         { en: 'Monthly energy out (A)',              km: 'ថាមពលចេញប្រចាំខែ (A)' },
+
+    pg_trn_gs:          { en: 'Substations (GS)',                    km: 'អនុស្ថានីយ៍ (GS)' },
+    pg_trn_loss:        { en: 'Line, transformer & busbar loss',     km: 'Loss ខ្សែ ត្រង់ស្វូ និង busbar' },
+    pg_trn_src:         { en: 'Energy in by source',                 km: 'ថាមពលចូលតាមប្រភព' },
+    pg_trn_change:      { en: 'Network changes',                     km: 'ការផ្លាស់ប្តូរបណ្តាញ' },
+    pg_trn_cutoff:      { en: 'Cut-off & hand-over',                 km: 'ថ្ងៃកត់ និងការប្រគល់' },
+    pg_trn_sld:         { en: 'Single line diagram',                 km: 'Diagram ខ្សែតែមួយ' },
+    pg_trn_report:      { en: 'Monthly report',                      km: 'របាយការណ៍ប្រចាំខែ' },
+
+    pg_dst_feeders:     { en: 'Feeders & cabins',                    km: 'Feeder និងកាប៊ីន' },
+    pg_dst_pairs:       { en: 'Feeder pairs & Open point',           km: 'គូ Feeder និង Open point' },
+    pg_dst_check:       { en: 'EDC CHECK connection',                km: 'ការតភ្ជាប់ EDC CHECK' },
+    pg_dst_period:      { en: 'Same-period check',                   km: 'ពិនិត្យរយៈពេលដូចគ្នា' },
+    pg_dst_cabin:       { en: 'Cabin loss',                          km: 'Loss កាប៊ីន' },
+    pg_dst_alerts:      { en: 'Alerts to provinces',                 km: 'ការជូនដំណឹងទៅខេត្ត' },
+    pg_dst_province:    { en: 'Loss by province vs plan',            km: 'Loss តាមខេត្តធៀបផែនការ' },
+
+    pg_bal_levels:      { en: 'Five levels',                         km: '៥ កម្រិត' },
+    pg_bal_tlntl:       { en: 'TL and NTL',                          km: 'TL និង NTL' },
+    pg_bal_confirm:     { en: 'Monthly confirmation',                km: 'ការបញ្ជាក់ប្រចាំខែ' },
+
+    pg_bill_upload:     { en: 'Upload status',                       km: 'ស្ថានភាព Upload' },
+    pg_bill_links:      { en: 'Customer code links',                 km: 'ការភ្ជាប់កូដអតិថិជន' },
+
+    /* ── Data status (every value) ───────────────────────── */
+    st_measured:        { en: 'Measured',                            km: 'វាស់ដោយនាឡិកាស្ទង់' },
+    st_estimated:       { en: 'Estimated',                           km: 'ប៉ាន់ស្មានដោយប្រព័ន្ធ' },
+    st_manual:          { en: 'Manual entry',                        km: 'បញ្ចូលដោយដៃ' },
+    st_missing:         { en: 'Missing',                             km: 'បាត់ទិន្នន័យ' },
+    st_partial:         { en: 'Partial',                             km: 'មិនពេញ' },
+    no_data:            { en: 'No data',                             km: 'គ្មានទិន្នន័យ' },
+    no_data_hint:       { en: 'A blank is never shown as 0%.',       km: 'តម្លៃទទេមិនបង្ហាញជា 0% ទេ។' },
+
+    /* ── Common energy terms ─────────────────────────────── */
+    energy_in:          { en: 'Energy in',                           km: 'ថាមពលចូល' },
+    energy_out:         { en: 'Energy out',                          km: 'ថាមពលចេញ' },
+    consumption:        { en: 'Consumption',                         km: 'ថាមពលប្រើប្រាស់' },
+    loss:               { en: 'Loss',                                km: 'Loss' },
+    loss_pct:           { en: 'Loss %',                              km: 'Loss %' },
+    loss_kwh:           { en: 'Loss kWh',                            km: 'Loss kWh' },
+    level:              { en: 'Level',                               km: 'កម្រិត' },
+    formula:            { en: 'Formula',                             km: 'រូបមន្ត' },
+    department:         { en: 'Department',                          km: 'នាយកដ្ឋាន' },
+    meter:              { en: 'Meter',                               km: 'នាឡិកាស្ទង់' },
+    meters:             { en: 'Meters',                              km: 'នាឡិកាស្ទង់' },
+    smart_meter:        { en: 'Smart Meter (HES)',                   km: 'Smart Meter (HES)' },
+    offline_meter:      { en: 'Offline meter',                       km: 'នាឡិកាស្ទង់ Offline' },
+    multiplier:         { en: 'Multiplier',                          km: 'មេគុណ' },
+    reading:            { en: 'Reading',                             km: 'អំណាន' },
+    source:             { en: 'Source',                              km: 'ប្រភព' },
+    src_hes:            { en: 'HES load profile',                    km: 'HES Load Profile' },
+    src_manual:         { en: 'Manual entry',                        km: 'បញ្ចូលដោយដៃ' },
+    plan:               { en: 'Plan',                                km: 'ផែនការ' },
+    actual:             { en: 'Actual',                              km: 'ជាក់ស្តែង' },
+    alert:              { en: 'Alert',                               km: 'ការជូនដំណឹង' },
+    alerts:             { en: 'Alerts',                              km: 'ការជូនដំណឹង' },
+    alert_threshold:    { en: 'Alert threshold',                     km: 'កម្រិតជូនដំណឹង' },
+    abnormal:           { en: 'Abnormal',                            km: 'ខុសប្រក្រតី' },
+    direct_supply:      { en: 'Direct supply 22/35 kV',              km: 'ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV' },
+    customers:          { en: 'Customers',                           km: 'អតិថិជន' },
+    cutoff_month_end:   { en: 'Cut-off: month end 24:00',            km: 'ថ្ងៃកត់៖ ចុងខែ ២៤:០០' },
+
+    /* ── Confirmation states ─────────────────────────────── */
+    cf_confirmed:       { en: 'Confirmed',                           km: 'បានបញ្ជាក់' },
+    cf_pending:         { en: 'Waiting to confirm',                  km: 'រង់ចាំបញ្ជាក់' },
+    cf_not_ready:       { en: 'Data not complete',                   km: 'ទិន្នន័យមិនទាន់គ្រប់' },
+    cf_confirm_btn:     { en: 'Confirm month',                       km: 'បញ្ជាក់ខែ' },
+    cf_confirmed_by:    { en: 'Confirmed by {{who}} on {{date}}',     km: 'បញ្ជាក់ដោយ {{who}} ថ្ងៃ {{date}}' },
+
+    /* ── Dashboard ───────────────────────────────────────── */
+    dash_title:         { en: 'Energy balance · Dashboard',          km: 'Energy balance · Dashboard' },
+    dash_sub:           { en: 'Loss at five levels, from plant to customer · {{month}}', km: 'Loss ៥ កម្រិត ពីរោងចក្រដល់អតិថិជន · {{month}}' },
+    dash_kpi_a:         { en: 'Energy out of plants (A)',            km: 'ថាមពលចេញពីរោងចក្រ (A)' },
+    dash_kpi_trn:       { en: 'Transmission loss (L1 + L2)',         km: 'Loss បញ្ជូន (L1 + L2)' },
+    dash_kpi_dst:       { en: 'Distribution loss (L3 – L5)',         km: 'Loss ចែកចាយ (L3 – L5)' },
+    dash_kpi_alerts:    { en: 'Open alerts',                         km: 'ការជូនដំណឹងនៅបើក' },
+    dash_flow:          { en: 'Five-level flow',                     km: 'លំហូរ ៥ កម្រិត' },
+    dash_flow_sub:      { en: 'A → B → E → F → customers · monthly', km: 'A → B → E → F → អតិថិជន · ប្រចាំខែ' },
+    dash_levels:        { en: 'Loss by level',                       km: 'Loss តាមកម្រិត' },
+    dash_trend:         { en: 'Monthly loss, 2026',                  km: 'Loss ប្រចាំខែ ឆ្នាំ ២០២៦' },
+    dash_trend_sub:     { en: 'Transmission and distribution · % of energy in', km: 'បញ្ជូន និងចែកចាយ · % នៃថាមពលចូល' },
+    dash_confirm:       { en: 'Monthly confirmation by department',  km: 'ការបញ្ជាក់ប្រចាំខែតាមនាយកដ្ឋាន' },
+    dash_top_alerts:    { en: 'Top alerts by kWh',                   km: 'ការជូនដំណឹងធំបំផុតតាម kWh' },
+    dash_coverage:      { en: 'Meter data coverage',                 km: 'ភាពពេញលេញទិន្នន័យនាឡិកាស្ទង់' },
+    dash_ytd:           { en: 'Jan–{{m}} 2026',                      km: 'មករា–{{m}} ២០២៦' },
+    dash_dst_missing:   { en: 'Consumption for this month is not uploaded yet', km: 'ថាមពលប្រើប្រាស់ខែនេះមិនទាន់ Upload' },
+    dash_trn_note:      { en: 'Oct 2026 parts (2.27 + 0.28 + 0.10 + 0.03 = 2.68%) differ from the letter total 2.58%.', km: 'ផ្នែកខែតុលា ២០២៦ (2.27 + 0.28 + 0.10 + 0.03 = 2.68%) ខុសពីសរុបក្នុងលិខិត 2.58%។' },
+    by_department:      { en: 'Hand-over',                           km: 'ការប្រគល់' },
+    trn_series:         { en: 'Transmission',                        km: 'បញ្ជូន' },
+    dst_series:         { en: 'Distribution',                        km: 'ចែកចាយ' },
+    excluded_negative:  { en: 'Negative month (○) is flagged and kept out of rankings until reviewed. A month with no data is shown as a gap, not 0%.', km: 'ខែអវិជ្ជមាន (○) ត្រូវបានសម្គាល់ ហើយទុកចេញពីចំណាត់ថ្នាក់ រហូតដល់មានការពិនិត្យ។ ខែគ្មានទិន្នន័យបង្ហាញជាចន្លោះ មិនមែន 0% ទេ។' },
+
+    /* ── Levels ──────────────────────────────────────────── */
+    lv_l1:              { en: 'Plant → substation line meters',      km: 'រោងចក្រ → នាឡិកាស្ទង់ខ្សែនៅអនុស្ថានីយ៍' },
+    lv_l2:              { en: 'Substation → C, D and 22 kV feeders', km: 'អនុស្ថានីយ៍ → C, D និង Feeder 22 kV' },
+    lv_l3:              { en: 'Feeder → cabin / transformer',        km: 'Feeder → កាប៊ីន / ត្រង់ស្វូ' },
+    lv_l4:              { en: 'Transformer F1 → customers',          km: 'ត្រង់ស្វូ F1 → អតិថិជន' },
+    lv_l5:              { en: 'Transformer F2 → customers',          km: 'ត្រង់ស្វូ F2 → អតិថិជន' },
+    node_a:             { en: 'A · Plants',                          km: 'A · រោងចក្រ' },
+    node_b:             { en: 'B · Substations (GS)',                km: 'B · អនុស្ថានីយ៍ (GS)' },
+    node_e:             { en: 'E · 22 kV feeders',                   km: 'E · Feeder 22 kV' },
+    node_cd:            { en: 'C, D · Large customers',              km: 'C, D · អតិថិជនធំ' },
+    node_f:             { en: 'F · Cabins / transformers',           km: 'F · កាប៊ីន / ត្រង់ស្វូ' },
+    node_cust:          { en: 'Customers (monthly use)',             km: 'អតិថិជន (ប្រើប្រាស់ប្រចាំខែ)' },
+
+    /* ── Generation ──────────────────────────────────────── */
+    gen_title:          { en: 'Generation',                          km: 'ផលិតកម្ម' },
+    gen_sub:            { en: 'Energy out of each plant, handed to level 1 as A. The Generation Dept does not calculate loss.', km: 'ថាមពលចេញពីរោងចក្រនីមួយៗ ប្រគល់ទៅកម្រិត ១ ជា A។ នាយកដ្ឋានផលិតកម្មមិនគណនា Loss ទេ។' },
+    gen_kpi_plants:     { en: 'Plant rows',                          km: 'ជួររោងចក្រ' },
+    gen_kpi_meters:     { en: 'Plant meters',                        km: 'នាឡិកាស្ទង់រោងចក្រ' },
+    gen_kpi_offline:    { en: 'Offline meters (manual entry)',       km: 'នាឡិកាស្ទង់ Offline (បញ្ចូលដោយដៃ)' },
+    gen_kpi_mb:         { en: 'Main/Backup alerts > 0.4%',           km: 'ការជូនដំណឹង Main/Backup > 0.4%' },
+    gen_inventory:      { en: 'Meter list by source type',           km: 'បញ្ជីនាឡិកាស្ទង់តាមប្រភេទប្រភព' },
+    gen_inventory_src:  { en: 'Source: plant meter list, Generation Dept (study 5.A.1)', km: 'ប្រភព៖ បញ្ជីនាឡិកាស្ទង់រោងចក្រ នាយកដ្ឋានផលិតកម្ម (ការសិក្សា 5.A.1)' },
+    gen_plant_list:     { en: 'Plants',                              km: 'រោងចក្រ' },
+    plant:              { en: 'Plant',                               km: 'រោងចក្រ' },
+    plant_type:         { en: 'Type',                                km: 'ប្រភេទ' },
+    voltage:            { en: 'Voltage',                             km: 'វ៉ុល' },
+    lifecycle:          { en: 'Stage',                               km: 'ដំណាក់កាល' },
+    lc_commercial:      { en: 'Commercial',                          km: 'ពាណិជ្ជកម្ម' },
+    lc_trial:           { en: 'Trial',                               km: 'សាកល្បង' },
+    lc_construction:    { en: 'Construction',                        km: 'សាងសង់' },
+    t_fuel:             { en: 'Fuel',                                km: 'ឥន្ធនៈ' },
+    t_hydro:            { en: 'Hydro',                               km: 'វារីអគ្គិសនី' },
+    t_coal:             { en: 'Coal',                                km: 'ធ្យូងថ្ម' },
+    t_biomass:          { en: 'Biomass',                             km: 'ជីវម៉ាស' },
+    t_solar:            { en: 'Solar',                               km: 'សូឡា' },
+    brand:              { en: 'Brand',                               km: 'ម៉ាក' },
+    role:               { en: 'Role',                                km: 'តួនាទី' },
+    meter_type:         { en: 'Meter type',                          km: 'ប្រភេទនាឡិកាស្ទង់' },
+    serial:             { en: 'Serial no.',                          km: 'លេខស៊េរី' },
+    hes_link:           { en: 'HES link',                            km: 'ការភ្ជាប់ HES' },
+    connected:          { en: 'Connected',                           km: 'ភ្ជាប់' },
+    not_connected:      { en: 'Not connected',                       km: 'មិនភ្ជាប់' },
+    main_kwh:           { en: 'Main kWh',                            km: 'Main kWh' },
+    backup_kwh:         { en: 'Backup kWh',                          km: 'Backup kWh' },
+    diff_pct:           { en: 'Difference',                          km: 'ភាពខុសគ្នា' },
+    register:           { en: 'Register',                            km: 'Register' },
+    mb_rule:            { en: 'Alert when |Main − Backup| ÷ Main > 0.4% and the gap is above the minimum kWh (BR‑09, to confirm).', km: 'ជូនដំណឹងពេល |Main − Backup| ÷ Main > 0.4% ហើយគម្លាតលើស kWh អប្បបរមា (BR‑09 ត្រូវបញ្ជាក់)។' },
+    mb_state_open:      { en: 'Open',                                km: 'នៅបើក' },
+    mb_state_ack:       { en: 'Acknowledged',                        km: 'បានទទួលស្គាល់' },
+    mb_state_ok:        { en: 'Within threshold',                    km: 'ក្នុងកម្រិត' },
+    mb_ack_btn:         { en: 'Acknowledge',                         km: 'ទទួលស្គាល់' },
+    mb_ack_prompt:      { en: 'Record the reason for this gap.',     km: 'កត់ត្រាមូលហេតុនៃគម្លាតនេះ។' },
+    mb_acked:           { en: 'Alert acknowledged and logged',       km: 'បានទទួលស្គាល់ការជូនដំណឹង ហើយកត់ត្រាទុក' },
+    test_periods:       { en: 'Test periods',                        km: 'រយៈពេលតេស្ត' },
+    test_reason:        { en: 'Test type',                           km: 'ប្រភេទតេស្ត' },
+    test_machine:       { en: 'Machine test',                        km: 'តេស្តម៉ាស៊ីន' },
+    test_meter:         { en: 'Annual meter test',                   km: 'តេស្តនាឡិកាស្ទង់ប្រចាំឆ្នាំ' },
+    start:              { en: 'Start',                               km: 'ចាប់ផ្តើម' },
+    end:                { en: 'End',                                 km: 'បញ្ចប់' },
+    test_energy:        { en: 'Test energy taken out',               km: 'ថាមពលតេស្តដែលដកចេញ' },
+    cod_table:          { en: 'COD and tariff',                      km: 'COD និងតម្លៃអគ្គិសនី' },
+    cod_date:           { en: 'COD date',                            km: 'ថ្ងៃ COD' },
+    tariff:             { en: 'Tariff (US¢/kWh)',                    km: 'តម្លៃ (US¢/kWh)' },
+    valid_from:         { en: 'Valid from',                          km: 'ចាប់ពីថ្ងៃ' },
+    pre_cod:            { en: 'Energy before COD',                   km: 'ថាមពលមុន COD' },
+    add_test:           { en: 'Add test period',                     km: 'បន្ថែមរយៈពេលតេស្ត' },
+    formula_ver:        { en: 'Version',                             km: 'កំណែ' },
+    formula_expr:       { en: 'Expression',                          km: 'កន្សោម' },
+    agreement_ref:      { en: 'Agreement reference',                 km: 'ឯកសារយោងកិច្ចព្រមព្រៀង' },
+    formula_current:    { en: 'In use',                              km: 'កំពុងប្រើ' },
+    formula_old:        { en: 'Replaced',                            km: 'ត្រូវបានជំនួស' },
+    formula_terms:      { en: 'Terms mapped to meter channels',      km: 'ធាតុរូបមន្តភ្ជាប់ទៅ Channel នាឡិកាស្ទង់' },
+    formula_note:       { en: 'Each term must have a data source before a version can be saved (BR‑10).', km: 'ធាតុនីមួយៗត្រូវមានប្រភពទិន្នន័យ ទើបរក្សាទុកកំណែបាន (BR‑10)។' },
+    new_version:        { en: 'New version',                         km: 'កំណែថ្មី' },
+    out_physical:       { en: 'Physical injection',                  km: 'ថាមពលបញ្ចូលជាក់ស្តែង' },
+    out_billable:       { en: 'Billable generation',                 km: 'ថាមពលគិតលុយបាន' },
+    out_a:              { en: 'A handed to level 1',                 km: 'A ប្រគល់ទៅកម្រិត ១' },
+    out_trend:          { en: 'Monthly energy out, 2026 (GWh)',      km: 'ថាមពលចេញប្រចាំខែ ឆ្នាំ ២០២៦ (GWh)' },
+    export_term:        { en: 'Export',                              km: 'Export' },
+    import_term:        { en: 'Import',                              km: 'Import' },
+    aux_term:           { en: 'Auxiliary',                           km: 'Auxiliary' },
+    wheeling_term:      { en: 'Wheeling',                            km: 'Wheeling' },
+    gen_confirm_q:      { en: 'Confirm energy out of all plants for {{month}} and hand A to level 1?', km: 'បញ្ជាក់ថាមពលចេញនៃរោងចក្រទាំងអស់ សម្រាប់ {{month}} ហើយប្រគល់ A ទៅកម្រិត ១?' },
+    gen_confirm_block:  { en: 'Open Main/Backup alerts or estimated values must be reviewed first.', km: 'ត្រូវពិនិត្យការជូនដំណឹង Main/Backup ដែលនៅបើក ឬតម្លៃប៉ាន់ស្មាន ជាមុនសិន។' },
+    gen_confirmed:      { en: 'Energy out confirmed and handed to level 1', km: 'បានបញ្ជាក់ថាមពលចេញ ហើយប្រគល់ទៅកម្រិត ១' },
+    plan_vs_actual:     { en: 'Plan vs actual',                      km: 'ផែនការធៀបជាក់ស្តែង' },
+    saved_ok:           { en: 'Saved (prototype)',                   km: 'បានរក្សាទុក (Prototype)' },
+  };
+
+  function t(key, vars = {}) {
+    const entry = D[key];
+    if (!entry) return key;
+    const str = (entry[_lang] && entry[_lang] !== '') ? entry[_lang] : (entry.en || key);
+    return Object.entries(vars).reduce((s, [k, v]) => s.split('{{' + k + '}}').join(v), str);
+  }
+
+  /* Pick between two inline strings: L('ខ្មែរ', 'English') */
+  function L(km, en) { return _lang === 'km' ? km : en; }
+
+  function add(dict) { Object.assign(D, dict); }
+  function getLang() { return _lang; }
+  function isKhmer() { return _lang === 'km'; }
+
+  function setLang(lang) {
+    if (!SUPPORTED.includes(lang)) return;
+    _lang = lang;
+    Storage.set('lang', lang);
+    document.documentElement.setAttribute('lang', lang);
+    document.documentElement.setAttribute('data-lang', lang);
+    document.dispatchEvent(new CustomEvent('lms:langchange', { detail: { lang } }));
+  }
+
+  function toggle() { setLang(_lang === 'en' ? 'km' : 'en'); }
+
+  function init() {
+    const saved = Storage.get('lang');
+    setLang(SUPPORTED.includes(saved) ? saved : 'km');
+  }
+
+  return { t, L, add, getLang, isKhmer, setLang, toggle, init, SUPPORTED };
+})();
