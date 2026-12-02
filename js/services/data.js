@@ -310,15 +310,17 @@ const DataService = (() => {
   function alerts(m) {
     const list = [];
     mainBackup(m).filter(r => r.raise && r.state === 'mb_state_open').forEach(r => list.push({
-      dept: 'gen', where: r.plant + ' ' + r.pair + ' · ' + r.reg, type_km: 'Main ធៀប Backup', type_en: 'Main vs Backup',
+      key: 'gen|mb|' + m + '|' + r.key, dept: 'gen', where: r.plant + ' ' + r.pair + ' · ' + r.reg, type_km: 'Main ធៀប Backup', type_en: 'Main vs Backup',
       pct: r.diff, kwh: r.gap, month: m, src: 'sample',
     }));
-    if (typeof TrnData !== 'undefined') TrnData.alerts(m).forEach(a => list.push(a));
+    if (typeof TrnData !== 'undefined') TrnData.alerts(m).forEach(a => list.push(Object.assign({ key: 'trn|' + m + '|' + a.where }, a)));
     if (typeof DstData !== 'undefined') DstData.alerts(m).filter(a => a.raised && a.state !== 'ack').forEach(a => list.push({
-      dept: 'dst', province: a.province, where: i18n.t('pv_' + a.province) + ' · ' + a.cabin,
+      key: 'dst|' + a.key, dept: 'dst', province: a.province, where: i18n.t('pv_' + a.province) + ' · ' + a.cabin,
       type_km: i18n.t(a.grp), type_en: i18n.t(a.grp), pct: a.pct, kwh: a.kwh, month: a.month, src: a.src,
     }));
-    return list.sort((a, b) => (Math.abs(b.kwh || 0)) - (Math.abs(a.kwh || 0)));
+    /* alerts closed in Monitoring › Alerts leave the dashboard list */
+    return list.filter(a => typeof AlertService === 'undefined' || !AlertService.isClosed(a.key))
+      .sort((a, b) => (Math.abs(b.kwh || 0)) - (Math.abs(a.kwh || 0)));
   }
   function alertCount() { return alerts(getMonth()).length; }
 

@@ -32,7 +32,7 @@ i18n.add({
 
 const NetworkScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
-  let _q = '', _gs = 'all', _ty = 'all';
+  let _gs = 'all', _ty = 'all';   /* the search text is the page search (SearchKit) */
   const _open = new Set();
 
   const ICO = {
@@ -51,7 +51,7 @@ const NetworkScreen = (() => {
     const d = DstData.month(m);
     const fe = TrnData.feederE(m).filter(f => !f.agg);
     const cust = SetupData.customers();
-    const q = _q.toLowerCase();
+    const q = SearchKit.norm(SearchKit.query());
     const gsList = [...new Set(TrnData.FEEDERS.map(f => f.gs))];
     return gsList.filter(g => _gs === 'all' || g === _gs).map(g => {
       const gsInfo = TrnData.GS.find(x => x.code === g) || { kv: '115/22 kV' };
@@ -62,7 +62,7 @@ const NetworkScreen = (() => {
           const cs = cust.filter(x => x.home === c.dp);
           return Object.assign({}, c, { cust: cs });
         });
-        const hit = s => String(s).toLowerCase().includes(q);
+        const hit = s => SearchKit.norm(s).includes(q);
         if (q && !hit(g) && !hit(f.key)) {
           cabins = cabins.filter(c => hit(c.dp) || c.cust.some(x => hit(x.code))).map(c => hit(c.dp) ? c : Object.assign({}, c, { cust: c.cust.filter(x => hit(x.code)) }));
           if (!cabins.length) return null;
@@ -75,6 +75,7 @@ const NetworkScreen = (() => {
   }
 
   function mount() {
+    SearchKit.syncKey('/network/hierarchy');
     const m = DataService.getMonth();
     const gsList = [...new Set(TrnData.FEEDERS.map(f => f.gs))];
     const $c = document.getElementById('content');
@@ -85,8 +86,7 @@ const NetworkScreen = (() => {
     /* own filters in the filter bar: search, GS, cabin type */
     const fc = $c.querySelector('.filter-controls');
     fc.insertAdjacentHTML('afterbegin', `
-      <div class="fl-table-search-wrap" style="width:260px;"><span class="fl-search-icon">${ICO.search}</span>
-        <input type="text" id="nt-q" class="fl-table-search" style="width:260px;" placeholder="${UI.esc(i18n.t('nt_search'))}" value="${UI.esc(_q)}"></div>
+      <div class="srch-group" data-srch-tree>${UI.searchBox({ id: 'nt-q', placeholder: i18n.t('nt_search'), value: SearchKit.query() })}</div>
       <select class="filter-select" id="nt-gs"><option value="all">${i18n.t('mt_all_gs')}</option>${gsList.map(g => `<option value="${g}" ${_gs === g ? 'selected' : ''}>${g}</option>`).join('')}</select>
       <select class="filter-select" id="nt-ty"><option value="all">${i18n.t('nt_all_types')}</option>${['mv', 'lv', 'check', 'none'].map(t => `<option value="${t}" ${_ty === t ? 'selected' : ''}>${i18n.t('ty_' + t)}</option>`).join('')}</select>
       <span class="filter-indicator" id="nt-ind" style="display:none;"></span>`);
@@ -94,9 +94,9 @@ const NetworkScreen = (() => {
     UI.bindPage($c);
     if (!_open.size) gsList.forEach(g => _open.add('gs:' + g));
 
-    $c.querySelector('#nt-q').addEventListener('input', e => {
-      _q = e.target.value.trim();
-      if (_q) _tree(m).forEach(g => { _open.add('gs:' + g.code); g.feeders.forEach(f => { _open.add('f:' + f.key); f.cabins.forEach(c => _open.add('c:' + c.dp)); }); });
+    SearchKit.bindBox($c, $c.querySelector('[data-srch-tree]'), v => {
+      SearchKit.setQuery(v.trim());
+      if (SearchKit.query()) _tree(m).forEach(g => { _open.add('gs:' + g.code); g.feeders.forEach(f => { _open.add('f:' + f.key); f.cabins.forEach(c => _open.add('c:' + c.dp)); }); });
       _render();
     });
     $c.querySelector('#nt-gs').addEventListener('change', e => { _gs = e.target.value; _render(); });

@@ -1,0 +1,184 @@
+'use strict';
+/* ═══════════════════════════════════════════════════════════
+   Monitoring › Alerts — the alerts of all departments
+   Route /dst/alerts (kept). Layout of the sample alerts page:
+   count tiles, filter pills, cards grouped by severity.
+   Data and rights: AlertService.
+   ═══════════════════════════════════════════════════════════ */
+
+i18n.add({
+  al_sub:        { en: 'Alerts of all departments by the limits in Configuration › Thresholds, ranked by kWh', km: 'ការជូនដំណឹងនៃគ្រប់នាយកដ្ឋាន តាមកម្រិតក្នុង ការកំណត់ › កម្រិតជូនដំណឹង តម្រៀបតាម kWh' },
+  al_total:      { en: 'All alerts',            km: 'ការជូនដំណឹងទាំងអស់' },
+  al_prog:       { en: 'In progress',           km: 'កំពុងដោះស្រាយ' },
+  al_sev_critical: { en: 'Critical',            km: 'ធ្ងន់ធ្ងរ' },
+  al_sev_warning:  { en: 'Warning',             km: 'ព្រមាន' },
+  al_sev_info:     { en: 'Missing data',        km: 'ទិន្នន័យបាត់' },
+  al_all_st:     { en: 'All statuses',          km: 'គ្រប់ស្ថានភាព' },
+  al_do_ack:     { en: 'Acknowledge',           km: 'ទទួលស្គាល់' },
+  al_do_sent:    { en: 'Send to province',      km: 'ផ្ញើទៅខេត្ត' },
+  al_do_inspected: { en: 'Record inspection',   km: 'កត់ការចុះពិនិត្យ' },
+  al_do_closed:  { en: 'Close',                 km: 'បិទ' },
+  al_reason_q:   { en: 'Reason for the acknowledgement', km: 'មូលហេតុនៃការទទួលស្គាល់' },
+  al_reason_need:{ en: 'Enter a reason first',  km: 'សូមបញ្ចូលមូលហេតុជាមុន' },
+  al_cause:      { en: 'Cause found',           km: 'មូលហេតុដែលរកឃើញ' },
+  al_action:     { en: 'Action taken',          km: 'វិធានការដែលបានធ្វើ' },
+  al_date:       { en: 'Inspection date',       km: 'ថ្ងៃចុះពិនិត្យ' },
+  al_find_need:  { en: 'Enter the cause, the action and the date', km: 'សូមបញ្ចូលមូលហេតុ វិធានការ និងថ្ងៃ' },
+  al_limits:     { en: 'Limits',                km: 'កម្រិត' },
+  al_none:       { en: 'No alerts for this filter', km: 'គ្មានការជូនដំណឹងសម្រាប់ការត្រងនេះ' },
+  al_none_sub:   { en: 'Change the department, the status or the month', km: 'ប្តូរនាយកដ្ឋាន ស្ថានភាព ឬខែ' },
+  al_own_prov:   { en: 'Your province: {{p}} · only the Distribution alerts of this province are shown', km: 'ខេត្តរបស់អ្នក៖ {{p}} · បង្ហាញតែការជូនដំណឹងចែកចាយនៃខេត្តនេះ' },
+  al_read_only:  { en: 'Read only: the department in charge acknowledges and closes', km: 'មើលប៉ុណ្ណោះ៖ នាយកដ្ឋានទទួលបន្ទុកជាអ្នកទទួលស្គាល់ និងបិទ' },
+});
+
+const AlertsScreen = (() => {
+  const L = (km, en) => i18n.L(km, en);
+  let _dept = 'all', _st = 'all', _who = null;
+
+  const SEV_ICON = { critical: 'alert-triangle', warning: 'alert-triangle', info: 'clock' };
+  const ST_BADGE = { new: 'badge-warning', ack: 'badge-info', sent: 'badge-info', inspected: 'badge-info', closed: 'badge-success' };
+  const stBadge = s => `<span class="badge ${ST_BADGE[s]}">${i18n.t('al_st_' + s)}</span>`;
+  /* page where the alert is handled: sidebar item, plus the view when it is not the item's first page */
+  const pageName = r => {
+    const it = Sidebar.navItemFor(r);
+    if (!it) return r;
+    const seg = it.routes[0] !== r ? Sidebar.segFor(r).find(x => x.route === r) : null;
+    return i18n.t(it.label) + (seg ? ' › ' + seg.label : '');
+  };
+  const placeOf = a => (a.province ? i18n.t('pv_' + a.province) + ' · ' : '') + a.where;
+
+  function flowLine(a) {
+    const f = AlertService.FLOW[a.dept], at = f.indexOf(a.state);
+    return `<div class="alr-flow">${f.map((s, i) => `<span class="alr-flow-step${i < at ? ' done' : i === at ? ' cur' : ''}">${i18n.t('al_st_' + s)}</span>`).join('<span class="alr-flow-sep">›</span>')}</div>`;
+  }
+
+  function card(a) {
+    const nx = AlertService.nextStep(a);
+    const vals = [a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', a.kwh === null ? '' : UI.num(a.kwh) + ' kWh'].filter(Boolean).join(' · ');
+    const notes = [];
+    if (a.ackReason) notes.push(`<strong>${i18n.t('al_st_ack')}:</strong> ${UI.esc(a.ackReason)}`);
+    if (a.finding) notes.push(`<strong>${i18n.t('al_st_inspected')}:</strong> ${UI.esc(a.finding.cause)} · ${UI.esc(a.finding.action)} · ${UI.esc(a.finding.date)}`);
+    return `<div class="alr-card alr-card--${a.sev}${a.state === 'closed' ? ' alr-card--closed' : ''}" data-key="${UI.esc(a.key)}">
+      <div class="alr-card-icon">${UI.icon(SEV_ICON[a.sev])}</div>
+      <div class="alr-card-body">
+        <div class="alr-card-head"><span class="alr-card-title">${UI.esc(placeOf(a))} · ${vals}</span>
+          <div class="alr-card-meta">${a.state === 'new' ? '<span class="alr-pulse-dot"></span>' : ''}<span class="alr-time">${UI.monthLabel(a.month)}</span></div></div>
+        <div class="alr-card-desc">${i18n.t(a.type)}${a.reason ? ' · ' + i18n.t(a.reason) : ''}</div>
+        ${flowLine(a)}
+        ${notes.length ? `<div class="alr-card-notes">${notes.join('<br>')}</div>` : ''}
+        <div class="alr-card-foot">${UI.deptChip(a.dept)}${a.province ? `<span class="alr-zone-chip">${i18n.t('pv_' + a.province)}</span>` : ''}${stBadge(a.state)}
+          <span class="alr-foot-gap"></span>
+          ${nx ? `<button class="btn btn-primary btn-sm" data-step="${nx}">${i18n.t('al_do_' + nx)}</button>` : ''}
+          <button class="alr-view-btn" data-go="${a.link}">${pageName(a.link)} ${UI.icon('arrow-right')}</button></div>
+      </div></div>`;
+  }
+
+  function mount(params, path) {
+    const $c = document.getElementById('content');
+    const m = DataService.getMonth();
+    const me = Access.me();
+    if (!me || me.login !== _who) { _who = me && me.login; _dept = 'all'; _st = 'all'; }   /* filters start fresh for each account */
+    const D = AlertService.depts();
+    if (_dept !== 'all' && !D.includes(_dept)) _dept = 'all';
+    if (D.length === 1) _dept = D[0];
+    const all = AlertService.list(m);
+    const inDept = all.filter(a => _dept === 'all' || a.dept === _dept);
+    const shown = inDept.filter(a => _st === 'all' || AlertService.group(a.state) === _st);
+    const cnt = g => inDept.filter(a => AlertService.group(a.state) === g).length;
+
+    const tile = (cls, ic, v, l, f) => `<div class="alr-kpi-card ${cls ? 'alr-kpi-card--' + cls : ''}${_st === f ? ' alr-kpi-card--on' : ''}" data-st="${f}" role="button" tabindex="0">
+      <div class="alr-kpi-icon alr-kpi-icon--${cls || 'total'}">${UI.icon(ic)}</div><div class="alr-kpi-body"><div class="alr-kpi-val">${v}</div><div class="alr-kpi-label">${l}</div></div></div>`;
+    const tabs = (D.length > 1 ? ['all'].concat(D) : D).map(d => `<button class="alr-tab${_dept === d ? ' alr-tab--active' : ''}" data-dept="${d}">${d === 'all' ? i18n.t('all') : UI.deptLabel(d)}
+        <span class="alr-tab-badge">${d === 'all' ? all.length : all.filter(a => a.dept === d).length}</span></button>`).join('');
+    const stPills = [['all', 'al_all_st'], ['new', 'al_st_new'], ['prog', 'al_prog'], ['closed', 'al_st_closed']]
+      .map(([k, l]) => `<button class="view-btn${_st === k ? ' active' : ''}" data-st="${k}">${i18n.t(l)}</button>`).join('');
+
+    const SEC = ['critical', 'warning', 'info'];
+    const sections = SEC.map(k => {
+      const items = shown.filter(a => a.sev === k);
+      if (!items.length) return '';
+      return `<div class="alr-section"><div class="alr-section-head"><span class="alr-section-dot alr-section-dot--${k}"></span><span class="alr-section-label">${i18n.t('al_sev_' + k)}</span><span class="alr-section-count">${items.length}</span></div>
+        <div class="alr-section-cards">${items.map(card).join('')}</div></div>`;
+    }).join('');
+
+    /* limits of the departments the user sees, from Configuration › Thresholds */
+    const th = SetupData.thresholds().filter(t => D.includes(t.dept) && (_dept === 'all' || t.dept === _dept) && t.pct !== undefined);
+    const limits = th.map(t => `${UI.deptLabel(t.dept)} · ${i18n.t(t.alert)} <strong>${t.pct}% · ${UI.num(t.kwh)} kWh</strong>`).join(' &nbsp;·&nbsp; ');
+    const own = Access.province();
+    const anyStep = inDept.some(a => AlertService.inCharge(a) || AlertService.canInspect(a));
+
+    $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: i18n.t('al_sub') }) +
+      `<div class="alr-kpi-row">
+        ${tile('', 'bell', inDept.length, i18n.t('al_total'), 'all')}
+        ${tile('warning', 'alert-triangle', cnt('new'), i18n.t('al_st_new'), 'new')}
+        ${tile('info', 'clock', cnt('prog'), i18n.t('al_prog'), 'prog')}
+        ${tile('ok', 'check-circle', cnt('closed'), i18n.t('al_st_closed'), 'closed')}
+      </div>
+      <div class="note-line" style="margin:-4px 0 12px;">${limits ? i18n.t('al_limits') + ': ' + limits : ''}
+        ${own ? '<br>' + i18n.t('al_own_prov', { p: '<strong>' + i18n.t('pv_' + own) + '</strong>' }) : ''}${!anyStep && inDept.length ? '<br>' + i18n.t('al_read_only') : ''}</div>
+      <div class="alr-toolbar card">
+        <div class="alr-tabs">${tabs}</div>
+        <div class="view-switcher">${stPills}</div>
+      </div>
+      <div id="alr-list">${sections || `<div class="alr-empty">${UI.icon('check-circle')}<div class="alr-empty-title">${i18n.t('al_none')}</div><div class="alr-empty-sub">${i18n.t('al_none_sub')}</div></div>`}</div>`;
+    UI.bindPage($c);
+
+    $c.querySelectorAll('[data-dept]').forEach(b => b.onclick = () => { _dept = b.dataset.dept; Router.reload(); });
+    $c.querySelectorAll('[data-st]').forEach(b => {
+      const go = () => { _st = b.classList.contains('alr-kpi-card') && _st === b.dataset.st ? 'all' : b.dataset.st; Router.reload(); };
+      b.onclick = go;
+      b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+    });
+    $c.querySelectorAll('.alr-view-btn[data-go]').forEach(b => b.onclick = () => Router.go(b.dataset.go));
+    $c.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
+      const a = all.find(x => x.key === b.closest('.alr-card').dataset.key);
+      if (a) _doStep(a, b.dataset.step);
+    });
+  }
+
+  function _done(a, to) {
+    Toast.show(i18n.t('al_st_' + to) + ' · ' + a.where, 'success');
+    Sidebar.render(); TopBar.render(); Router.reload();
+  }
+  function _doStep(a, to) {
+    if (to === 'ack') {
+      UI.prompt({ title: i18n.t('al_do_ack') + ' · ' + UI.esc(a.where), message: i18n.t('al_reason_q'), confirmText: i18n.t('al_do_ack'),
+        onConfirm: reason => {
+          if (!reason) { Toast.show(i18n.t('al_reason_need'), 'error'); return; }
+          if (AlertService.step(a, 'ack', { reason })) _done(a, 'ack');
+        } });
+      return;
+    }
+    if (to === 'inspected') { _inspect(a); return; }
+    if (AlertService.step(a, to, {})) _done(a, to);
+  }
+
+  /* province records the finding: cause found, action taken, date */
+  function _inspect(a) {
+    const bd = document.createElement('div');
+    bd.className = 'modal-backdrop';
+    const today = new Date().toISOString().slice(0, 10);
+    bd.innerHTML = `<div class="modal">
+        <div class="modal-header"><div class="modal-title">${i18n.t('al_do_inspected')} · ${UI.esc(placeOf(a))}</div></div>
+        <div class="modal-body">
+          <label class="form-label">${i18n.t('al_cause')}</label><textarea class="form-input" rows="2" data-f="cause" style="resize:vertical"></textarea>
+          <label class="form-label" style="margin-top:10px;">${i18n.t('al_action')}</label><textarea class="form-input" rows="2" data-f="action" style="resize:vertical"></textarea>
+          <label class="form-label" style="margin-top:10px;">${i18n.t('al_date')}</label><input type="date" class="form-input" data-f="date" value="${today}">
+        </div>
+        <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div>
+      </div>`;
+    document.getElementById('modal-container').appendChild(bd);
+    const v = f => bd.querySelector(`[data-f="${f}"]`).value.trim();
+    bd.querySelector('[data-f="cause"]').focus();
+    bd.querySelector('[data-x]').onclick = () => bd.remove();
+    bd.addEventListener('click', e => { if (e.target === bd) bd.remove(); });
+    bd.querySelector('[data-ok]').onclick = () => {
+      const d = { cause: v('cause'), action: v('action'), date: v('date') };
+      if (!d.cause || !d.action || !d.date) { Toast.show(i18n.t('al_find_need'), 'error'); return; }
+      bd.remove();
+      if (AlertService.step(a, 'inspected', d)) _done(a, 'inspected');
+    };
+  }
+
+  return { mount, unmount() {} };
+})();

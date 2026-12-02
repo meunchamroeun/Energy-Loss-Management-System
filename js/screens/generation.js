@@ -1,14 +1,43 @@
 'use strict';
 /* ═══════════════════════════════════════════════════════════
    Generation — Menu OMMD › Loss Management › Generation
-   Plants, Main/Backup, test & COD, formula per plant and the
+   Plants, Main/Backup, test & COD (formulas are in System
+   Configuration › Formulas) and the
    monthly energy out A. Generation does not calculate loss.
    Study section 5 and 5.A.
    ═══════════════════════════════════════════════════════════ */
+i18n.add({
+  gs_check:      { en: 'Check at GS',                 km: 'ពិនិត្យនៅ GS' },
+  gs_recv:       { en: 'GS',                          km: 'GS' },
+  gs_ok:         { en: 'Matched',                     km: 'ត្រូវគ្នា' },
+  gs_over:       { en: 'Check',                       km: 'ត្រូវពិនិត្យ' },
+  gs_direct:     { en: 'Direct supply · no GS',       km: 'ផ្គត់ផ្គង់ផ្ទាល់ · គ្មាន GS' },
+  gs_check_sub:  { en: 'Plant energy out against energy received at the GS connection point · same 0.4% limit as Main/Backup', km: 'ថាមពលចេញរោងចក្រ ធៀបថាមពលទទួលនៅចំណុចភ្ជាប់ GS · កម្រិត 0.4% ដូច Main/Backup' },
+  rd_note:       { en: 'Reading date of plant / cut-off 24:00', km: 'ថ្ងៃអំណានរោងចក្រ / ថ្ងៃកត់ ២៤:០០' },
+  rd_hes:        { en: 'HES',                         km: 'HES' },
+  rd_manual:     { en: 'manual',                      km: 'ដោយដៃ' },
+  rd_waiting:    { en: 'reading waiting',             km: 'រង់ចាំអំណាន' },
+  rd_aligned:    { en: 'aligned to month end',        km: 'ស្របនឹងចុងខែ' },
+  rd_off:        { en: '{{n}} day(s) before month end', km: 'មុនចុងខែ {{n}} ថ្ងៃ' },
+  mc_title:      { en: 'Monthly confirmation by plant', km: 'ការបញ្ជាក់ប្រចាំខែ តាមរោងចក្រ' },
+  mc_sub:        { en: 'Energy out A, data status and open Main/Backup alerts · confirming locks the month for Generation', km: 'ថាមពលចេញ A ស្ថានភាពទិន្នន័យ និងការជូនដំណឹង Main/Backup ដែលនៅបើក · ការបញ្ជាក់ចាក់សោខែសម្រាប់ផលិតកម្ម' },
+  mc_btn:        { en: 'Confirm month',               km: 'បញ្ជាក់ខែ' },
+  mc_open_mb:    { en: 'Open Main/Backup',            km: 'Main/Backup នៅបើក' },
+  mc_by:         { en: 'Confirmed by',                km: 'បញ្ជាក់ដោយ' },
+  mc_at:         { en: 'Confirmed on',                km: 'កាលបរិច្ឆេទបញ្ជាក់' },
+  mc_not_yet:    { en: 'Not confirmed',               km: 'មិនទាន់បញ្ជាក់' },
+  pa_title:      { en: 'Plan vs actual · energy out, Jan–Oct 2026', km: 'ផែនការធៀបជាក់ស្តែង · ថាមពលចេញ មករា–តុលា ២០២៦' },
+  pa_actual:     { en: 'Actual energy out (A)',       km: 'ថាមពលចេញជាក់ស្តែង (A)' },
+  pa_no_plan:    { en: 'Plan not set',                km: 'មិនទាន់កំណត់ផែនការ' },
+  pa_plan:       { en: 'Plan',                        km: 'ផែនការ' },
+  pa_plan_n:     { en: 'Plan set for {{n}} months',   km: 'បានកំណត់ផែនការ {{n}} ខែ' },
+  pa_note_set:   { en: 'The plan comes from System Configuration › Plans. Months without a plan are left empty.', km: 'ផែនការមកពី ការកំណត់ប្រព័ន្ធ › ផែនការ។ ខែដែលគ្មានផែនការ ទុកទទេ។' },
+  pa_note:       { en: 'No monthly energy-out plan is set yet, so only the actual is drawn. Enter the plan in System Configuration › Plans to draw the plan line.', km: 'មិនទាន់កំណត់ផែនការថាមពលចេញប្រចាំខែ ដូច្នេះបង្ហាញតែជាក់ស្តែង។ បញ្ចូលផែនការនៅ ការកំណត់ប្រព័ន្ធ › ផែនការ ដើម្បីបង្ហាញខ្សែផែនការ។' },
+});
+
 const GenerationScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
   let _mbFilter = 'alerts';
-  let _formulaPlant = 'HPLSS2';
 
   function _tabs() { return Sidebar.groupItems('gen'); }
 
@@ -16,14 +45,13 @@ const GenerationScreen = (() => {
     const $c = document.getElementById('content');
     const page = {
       '/gen/plants': _plants, '/gen/main-backup': _mainBackup, '/gen/test-cod': _testCod,
-      '/gen/formula': _formula, '/gen/energy-out': _energyOut,
+      '/gen/energy-out': _energyOut, '/gen/confirm': _monthConfirm,
     }[path] || _plants;
     const body = page();
     $c.innerHTML = UI.pageHeader({
       title: UI.titleFor(path),
       sub: i18n.t('gen_sub'),
       tabs: _tabs(), active: path,
-      month: path !== '/gen/formula',
       actions: body.actions || '',
     }) + body.html;
     UI.bindPage($c);
@@ -236,48 +264,6 @@ const GenerationScreen = (() => {
     };
   }
 
-  /* ═══ 4. Formula per plant ════════════════════════════ */
-  function _formula() {
-    const plants = [...new Set(DataService.FORMULAS.map(f => f.plant))];
-    const vers = DataService.FORMULAS.filter(f => f.plant === _formulaPlant);
-    const cur = vers.find(v => v.state === 'formula_current');
-
-    const verRows = vers.map(v => ({ cls: v.state === 'formula_current' ? 'row-hl' : '', cells: [
-      `<strong>${v.ver}</strong>`, `<code class="expr">${v.expr}</code>`, v.from, v.ref,
-      `<span class="badge ${v.state === 'formula_current' ? 'badge-success' : 'badge-neutral'}">${i18n.t(v.state)}</span>`,
-    ] }));
-
-    const missing = cur.terms.filter(t => !t[1]);
-    const termRows = cur.terms.map(([term, ch, sign]) => [
-      `<strong>${term}</strong>`, ch ? `<code>${ch}</code>` : `<span class="err-txt">${L('គ្មានប្រភពទិន្នន័យ', 'No data source')}</span>`,
-      ch ? UI.status('measured') : UI.status('missing'),
-    ]);
-
-    return {
-      html: `<div class="formula-head">
-          <label class="month-select"><span>${i18n.t('plant')}</span>
-            <select class="filter-select" id="fx-plant">${plants.map(p => `<option ${p === _formulaPlant ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
-          <div class="formula-current">${i18n.t('formula_current')}: <code class="expr big">Net = ${cur.expr}</code></div>
-        </div>` +
-        `<div class="dashboard-grid-2">
-          ${UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions'), sub: L('រូបមន្តមានថ្ងៃចូលជាធរមាន និងឯកសារយោង', 'Each version has a start date and an agreement reference'),
-            right: `<button class="btn btn-primary btn-sm" id="fx-new" data-need="enter:gen">${UI.icon('plus')} ${i18n.t('new_version')}</button>`,
-            body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: i18n.t('valid_from') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }], verRows) })}
-          ${UI.card({ title: i18n.t('formula_terms'), sub: i18n.t('formula_note'),
-            body: UI.table([{ label: L('ធាតុ', 'Term') }, { label: L('Channel នាឡិកាស្ទង់', 'Meter channel') }, { label: i18n.t('source') }], termRows) +
-              (missing.length ? `<div class="note-line warn">${UI.icon('alert-triangle', { cls: 'ic-inline' })} ${L('ធាតុ «' + missing.map(t => t[0]).join(', ') + '» គ្មានប្រភពទិន្នន័យ។ កំណែថ្មីមិនអាចរក្សាទុកបានទេ រហូតធាតុនេះមានប្រភពទិន្នន័យ។', 'Term "' + missing.map(t => t[0]).join(', ') + '" has no data source. A new version cannot be saved until it has one.')}</div>` : '') })}
-        </div>` +
-        `<div class="note-line">${L('ពេលនាឡិកាស្ទង់មិននៅចំណុចយោង អាចអនុវត្តមេគុណកែតម្រូវដែលបានអនុម័ត ហើយបង្ហាញទាំងតម្លៃមុន និងក្រោយកែតម្រូវ។', 'When a meter is not at the reference point, an approved correction factor can be applied; both corrected and uncorrected values are shown.')}</div>`,
-      bind($c) {
-        $c.querySelector('#fx-plant').onchange = e => { _formulaPlant = e.target.value; Router.reload(); };
-        $c.querySelector('#fx-new').onclick = () => {
-          if (missing.length) Toast.show(L('មិនអាចរក្សាទុក៖ ធាតុគ្មានប្រភពទិន្នន័យ', 'Cannot save: a term has no data source'), 'warning', 4000);
-          else Toast.show(L('កំណែថ្មីត្រូវការការអនុម័ត មុនចូលជាធរមាន', 'A new version needs approval before it takes effect'), 'info', 4000);
-        };
-      },
-    };
-  }
-
   /* ═══ 5. Monthly energy out (A) ═══════════════════════ */
   function _energyOut() {
     const m = DataService.getMonth();
@@ -290,7 +276,7 @@ const GenerationScreen = (() => {
     const name = r => r.agg === 'imports' ? L('នាំចូល (EVN, EGAT, EDL)', 'Imports (EVN, EGAT, EDL)') + ' ' + UI.confirmBadge()
       : r.agg === 'other_trn' ? L('រោងចក្រផ្សេងទៀត (230/115 kV)', 'Other plants (230/115 kV)')
       : r.agg === 'other_direct' ? L('រោងចក្រផ្សេងទៀត (ផ្គត់ផ្គង់ផ្ទាល់)', 'Other plants (direct supply)')
-      : `<strong>${r.code}</strong>`;
+      : `<strong>${r.code}</strong>` + _rdLine(r.code, m);
 
     const sum = k => rows.reduce((s, r) => s + (r[k] || 0), 0);
     const tableRows = rows.map(r => ({ cls: r.agg ? 'row-agg' : '', cells: [
@@ -299,6 +285,7 @@ const GenerationScreen = (() => {
         : `<span class="${r.phys < 0 ? 'err-txt' : ''}">${UI.kwh(r.phys)}</span>`,
       r.test ? UI.kwh(r.test) : '—', r.preCod ? UI.kwh(r.preCod) : '—',
       r.billable === null ? '—' : UI.kwh(r.billable),
+      _gsCell(r, m),
       r.direct ? `<span class="badge badge-info">${i18n.t('direct_supply')}</span>` : 'A → L1',
       UI.status(r.status),
     ] }));
@@ -324,10 +311,13 @@ const GenerationScreen = (() => {
           body: UI.table([
             { label: i18n.t('plant') }, { label: i18n.t('plant_type') }, { label: i18n.t('voltage') },
             { label: i18n.t('out_physical') + ' (kWh)', align: 'r' }, { label: i18n.t('test_energy'), align: 'r' }, { label: i18n.t('pre_cod'), align: 'r' },
-            { label: i18n.t('out_billable') + ' (kWh)', align: 'r' }, { label: i18n.t('by_department') }, { label: i18n.t('status') },
-          ], tableRows, { foot: [i18n.t('total'), '', '', UI.kwh(sum('phys')), UI.kwh(sum('test')), UI.kwh(sum('preCod')), UI.kwh(sum('billable')), '', ''] }), cls: 'mb-md' }) +
+            { label: i18n.t('out_billable') + ' (kWh)', align: 'r' }, { label: i18n.t('gs_check') + ' (kWh)', align: 'r' }, { label: i18n.t('by_department') }, { label: i18n.t('status') },
+          ], tableRows, { foot: [i18n.t('total'), '', '', UI.kwh(sum('phys')), UI.kwh(sum('test')), UI.kwh(sum('preCod')), UI.kwh(sum('billable')), '', '', ''] }) +
+          `<div class="note-line">${UI.icon('clock', { cls: 'ic-inline' })} <strong>${i18n.t('rd_note')}</strong> · ${L('ថ្ងៃអំណានក្រោមឈ្មោះរោងចក្រនីមួយៗ ធៀបនឹងថ្ងៃកត់ចុងខែ', 'each plant shows its reading date under its name, next to the month-end cut-off')} · ${i18n.t('gs_check')}: ${i18n.t('gs_check_sub')}</div>`, cls: 'mb-md' }) +
+        planActualCard('eo-plan') + '<div class="mb-md"></div>' +
         UI.card({ title: i18n.t('out_trend'), sub: L('ទៅបណ្តាញបញ្ជូន និងផ្គត់ផ្គង់ផ្ទាល់', 'Into transmission and direct supply'), right: UI.sampleBadge(), body: '<div id="eo-chart"></div>' }),
       bind($c) {
+        drawPlanActual($c.querySelector('#eo-plan'));
         Chart.bar($c.querySelector('#eo-chart'), [
           { label: L('ទៅបណ្តាញបញ្ជូន (A)', 'Into transmission (A)'), color: 'var(--c-chart-1)', data: bs.map(x => +(x.aTrn / 1e6).toFixed(1)) },
           { label: i18n.t('direct_supply'), color: 'var(--c-chart-3)', data: bs.map(x => +(x.direct / 1e6).toFixed(1)) },
@@ -339,24 +329,131 @@ const GenerationScreen = (() => {
           r.billable === null ? '' : Math.round(r.billable), r.direct ? 'Direct supply' : 'A to L1', r.status, 'sample']));
 
         const $cf = $c.querySelector('#eo-confirm');
-        if ($cf) $cf.onclick = () => {
-          if (openMB) { Toast.show(i18n.t('gen_confirm_block'), 'warning', 4500); Router.go('/gen/main-backup'); return; }
-          Modal.confirm({
-            title: i18n.t('cf_confirm_btn'), message: i18n.t('gen_confirm_q', { month: UI.monthLabel(m) }) +
-              (estimated ? '<br><br>' + UI.icon('alert-triangle', { cls: 'ic-inline warn' }) + ' ' + L(estimated + ' តម្លៃប៉ាន់ស្មាន ត្រូវអនុម័តជាមួយការបញ្ជាក់នេះ។', estimated + ' estimated value(s) are approved with this confirmation.') : ''),
-            confirmText: i18n.t('confirm'),
-            onConfirm: () => {
-              const u = AuthService.getUser();
-              DataService.setConfirmed(m, 'gen', u ? u.name : 'Generation Dept');
-              DataService.logAudit(i18n.t('pg_bal_confirm'), i18n.t('role_gen'), UI.monthLabel(m));
-              Toast.show(i18n.t('gen_confirmed'), 'success');
-              Router.reload();
-            },
-          });
-        };
+        if ($cf) $cf.onclick = () => _confirmMonth(m);
       },
     };
   }
 
-  return { mount, unmount() {} };
+  /* ── Check at GS: energy received at the GS connection point (sample values,
+        derived per plant and month like the other sample readings) ── */
+  function _u(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; }
+  function gsCheck(r, m) {
+    if (!r || r.agg || r.direct || r.phys === null || r.phys <= 0) return null;
+    const pct = 0.05 + 0.45 * _u('gs' + r.code + m);
+    const recv = r.phys * (1 - pct / 100);
+    return { recv, diff: r.phys - recv, pct, over: pct > 0.4 };
+  }
+  function _gsCell(r, m) {
+    if (r.agg) return '';
+    if (r.direct) return `<span class="muted-sm">${i18n.t('gs_direct')}</span>`;
+    const g = gsCheck(r, m);
+    if (!g) return UI.noData();
+    return `<div class="num">${UI.kwh(g.recv)}</div><div class="muted-sm">${UI.kwh(-g.diff)} kWh · ${UI.num(-g.pct, 2)}% <span class="badge ${g.over ? 'badge-warning' : 'badge-success'}" style="font-size:0.625rem;padding:1px 6px;">${i18n.t(g.over ? 'gs_over' : 'gs_ok')}</span></div>`;
+  }
+
+  /* ── Reading date of the plant beside the month-end cut-off ── */
+  function readingDate(code, m) {
+    const p = DataService.PLANTS.find(x => x.code === code);
+    if (!p) return null;
+    const [y, mo] = m.split('-').map(Number);
+    const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    const cutoff = m + '-' + String(last).padStart(2, '0') + ' 24:00';
+    if (!p.offline) return { date: cutoff, cutoff, how: 'rd_hes', off: 0 };
+    const rows = SetupData.manualRows(m).filter(r => r.dept === 'gen' && r.node === code);
+    if (rows.some(r => r.waiting || !r.curDate)) return { date: null, cutoff, how: 'rd_manual', waiting: true };
+    const date = rows.map(r => r.curDate).sort()[0];
+    return { date, cutoff, how: 'rd_manual', off: last - +date.slice(8, 10) };
+  }
+  function _rdLine(code, m) {
+    const d = readingDate(code, m);
+    if (!d) return '';
+    const st = d.waiting ? `<span class="err-txt">${i18n.t('rd_waiting')}</span>`
+      : d.off ? `<span class="warn-txt">${i18n.t('rd_off', { n: d.off })}</span>` : `<span class="ok-txt">${i18n.t('rd_aligned')}</span>`;
+    const md = x => x ? x.slice(5) : '—';   /* MM-DD 24:00 */
+    return `<div class="muted-sm rd-line">${md(d.date)} (${i18n.t(d.how)}) / ${md(d.cutoff)} · ${st}</div>`;
+  }
+
+  /* ── Plan vs actual (no plan figure in the data: shown as Plan not set) ── */
+  /* the plan comes from System Configuration › Plans; months without a plan are left empty */
+  function planActualCard(id) {
+    const n = DataService.MONTHS.filter(x => SetupData.genPlan(x) !== null).length;
+    return UI.card({ title: i18n.t('pa_title'), sub: i18n.t('pa_actual') + (n ? ' · ' + i18n.t('pa_plan') : '') + ' · GWh',
+      right: n ? `<span class="badge badge-info">${i18n.t('pa_plan_n', { n })}</span>` : `<span class="badge badge-neutral">${i18n.t('pa_no_plan')}</span>`,
+      body: `<div id="${id}"></div><div class="note-line">${n ? i18n.t('pa_note_set') : i18n.t('pa_note')}</div>` });
+  }
+  function drawPlanActual(el) {
+    if (!el) return;
+    const ms = DataService.MONTHS;
+    /* A handed to level 1 (230/115 kV), the same figure as Energy out (A) */
+    const actual = ms.map(x => +(DataService.balance(x).aTrn / 1e6).toFixed(1));
+    const plan = ms.map(x => SetupData.genPlan(x));
+    if (plan.some(v => v !== null)) {
+      Chart.line(el, [{ label: i18n.t('pa_actual'), color: 'var(--c-chart-1)', data: actual }, { label: i18n.t('pa_plan'), color: 'var(--c-success)', data: plan }], ms.map(x => UI.monthLabel(x, true)), { unit: 'GWh' });
+    } else Chart.bar(el, [{ label: i18n.t('pa_actual'), color: 'var(--c-chart-1)', data: actual }], ms.map(x => UI.monthLabel(x, true)), { unit: 'GWh' });
+  }
+
+  /* ── Confirm the month for Generation (shared by Energy out and Monthly confirmation) ── */
+  function _confirmMonth(m) {
+    const openMB = DataService.mainBackup(m).filter(r => r.state === 'mb_state_open').length;
+    const estimated = DataService.genEnergy(m).filter(r => r.status === 'estimated').length;
+    if (openMB) { Toast.show(i18n.t('gen_confirm_block'), 'warning', 4500); Router.go('/gen/main-backup'); return; }
+    Modal.confirm({
+      title: i18n.t('mc_btn'), message: i18n.t('gen_confirm_q', { month: UI.monthLabel(m) }) +
+        (estimated ? '<br><br>' + UI.icon('alert-triangle', { cls: 'ic-inline warn' }) + ' ' + L(estimated + ' តម្លៃប៉ាន់ស្មាន ត្រូវអនុម័តជាមួយការបញ្ជាក់នេះ។', estimated + ' estimated value(s) are approved with this confirmation.') : ''),
+      confirmText: i18n.t('confirm'),
+      onConfirm: () => {
+        const u = AuthService.getUser();
+        DataService.setConfirmed(m, 'gen', u ? u.name : 'Generation Dept');
+        DataService.logAudit(i18n.t('pg_bal_confirm'), i18n.t('role_gen'), UI.monthLabel(m));
+        Toast.show(i18n.t('gen_confirmed'), 'success');
+        Router.reload();
+      },
+    });
+  }
+
+  /* ═══ 6. Monthly confirmation ═════════════════════════ */
+  function _monthConfirm() {
+    const m = DataService.getMonth();
+    const rows = DataService.genEnergy(m).filter(r => !r.agg);
+    const mb = DataService.mainBackup(m);
+    const cf = DataService.confirmation(m).gen;
+    const done = cf.state === 'confirmed';
+    const openOf = code => mb.filter(r => r.plant === code && r.state === 'mb_state_open').length;
+    const openAll = mb.filter(r => r.state === 'mb_state_open').length;
+    const sumA = rows.reduce((t, r) => t + (r.billable || 0), 0);
+    const cnt = st => rows.filter(r => r.status === st).length;
+    const right = done
+      ? `<span class="badge badge-success">${UI.icon('check')} ${i18n.t('cf_confirmed_by', { who: UI.who(cf.by), date: cf.date })}</span>`
+      : `<button class="btn btn-primary btn-sm" id="mc-confirm" data-need="confirm:gen">${i18n.t('mc_btn')}</button>`;
+    const trs = rows.map(r => [
+      `<strong>${r.code}</strong>`, i18n.t(r.type), r.billable === null ? (r.status === 'na' ? `<span class="muted-sm">${L('មិនទាន់ដំណើរការ', 'Not energised')}</span>` : UI.noData()) : UI.kwh(r.billable),
+      UI.status(r.status),
+      openOf(r.code) ? `<span class="badge badge-error">${openOf(r.code)}</span>` : '—',
+      done ? UI.who(cf.by) : `<span class="muted-sm">${i18n.t('mc_not_yet')}</span>`, done ? cf.date : '—',
+    ]);
+    return {
+      actions: `<button class="btn btn-ghost btn-sm" id="mc-csv">${i18n.t('export_csv')}</button>`,
+      html: `<div class="kpi-grid">
+          ${UI.kpi({ icon: 'zap', label: i18n.t('out_a') + ' · ' + L('រោងចក្រក្នុងបញ្ជី', 'listed plants'), value: UI.gwh(sumA) + ' <small>GWh</small>', sub: UI.monthLabel(m) })}
+          ${UI.kpi({ icon: 'check-circle', label: i18n.t('st_measured'), value: `${cnt('measured')}/${rows.length}`, sub: L('អំណានពី HES', 'read from HES'), tone: 'ok' })}
+          ${UI.kpi({ icon: 'clipboard', label: i18n.t('st_manual') + ' · ' + i18n.t('st_estimated'), value: cnt('manual') + cnt('estimated'), sub: `${cnt('manual')} ${i18n.t('st_manual')} · ${cnt('estimated')} ${i18n.t('st_estimated')}`, tone: cnt('estimated') ? 'warn' : '' })}
+          ${UI.kpi({ icon: 'alert-triangle', label: i18n.t('mc_open_mb'), value: openAll, sub: openAll ? L('ត្រូវដោះស្រាយមុនបញ្ជាក់', 'to clear before confirming') : L('អាចបញ្ជាក់បាន', 'ready to confirm'), tone: openAll ? 'warn' : 'ok' })}
+        </div>` +
+        UI.card({ title: i18n.t('mc_title') + ' · ' + UI.monthLabel(m), sub: i18n.t('mc_sub'), right,
+          body: UI.table([{ label: i18n.t('plant') }, { label: i18n.t('plant_type') }, { label: i18n.t('out_a') + ' (kWh)', align: 'r' }, { label: i18n.t('status') },
+            { label: i18n.t('mc_open_mb'), align: 'r' }, { label: i18n.t('mc_by') }, { label: i18n.t('mc_at') }], trs,
+            { foot: [i18n.t('total'), '', UI.kwh(sumA), '', openAll || '—', '', ''] }), cls: 'mb-md' }) +
+        planActualCard('mc-plan'),
+      bind($c) {
+        drawPlanActual($c.querySelector('#mc-plan'));
+        const b = $c.querySelector('#mc-confirm');
+        if (b) b.onclick = () => _confirmMonth(m);
+        $c.querySelector('#mc-csv').onclick = () => ExportService.csv('ELMS_generation_confirmation_' + m,
+          ['Plant', 'Type', 'Energy out A kWh', 'Data status', 'Open Main/Backup', 'Confirmed by', 'Confirmed on'],
+          rows.map(r => [r.code, i18n.t(r.type), r.billable === null ? '' : Math.round(r.billable), r.status, openOf(r.code), done ? UI.who(cf.by) : '', done ? cf.date : '']));
+      },
+    };
+  }
+
+  return { mount, unmount() {}, gsCheck, readingDate, planActualCard, drawPlanActual };
 })();

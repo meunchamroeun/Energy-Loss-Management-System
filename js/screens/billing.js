@@ -72,6 +72,7 @@ const BillingScreen = (() => {
     ];
     const done = cur.filter(u => u.done).length;
     return {
+      actions: `<button class="btn btn-primary btn-sm" id="bl-up" data-need="enter:bill">${UI.icon('upload')} ${i18n.t('up_new')}</button>`,
       html: `<div class="kpi-grid">
           ${UI.kpi({ label: i18n.t('up_units') + ' · ' + UI.monthLabel(m), value: done + ' / ' + cur.length, sub: done < cur.length ? L('កំពុងរង់ចាំ ' + (cur.length - done) + ' អង្គភាព', (cur.length - done) + ' units waiting') : L('គ្រប់អង្គភាព', 'all units'), tone: done < cur.length ? 'warn' : '' })}
           ${UI.kpi({ label: L('ខែដែលពេញ', 'Complete months'), value: ms.filter(x => byM[x].every(u => u.done)).length + ' / ' + ms.length, sub: '2026' })}
@@ -89,7 +90,9 @@ const BillingScreen = (() => {
             ]) + `<div class="note-line">${L('អង្គភាពវដ្ត ២០ → ១៩ ត្រូវប្តូរទៅ Billing ស្វ័យប្រវត្តិ ចុងខែ ២៤:០០ ដើម្បីគណនា Loss កាប៊ីនបាន។', 'Units on the 20 → 19 cycle need automatic billing at month end 24:00 before cabin loss can be calculated.')}</div>` })}
           ${UI.card({ title: i18n.t('bl_flow'), body: UI.table([{ label: L('ទិស', 'Direction') }, { label: L('ទិន្នន័យ', 'Data') }, { label: L('ពេល', 'When') }], flow.map(f => [`<strong>${f[0]}</strong>`, f[1], `<span class="muted-sm">${f[2]}</span>`])) })}
         </div>`,
-      bind($c) { $c.querySelector('#bl-go').onclick = () => Router.go('/meter/upload'); },
+      bind($c) {
+        const up = $c.querySelector('#bl-up');
+        if (up) up.onclick = () => MeterScreen.openUpload(m); $c.querySelector('#bl-go').onclick = () => Router.go('/meter/upload'); },
     };
   }
 
@@ -120,17 +123,13 @@ const BillingScreen = (() => {
             <option value="all" ${_st === 'all' ? 'selected' : ''}>${i18n.t('lk_state')}: ${i18n.t('all')}</option>
             ${['linked', 'no_cabin', 'no_meter', 'closed'].map(s => `<option value="${s}" ${_st === s ? 'selected' : ''}>${i18n.t('lks_' + s)} (${cnt(s)})</option>`).join('')}
           </select>
-          <select class="filter-select" id="lk-cab"><option value="all">${i18n.t('cabin')}: ${i18n.t('all')}</option>${cabins.map(c => `<option ${_cab === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
-          <input class="form-input search-box" id="lk-q" placeholder="${i18n.t('search')}…" value="${UI.esc(_q)}"></div></div>` +
+          <select class="filter-select" id="lk-cab"><option value="all">${i18n.t('cabin')}: ${i18n.t('all')}</option>${cabins.map(c => `<option ${_cab === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>` +
         UI.card({ title: i18n.t('pg_bill_links') + ` · OMMD ${UI.icon('arrow-left-right', { cls: 'ic-inline' })} Oone Billing`, sub: i18n.t('lk_effect'),
           body: UI.table([{ label: i18n.t('lk_code') }, { label: i18n.t('lk_cls') }, { label: i18n.t('mp_meter') }, { label: i18n.t('cabin') }, { label: 'Feeder' }, { label: i18n.t('lk_acct') }, { label: i18n.t('lk_state') }, { label: i18n.t('lk_since') }, { label: '' }], rows,
             { empty: L('គ្មានកូដត្រូវកែ', 'No codes to fix') }) + ElmsPager.foot('lk', shown.length, list.length) }),
       bind($c) {
         $c.querySelector('#lk-st').onchange = e => { _st = e.target.value; ElmsPager.reset('lk'); Router.reload(); };
         $c.querySelector('#lk-cab').onchange = e => { _cab = e.target.value; ElmsPager.reset('lk'); Router.reload(); };
-        const qi = $c.querySelector('#lk-q');
-        qi.onkeydown = e => { if (e.key === 'Enter') { _q = qi.value.trim(); Router.reload(); } };
-        qi.onchange = () => { _q = qi.value.trim(); Router.reload(); };
         $c.querySelector('#lk-csv').onclick = () => ExportService.csv('ELMS_customer_links', ['Customer code', 'Class', 'Meter', 'Cabin', 'Feeder', 'Account', 'Link', 'Since'],
           list.map(c => [c.code, c.cls, c.meter || '', c.cabin || '', c.cabin ? c.feeder : '', c.acct, c.link, c.since]));
         $c.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => {

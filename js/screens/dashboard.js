@@ -5,11 +5,11 @@
    ═══════════════════════════════════════════════════════════ */
 const DashboardScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
-  let _dept = 'all';
+  let _dept = 'all', _deptFor = null;
 
   i18n.add({
     db_total:      { en: 'Total loss',                     km: 'Loss សរុប' },
-    db_total_meta: { en: '(L1 + L2 + L3–L5) ÷ A',          km: '(L1 + L2 + L3–L5) ÷ A' },
+    db_total_meta: { en: '(L1 + L2 + L3–L5) ÷ (A + direct supply 22/35 kV)', km: '(L1 + L2 + L3–L5) ÷ (A + ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV)' },
     db_gwh_lost:   { en: 'GWh lost',                       km: 'GWh បាត់បង់' },
     db_vs_plan:    { en: 'vs {{p}} plan',                  km: 'ធៀបផែនការ {{p}}' },
     db_on_plan:    { en: 'Within plan',                    km: 'ក្នុងផែនការ' },
@@ -18,8 +18,8 @@ const DashboardScreen = (() => {
     db_tl_est:     { en: 'TL (estimate)',                  km: 'TL (ប៉ាន់ស្មាន)' },
     db_ntl_est:    { en: 'NTL (estimate)',                 km: 'NTL (ប៉ាន់ស្មាន)' },
     db_trend:      { en: 'Distribution loss trend, 2026',  km: 'និន្នាការ Loss ចែកចាយ ឆ្នាំ ២០២៦' },
-    db_trend_sub:  { en: 'TL (amber) + NTL (red) stacked · plan 5.60%', km: 'TL (លឿង) + NTL (ក្រហម) តម្រួតគ្នា · ផែនការ 5.60%' },
-    db_plan_line:  { en: 'Plan 5.60%',                     km: 'ផែនការ 5.60%' },
+    db_trend_sub:  { en: 'TL (amber) + NTL (red) stacked · plan {{p}}', km: 'TL (លឿង) + NTL (ក្រហម) តម្រួតគ្នា · ផែនការ {{p}}' },
+    db_plan_line:  { en: 'Plan {{p}}',                     km: 'ផែនការ {{p}}' },
     db_top_fd:     { en: 'Top loss feeders',               km: 'Feeder Loss ខ្ពស់បំផុត' },
     db_top_fd_sub: { en: 'Feeder pairs by L3 loss · pilot', km: 'គូ Feeder តាម Loss L3 · សាកល្បង' },
     db_months:     { en: '{{n}} months with billing',      km: 'មាន Billing {{n}} ខែ' },
@@ -49,6 +49,13 @@ const DashboardScreen = (() => {
   function mount() {
     const m = DataService.getMonth();
     const b = DataService.balance(m);
+    /* a department user starts with its own department selected */
+    const me = Access.me();
+    if (_deptFor !== (me && me.login)) {
+      _deptFor = me && me.login;
+      const r = Access.role();
+      _dept = r && !Access.isAdmin() && DataService.DEPTS.includes(r.dept) ? r.dept : 'all';
+    }
     const alerts = DataService.alerts(m).filter(a => Access.alertVisible(a) && (_dept === 'all' || a.dept === _dept));
     const cf = DataService.confirmation(m);
     const t = _agg(m);
@@ -65,11 +72,11 @@ const DashboardScreen = (() => {
 
       /* ── Trend + top loss feeders ── */
       `<div class="dashboard-grid" style="margin-bottom:var(--space-md);">
-        ${UI.card({ title: UI.icon('trend-down') + ' ' + i18n.t('db_trend'), sub: i18n.t('db_trend_sub'), cls: 'col-span-2',
+        ${UI.card({ title: UI.icon('trend-down') + ' ' + i18n.t('db_trend'), sub: i18n.t('db_trend_sub', { p: PLAN_TXT() }), cls: 'col-span-2',
           right: `<div class="trend-legend">
             <div class="trend-legend-item"><div class="trend-legend-swatch" style="background:#F59E0B;"></div><span>TL</span></div>
             <div class="trend-legend-item"><div class="trend-legend-swatch" style="background:#EF4444;"></div><span>NTL</span></div>
-            <div class="trend-legend-item"><div class="trend-legend-line" style="border-color:#10B981;"></div><span style="color:#10B981;font-weight:600;">${i18n.t('db_plan_line')}</span></div></div>`,
+            <div class="trend-legend-item"><div class="trend-legend-line" style="border-color:#10B981;"></div><span style="color:#10B981;font-weight:600;">${i18n.t('db_plan_line', { p: PLAN_TXT() })}</span></div></div>`,
           body: '<div id="dash-trend"></div>' + `<div class="note-line">${i18n.t('excluded_negative')} · ${i18n.t('tl_method')}</div>` })}
         ${UI.card({ title: UI.icon('activity') + ' ' + i18n.t('db_top_fd'), sub: i18n.t('db_top_fd_sub') + ' · ' + UI.monthLabel(m), body: _topFeeders(m) })}
       </div>` +
@@ -94,7 +101,9 @@ const DashboardScreen = (() => {
   }
 
   /* ── Rich KPI cards (sample kpi-rich-card) ── */
-  const PLAN = 5.6;
+  /* EDC distribution loss plan from System Configuration › Plans (5.60% unless changed) */
+  const PLAN_V = () => SetupData.plans().edc;
+  const PLAN_TXT = () => PLAN_V().toFixed(2) + '%';
   const G = v => v === null ? UI.noData() : UI.num(v / 1e6, 2);
   const period = t => t.n > 1 ? i18n.t('dash_ytd', { m: UI.monthLabel(DataService.getMonth(), true) }) : UI.monthLabel(DataService.getMonth());
   function _bench(pct, scale, mark, markLabel, cls) {
@@ -143,16 +152,16 @@ const DashboardScreen = (() => {
     </div>`;
   }
   function _krcDst(t, b) {
-    const miss = t.dstPct === null, over = !miss && t.dstPct > PLAN;
+    const miss = t.dstPct === null, over = !miss && t.dstPct > PLAN_V();
     return `<div class="kpi-rich-card">
       <div class="krc-header"><span class="krc-label">${i18n.t('dash_kpi_dst')}</span>
         <span class="krc-status-badge ${miss ? 'amber' : over ? 'red' : 'green'}">${miss ? i18n.t('db_no_dst') : over ? i18n.t('db_over_plan') : i18n.t('db_on_plan')}</span></div>
       <div class="krc-main-row">
         <div><div class="krc-value ${miss ? '' : over ? 'red' : 'green'}">${miss ? UI.noData() : UI.num(t.dstPct, 2) + '%'}</div>
-          <div class="krc-meta">${i18n.t('db_vs_plan', { p: '<span class="green">5.60%</span>' })}</div></div>
+          <div class="krc-meta">${i18n.t('db_vs_plan', { p: '<span class="green">' + PLAN_TXT() + '</span>' })}</div></div>
         <div class="krc-mwh"><div class="krc-mwh-val">${G(t.dMonths ? t.dLoss : null)}</div><div class="krc-mwh-label">GWh</div></div>
       </div>
-      ${_bench(t.dstPct, 10, PLAN, '5.6%', over ? 'red' : 'amber')}
+      ${_bench(t.dstPct, 10, PLAN_V(), PLAN_V().toFixed(1) + '%', over ? 'red' : 'amber')}
       <div class="krc-sub-cards">
         ${sub('amber', i18n.t('db_tl_est'), t.dMonths ? UI.num(t.tl / t.dIn * 100, 2) + '%' : UI.noData(), G(t.dMonths ? t.tl : null) + ' GWh')}
         ${sub('red', i18n.t('db_ntl_est'), t.dMonths ? UI.num(t.ntl / t.dIn * 100, 2) + '%' : UI.noData(), G(t.dMonths ? t.ntl : null) + ' GWh')}
@@ -239,7 +248,7 @@ const DashboardScreen = (() => {
     const q = ms.map(x => { const b = DataService.balance(x), d = BalanceScreen.tlntl(x).dst; return b.dst.pct === null || b.dst.negative ? null : { tl: d.tl / d.base * 100, ntl: d.ntl / d.base * 100 }; });
     Chart.stackedTrend(document.getElementById('dash-trend'), {
       tech: q.map(v => v && +v.tl.toFixed(2)), ntl: q.map(v => v && +v.ntl.toFixed(2)),
-      months: ms.map(x => UI.monthLabel(x, true)), plan: PLAN, planLabel: '5.60%',
+      months: ms.map(x => UI.monthLabel(x, true)), plan: PLAN_V(), planLabel: PLAN_TXT(),
     });
   }
 
@@ -285,5 +294,5 @@ const DashboardScreen = (() => {
     }).join('');
   }
 
-  return { mount, unmount() {} };
+  return { mount, unmount() {}, levelsTable: _levelsTable, flowHTML: _flowHTML };
 })();

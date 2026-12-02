@@ -122,7 +122,7 @@ i18n.add({
 /* shared by Setup, Meter data and Billing data screens */
 const ElmsPager = (() => {
   const _all = {};
-  function slice(key, rows, n = 50) { return _all[key] ? rows : rows.slice(0, n); }
+  function slice(key, rows, n = 50) { return _all[key] || (typeof SearchKit !== 'undefined' && SearchKit.query()) ? rows : rows.slice(0, n); }
   function foot(key, shown, total) {
     if (total <= shown) return '';
     return `<div class="pager-line"><span class="muted-sm">${i18n.t('showing', { n: UI.num(shown), t: UI.num(total) })}</span> <button class="btn btn-ghost btn-sm" data-showall="${key}">${i18n.t('show_all')}</button></div>`;
@@ -134,6 +134,9 @@ const ElmsPager = (() => {
 
 i18n.add({
   hub_configure: { en: 'Configure',  km: 'កំណត់' },
+  pl_edit:       { en: 'Edit',       km: 'កែ' },
+  fx_sub:        { en: 'Energy and loss formulas by plant and substation, with versions and start dates', km: 'រូបមន្តថាមពល និង Loss តាមរោងចក្រ និងអនុស្ថានីយ មានកំណែ និងថ្ងៃចាប់ផ្តើម' },
+  pl_sub:        { en: 'Loss plan by province and monthly energy-out plan, with date and reason for each change', km: 'ផែនការ Loss តាមខេត្ត និងផែនការថាមពលចេញតាមខែ មានកាលបរិច្ឆេទ និងមូលហេតុនៃការកែនីមួយៗ' },
   hub_sub:       { en: 'Network, meters, alert limits, user rights and the change log', km: 'បណ្តាញ នាឡិកាស្ទង់ កម្រិតជូនដំណឹង សិទ្ធិអ្នកប្រើ និងកំណត់ត្រាការកែប្រែ' },
 });
 
@@ -145,6 +148,8 @@ const SetupScreen = (() => {
   const HUB = [
     { route: '/setup/network',    icon: 'network',   label: 'pg_setup_network',    desc: ['GS, Feeder, គូ Feeder, Open point និងកាប៊ីន', 'GS, feeders, feeder pairs, open points and cabins'] },
     { route: '/setup/meters',     icon: 'gauge',     label: 'pg_setup_meters',     desc: ['ចំណុចវាស់ មេគុណ និងប្រភេទ HES / Offline', 'Metering points, multipliers and HES / Offline type'] },
+    { route: '/setup/formulas',   icon: 'function',  label: 'pg_setup_formulas',   desc: ['រូបមន្តថាមពល និង Loss តាមរោងចក្រ និងអនុស្ថានីយ មានកំណែ និងថ្ងៃចាប់ផ្តើម', 'Energy and loss formulas by plant and substation, with versions and start dates'] },
+    { route: '/setup/plans',      icon: 'trend-down', label: 'pg_setup_plans',     desc: ['ផែនការ Loss តាមខេត្ត និងផែនការថាមពលចេញប្រចាំខែ ឆ្នាំ ២០២៦', 'Loss plan by province and the monthly energy-out plan for 2026'] },
     { route: '/setup/thresholds', icon: 'sliders',   label: 'pg_setup_thresh', desc: ['កម្រិតជូនដំណឹង % និង kWh តាមកម្រិត', 'Alert limits in % and kWh by level'] },
     { route: '/setup/users',      icon: 'users',     label: 'pg_setup_users',      desc: ['សិទ្ធិ មើល បញ្ចូល បញ្ជាក់ និងកែកម្រិត តាមតួនាទី', 'View, enter, confirm and threshold rights by role'] },
     { route: '/setup/audit',      icon: 'clipboard', label: 'pg_setup_audit',      desc: ['អ្នកណាកែអ្វី និងពេលណា', 'Who changed what, and when'] },
@@ -166,11 +171,11 @@ const SetupScreen = (() => {
     if (path !== _last) { _q = ''; _last = path; }
     const $c = document.getElementById('content');
     if (path === '/setup') { _hub($c); return; }
-    const page = { '/setup/network': _network, '/setup/meters': _meters, '/setup/thresholds': _thresh, '/setup/users': _users, '/setup/audit': _audit }[path] || _network;
+    const page = { '/setup/network': _network, '/setup/meters': _meters, '/setup/formulas': _formulas, '/setup/plans': _plans, '/setup/thresholds': _thresh, '/setup/users': _users, '/setup/audit': _audit }[path] || _network;
     const body = page();
     $c.innerHTML = UI.pageHeader({
       title: UI.titleFor(path),
-      sub: i18n.t('set_sub'), tabs: Sidebar.groupItems('setup'), active: path, actions: body.actions || '', month: body.month !== false,
+      sub: { '/setup/formulas': i18n.t('fx_sub'), '/setup/plans': i18n.t('pl_sub') }[path] || i18n.t('set_sub'), tabs: Sidebar.groupItems('setup'), active: path, actions: body.actions || '', month: body.month !== false,
     }) + body.html;
     UI.bindPage($c);
     ElmsPager.bind($c);
@@ -178,13 +183,154 @@ const SetupScreen = (() => {
   }
 
   const deptSel = (id, v) => `<select class="filter-select" id="${id}"><option value="all">${i18n.t('all_depts')}</option>${['gen', 'trn', 'dst'].map(d => `<option value="${d}" ${v === d ? 'selected' : ''}>${UI.deptLabel(d)}</option>`).join('')}</select>`;
-  const searchBox = (id, v) => `<input class="form-input search-box" id="${id}" placeholder="${i18n.t('search')}…" value="${UI.esc(v)}">`;
-  const bindSearch = ($c, id, set) => {
-    const el = $c.querySelector('#' + id);
-    if (!el) return;
-    el.onkeydown = e => { if (e.key === 'Enter') { set(el.value.trim()); Router.reload(); } };
-    el.onchange = () => { set(el.value.trim()); Router.reload(); };
-  };
+
+
+  /* ═══ Formulas (configuration, not monthly results) ═══
+     Generation: formula per plant with versions (moved from Generation).
+     Transmission: the loss formulas in use (moved from Transmission Loss). */
+  let _fxView = null, _fxFor = null, _formulaPlant = 'HPLSS2';
+  function formulaView(v) { _fxView = v; const me = Access.me(); _fxFor = me && me.login; }
+  function _formulas() {
+    const views = Access.formulaViews();
+    const me = Access.me();
+    if (_fxFor !== (me && me.login) || !views.includes(_fxView)) { _fxFor = me && me.login; if (!views.includes(_fxView)) _fxView = views[0]; }
+    const edit = Access.canEditFormula(_fxView);
+    const seg = views.length > 1 ? `<div class="view-switcher">${views.map(v => `<button class="view-btn${v === _fxView ? ' active' : ''}" data-fxv="${v}">${i18n.t(v === 'gen' ? 'rv_gen' : 'rv_trn')}</button>`).join('')}</div>` : '';
+    const ro = edit ? '' : `<span class="badge badge-neutral">${UI.icon('lock')} ${L('មើលប៉ុណ្ណោះ', 'Read only')}</span>`;
+    const newBtn = id => edit ? `<button class="btn btn-primary btn-sm" id="${id}">${UI.icon('plus')} ${i18n.t('new_version')}</button>` : ro;
+    const body = _fxView === 'gen' ? _fxGen(newBtn) : _fxTrn(newBtn);
+    return {
+      month: false,
+      html: `<div class="formula-seg" style="margin-bottom:var(--space-md);display:flex;align-items:center;gap:12px;">${seg}<span class="muted-sm">${L('រូបមន្តជាការកំណត់ មិនមែនលទ្ធផលប្រចាំខែទេ', 'Formulas are configuration, not monthly results')}</span></div>` + body.html,
+      bind($c) {
+        $c.querySelectorAll('[data-fxv]').forEach(b => b.onclick = () => { _fxView = b.dataset.fxv; Router.reload(); });
+        body.bind($c);
+      },
+    };
+  }
+
+  /* ═══ Plans: Distribution loss plan and Generation energy-out plan, 2026 ═══ */
+  let _plView = 'dst';
+  function _plans() {
+    const P = SetupData.plans();
+    const edDst = Access.canEditPlan('dst'), edGen = Access.canEditPlan('gen');
+    const seg = `<div class="view-switcher">${[['dst', 'rv_dst'], ['gen', 'rv_gen']].map(([k, l]) => `<button class="view-btn${_plView === k ? ' active' : ''}" data-plv="${k}">${i18n.t(l)}</button>`).join('')}</div>`;
+    const ro = `<span class="badge badge-neutral">${UI.icon('lock')} ${L('មើលប៉ុណ្ណោះ', 'Read only')}</span>`;
+    const btn = (kind, key) => `<button class="btn btn-ghost btn-sm" data-pl="${kind}|${key}">${i18n.t('pl_edit')}</button>`;
+    const genSet = P.gen.filter(g => g.gwh !== null).length;
+    let body;
+    if (_plView === 'dst') {
+      const rows = [{ cls: 'row-hl', cells: [`<strong>${L('សរុប EDC', 'EDC total')}</strong>`, '—', `<strong>${P.edc.toFixed(2)}%</strong>`, edDst ? btn('dst', 'EDC') : ''] }]
+        .concat(P.provinces.map(x => ({ cells: [L(x.km, x.en), x.ab, x.plan.toFixed(2) + '%', edDst ? btn('dst', x.ab) : ''] })));
+      body = UI.card({ title: L('ផែនការ Loss ចែកចាយ ២០២៦', 'Distribution loss plan 2026'), sub: L(`EDC សរុប និង ${P.provinces.length} ខេត្ត · % នៃថាមពលចែកចាយ`, `EDC total and ${P.provinces.length} provinces · % of energy dispatched`), right: edDst ? '' : ro,
+        body: UI.table([{ label: L('ខេត្ត', 'Province') }, { label: L('កូដ', 'Code') }, { label: L('ផែនការ ២០២៦', 'Plan 2026'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
+    } else {
+      const rows = P.gen.map(g => ({ cells: [UI.monthLabel(g.m), g.gwh === null ? `<span class="muted-sm">${i18n.t('pa_no_plan')}</span>` : `<strong>${UI.num(g.gwh, 1)}</strong>`,
+        DataService.MONTHS.includes(g.m) ? UI.gwh(DataService.balance(g.m).aTrn, 1) : '—', edGen ? btn('gen', g.m) : ''] }));
+      body = UI.card({ title: L('ផែនការថាមពលចេញប្រចាំខែ ២០២៦', 'Monthly energy-out plan 2026'), sub: L(`GWh · បានកំណត់ ${genSet} ក្នុង ១២ ខែ · បង្ហាញជាខ្សែផែនការលើក្រាហ្វ ផែនការធៀបជាក់ស្តែង`, `GWh · ${genSet} of 12 months set · drawn as the plan line on the plan vs actual chart`), right: edGen ? '' : ro,
+        body: UI.table([{ label: i18n.t('month') }, { label: L('ផែនការ (GWh)', 'Plan (GWh)'), align: 'r' }, { label: L('ជាក់ស្តែង A ប្រគល់ទៅកម្រិត ១ (GWh)', 'Actual A handed to level 1 (GWh)'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
+    }
+    const log = P.log.filter(x => x.kind === _plView);
+    const nm = (k, key) => k === 'gen' ? UI.monthLabel(key) : key === 'EDC' ? L('សរុប EDC', 'EDC total') : (P.provinces.find(x => x.ab === key) ? L(P.provinces.find(x => x.ab === key).km, P.provinces.find(x => x.ab === key).en) : key);
+    const fmt = (k, v) => v === null || v === undefined ? '—' : k === 'gen' ? UI.num(v, 1) + ' GWh' : (+v).toFixed(2) + '%';
+    const logCard = UI.card({ title: L('ប្រវត្តិការកែប្រែ', 'Change history'), sub: L('កាលបរិច្ឆេទ មូលហេតុ និងអ្នកកែ · កត់ក្នុង Audit log ផងដែរ', 'Date, reason and who changed it · also written to the audit log'),
+      body: UI.table([{ label: L('កាលបរិច្ឆេទ', 'Date') }, { label: L('ធាតុ', 'Item') }, { label: L('ពី', 'From'), align: 'r' }, { label: L('ទៅ', 'To'), align: 'r' }, { label: i18n.t('reason') }, { label: i18n.t('mn_by') }],
+        log.map(x => [x.date, nm(x.kind, x.key), fmt(x.kind, x.old), fmt(x.kind, x.value), UI.esc(x.reason), UI.esc(x.by)]), { empty: L('មិនទាន់មានការកែប្រែ', 'No changes yet') }) });
+    return {
+      month: false,
+      html: `<div style="margin-bottom:var(--space-md);display:flex;align-items:center;gap:12px;">${seg}<span class="muted-sm">${L('ផែនការជាការកំណត់ មានថ្ងៃ និងមូលហេតុរាល់ការកែ', 'Plans are configuration · every change has a date and a reason')}</span></div>` + body + logCard,
+      bind($c) {
+        $c.querySelectorAll('[data-plv]').forEach(b => b.onclick = () => { _plView = b.dataset.plv; Router.reload(); });
+        $c.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => {
+          const [kind, key] = b.dataset.pl.split('|');
+          if (!Access.canEditPlan(kind)) return;
+          const cur = kind === 'gen' ? P.gen.find(g => g.m === key).gwh : key === 'EDC' ? P.edc : P.provinces.find(x => x.ab === key).plan;
+          UI.formModal({
+            title: i18n.t('pl_edit') + ' · ' + nm(kind, key),
+            fields: [
+              { id: 'value', label: kind === 'gen' ? L('ផែនការ (GWh)', 'Plan (GWh)') : L('ផែនការ Loss (%)', 'Loss plan (%)'), type: 'number', step: kind === 'gen' ? '0.1' : '0.01', half: true, value: cur === null ? '' : cur },
+              { id: 'date', label: L('កាលបរិច្ឆេទ', 'Date'), type: 'date', half: true, value: new Date().toISOString().slice(0, 10) },
+              { id: 'reason', label: i18n.t('reason'), type: 'textarea' },
+            ],
+            validate: v => {
+              if (v.value === '' && kind !== 'gen') return L('សូមបញ្ចូលតម្លៃ', 'Enter a value');
+              const n = parseFloat(v.value);
+              if (v.value !== '' && (isNaN(n) || n < 0 || (kind === 'dst' && n > 100))) return L('តម្លៃមិនត្រឹមត្រូវ', 'The value is not valid');
+              if (!v.date) return L('សូមបញ្ចូលកាលបរិច្ឆេទ', 'Enter the date');
+              if (!v.reason) return L('សូមបញ្ចូលមូលហេតុ', 'Enter the reason');
+              return '';
+            },
+            onSave: v => {
+              const val = v.value === '' ? null : parseFloat(v.value);
+              const by = (AuthService.getUser() || {}).name || '—';
+              SetupData.setPlan(kind, key, val, v.date, v.reason, by);
+              DataService.logAudit(L('កែផែនការ', 'Plan changed'), nm(kind, key), fmt(kind, cur) + ' → ' + fmt(kind, val) + ' · ' + v.reason, kind === 'gen' ? 'gen' : 'dst');
+              Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
+            },
+          });
+        });
+      },
+    };
+  }
+
+  function _fxGen(newBtn) {
+    const plants = [...new Set(DataService.FORMULAS.map(f => f.plant))];
+    const vers = DataService.FORMULAS.filter(f => f.plant === _formulaPlant);
+    const cur = vers.find(v => v.state === 'formula_current');
+    const verRows = vers.map(v => ({ cls: v.state === 'formula_current' ? 'row-hl' : '', cells: [
+      `<strong>${v.ver}</strong>`, `<code class="expr">${v.expr}</code>`, v.from, v.ref,
+      `<span class="badge ${v.state === 'formula_current' ? 'badge-success' : 'badge-neutral'}">${i18n.t(v.state)}</span>`,
+    ] }));
+    const missing = cur.terms.filter(t => !t[1]);
+    const termRows = cur.terms.map(([term, ch]) => [
+      `<strong>${term}</strong>`, ch ? `<code>${ch}</code>` : `<span class="err-txt">${L('គ្មានប្រភពទិន្នន័យ', 'No data source')}</span>`,
+      ch ? UI.status('measured') : UI.status('missing'),
+    ]);
+    return {
+      html: `<div class="formula-head">
+          <label class="month-select"><span>${i18n.t('plant')}</span>
+            <select class="filter-select" id="fx-plant">${plants.map(p => `<option ${p === _formulaPlant ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
+          <div class="formula-current">${i18n.t('formula_current')}: <code class="expr big">Net = ${cur.expr}</code></div>
+        </div>` +
+        `<div class="dashboard-grid-2">
+          ${UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions'), sub: L('រូបមន្តមានថ្ងៃចូលជាធរមាន និងឯកសារយោង', 'Each version has a start date and an agreement reference'),
+            right: newBtn('fx-new'),
+            body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: i18n.t('valid_from') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }], verRows) })}
+          ${UI.card({ title: i18n.t('formula_terms'), sub: i18n.t('formula_note'),
+            body: UI.table([{ label: L('ធាតុ', 'Term') }, { label: L('Channel នាឡិកាស្ទង់', 'Meter channel') }, { label: i18n.t('source') }], termRows) +
+              (missing.length ? `<div class="note-line warn">${UI.icon('alert-triangle', { cls: 'ic-inline' })} ${L('ធាតុ «' + missing.map(t => t[0]).join(', ') + '» គ្មានប្រភពទិន្នន័យ។ កំណែថ្មីមិនអាចរក្សាទុកបានទេ រហូតធាតុនេះមានប្រភពទិន្នន័យ។', 'Term "' + missing.map(t => t[0]).join(', ') + '" has no data source. A new version cannot be saved until it has one.')}</div>` : '') })}
+        </div>` +
+        `<div class="note-line">${L('ពេលនាឡិកាស្ទង់មិននៅចំណុចយោង អាចអនុវត្តមេគុណកែតម្រូវដែលបានអនុម័ត ហើយបង្ហាញទាំងតម្លៃមុន និងក្រោយកែតម្រូវ។', 'When a meter is not at the reference point, an approved correction factor can be applied; both corrected and uncorrected values are shown.')}</div>`,
+      bind($c) {
+        $c.querySelector('#fx-plant').onchange = e => { _formulaPlant = e.target.value; Router.reload(); };
+        const b = $c.querySelector('#fx-new');
+        if (b) b.onclick = () => {
+          if (missing.length) { Toast.show(L('មិនអាចរក្សាទុក៖ ធាតុគ្មានប្រភពទិន្នន័យ', 'Cannot save: a term has no data source'), 'warning', 4000); return; }
+          DataService.logAudit(L('កំណែរូបមន្តថ្មី', 'New formula version'), _formulaPlant, L('រង់ចាំការអនុម័ត', 'waiting for approval'), 'gen');
+          Toast.show(L('កំណែថ្មីត្រូវការការអនុម័ត មុនចូលជាធរមាន · បានកត់ក្នុង Audit log', 'A new version needs approval before it takes effect · written to the audit log'), 'info', 4000);
+        };
+      },
+    };
+  }
+
+  function _fxTrn(newBtn) {
+    const F = TrnData.FORMULAS;
+    return {
+      html: UI.card({ title: L('រូបមន្ត Loss បញ្ជូន', 'Transmission loss formulas'), sub: L('រក្សាជាទិន្នន័យ មានថ្ងៃចាប់ផ្តើមប្រើ និងកំណែ', 'kept as data with a start date and version'),
+          right: newBtn('fx-trn-new'),
+          body: UI.table([{ label: 'Loss' }, { label: i18n.t('formula') }, { label: i18n.t('formula_ver') }, { label: i18n.t('valid_from') }, { label: i18n.t('status') }],
+            F.map(f => ({ cls: f.state === 'formula_current' ? 'row-hl' : '', cells: [`<strong>${i18n.t(f.key)}</strong>`, `<code class="expr">${f.expr}</code>`, `<strong>${f.ver}</strong>`, f.from,
+              `<span class="badge ${f.state === 'formula_current' ? 'badge-success' : 'badge-neutral'}">${i18n.t(f.state)}</span>`] }))) +
+            `<div class="note-line">${L('ពេលបណ្តាញផ្លាស់ប្តូរក្នុងខែ ខែត្រូវបែងចែក ហើយរយៈពេលនីមួយៗប្រើរូបមន្តដែលមានសុពលភាពក្នុងថ្ងៃទាំងនោះ។', 'When the network changes within a month, the month is split and each period uses the formula valid on those days.')}</div>` }),
+      bind($c) {
+        const b = $c.querySelector('#fx-trn-new');
+        if (b) b.onclick = () => {
+          DataService.logAudit(L('កំណែរូបមន្តថ្មី', 'New formula version'), L('រូបមន្ត Loss បញ្ជូន', 'Transmission loss formulas'), L('រង់ចាំការអនុម័ត', 'waiting for approval'), 'trn');
+          Toast.show(L('កំណែថ្មីត្រូវការការអនុម័ត មុនចូលជាធរមាន · បានកត់ក្នុង Audit log', 'A new version needs approval before it takes effect · written to the audit log'), 'info', 4000);
+        };
+      },
+    };
+  }
 
   /* ═══ 1. Network links ═══════════════════════════════ */
   const LEVELS = ['plant_gs', 'plant_fd', 'gs_gs', 'gs_cd', 'gs_fd', 'fd_cab', 'cab_cust'];
@@ -205,8 +351,7 @@ const SetupScreen = (() => {
           ${UI.kpi({ label: L('ការប្រែប្រួលបណ្តាញ', 'Network changes'), value: ch.length, sub: L('មានកាលបរិច្ឆេទ · សម្គាល់ខែដែលពាក់ព័ន្ធ', 'dated · affected months marked') })}
         </div>` +
         `<div class="filter-bar"><div class="filter-controls">
-          <select class="filter-select" id="lk-lv"><option value="all">${i18n.t('lk_level')}: ${i18n.t('all')}</option>${LEVELS.map(l => `<option value="${l}" ${_lv === l ? 'selected' : ''}>${i18n.t('lv_' + l)} (${cnt(l)})</option>`).join('')}</select>
-          ${searchBox('lk-q', _q)}</div></div>` +
+          <select class="filter-select" id="lk-lv"><option value="all">${i18n.t('lk_level')}: ${i18n.t('all')}</option>${LEVELS.map(l => `<option value="${l}" ${_lv === l ? 'selected' : ''}>${i18n.t('lv_' + l)} (${cnt(l)})</option>`).join('')}</select></div></div>` +
         UI.card({ title: i18n.t('pg_setup_network') + ' · ' + L('រោងចក្រ → GS → Feeder → កាប៊ីន → អតិថិជន', 'Plant → GS → feeder → cabin → customers'),
           sub: L('ភ្ជាប់ម្តង ហើយកត់ត្រាការប្រែប្រួលនីមួយៗជាមួយកាលបរិច្ឆេទ', 'Entered once; each change is recorded with its date'),
           body: UI.table([{ label: i18n.t('lk_level') }, { label: i18n.t('lk_from') }, { label: '' }, { label: i18n.t('lk_to') }, { label: i18n.t('lk_via') }, { label: 'kV' }, { label: i18n.t('lk_since') }, { label: i18n.t('lk_until') }], rows) + ElmsPager.foot('net', shown.length, list.length), cls: 'mb-md' }) +
@@ -215,7 +360,6 @@ const SetupScreen = (() => {
             ch.map(c => [c.date, c.until || '—', UI.deptChip(c.dept), c.what, `<strong>${UI.esc(c.obj)}</strong>`, `<span class="muted-sm">${UI.esc(c.note)}</span>`])) }),
       bind($c) {
         $c.querySelector('#lk-lv').onchange = e => { _lv = e.target.value; ElmsPager.reset('net'); Router.reload(); };
-        bindSearch($c, 'lk-q', v => { _q = v; ElmsPager.reset('net'); });
         $c.querySelector('#lk-add').onclick = () => UI.formModal({
           title: i18n.t('lk_add'),
           fields: [
@@ -255,8 +399,7 @@ const SetupScreen = (() => {
           ${UI.kpi({ label: L('ទិសដៅបញ្ច្រាស', 'Reverse direction'), value: all.filter(p => p.dir === 'rev').length, sub: L('Import ជំនួស Export', 'import instead of export') })}
         </div>` +
         `<div class="filter-bar"><div class="filter-controls">${deptSel('mp-dept', _dept)}
-          <select class="filter-select" id="mp-type"><option value="all">${i18n.t('mp_type')}: ${i18n.t('all')}</option><option value="hes" ${_mtype === 'hes' ? 'selected' : ''}>${i18n.t('mt_hes')}</option><option value="offline" ${_mtype === 'offline' ? 'selected' : ''}>${i18n.t('mt_offline')}</option></select>
-          ${searchBox('mp-q', _q)}</div></div>` +
+          <select class="filter-select" id="mp-type"><option value="all">${i18n.t('mp_type')}: ${i18n.t('all')}</option><option value="hes" ${_mtype === 'hes' ? 'selected' : ''}>${i18n.t('mt_hes')}</option><option value="offline" ${_mtype === 'offline' ? 'selected' : ''}>${i18n.t('mt_offline')}</option></select></div></div>` +
         UI.card({ title: i18n.t('pg_setup_meters'), sub: i18n.t('mp_rule'),
           body: UI.table([{ label: i18n.t('department') }, { label: L('ទីតាំង', 'Location') }, { label: i18n.t('mp_point') }, { label: i18n.t('mp_meter') }, { label: 'kV' }, { label: 'CT' },
             { label: i18n.t('mp_mult'), align: 'r' }, { label: i18n.t('mp_dir') }, { label: 'Register' }, { label: i18n.t('mp_type') }, { label: i18n.t('lk_since') }, { label: '' }], rows) + ElmsPager.foot('mp', shown.length, list.length), cls: 'mb-md' }) +
@@ -267,7 +410,6 @@ const SetupScreen = (() => {
       bind($c) {
         $c.querySelector('#mp-dept').onchange = e => { _dept = e.target.value; ElmsPager.reset('mp'); Router.reload(); };
         $c.querySelector('#mp-type').onchange = e => { _mtype = e.target.value; ElmsPager.reset('mp'); Router.reload(); };
-        bindSearch($c, 'mp-q', v => { _q = v; ElmsPager.reset('mp'); });
         $c.querySelector('#mp-csv').onclick = () => ExportService.csv('ELMS_meter_locations', ['Department', 'Location', 'Point', 'Meter', 'kV', 'CT', 'Multiplier', 'Direction', 'Register', 'Meter type', 'Since'],
           list.map(p => [p.dept, p.node, p.point, p.meter, p.kv, p.ct, p.mult, p.dir === 'rev' ? 'Import (reverse)' : 'Export', p.reg, p.type === 'hes' ? 'Smart Meter HES' : 'Offline', p.since]));
         $c.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => {
@@ -424,8 +566,7 @@ const SetupScreen = (() => {
       month: false,
       actions: `<button class="btn btn-ghost btn-sm" id="au-csv">${i18n.t('export_csv')}</button>`,
       html: `<div class="filter-bar"><div class="filter-controls">${deptSel('au-dept', _auDept)}
-          <select class="filter-select" id="au-act"><option value="all">${i18n.t('all_actions')}</option>${acts.map(a => `<option value="${UI.esc(a)}" ${_auAct === a ? 'selected' : ''}>${UI.esc(tr(a))}</option>`).join('')}</select>
-          ${searchBox('au-q', _q)}</div></div>` +
+          <select class="filter-select" id="au-act"><option value="all">${i18n.t('all_actions')}</option>${acts.map(a => `<option value="${UI.esc(a)}" ${_auAct === a ? 'selected' : ''}>${UI.esc(tr(a))}</option>`).join('')}</select></div></div>` +
         UI.card({ title: i18n.t('pg_setup_audit'), sub: L('ការបញ្ចូលដោយដៃ ការ Upload ការគណនាឡើងវិញ ការកែ និងការបញ្ជាក់ទាំងអស់ ត្រូវកត់ត្រា', 'Every manual entry, upload, recalculation, change and confirmation is recorded'),
           body: UI.table([{ label: i18n.t('au_time') }, { label: i18n.t('au_user') }, { label: i18n.t('department') }, { label: i18n.t('au_action') }, { label: i18n.t('au_object') }, { label: i18n.t('au_detail') }],
             shown.map(a => [`<span class="muted-sm">${a.at}</span>`, UI.esc(a.user), a.dept ? UI.deptChip(a.dept) : '—', `<strong>${UI.esc(tr(a.what))}</strong>`, UI.esc(a.target), `<span class="muted-sm">${UI.esc(a.seed ? tr(a.detail) : a.detail)}</span>`]))
@@ -433,12 +574,11 @@ const SetupScreen = (() => {
       bind($c) {
         $c.querySelector('#au-dept').onchange = e => { _auDept = e.target.value; Router.reload(); };
         $c.querySelector('#au-act').onchange = e => { _auAct = e.target.value; Router.reload(); };
-        bindSearch($c, 'au-q', v => { _q = v; });
         $c.querySelector('#au-csv').onclick = () => ExportService.csv('ELMS_audit_log', ['Time', 'User', 'Department', 'Action', 'Object', 'Detail'],
           list.map(a => [a.at, a.user, a.dept, tr(a.what), a.target, a.seed ? tr(a.detail) : a.detail]));
       },
     };
   }
 
-  return { mount, unmount() {} };
+  return { mount, unmount() {}, formulaView };
 })();

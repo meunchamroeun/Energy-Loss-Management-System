@@ -85,7 +85,9 @@ const ModuleTop = (() => {
   const TYPE_COL = { t_hydro: '#3B82F6', t_coal: '#64748B', t_fuel: '#F59E0B', t_biomass: '#10B981', t_solar: '#F97316' };
   const gen = {
     id: 'gen',
-    routes: ['/gen/plants', '/gen/main-backup', '/gen/test-cod', '/gen/formula', '/gen/energy-out'],
+    routes: ['/gen/plants', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'],
+    /* these views open on their own table, so the plant cards are not repeated */
+    noMain: ['/gen/energy-out', '/gen/confirm'],
     filters: () => [
       { id: 'type', options: opts('mt_all_types', Object.keys(TYPE_COL).map(t => [t, i18n.t(t)])) },
       { id: 'kv', options: opts('mt_all_kv', [['230 kV', '230 kV'], ['115 kV', '115 kV'], ['22 kV', '22 kV']]) },
@@ -215,7 +217,7 @@ const ModuleTop = (() => {
   };
   const trn = {
     id: 'trn',
-    routes: ['/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld', '/trn/report'],
+    routes: ['/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld'],
     filters: trnFilters,
     pill: m => pill(trnAtt(m).length),
     kpis: trnKpis,
@@ -393,6 +395,8 @@ const ModuleTop = (() => {
   const meter = {
     id: 'meter',
     routes: ['/meter/hes', '/meter/manual', '/meter/upload', '/meter/status'],
+    /* the HES card shows on HES and Status only */
+    noMain: ['/meter/manual', '/meter/upload'],
     filters: () => [{ id: 'dept', options: opts('mt_all_depts', ['gen', 'trn', 'dst'].map(d => [d, UI.deptLabel(d)])) }],
     pill: m => pill(SetupData.manualRows(m).filter(r => r.waiting).length + SetupData.hesStatus(m).silent.length),
     kpis: m => {
@@ -452,7 +456,7 @@ const ModuleTop = (() => {
     const fb = root.querySelector('.filter-bar');
     if (!root.querySelector('.kpi-grid') && mod.kpis && fb) fb.insertAdjacentHTML('afterend', mod.kpis(m));
     const kg = root.querySelector('.kpi-grid');
-    if (mod.main && (kg || fb)) {
+    if (mod.main && (kg || fb) && !(mod.noMain || []).includes(path)) {
       (kg || fb).insertAdjacentHTML('afterend', mod.main(m));
       const mr = root.querySelector('.elms-main-row');
       if (mod.after) mod.after(mr);

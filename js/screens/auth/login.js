@@ -4,17 +4,33 @@
    its own; it uses OMMD users and roles).
    ═══════════════════════════════════════════════════════════ */
 i18n.add({
+  dh_admin:      { en: 'EDC‑ICT',                      km: 'EDC‑ICT' },
+  dh_manager:    { en: 'Management',                   km: 'ថ្នាក់ដឹកនាំ' },
+  dh_generation: { en: 'Generation Dept',              km: 'នាយកដ្ឋានផលិតកម្ម' },
+  dh_operator:   { en: 'Transmission Dept',            km: 'នាយកដ្ឋានបញ្ជូន' },
+  dh_analyst:    { en: 'Loss analyst',                 km: 'អ្នកវិភាគ Loss' },
+  dh_viewer:     { en: 'Provincial unit (Siem Reap)',  km: 'អង្គភាពខេត្ត (សៀមរាប)' },
   qr_title:    { en: 'Demo role',                          km: 'តួនាទីសាកល្បង' },
   qr_choose:   { en: 'Choose a role to fill the account…', km: 'ជ្រើសតួនាទី ដើម្បីបំពេញគណនី…' },
   qr_admin:    { en: 'Every menu and right',                km: 'គ្រប់ Menu និងគ្រប់សិទ្ធិ' },
   qr_manager:  { en: 'Every menu and right',                km: 'គ្រប់ Menu និងគ្រប់សិទ្ធិ' },
   qr_operator: { en: 'Transmission, energy balance, meter data, thresholds', km: 'បញ្ជូន តុល្យភាពថាមពល ទិន្នន័យនាឡិកាស្ទង់ កម្រិតជូនដំណឹង' },
   qr_analyst:  { en: 'Same menus as operator, view only',   km: 'Menu ដូច operator តែមើលប៉ុណ្ណោះ' },
+  qr_generation:   { en: 'Plants, Main/Backup, energy out A, monthly confirmation', km: 'រោងចក្រ Main/Backup ថាមពលចេញ A ការបញ្ជាក់ប្រចាំខែ' },
   qr_viewer:   { en: 'Alerts and trend, Siem Reap only',    km: 'ការជូនដំណឹង និងនិន្នាការ តែខេត្តសៀមរាប' },
 });
 
 const LoginScreen = (() => {
-  const DEMO = ['admin', 'manager', 'operator', 'analyst', 'viewer'];
+  const DEMO = ['admin', 'manager', 'operator', 'analyst', 'viewer', 'generation'];
+  /* accounts listed in the Demo credentials box, in this order */
+  const DEMO_HINT = [
+    ['admin',      'Dara Sokha',  'dh_admin'],
+    ['manager',    'Virak Seng',  'dh_manager'],
+    ['generation', 'Vanna Kim',   'dh_generation'],
+    ['operator',   'Chanda Vong', 'dh_operator'],
+    ['analyst',    'Sophea Chan', 'dh_analyst'],
+    ['viewer',     'Ratana Khem', 'dh_viewer'],
+  ];
   const initials = n => n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
 
   function mount() {
@@ -61,9 +77,9 @@ const LoginScreen = (() => {
             </div>
             <button class="btn btn-primary btn-full" id="lg-btn" style="margin-top:8px;">${i18n.t('login_btn')}</button>
             <div class="login-demo-hint">
-              <strong>${i18n.t('demo_title')}</strong><br>
-              ${i18n.t('demo_user')}${i18n.L(' ', ': ')}<strong>admin</strong> &nbsp;/&nbsp; ${i18n.t('demo_pass')}${i18n.L(' ', ': ')}<strong>edc1234</strong><br>
-              <span style="font-size:0.75rem;opacity:0.8;">${i18n.t('demo_also')}</span>
+              <strong>${i18n.t('demo_title')}</strong>
+              <div class="login-demo-list">${DEMO_HINT.map(([u, n, r]) => `<strong>${u}</strong><span>${n}</span><span>${i18n.t(r)}</span>`).join('')}</div>
+              ${i18n.t('demo_pass')}${i18n.L(' ', ': ')}<strong>edc1234</strong> <span style="font-size:0.75rem;opacity:0.8;">${i18n.t('demo_same')}</span>
             </div>
           </div>
         </div>

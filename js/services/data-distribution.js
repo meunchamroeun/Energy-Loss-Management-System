@@ -168,7 +168,9 @@ const DstData = (() => {
   }
 
   /* ── Alerts to provinces (DFR‑08): % and kWh thresholds, ranked by kWh, severity kWh × % ── */
-  const THRESHOLD = { pct: 5, kwh: 1000 };
+  /* cabin limit from Configuration › Thresholds (dst_cab); 5% and 1,000 kWh until it is changed there */
+  const _cab = () => (typeof SetupData !== 'undefined' && SetupData.thresholds().find(t => t.key === 'dst_cab')) || { pct: 5, kwh: 1000 };
+  const THRESHOLD = { get pct() { return _cab().pct; }, get kwh() { return _cab().kwh; } };
   /* Kampong Cham inspection request, August 2026, 14 cabins (study 7.A.1).
      Values not given in the study are sample and marked so. */
   const KC = [

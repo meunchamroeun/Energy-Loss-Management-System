@@ -121,14 +121,19 @@ const UI = (() => {
     </div>`;
   }
   function _tableRows(t) {
-    return [...t.querySelectorAll('tr')].map(tr => [...tr.children].map(td => td.innerText.replace(/\s+/g, ' ').trim()));
+    /* rows hidden by the page search are left out */
+    return [...t.querySelectorAll('tr')].filter(tr => !tr.classList.contains('srch-hide') && tr.style.display !== 'none')
+      .map(tr => [...tr.children].map(td => td.innerText.replace(/\s+/g, ' ').trim()));
   }
   function _doExport(kind, root) {
     const name = 'ELMS_' + (Router.current() || 'page').replace(/\//g, '_').replace(/^_/, '') + '_' + DataService.getMonth();
     if (kind === 'pdf') { window.print(); return; }
+    const searching = typeof SearchKit !== 'undefined' && SearchKit.query();
     const legacy = root.querySelector('[data-legacy-csv]');
-    if (kind === 'csv' && legacy) { legacy.click(); return; }
-    const t = root.querySelector('table.data-table');
+    if (kind === 'csv' && legacy && !searching) { legacy.click(); return; }
+    /* with a search: the first table that still has rows, filtered rows only */
+    const t = searching ? ([...root.querySelectorAll('table.data-table')].find(x => [...x.querySelectorAll('tbody tr')].some(tr => !tr.classList.contains('srch-hide'))) || root.querySelector('table.data-table'))
+      : root.querySelector('table.data-table');
     if (!t) { Toast.show(i18n.t('no_data'), 'info'); return; }
     const rows = _tableRows(t);
     if (kind === 'csv') { ExportService.csv(name, rows[0], rows.slice(1)); return; }
@@ -143,6 +148,14 @@ const UI = (() => {
   /* ── Page header (title, subtitle with the period, status pill) + filter bar ──
      The sub-pages of a sidebar item are a segmented control (view-btn) in the
      filter bar. ytd: the page can show January–month figures. */
+  /* "?" next to the title: opens the matching Knowledge Base section */
+  const HELP = { dashboard: 'intro', gen: 'gen', trn: 'trn', feeder: 'dst', cabin: 'dst' };
+  const HELP_PATH = { '/setup/formulas': 'formulas', '/setup/thresholds': 'status', '/dst/alerts': 'status' };
+  function helpBtn(path) {
+    const it = typeof Sidebar !== 'undefined' ? Sidebar.navItemFor(path) : null;
+    const s = HELP_PATH[path] || (it && HELP[it.id]);
+    return s ? ` <button type="button" class="kb-help-btn" data-kb="${s}" title="${esc(i18n.t('kb_help'))}" aria-label="${esc(i18n.t('kb_help'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>` : '';
+  }
   function pageHeader({ title, sub, actions = '', month = true, pill = '', ytd = false, bar = true }) {
     const path = Router.current() || '';
     const m = DataService.getMonth();
@@ -156,7 +169,7 @@ const UI = (() => {
         ${back}
         <div class="page-header-row">
           <div>
-            <h1>${title}</h1>
+            <h1>${title}${helpBtn(path)}</h1>
             ${subLine ? `<p>${subLine}</p>` : ''}
           </div>
           <div class="page-header-actions">${p}${actions}</div>
@@ -196,6 +209,7 @@ const UI = (() => {
     bindMonthSelect(root);
     const path = Router.current();
     root.querySelectorAll('[data-seg]').forEach(b => b.addEventListener('click', () => Router.go(b.dataset.seg)));
+    root.querySelectorAll('[data-kb]').forEach(b => b.addEventListener('click', () => Router.go('/knowledge', { s: b.dataset.kb })));
     root.querySelectorAll('.settings-back-btn[data-go]').forEach(b => b.addEventListener('click', () => Router.go(b.dataset.go)));
     root.querySelectorAll('[data-mfilter]').forEach(sel => sel.addEventListener('change', () => {
       const top = ModuleTop.forRoute(path);
@@ -229,6 +243,7 @@ const UI = (() => {
     /* module KPIs, ranking and attention row */
     if (typeof ModuleTop !== 'undefined') ModuleTop.inject(root, path);
     drawRings(root);
+    if (typeof SearchKit !== 'undefined') SearchKit.attach(root, path);
   }
   function drawRings(root) {
     root.querySelectorAll('[data-ring]').forEach(el => Chart.miniDonut(el, +el.dataset.ring, el.dataset.ringColor || 'var(--c-primary)'));
@@ -380,6 +395,7 @@ const UI = (() => {
     'users':            '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
     'clipboard':        '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
     'network':          '<circle cx="12" cy="5" r="3"/><circle cx="4" cy="19" r="3"/><circle cx="20" cy="19" r="3"/><line x1="12" y1="8" x2="4" y2="16"/><line x1="12" y1="8" x2="20" y2="16"/>',
+    'function':         '<path d="M9 20c2 0 3-1 3.5-4l1.5-8c.5-3 1.5-4 3.5-4"/><line x1="8" y1="11" x2="16" y2="11"/>',
     'sliders':          '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
     'search':           '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
     'bell':             '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',

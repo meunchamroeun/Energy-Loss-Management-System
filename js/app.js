@@ -6,6 +6,7 @@
   i18n.init();
   ThemeService.init();
   AuthService.init();
+  SetupData.plans();   /* apply the plans saved in System Configuration › Plans */
 
   /* a stored session for an account no longer listed (or disabled) is closed */
   if (AuthService.isLoggedIn() && !(Access.me() && Access.me().active)) AuthService.logout();
@@ -17,16 +18,22 @@
   Router.register('/dashboard', DashboardScreen);
 
   /* Generation menu */
-  ['/gen/plants', '/gen/main-backup', '/gen/test-cod', '/gen/formula', '/gen/energy-out']
+  ['/gen/plants', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm']
     .forEach(r => Router.register(r, GenerationScreen));
 
   /* Transmission menu */
-  ['/trn/substations', '/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld', '/trn/report']
+  ['/trn/substations', '/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld']
     .forEach(r => Router.register(r, TransmissionScreen));
 
+  /* Loss Reports: Generation | Transmission | Distribution | All levels */
+  Router.register('/trn/report', ReportsScreen);
+
   /* Distribution menu */
-  ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period', '/dst/cabin', '/dst/alerts', '/dst/province']
+  ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period', '/dst/cabin', '/dst/province']
     .forEach(r => Router.register(r, DistributionScreen));
+
+  /* Monitoring › Alerts: the alerts of all three departments (route kept) */
+  Router.register('/dst/alerts', AlertsScreen);
 
   /* Energy balance menu (the Dashboard is its first page) */
   ['/bal/levels', '/bal/tl-ntl', '/bal/confirm']
@@ -35,6 +42,14 @@
   /* Setup, Meter data and Billing data menus */
   Router.register('/network/hierarchy', NetworkScreen);
   Router.register('/setup', SetupScreen);
+  Router.register('/setup/formulas', SetupScreen);
+  Router.register('/setup/plans', SetupScreen);
+  Router.register('/knowledge', KnowledgeScreen);
+  /* old link: Generation › Formula now lives in System Configuration › Formulas */
+  Router.register('/gen/formula', { mount() {
+    SetupScreen.formulaView('gen');
+    setTimeout(() => { window.history.replaceState(null, '', '#/setup/formulas'); Router.go('/setup/formulas'); }, 0);
+  }, unmount() {} });
   ['/setup/network', '/setup/meters', '/setup/thresholds', '/setup/users', '/setup/audit'].forEach(r => Router.register(r, SetupScreen));
   ['/meter/hes', '/meter/manual', '/meter/upload', '/meter/status'].forEach(r => Router.register(r, MeterScreen));
   ['/bill/upload', '/bill/links'].forEach(r => Router.register(r, BillingScreen));

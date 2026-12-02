@@ -20,7 +20,10 @@ i18n.add({
 });
 
 const Access = (() => {
+  let _as = null;   /* withUser: read the rights of another account (Knowledge Base role table) */
+  function withUser(user, fn) { const p = _as; _as = user; try { return fn(); } finally { _as = p; } }
   function me() {
+    if (_as) return _as;
     const u = AuthService.getUser();
     if (!u) return null;
     return SetupData.users().find(x => x.login === u.username) || null;
@@ -42,14 +45,20 @@ const Access = (() => {
   }
   function canRoute(path) {
     if (!path || path === '/login') return true;
+    if (path === '/knowledge') return !!me();   /* every role, viewer included */
     if (isAdmin()) return true;
     const r = role();
     if (!r || !r.view) return false;
     if (path === '/dashboard') return r.menus.includes('bal');
+    if (path === '/dst/alerts') return AlertService.depts().length > 0;   /* each role sees its own department's alerts */
+    if (path === '/trn/report') return reportViews().length > 0;
+    if (path === '/setup/formulas') return formulaViews().length > 0;
+    if (path === '/setup/plans') return ['/setup/network', '/setup/meters', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
+    if (path === '/gen/formula') return canRoute('/setup/formulas');   /* old link, opens /setup/formulas */
     if (path === '/setup/thresholds' && r.thresh && (SetupData.RIGHTS.thresh[r.role] || []).length) return true;
     if ((r.setupPages || []).includes(path)) return true;
     /* the configuration hub opens when at least one of its pages opens */
-    if (path === '/setup') return ['/setup/network', '/setup/meters', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
+    if (path === '/setup') return ['/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
     const g = Sidebar.groupOf(path);
     if (!g || !r.menus.includes(g)) return false;
     if (r.pages && g === 'dst' && !r.pages.includes(path)) return false;
@@ -76,13 +85,49 @@ const Access = (() => {
   }
 
   /* Alerts the user may see (top bar, dashboard) */
-  function alertVisible(a) {
-    if (!canMenu(a.dept)) return false;
-    const p = province();
-    return !p || a.province === p;
+  function alertVisible(a) { return AlertService.visible(a); }
+
+  /* Loss Reports views: a department sees its own view plus All levels;
+     management, the loss office and administrators see every view */
+  function reportViews() {
+    if (isAdmin()) return ['gen', 'trn', 'dst', 'all'];
+    const r = role();
+    if (!r) return [];
+    if (['role_mgmt', 'role_loss', 'role_ict'].includes(r.role)) return ['gen', 'trn', 'dst', 'all'];
+    const own = { role_gen: 'gen', role_trn: 'trn', role_dst: 'dst' }[r.role];
+    return own ? [own, 'all'] : [];
   }
 
+  /* Formulas (System Configuration): the Generation and Transmission departments see
+     their own view; others who can open System Configuration see both, read only.
+     Edit: the department itself, the loss office (analyst) and administrators. */
+  function formulaViews() {
+    if (isAdmin()) return ['gen', 'trn'];
+    const r = role();
+    if (!r || !r.view) return [];
+    if (r.role === 'role_gen') return ['gen'];
+    if (r.role === 'role_trn') return ['trn'];
+    const cfg = ['/setup/network', '/setup/meters', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
+    return cfg ? ['gen', 'trn'] : [];
+  }
+  /* Plans: Distribution plans by the Distribution Dept, the Generation plan by the Generation Dept; administrators both */
+  function canEditPlan(view) {
+    if (isAdmin()) return true;
+    const r = role();
+    return !!r && ((view === 'dst' && r.role === 'role_dst') || (view === 'gen' && r.role === 'role_gen'));
+  }
+  function canEditFormula(view) {
+    if (isAdmin()) return true;
+    const r = role();
+    if (!r) return false;
+    return r.role === 'role_loss' || (view === 'gen' && r.role === 'role_gen') || (view === 'trn' && r.role === 'role_trn');
+  }
+
+  /* First page after login: a department opens on its own work */
+  const DEPT_HOME = { role_gen: '/gen/plants', role_trn: '/trn/loss', role_dst: '/dst/feeders', role_prov: '/dst/alerts' };
   function home() {
+    const r = role();
+    if (r && !isAdmin() && DEPT_HOME[r.role] && canRoute(DEPT_HOME[r.role])) return DEPT_HOME[r.role];
     if (canRoute('/dashboard')) return '/dashboard';
     const it = Sidebar.allItems().find(i => canRoute(i.route));
     return it ? it.route : '/dashboard';
@@ -120,5 +165,5 @@ const Access = (() => {
     unmount() {},
   };
 
-  return { me, isAdmin, role, canMenu, canRoute, can, province, provinceInfo, alertVisible, home, apply, DeniedScreen };
+  return { me, isAdmin, role, canMenu, canRoute, can, province, provinceInfo, alertVisible, home, withUser, reportViews, formulaViews, canEditFormula, canEditPlan, apply, DeniedScreen };
 })();

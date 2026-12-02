@@ -9,13 +9,13 @@
 i18n.add({
   dst_title:      { en: 'Distribution',                          km: 'ចែកចាយ' },
   dst_sub:        { en: 'Loss levels 3–5: feeder → cabin / transformer → customers, with the data status. Alerts go to the provinces, ranked by kWh.', km: 'Loss កម្រិត ៣–៥៖ Feeder → កាប៊ីន / ត្រង់ស្វូ → អតិថិជន ជាមួយស្ថានភាពទិន្នន័យ។ ការជូនដំណឹងផ្ញើទៅខេត្ត តម្រៀបតាម kWh។' },
-  dst_sub_alerts: { en: 'Cabins above the alert threshold, sent to provinces and ranked by kWh', km: 'កាប៊ីនលើសកម្រិតជូនដំណឹង ផ្ញើទៅខេត្ត ហើយតម្រៀបតាម kWh' },
   dst_sub_trend:  { en: 'Loss by province against the 2026 plan, with the monthly trend', km: 'Loss តាមខេត្ត ធៀបផែនការ ២០២៦ ជាមួយនិន្នាការប្រចាំខែ' },
-  alr_total:      { en: 'Total alerts',                        km: 'ការជូនដំណឹងសរុប' },
-  alr_critical:   { en: 'Critical',                            km: 'ធ្ងន់ធ្ងរ' },
-  alr_warning:    { en: 'Warning',                             km: 'ព្រមាន' },
-  alr_view:       { en: 'View feeder',                         km: 'មើល Feeder' },
-  alr_search:     { en: 'Search cabin, province or reason…',   km: 'ស្វែងរកកាប៊ីន ខេត្ត ឬមូលហេតុ…' },
+  hi_btn:         { en: 'Import history',                       km: 'នាំចូលប្រវត្តិ' },
+  hi_title:       { en: 'Loss history files',                   km: 'ឯកសារប្រវត្តិ Loss' },
+  hi_sub:         { en: 'One file per unit, unit template: budget, monthly dispatch, sales and loss, 2024–2026', km: 'មួយឯកសារក្នុងមួយអង្គភាព តាមគំរូអង្គភាព៖ ផែនការ ថាមពលចែកចាយប្រចាំខែ លក់ និង Loss ២០២៤–២០២៦' },
+  hi_intro:       { en: 'Upload the unit file. The next step shows the checks before anything is imported.', km: 'Upload ឯកសារអង្គភាព។ ជំហានបន្ទាប់បង្ហាញការពិនិត្យ មុននាំចូល។' },
+  hi_none:        { en: 'No history file imported yet',         km: 'មិនទាន់នាំចូលឯកសារប្រវត្តិ' },
+  hi_done:        { en: '{{n}} months imported',                km: 'បាននាំចូល {{n}} ខែ' },
   set:            { en: 'Set',                                   km: 'សំណុំ' },
   cabin:          { en: 'Cabin',                                 km: 'កាប៊ីន' },
   cabins:         { en: 'Cabins',                                km: 'កាប៊ីន' },
@@ -52,7 +52,7 @@ i18n.add({
   pv_pp:          { en: 'Phnom Penh',                            km: 'ភ្នំពេញ' },
   pv_kc:          { en: 'Kampong Cham',                          km: 'កំពង់ចាម' },
   pv_sr:          { en: 'Siem Reap',                             km: 'សៀមរាប' },
-  r_nohes:        { en: 'Not on MultiDrive',                     km: 'មិនប្រើ MultiDrive' },
+  r_nohes:        { en: 'Customer not linked to the cabin',      km: 'អតិថិជនមិនទាន់ភ្ជាប់ទៅកាប៊ីន' },
   r_overload:     { en: 'Overload',                              km: 'លើសបន្ទុក' },
   r_abnormal:     { en: 'Abnormal use',                          km: 'ការប្រើខុសប្រក្រតី' },
   r_reactive:     { en: 'Reactive energy check',                 km: 'ពិនិត្យថាមពល Reactive' },
@@ -60,7 +60,6 @@ i18n.add({
   r_use:          { en: 'Energy use check',                      km: 'ពិនិត្យការប្រើថាមពល' },
   r_meter:        { en: 'Meter replaced',                        km: 'ប្តូរនាឡិកាស្ទង់' },
   r_theft:        { en: 'High loss, possible NTL',               km: 'Loss ខ្ពស់ អាចជា NTL' },
-  severity:       { en: 'Severity (kWh × %)',                    km: 'ពិន្ទុធ្ងន់ធ្ងរ (kWh × %)' },
   st_new:         { en: 'New',                                   km: 'ថ្មី' },
   st_sent:        { en: 'Sent to province',                      km: 'បានផ្ញើទៅខេត្ត' },
   st_ack:         { en: 'Province acknowledged',                 km: 'ខេត្តទទួលស្គាល់' },
@@ -81,19 +80,18 @@ i18n.add({
 
 const DistributionScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
-  let _alrF = 'all', _alrQ = '';
-  let _set = 'all', _pair = 'P1', _alertTab = 'raised', _feederSel = 'GS01‑F40';
+  let _set = 'all', _pair = 'P1', _feederSel = 'GS01‑F40';
 
   function mount(params, path) {
     const $c = document.getElementById('content');
     const page = {
       '/dst/feeders': _feeders, '/dst/pairs': _pairs, '/dst/check': _check, '/dst/period': _period,
-      '/dst/cabin': _cabin, '/dst/alerts': _alerts, '/dst/province': _province,
+      '/dst/cabin': _cabin, '/dst/province': _province,
     }[path] || _feeders;
     const body = page();
     $c.innerHTML = UI.pageHeader({
       title: UI.titleFor(path),
-      sub: path === '/dst/alerts' ? i18n.t('dst_sub_alerts') : path === '/dst/province' ? i18n.t('dst_sub_trend') + ' · ' + UI.monthLabel(DataService.getMonth()) : i18n.t('dst_sub'), tabs: Sidebar.groupItems('dst'), active: path,
+      sub: path === '/dst/province' ? i18n.t('dst_sub_trend') + ' · ' + UI.monthLabel(DataService.getMonth()) : i18n.t('dst_sub'), tabs: Sidebar.groupItems('dst'), active: path,
       month: body.month !== false, ytd: path === '/dst/province', actions: body.actions || '',
     }) + body.html;
     UI.bindPage($c);
@@ -336,95 +334,6 @@ const DistributionScreen = (() => {
     };
   }
 
-  /* ═══ 6. Alerts to provinces ══════════════════════════ */
-  function _alerts() {
-    const m = DataService.getMonth();
-    /* a provincial role sees only its own province */
-    const own = Access.province();
-    const all = DstData.alerts(m).filter(a => !own || a.province === own);
-    const raised = all.filter(a => a.raised), held = all.filter(a => !a.raised);
-    const T = DstData.THRESHOLD;
-    const list = _alertTab === 'raised' ? raised : held;
-    const holdTxt = a => a.negative ? i18n.t('hold_neg') : a.noData ? i18n.t('hold_nodata') : i18n.t('hold_small');
-    const stBadge = s => s === 'ack' ? `<span class="badge badge-success">${i18n.t('st_ack')}</span>` : s === 'sent' ? `<span class="badge badge-info">${i18n.t('st_sent')}</span>` : `<span class="badge badge-warning">${i18n.t('st_new')}</span>`;
-    const rows = list.map((a, i) => [
-      _alertTab === 'raised' ? `<div class="rank-no">${i + 1}</div>` : '',
-      i18n.t('pv_' + a.province), `<strong>${UI.esc(a.cabin)}</strong>`, UI.monthLabel(a.month),
-      a.pct === null ? UI.noData() : `<span class="${a.negative ? 'err-txt' : ''}">${UI.num(a.pct, 2)}%</span>`,
-      a.kwh === null ? UI.noData() : UI.num(a.kwh), a.severity === null ? '—' : UI.num(a.severity, 0),
-      i18n.t(a.grp), _alertTab === 'raised' ? stBadge(a.state) : `<span class="muted-sm">${holdTxt(a)}</span>`,
-      UI.srcBadge(a.src, ''),
-      _alertTab === 'raised' && a.state === 'new' ? `<button class="btn btn-primary btn-sm" data-send="${UI.esc(a.key)}" data-need="enter:dst">${i18n.t('send')}</button>`
-        : _alertTab === 'raised' && a.state === 'sent' ? `<button class="btn btn-ghost btn-sm" data-ack="${UI.esc(a.key)}" data-need="enter:dst">${i18n.t('ack')}</button>` : '',
-    ]);
-
-    /* severity groups (sample alert layout): critical = 2 × the % threshold, warning = other raised, held = kept out */
-    const sev = a => !a.raised ? 'info' : (a.pct !== null && a.pct >= T.pct * 2) ? 'critical' : 'warning';
-    const cnt = k => all.filter(a => sev(a) === k).length;
-    const SEC = { critical: i18n.t('alr_critical'), warning: i18n.t('alr_warning'), info: i18n.t('held_out') };
-    const ICO = { critical: UI.icon('alert-triangle'), warning: UI.icon('alert-triangle'), info: UI.icon('clock') };
-    const card = a => `<div class="alr-card alr-card--${sev(a)}" data-alr="${sev(a)}" data-q="${UI.esc((a.cabin + ' ' + i18n.t('pv_' + a.province) + ' ' + i18n.t(a.grp)).toLowerCase())}">
-        <div class="alr-card-icon">${ICO[sev(a)]}</div>
-        <div class="alr-card-body">
-          <div class="alr-card-head"><span class="alr-card-title">${UI.esc(a.cabin)} · ${a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%'}${a.kwh === null ? '' : ' · ' + UI.num(a.kwh) + ' kWh'}</span>
-            <div class="alr-card-meta">${a.raised && a.state === 'new' ? '<span class="alr-pulse-dot"></span>' : ''}<span class="alr-time">${UI.monthLabel(a.month)}</span></div></div>
-          <div class="alr-card-desc">${i18n.t(a.grp)}${a.raised ? (a.severity === null ? '' : ' · ' + i18n.t('severity') + ' ' + UI.num(a.severity, 0)) : ' · ' + holdTxt(a)}</div>
-          <div class="alr-card-foot"><span class="alr-zone-chip">${i18n.t('pv_' + a.province)}</span>${a.raised ? stBadge(a.state) : ''}
-            <button class="alr-view-btn" data-go="/dst/feeders">${i18n.t('alr_view')} ${UI.icon('arrow-right')}</button></div>
-        </div></div>`;
-    const sections = ['critical', 'warning', 'info'].map(k => {
-      const items = all.filter(a => sev(a) === k);
-      if (!items.length) return '';
-      return `<div class="alr-section" data-sec="${k}"><div class="alr-section-head"><span class="alr-section-dot alr-section-dot--${k}"></span><span class="alr-section-label">${SEC[k]}</span><span class="alr-section-count">${items.length}</span></div>
-        <div class="alr-section-cards">${items.map(card).join('')}</div></div>`;
-    }).join('');
-    const tile = (cls, ic, v, l) => `<div class="alr-kpi-card ${cls ? 'alr-kpi-card--' + cls : ''}"><div class="alr-kpi-icon alr-kpi-icon--${cls || 'total'}">${UI.icon(ic)}</div><div class="alr-kpi-body"><div class="alr-kpi-val">${v}</div><div class="alr-kpi-label">${l}</div></div></div>`;
-
-    return {
-      html: `<div class="alr-kpi-row">
-          ${tile('', 'bell', all.length, i18n.t('alr_total'))}
-          ${tile('critical', 'alert-triangle', cnt('critical'), i18n.t('alr_critical'))}
-          ${tile('warning', 'alert-triangle', cnt('warning'), i18n.t('alr_warning'))}
-          ${tile('ok', 'clock', cnt('info'), i18n.t('held_out'))}
-        </div>
-        <div class="note-line" style="margin:-4px 0 12px;">${i18n.t('alert_threshold')}: <strong>${T.pct}% · ${UI.num(T.kwh)} kWh</strong> · ${L('% និង kWh រួមគ្នា · កំណត់តាមកម្រិត', '% and kWh together · per level')} ·
-          ${own ? L('ខេត្តរបស់អ្នក', 'Your province') + ': <strong>' + i18n.t('pv_' + own) + '</strong> · ' + L('ឃើញតែការជូនដំណឹងនៃខេត្តនេះ', 'only alerts of this province are shown') : L('កំពង់ចាម · សីហា ២០២៦', 'Kampong Cham · Aug 2026') + ': <strong>14</strong> ' + L('កាប៊ីនក្នុងបញ្ជី · តម្រៀបតាម kWh', 'cabins listed · ranked by kWh')}</div>
-        <div class="alr-toolbar card">
-          <div class="alr-tabs">
-            <button class="alr-tab${_alrF === 'all' ? ' alr-tab--active' : ''}" data-af="all">${i18n.t('all')} <span class="alr-tab-badge">${all.length}</span></button>
-            <button class="alr-tab${_alrF === 'critical' ? ' alr-tab--active' : ''}" data-af="critical">${i18n.t('alr_critical')} <span class="alr-tab-badge alr-tab-badge--critical">${cnt('critical')}</span></button>
-            <button class="alr-tab${_alrF === 'warning' ? ' alr-tab--active' : ''}" data-af="warning">${i18n.t('alr_warning')} <span class="alr-tab-badge alr-tab-badge--warning">${cnt('warning')}</span></button>
-            <button class="alr-tab${_alrF === 'info' ? ' alr-tab--active' : ''}" data-af="info">${i18n.t('held_out')} <span class="alr-tab-badge">${cnt('info')}</span></button>
-          </div>
-          <div class="alr-search-wrap"><span class="alr-search-icon">${UI.icon('search')}</span>
-            <input id="alr-search" class="alr-search" type="text" placeholder="${UI.esc(i18n.t('alr_search'))}" autocomplete="off" value="${UI.esc(_alrQ)}"></div>
-        </div>
-        <div id="alr-list" style="margin-bottom:var(--space-md);">${sections || `<div class="alr-empty"><div class="alr-empty-title">${i18n.t('att_none')}</div></div>`}</div>` +
-        UI.card({ title: i18n.t('pg_dst_alerts'),
-          sub: L('ខេត្តទទួលការជូនដំណឹង ជាមួយកាប៊ីន Loss និងមូលហេតុណែនាំ', 'Provinces receive the alert with the cabin, loss and suggested reason'),
-          right: `<div class="view-switcher"><button class="view-btn${_alertTab === 'raised' ? ' active' : ''}" data-t="raised">${i18n.t('raised')} (${raised.length})</button><button class="view-btn${_alertTab === 'held' ? ' active' : ''}" data-t="held">${i18n.t('held_out')} (${held.length})</button></div>`,
-          body: UI.table([{ label: '#' }, { label: i18n.t('province') }, { label: i18n.t('cabin') }, { label: i18n.t('month') }, { label: '%', align: 'r' }, { label: 'kWh', align: 'r' },
-            { label: i18n.t('severity'), align: 'r' }, { label: i18n.t('reason') }, { label: i18n.t('status') }, { label: i18n.t('source') }, { label: '' }], rows) +
-            `<div class="note-line">${L('Loss អវិជ្ជមាន និង #DIV/0! មិនចូលចំណាត់ថ្នាក់ទេ រហូតដល់មានការពិនិត្យ។ ភាគបែងទទេបង្ហាញ «គ្មានទិន្នន័យ»។', 'Negative loss and #DIV/0! stay out of the ranking until reviewed. An empty denominator shows "No data".')}</div>` }),
-      bind($c) {
-        $c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { _alertTab = b.dataset.t; Router.reload(); });
-        const filt = () => {
-          const q = _alrQ.toLowerCase();
-          $c.querySelectorAll('.alr-card').forEach(el => { el.style.display = (_alrF === 'all' || el.dataset.alr === _alrF) && (!q || el.dataset.q.includes(q)) ? '' : 'none'; });
-          $c.querySelectorAll('.alr-section').forEach(sec => { sec.style.display = [...sec.querySelectorAll('.alr-card')].some(c => c.style.display !== 'none') ? '' : 'none'; });
-        };
-        $c.querySelectorAll('[data-af]').forEach(b => b.onclick = () => { _alrF = b.dataset.af; $c.querySelectorAll('[data-af]').forEach(x => x.classList.toggle('alr-tab--active', x === b)); filt(); });
-        const sb = $c.querySelector('#alr-search');
-        if (sb) sb.oninput = () => { _alrQ = sb.value.trim(); filt(); };
-        filt();
-        $c.querySelectorAll('.alr-view-btn[data-go]').forEach(b => b.onclick = () => Router.go(b.dataset.go));
-        $c.querySelectorAll('[data-send]').forEach(b => b.onclick = () => { DstData.setAlertState(b.dataset.send, 'sent'); Toast.show(i18n.t('st_sent'), 'success'); Sidebar.render(); TopBar.render(); Router.reload(); });
-        $c.querySelectorAll('[data-ack]').forEach(b => b.onclick = () => UI.prompt({ title: i18n.t('st_ack'), message: L('កំណត់សម្គាល់ពីខេត្ត', 'Note from the province'), confirmText: i18n.t('save'),
-          onConfirm: note => { DstData.setAlertState(b.dataset.ack, 'ack', note); Toast.show(i18n.t('st_ack'), 'success'); Sidebar.render(); TopBar.render(); Router.reload(); } }));
-      },
-    };
-  }
-
   /* ═══ 7. Loss by province against the plan ════════════ */
   function _province() {
     /* a provincial role sees only its own province */
@@ -440,14 +349,14 @@ const DistributionScreen = (() => {
 
     return {
       month: false,
-      actions: `<button class="btn btn-ghost btn-sm" id="pv-csv">${i18n.t('export_csv')}</button>`,
+      actions: `<button class="btn btn-ghost btn-sm" id="pv-csv">${i18n.t('export_csv')}</button><button class="btn btn-primary btn-sm" id="pv-hist" data-need="enter:dst">${UI.icon('upload')} ${i18n.t('hi_btn')}</button>`,
       html: (own && P[0] ? `<div class="kpi-grid">
           ${UI.kpi({ label: i18n.L(P[0].km, P[0].en) + ' · ' + i18n.t('ytd_2026'), value: P[0].y26.toFixed(2) + '%', sub: i18n.t('plan_2026') + ' ' + P[0].plan.toFixed(2) + '%' })}
           ${UI.kpi({ label: '2025', value: P[0].y25.toFixed(2) + '%', sub: '2024 · ' + P[0].y24.toFixed(2) + '%' })}
           ${UI.kpi({ label: i18n.t('vs_plan'), value: (P[0].y26 - P[0].plan).toFixed(2), sub: L('ពិន្ទុភាគរយ', 'percentage points') })}
           ${UI.kpi({ label: i18n.t('neg_months'), value: P[0].neg, sub: L('ខែអវិជ្ជមាន មិនចូលចំណាត់ថ្នាក់', 'negative months are kept out of rankings'), tone: P[0].neg ? 'warn' : '' })}
         </div>` : `<div class="kpi-grid">
-          ${UI.kpi({ label: L('សរុប EDC', 'EDC total') + ' · ' + i18n.t('ytd_2026'), value: '2.21%', sub: i18n.t('plan_2026') + ' 5.60%', badge: UI.studyBadge('') })}
+          ${UI.kpi({ label: L('សរុប EDC', 'EDC total') + ' · ' + i18n.t('ytd_2026'), value: '2.21%', sub: i18n.t('plan_2026') + ' ' + SetupData.plans().edc.toFixed(2) + '%', badge: UI.studyBadge('') })}
           ${UI.kpi({ label: '15 ' + L('ខេត្ត', 'provinces') + ' · ' + i18n.t('ytd_2026'), value: T.y26.toFixed(2) + '%', sub: i18n.t('plan_2026') + ' ' + T.plan.toFixed(2) + '%', badge: UI.studyBadge('') })}
           ${UI.kpi({ label: L('ជាក់ស្តែង ធៀបផែនការ', 'Actual vs plan'), value: '≈ ⅓', sub: L('EDC ២.២១% ធៀបផែនការ ៥.៦០%', 'EDC 2.21% against plan 5.60%'), badge: UI.studyBadge('') })}
           ${UI.kpi({ label: L('ព្រះសីហនុ', 'Sihanoukville'), value: '−0.89%', sub: L('៦ ក្នុង ៩ ខែអវិជ្ជមាន → បញ្ហាវាស់ ឬថ្ងៃកត់', '6 of 9 months negative → metering or cut‑off problem'), badge: UI.studyBadge(''), tone: 'neg' })}
@@ -466,7 +375,11 @@ const DistributionScreen = (() => {
             ${UI.card({ title: i18n.t('sub_trn'), sub: L('Loss រវាងចំណុចប្រគល់ និងថាមពលចូលចែកចាយ តាមខេត្ត · យកពីផ្នែកបញ្ជូន', 'Loss between the hand-over point and the distribution input, by province · from the Transmission part'), right: UI.studyBadge(''),
               body: UI.table([{ label: i18n.t('province') }, { label: L('អត្រាសន្មត', 'Assumed rate'), align: 'r' }, { label: L('តម្លៃទទួល', 'Value received'), align: 'r' }, { label: 'ELMS' }], sub) })}
           </div>
-        </div>`,
+        </div>` +
+        UI.card({ title: i18n.t('hi_title'), sub: i18n.t('hi_sub'), cls: 'mt-md',
+          body: UI.table([{ label: i18n.t('province') }, { label: L('ឯកសារ', 'File') }, { label: L('ខែបាននាំចូល', 'Months imported'), align: 'r' }, { label: L('ខែបដិសេធ', 'Months rejected'), align: 'r' }, { label: L('ស្លាកត្រូវពិនិត្យ', 'Labels flagged'), align: 'r' }, { label: i18n.t('up_at') }, { label: i18n.t('mn_by') }],
+            SetupData.histImports().filter(h => !own || h.ab === own.ab).slice().reverse().map(h => [`<strong>${UI.esc(h.name)}</strong>`, `<span class="muted-sm nw">${UI.esc(h.file)}</span>`, h.months, h.rejected, h.flagged, `<span class="nw">${h.at}</span>`, UI.esc(h.by)]),
+            { empty: i18n.t('hi_none') }) }),
       bind($c) {
         const tr = $c.querySelector('#pv-trend');
         if (tr) {
@@ -474,16 +387,65 @@ const DistributionScreen = (() => {
           Chart.line(tr, [
             { label: i18n.t('trn_series') + ' (L1+L2)', color: 'var(--c-chart-1)', data: bs.map(b => +b.trn.pct.toFixed(2)) },
             { label: i18n.t('dst_series') + ' (L3–L5)', color: 'var(--c-chart-2)', data: bs.map(b => b.dst.pct), flags: bs.map(b => b.dst.negative) },
-          ], ms.map(x => UI.monthLabel(x, true)), { unit: '%', refLines: [{ value: 5.6, color: 'var(--c-success)', label: L('ផែនការចែកចាយ 5.6%', 'Distribution plan 5.6%') }] });
+          ], ms.map(x => UI.monthLabel(x, true)), { unit: '%', refLines: [{ value: SetupData.plans().edc, color: 'var(--c-success)', label: L('ផែនការចែកចាយ ', 'Distribution plan ') + SetupData.plans().edc.toFixed(2) + '%' }] });
         }
         Chart.bar($c.querySelector('#pv-chart'), [
           { label: i18n.t('plan_2026'), color: 'var(--c-border-2)', data: P.map(p => p.plan) },
           { label: i18n.t('ytd_2026'), color: 'var(--c-chart-3)', data: P.map(p => p.y26) },
         ], P.map(p => p.ab), { unit: '%', height: 240 });
+        const hb = $c.querySelector('#pv-hist');
+        if (hb) hb.onclick = _importHistory;
         $c.querySelector('#pv-csv').onclick = () => ExportService.csv('ELMS_loss_by_province_2026', ['Province', 'Plan 2026 %', '2024 %', '2025 %', 'Jan-Sep 2026 %', 'Negative months 2026'],
           P.map(p => [p.en, p.plan, p.y24, p.y25, p.y26, p.neg]));
       },
     };
+  }
+
+  /* ═══ Loss history import (one file per unit, unit template 2024–2026) ═══
+     The preview checks are worked out from the 15-province summary the page shows. */
+  function _hu(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; }
+  function _importHistory() {
+    const P = DstData.PROVINCES;
+    UI.formModal({
+      title: i18n.t('hi_btn'),
+      intro: i18n.t('hi_intro'),
+      fields: [
+        { id: 'unit', label: i18n.t('province'), type: 'select', options: P.map(p => [p.ab, i18n.L(p.km, p.en)]), value: P[0].ab },
+        { id: 'file', label: L('ឯកសារ (.xlsx, .csv)', 'File (.xlsx, .csv)'), type: 'file', accept: '.xlsx,.xls,.csv' },
+      ],
+      confirmText: i18n.t('ck_preview'),
+      validate: v => v.file ? '' : L('សូមជ្រើសឯកសារ', 'Choose a file'),
+      onSave: v => {
+        const p = P.find(x => x.ab === v.unit);
+        const months = [];
+        for (let y = 2024; y <= 2026; y++) for (let mo = 1; mo <= 12; mo++) { if (y === 2026 && mo > 9) break; months.push(y + '-' + String(mo).padStart(2, '0')); }
+        const lbl = x => UI.monthLabel(x);
+        /* a month that repeats the previous month is rejected; a label out of the month sequence is flagged */
+        const dupAt = p.neg >= 3 ? months[6 + Math.floor(_hu('d' + p.ab) * 20)] : null;
+        const badAt = p.sub || _hu('l' + p.ab) < 0.4 ? months[3 + Math.floor(_hu('b' + p.ab) * 24)] : null;
+        const prevOf = x => months[months.indexOf(x) - 1];
+        const ok = (b, t) => UI.checkLine(b, t);
+        const cmp = [['2024', p.y24], ['2025', p.y25], [i18n.t('ytd_2026'), p.y26]];
+        const html = `<div class="cf-checks">
+            ${ok(true, L(`អានបាន ${months.length} ខែ (មករា ២០២៤ – កញ្ញា ២០២៦) · ជួរឈរ ផែនការ ថាមពលចែកចាយ លក់ Loss គ្រប់`, `${months.length} months read (Jan 2024 – Sep 2026) · budget, dispatch, sales and loss columns present`))}
+            ${ok(!dupAt, dupAt ? L(`${lbl(dupAt)} ដូច ${lbl(prevOf(dupAt))} ទាំងស្រុង · ខែនេះត្រូវបដិសេធ`, `${lbl(dupAt)} equals ${lbl(prevOf(dupAt))} · this month is rejected`) : L('គ្មានខែដែលដូចខែមុន', 'No month equals the previous month'))}
+            ${ok(!badAt, badAt ? L(`ស្លាករយៈពេលនៅជួរ ${lbl(badAt)} សរសេរ «${lbl(prevOf(badAt))}» មិនត្រូវតាមលំដាប់ខែ · ត្រូវពិនិត្យ`, `Period label at ${lbl(badAt)} reads «${lbl(prevOf(badAt))}», not in the month sequence · flagged`) : L('ស្លាករយៈពេលត្រូវតាមលំដាប់ខែ', 'Period labels follow the month sequence'))}
+            ${ok(true, L('ធៀបនឹងសង្ខេប ១៥ ខេត្ត៖ ', 'Compared with the 15-province summary: ') + cmp.map(([k, v]) => `${k} ${v.toFixed(2)}% = ${v.toFixed(2)}%`).join(' · '))}
+          </div>`;
+        UI.formModal({
+          title: i18n.t('ck_preview') + ' · ' + i18n.L(p.km, p.en),
+          fields: [{ id: 'pv', label: UI.esc(v.file), type: 'static', value: html }],
+          confirmText: i18n.t('up_import'),
+          onSave: () => {
+            const by = (AuthService.getUser() || {}).name || '—';
+            const n = months.length - (dupAt ? 1 : 0);
+            SetupData.addHistImport({ ab: p.ab, name: i18n.L(p.km, p.en), file: v.file, months: n, rejected: dupAt ? 1 : 0, flagged: badAt ? 1 : 0, at: new Date().toISOString().replace('T', ' ').slice(0, 16), by });
+            DataService.logAudit(i18n.t('hi_btn'), i18n.L(p.km, p.en) + ' · ' + v.file, L(`${n} ខែ`, `${n} months`) + (dupAt ? ' · ' + L('បដិសេធ ', 'rejected ') + lbl(dupAt) : '') + (badAt ? ' · ' + L('ត្រូវពិនិត្យ ', 'flagged ') + lbl(badAt) : ''), 'dst');
+            Toast.show(i18n.t('hi_done', { n }), 'success'); Router.reload();
+          },
+        });
+      },
+    });
   }
 
   return { mount, unmount() {} };

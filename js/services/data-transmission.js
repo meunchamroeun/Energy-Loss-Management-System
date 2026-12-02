@@ -181,13 +181,14 @@ const TrnData = (() => {
   }
 
   /* ── Formulas used today (study 6.A.1, Present GS Loss v5, Apr 2025) ── */
+  /* version and start date: Present GS Loss v5, Apr 2025 */
   const FORMULAS = [
-    { key: 'f_busbar', expr: '(ΣImport − ΣExport) / ΣImport' },
-    { key: 'f_tr',     expr: '(TR Import − TR Incoming) / TR Import' },
-    { key: 'f_mv',     expr: '(Incoming + Import 22 kV − Outgoing − Aux) / (Incoming + Import 22 kV)' },
-    { key: 'f_gs',     expr: '(Busbar + TR + MV) / ΣBusbar Import' },
-    { key: 'f_line',   expr: '(Sending − Receiving) / Sending' },
-    { key: 'f_system', expr: '(Import HV + 22 kV − Outgoing) / Import' },
+    { key: 'f_busbar', expr: '(ΣImport − ΣExport) / ΣImport', ver: 'v5', from: '2025-04', state: 'formula_current' },
+    { key: 'f_tr',     expr: '(TR Import − TR Incoming) / TR Import', ver: 'v5', from: '2025-04', state: 'formula_current' },
+    { key: 'f_mv',     expr: '(Incoming + Import 22 kV − Outgoing − Aux) / (Incoming + Import 22 kV)', ver: 'v5', from: '2025-04', state: 'formula_current' },
+    { key: 'f_gs',     expr: '(Busbar + TR + MV) / ΣBusbar Import', ver: 'v5', from: '2025-04', state: 'formula_current' },
+    { key: 'f_line',   expr: '(Sending − Receiving) / Sending', ver: 'v5', from: '2025-04', state: 'formula_current' },
+    { key: 'f_system', expr: '(Import HV + 22 kV − Outgoing) / Import', ver: 'v5', from: '2025-04', state: 'formula_current' },
   ];
 
   /* ── Large customers C, D at the GS (read on day 27 for billing) ──

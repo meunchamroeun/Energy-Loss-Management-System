@@ -45,7 +45,7 @@ const i18n = (() => {
     demo_title:         { en: 'Demo credentials',                    km: 'គណនីសាកល្បង' },
     demo_user:          { en: 'Username',                            km: 'ឈ្មោះអ្នកប្រើ' },
     demo_pass:          { en: 'Password',                            km: 'ពាក្យសម្ងាត់' },
-    demo_also:          { en: 'Also try: operator, viewer (same password)', km: 'សាកផងដែរ៖ operator, viewer (ពាក្យសម្ងាត់ដូចគ្នា)' },
+    demo_same:          { en: '(same for all)',                      km: '(ដូចគ្នាសម្រាប់គ្រប់គណនី)' },
     logout:             { en: 'Sign out',                            km: 'ចេញ' },
     logout_confirm:     { en: 'Sign out of OMMD?',                   km: 'ចេញពី OMMD?' },
     badge_5levels:      { en: '5 loss levels',                       km: 'Loss ៥ កម្រិត' },
@@ -115,7 +115,7 @@ const i18n = (() => {
     pg_dst_check:       { en: 'EDC CHECK connection',                km: 'ការតភ្ជាប់ EDC CHECK' },
     pg_dst_period:      { en: 'Same-period check',                   km: 'ពិនិត្យរយៈពេលដូចគ្នា' },
     pg_dst_cabin:       { en: 'Cabin loss',                          km: 'Loss កាប៊ីន' },
-    pg_dst_alerts:      { en: 'Alerts to provinces',                 km: 'ការជូនដំណឹងទៅខេត្ត' },
+    pg_dst_alerts:      { en: 'Alerts',                              km: 'ការជូនដំណឹង' },
     pg_dst_province:    { en: 'Loss by province vs plan',            km: 'Loss តាមខេត្តធៀបផែនការ' },
 
     pg_bal_levels:      { en: 'Five levels',                         km: '៥ កម្រិត' },
@@ -311,5 +311,5 @@ const i18n = (() => {
     setLang(SUPPORTED.includes(saved) ? saved : 'km');
   }
 
-  return { t, L, add, getLang, isKhmer, setLang, toggle, init, SUPPORTED };
+  return { t, L, add, getLang, isKhmer, setLang, toggle, init, SUPPORTED, all: () => D };
 })();

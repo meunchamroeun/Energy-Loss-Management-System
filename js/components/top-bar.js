@@ -39,9 +39,8 @@ const TopBar = (() => {
 
   let _bound = false;
 
-  function _alertCount() {
-    return DataService.alerts(DataService.getMonth()).filter(a => Access.alertVisible(a)).length;
-  }
+  /* open alerts the user may see (Monitoring › Alerts) */
+  function _alertCount() { return AlertService.openCount(DataService.getMonth()); }
 
   function render() {
     const $bar = document.getElementById('top-bar');
@@ -62,7 +61,7 @@ const TopBar = (() => {
         </button>
         <button class="topbar-whats-new" id="topbar-whats-new-btn" title="${i18n.t('wn_title')}">${ICONS.help}<span>${i18n.t('wn_title')}</span></button>
         <button class="topbar-btn" id="topbar-theme-btn" title="Light / Dark">${ThemeService.isDark() ? ICONS.sun : ICONS.moon}</button>
-        <button class="topbar-btn" id="topbar-bell-btn" title="${i18n.t('nv_alerts')}">${ICONS.bell}${_alertCount() > 0 ? '<span class="topbar-badge"></span>' : ''}</button>
+        <button class="topbar-btn" id="topbar-bell-btn" title="${i18n.t('nv_alerts')}">${ICONS.bell}${_alertCount() > 0 ? `<span class="tb-count">${_alertCount() > 99 ? '99+' : _alertCount()}</span>` : ''}</button>
         <div class="topbar-avatar" id="topbar-avatar" title="${user ? UI.esc(user.name) : ''}">${user ? UI.esc(user.initials) : 'U'}</div>
       </div>`;
 
@@ -130,24 +129,26 @@ const TopBar = (() => {
     p.querySelector('#wnp-close').onclick = close;
   }
 
-  /* ── Bell: alerts page when the role can open it, otherwise a short list ── */
+  /* ── Bell: the open alerts the user may see, largest kWh first, and a link to Monitoring › Alerts ── */
   function _bell() {
-    if (Access.canRoute('/dst/alerts')) { Router.go('/dst/alerts'); return; }
     if (document.getElementById('tb-bell-pop')) { _close('tb-bell-pop'); return; }
     const btn = document.getElementById('topbar-bell-btn');
     const r = btn.getBoundingClientRect();
-    const list = DataService.alerts(DataService.getMonth()).filter(a => Access.alertVisible(a)).slice(0, 6);
+    const open = AlertService.list(DataService.getMonth()).filter(a => a.state !== 'closed');
+    const list = open.slice(0, 6);
     const div = document.createElement('div');
     div.className = 'tb-pop'; div.id = 'tb-bell-pop';
     div.style.cssText = `position:fixed;top:${r.bottom + 6}px;right:${Math.max(8, window.innerWidth - r.right)}px;`;
-    div.innerHTML = `<div class="tb-pop-head">${i18n.t('dash_top_alerts')}</div>` + (list.length ? list.map(a => `
-      <div class="tb-alert">
+    div.innerHTML = `<div class="tb-pop-head">${i18n.t('dash_top_alerts')} · ${open.length}</div>` + (list.length ? list.map(a => `
+      <div class="tb-alert" data-go-alerts>
         ${UI.deptChip(a.dept)}
-        <div class="tb-alert-body"><div class="tb-alert-where">${UI.esc(a.where)}</div>
-          <div class="tb-alert-type">${i18n.L(a.type_km, a.type_en)} · ${UI.monthLabel(a.month)}</div></div>
+        <div class="tb-alert-body"><div class="tb-alert-where">${UI.esc((a.province ? i18n.t('pv_' + a.province) + ' · ' : '') + a.where)}</div>
+          <div class="tb-alert-type">${i18n.t(a.type)} · ${i18n.t('al_st_' + a.state)} · ${UI.monthLabel(a.month)}</div></div>
         <div class="tb-alert-kwh">${a.kwh === null ? UI.noData() : UI.num(a.kwh) + ' kWh'}</div>
-      </div>`).join('') : `<div class="tb-alert"><span class="muted-sm">${i18n.t('no_data')}</span></div>`);
+      </div>`).join('') : `<div class="tb-alert"><span class="muted-sm">${i18n.t('no_data')}</span></div>`) +
+      (Access.canRoute('/dst/alerts') ? `<button type="button" class="tb-pop-all" data-go-alerts>${i18n.t('nv_alerts')} ${UI.icon('arrow-right')}</button>` : '');
     document.body.appendChild(div);
+    div.querySelectorAll('[data-go-alerts]').forEach(el => el.onclick = () => { if (!Access.canRoute('/dst/alerts')) return; _close('tb-bell-pop'); Router.go('/dst/alerts'); });
   }
 
   /* ── User menu ── */

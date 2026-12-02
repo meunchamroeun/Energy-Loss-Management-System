@@ -113,6 +113,7 @@ const TransmissionScreen = (() => {
     }) + body.html;
     UI.bindPage($c);
     if (body.bind) body.bind($c);
+    $c.querySelectorAll('.card-action[data-go]').forEach(el => el.addEventListener('click', () => Router.go(el.dataset.go)));
   }
 
   const mwh = v => v === null || v === undefined ? UI.noData() : UI.num(v / 1000, 0);
@@ -226,14 +227,10 @@ const TransmissionScreen = (() => {
           ${UI.kpi({ label: L('Loss បញ្ជូនសរុប', 'Total transmission loss'), value: UI.pct(b.trn.pct), sub: i18n.t('dash_ytd', { m: UI.monthLabel(m, true) }) + ': ' + UI.pct(DataService.ytd(m).trnPct), badge: UI.srcBadge(b.trn.src, '2') })}
           ${UI.kpi({ label: i18n.t('energy_in'), value: UI.gwh(b.aTrn) + ' <small>GWh</small>', sub: L('ថាមពលចូលតាមប្រភព', 'energy in by source'), badge: UI.srcBadge(isOct ? 'study' : 'sample', '6.A.1') })}
         </div>` +
-        `<div class="dashboard-grid-2">
-          ${UI.card({ title: L('Loss តាមផ្នែក', 'Loss by part') + ' · ' + UI.monthLabel(m), sub: L('% នៃថាមពលចូល', '% of energy in'),
-            body: UI.table([{ label: L('ផ្នែក', 'Part') }, { label: i18n.t('level') }, { label: 'kWh', align: 'r' }, { label: '%', align: 'r' }, { label: i18n.t('status') }], partsRows,
-              { foot: [i18n.t('total'), '', UI.num(b.trn.kwh), UI.pct(b.trn.pct), ''] }) })}
-          ${UI.card({ title: L('រូបមន្តដែលប្រើ', 'Formulas used'), sub: L('រក្សាជាទិន្នន័យ មានថ្ងៃចាប់ផ្តើមប្រើ និងកំណែ', 'kept as data with a start date and version'),
-            right: UI.studyBadge('6.A.1'),
-            body: UI.table([{ label: 'Loss' }, { label: i18n.t('formula') }], TrnData.FORMULAS.map(f => [i18n.t(f.key), `<code class="expr">${f.expr}</code>`])) })}
-        </div>` +
+        UI.card({ title: L('Loss តាមផ្នែក', 'Loss by part') + ' · ' + UI.monthLabel(m), sub: L('% នៃថាមពលចូល', '% of energy in'),
+          body: UI.table([{ label: L('ផ្នែក', 'Part') }, { label: i18n.t('level') }, { label: 'kWh', align: 'r' }, { label: '%', align: 'r' }, { label: i18n.t('status') }], partsRows,
+            { foot: [i18n.t('total'), '', UI.num(b.trn.kwh), UI.pct(b.trn.pct), ''] }) +
+            `<div class="note-line">${UI.icon('function', { cls: 'ic-inline' })} ${L('រូបមន្ត', 'Formulas')}: <span class="card-action" data-go="/setup/formulas">${i18n.t('nv_config')} › ${L('រូបមន្ត', 'Formulas')} →</span></div>`, cls: 'mb-md' }) +
         UI.card({ title: L('Loss ក្នុង GS (ត្រង់ស្វូ និង busbar)', 'Loss inside each GS (transformer and busbar)'), sub: L('Auxiliary ត្រូវដកចេញ · MWh', 'auxiliary taken out · MWh'), right: UI.sampleBadge(),
           body: UI.table([{ label: i18n.t('gs') }, { label: i18n.t('energy_in'), align: 'r' }, { label: i18n.t('tr_loss'), align: 'r' }, { label: i18n.t('mv_loss'), align: 'r' },
             { label: i18n.t('imp22_loss'), align: 'r' }, { label: i18n.t('bus230'), align: 'r' }, { label: i18n.t('gs_loss'), align: 'r' }, { label: i18n.t('status') }], gsRows,
@@ -563,5 +560,6 @@ const TransmissionScreen = (() => {
     };
   }
 
-  return { mount, unmount() {} };
+  /* the transmission view of Loss Reports */
+  return { mount, unmount() {}, report: _report };
 })();

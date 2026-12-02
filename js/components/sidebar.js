@@ -17,6 +17,8 @@ i18n.add({
   grp_data:       { en: 'Data',                  km: 'ទិន្នន័យ' },
   grp_reports:    { en: 'Reports',               km: 'របាយការណ៍' },
   grp_config:     { en: 'Configuration',         km: 'ការកំណត់' },
+  grp_help:       { en: 'Help',                  km: 'ជំនួយ' },
+  nv_kb:          { en: 'Knowledge Base',        km: 'មូលដ្ឋានចំណេះដឹង' },
   nv_gen:         { en: 'Generation',            km: 'ផលិតកម្ម' },
   nv_trn:         { en: 'Transmission Loss',     km: 'Loss បញ្ជូន' },
   nv_feeder:      { en: 'Feeder Loss',           km: 'Loss Feeder' },
@@ -39,6 +41,10 @@ i18n.add({
   sg_gen_test:    { en: 'Test & COD',            km: 'តេស្ត និង COD' },
   sg_gen_formula: { en: 'Formula',               km: 'រូបមន្ត' },
   sg_gen_out:     { en: 'Energy out (A)',        km: 'ថាមពលចេញ (A)' },
+  pg_setup_plans: { en: 'Plans',                 km: 'ផែនការ' },
+  pg_setup_formulas: { en: 'Formulas',           km: 'រូបមន្ត' },
+  sg_gen_confirm: { en: 'Monthly confirmation',  km: 'ការបញ្ជាក់ប្រចាំខែ' },
+  pg_gen_confirm: { en: 'Monthly confirmation',  km: 'ការបញ្ជាក់ប្រចាំខែ' },
   sg_trn_loss:    { en: 'L1 + L2 loss',          km: 'Loss L1 + L2' },
   sg_trn_src:     { en: 'Sources',               km: 'ប្រភព' },
   sg_trn_change:  { en: 'Changes',               km: 'ការផ្លាស់ប្តូរ' },
@@ -91,8 +97,8 @@ const Sidebar = (() => {
     { route: '/gen/plants',        label: 'pg_gen_plants',    menu: 'gen', seg: 'sg_gen_plants' },
     { route: '/gen/main-backup',   label: 'pg_gen_mb',        menu: 'gen', seg: 'sg_gen_mb' },
     { route: '/gen/test-cod',      label: 'pg_gen_test',      menu: 'gen', seg: 'sg_gen_test' },
-    { route: '/gen/formula',       label: 'pg_gen_formula',   menu: 'gen', seg: 'sg_gen_formula' },
     { route: '/gen/energy-out',    label: 'pg_gen_out',       menu: 'gen', seg: 'sg_gen_out' },
+    { route: '/gen/confirm',       label: 'pg_gen_confirm',   menu: 'gen', seg: 'sg_gen_confirm' },
     { route: '/trn/loss',          label: 'pg_trn_loss',      menu: 'trn', seg: 'sg_trn_loss' },
     { route: '/trn/sources',       label: 'pg_trn_src',       menu: 'trn', seg: 'sg_trn_src' },
     { route: '/trn/changes',       label: 'pg_trn_change',    menu: 'trn', seg: 'sg_trn_change' },
@@ -120,6 +126,9 @@ const Sidebar = (() => {
     { route: '/setup',             label: 'pg_setup_hub',     menu: 'setup' },
     { route: '/setup/network',     label: 'pg_setup_network', menu: 'setup' },
     { route: '/setup/meters',      label: 'pg_setup_meters',  menu: 'setup' },
+    { route: '/setup/formulas',    label: 'pg_setup_formulas', menu: 'setup' },
+    { route: '/setup/plans',       label: 'pg_setup_plans',   menu: 'setup' },
+    { route: '/knowledge',         label: 'nv_kb',            menu: 'help' },
     { route: '/setup/thresholds',  label: 'pg_setup_thresh',  menu: 'setup' },
     { route: '/setup/users',       label: 'pg_setup_users',   menu: 'setup' },
     { route: '/setup/audit',       label: 'pg_setup_audit',   menu: 'setup' },
@@ -131,7 +140,7 @@ const Sidebar = (() => {
       { id: 'dashboard', label: 'nav_dashboard', icon: 'dashboard', route: '/dashboard', routes: ['/dashboard'] },
     ]},
     { group: 'grp_loss', items: [
-      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/main-backup', '/gen/test-cod', '/gen/formula', '/gen/energy-out'], seg: true },
+      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'], seg: true },
       { id: 'trn',    label: 'nv_trn',    icon: 'substation',  route: '/trn/loss',    routes: ['/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld'], seg: true },
       { id: 'feeder', label: 'nv_feeder', icon: 'feeder',      route: '/dst/feeders', routes: ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period'], seg: true },
       { id: 'cabin',  label: 'nv_cabin',  icon: 'transformer', route: '/dst/cabin',   routes: ['/dst/cabin'] },
@@ -157,7 +166,10 @@ const Sidebar = (() => {
       { id: 'reports', label: 'nv_reports', icon: 'report', route: '/trn/report', routes: ['/trn/report'] },
     ]},
     { group: 'grp_config', items: [
-      { id: 'config', label: 'nv_config', icon: 'settings', route: '/setup', routes: ['/setup', '/setup/network', '/setup/meters', '/setup/thresholds', '/setup/users', '/setup/audit'] },
+      { id: 'config', label: 'nv_config', icon: 'settings', route: '/setup', routes: ['/setup', '/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/thresholds', '/setup/users', '/setup/audit'] },
+    ]},
+    { group: 'grp_help', items: [
+      { id: 'kb', label: 'nv_kb', icon: 'knowledge', route: '/knowledge', routes: ['/knowledge'] },
     ]},
   ];
   const ITEMS = NAV.flatMap(g => g.items.map(it => Object.assign({ group: g.group }, it)));
@@ -188,8 +200,7 @@ const Sidebar = (() => {
 
   function _alertBadge() {
     if (typeof DataService === 'undefined') return 0;
-    const own = typeof Access !== 'undefined' ? Access.province() : null;
-    return DstData.alerts(DataService.getMonth()).filter(a => a.raised && a.state !== 'ack' && (!own || a.province === own)).length;
+    return typeof AlertService !== 'undefined' ? AlertService.openCount(DataService.getMonth()) : 0;
   }
 
   function _buildNavItem(it) {

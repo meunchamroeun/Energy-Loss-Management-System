@@ -341,6 +341,8 @@ const SetupData = (() => {
     ['operator',  'Chanda Vong', 'role_trn',  'HQ',  '2026-12-02 07:48'],
     ['analyst',   'Sophea Chan', 'role_loss', 'HQ',  '2026-11-30 10:35'],
     ['viewer',    'Ratana Khem', 'role_prov', 'SR',  '2026-11-28 09:05'],
+    /* demo login for the Generation Dept (operator is the Transmission Dept account) */
+    ['generation',   'Vanna Kim',  'role_gen', 'HQ', '2026-12-02 08:05'],
     ['vanna.k',   'Vanna',     'role_gen',  'HQ',  '2026-11-28 08:40'],
     ['sreymom.p', 'Sreymom',   'role_gen',  'HQ',  '2026-11-21 14:05'],
     ['dara.s',    'Dara',      'role_trn',  'HQ',  '2026-12-01 16:12'],
@@ -363,6 +365,75 @@ const SetupData = (() => {
   function addUser(u) { const l = Storage.get('setup_users_new') || []; l.push(u); Storage.set('setup_users_new', l); }
   function setUser(login, v) { const ed = Storage.get('setup_users') || {}; ed[login] = Object.assign({}, ed[login], v); Storage.set('setup_users', ed); }
 
+  /* ── EDC CHECK cabin meters not on HES (pilot: 101 of 188): read by hand or Handheld ──
+     Register values are sample values, sized from the cabin energy and the CT ratio. */
+  function checkRows(m) {
+    const saved = Storage.get('chk_' + m) || {};
+    const prevM = DataService.MONTHS[DataService.MONTHS.indexOf(m) - 1] || '2025-12';
+    const endOf = x => { const [y, mo] = x.split('-').map(Number); return x + '-' + String(new Date(y, mo, 0).getDate()).padStart(2, '0') + ' 24:00'; };
+    const mc = DstData.month(m).cabins;
+    const latest = m === DataService.MONTHS[DataService.MONTHS.length - 1];
+    return DstData.cabins().filter(c => c.hasMeter && c.comm === 'none').map(c => {
+      const x = mc.find(k => k.id === c.id) || {};
+      const mult = +((c.ct.match(/^(\d+)/) || [0, 5])[1]) / 5;
+      const kwh0 = x.kwh || (c.kva * 0.35 * 720);
+      const step = Math.round(kwh0 / mult * (0.95 + _u('s' + c.id + m) * 0.1) * 100) / 100;
+      const idx = DataService.MONTHS.indexOf(m);
+      const prev = Math.round((kwh0 / mult * (30 + _u('b' + c.id) * 200) + kwh0 / mult * idx) * 100) / 100;
+      const key = 'chk|' + c.id;
+      const sv = saved[key];
+      const waiting = !sv && latest && _u('w' + c.id) < 0.35;
+      const cur = sv ? sv.value : waiting ? null : Math.round((prev + step) * 100) / 100;
+      return { key, id: c.id, dp: c.dp, feeder: x.feeder || '—', set: c.set, type: c.type, brand: c.brand, ct: c.ct, mult,
+        serial: (c.brand === 'EDMI' ? 'E' : 'L') + String(41000000 + Math.floor(_u('n' + c.id) * 899999)), prev, prevDate: endOf(prevM),
+        cur, curDate: sv ? sv.date : cur === null ? null : endOf(m), by: sv ? sv.by : cur === null ? '' : 'Handheld', how: sv ? sv.how : cur === null ? '' : 'handheld',
+        step: kwh0 / mult, kwh: cur === null ? null : (cur - prev) * mult, waiting: cur === null };
+    });
+  }
+  function saveCheck(m, key, value, date, by, how) {
+    const s = Storage.get('chk_' + m) || {};
+    s[key] = { value, date, by, how };
+    Storage.set('chk_' + m, s);
+  }
+
+  /* ── Plans (System Configuration › Plans) ── */
+  const GEN_PLAN_MONTHS = ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
+  const _planBase = {};
+  function _applyPlans() {
+    const p = Storage.get('plans') || {};
+    DstData.PROVINCES.forEach(x => {
+      if (!(x.ab in _planBase)) _planBase[x.ab] = x.plan;
+      x.plan = p.dst && p.dst[x.ab] !== undefined ? p.dst[x.ab] : _planBase[x.ab];
+    });
+  }
+  function plans() {
+    _applyPlans();
+    const p = Storage.get('plans') || {};
+    return {
+      edc: p.dst && p.dst.EDC !== undefined ? p.dst.EDC : 5.60,
+      provinces: DstData.PROVINCES.map(x => ({ ab: x.ab, km: x.km, en: x.en, plan: x.plan })),
+      gen: GEN_PLAN_MONTHS.map(m => ({ m, gwh: p.gen && p.gen[m] !== undefined ? p.gen[m] : null })),
+      log: (Storage.get('plan_log') || []).slice().reverse(),
+    };
+  }
+  function setPlan(kind, key, value, date, reason, by) {
+    const p = Storage.get('plans') || {};
+    p[kind] = p[kind] || {};
+    const old = kind === 'gen' ? (p.gen[key] !== undefined ? p.gen[key] : null) : (p.dst[key] !== undefined ? p.dst[key] : key === 'EDC' ? 5.60 : (_planBase[key] !== undefined ? _planBase[key] : null));
+    if (value === null) delete p[kind][key]; else p[kind][key] = value;
+    Storage.set('plans', p);
+    const log = Storage.get('plan_log') || [];
+    log.push({ kind, key, old, value, date, reason, by, at: new Date().toISOString().replace('T', ' ').slice(0, 16) });
+    Storage.set('plan_log', log);
+    _applyPlans();
+  }
+  function genPlan(m) { const p = (Storage.get('plans') || {}).gen || {}; return p[m] !== undefined ? p[m] : null; }
+
+  /* ── Loss history files imported on Trend Analysis ── */
+  function histImports() { return Storage.get('hist_imports') || []; }
+  function addHistImport(x) { const l = histImports(); l.push(x); Storage.set('hist_imports', l); }
+
   return { PERMS, RIGHTS, roles, setPerm, users, addUser, setUser, links, addLink, linkChanges, points, editPoint, meterLog, thresholds, saveThreshold, audit,
-    hesStatus, manualRows, saveManual, units, cycleOf, uploads, addUpload, customers, setLink, dataStatus };
+    hesStatus, manualRows, saveManual, units, cycleOf, uploads, addUpload, customers, setLink, dataStatus,
+    checkRows, saveCheck, plans, setPlan, genPlan, histImports, addHistImport };
 })();
