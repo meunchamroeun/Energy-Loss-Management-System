@@ -518,3 +518,11 @@ select.ss-native { display: none !important; }
 .gwf-todo .gwf-m { color: var(--c-muted); }
 @media (max-width: 1100px) { .gwf { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .gwf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Generation · net energy by month */
+.gr-wrap { overflow-x: auto; }
+.gr-wrap table { min-width: 1500px; }
+.gr-cell { display: block; cursor: pointer; border-radius: 4px; padding: 1px 4px; color: inherit; text-decoration: none; }
+.gr-cell:hover { background: var(--c-surface-3); }
+.gr-entered { background: var(--c-warning-lt); }
+.gr-cur { outline: 1px solid var(--c-primary); }

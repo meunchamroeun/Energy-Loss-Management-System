@@ -104,7 +104,7 @@ const GenerationScreen = (() => {
   function mount(params, path) {
     const $c = document.getElementById('content');
     const page = {
-      '/gen/plants': _plants, '/gen/main-backup': _mainBackup, '/gen/test-cod': _testCod,
+      '/gen/plants': _plants, '/gen/report': _report, '/gen/main-backup': _mainBackup, '/gen/test-cod': _testCod,
       '/gen/energy-out': _energyOut, '/gen/confirm': _monthConfirm,
     }[path] || _plants;
     const body = page();
@@ -140,35 +140,162 @@ const GenerationScreen = (() => {
     ], inv.map(r => [i18n.t(r.type), r.plants, r.lg, r.edmi, r.mit, r.cewe, `<strong>${r.meters}</strong>`, `<span class="muted-sm">${r.codes}</span>`]),
     { foot: [i18n.t('total'), T.rows, T.lg, T.edmi, T.mit, T.cewe, T.meters, ''] });
 
-    const today = _monthEnd(DataService.getMonth());
-    const plantRows = allSources().map(p => {
-      const st = DataService.statusAt(p.code, today);
-      return [
-        `<a class="link" data-plant="${UI.esc(p.code)}">${UI.esc(p.code)}</a>` + (p.country_en ? `<div class="muted-sm">${L(p.country_km, p.country_en)}</div>` : p.name ? `<div class="muted-sm">${UI.esc(p.name)}</div>` : ''),
-        i18n.t(p.type), `<span class="badge badge-neutral">${i18n.t('own_' + p.owner)}</span>`, p.kv,
-        _stBadge(st.st), st.from || '—',
-        p.meters, p.offline ? `<span class="warn-txt">${p.offline}</span>` : '0',
-        !p.meters ? '—' : p.offline === p.meters ? i18n.t('offline_meter') : p.offline ? L('ចម្រុះ', 'Mixed') : i18n.t('smart_meter'),
-        p.direct ? `<span class="badge badge-info">${i18n.t('direct_supply')}</span>` : L('នាឡិកាស្ទង់ខ្សែ GS', 'GS line meter'),
-      ];
+    const rr = _filtered();
+    const ms = DataService.MONTHS;
+    const plantRows = rr.map(r => {
+      const v = GenReport.value(r, m), y = GenReport.ytd(r, m);
+      const st = _statusAt(r.name, _monthEnd(m));
+      return { cls: GenReport.entered(r, m) ? 'row-hl' : '', cells: [
+        `<span class="badge badge-neutral">${r.src}</span>`, UI.esc(r.type),
+        `<a class="link" data-plant="${r.id}">${UI.esc(r.name)}</a>`,
+        r.plan ? UI.kwh(r.plan) : '—',
+        v === null ? `<span class="muted-sm">${L('មិនទាន់មាន', 'Not yet')}</span>` : v === 0 ? '-' : `<span class="${v < 0 ? 'err-txt' : ''}">${UI.kwh(v)}</span>`,
+        UI.kwh(y), r.plan ? UI.num(y / r.plan * 100, 2) + '%' : '—',
+        st ? _stBadge(st.st) + `<div class="muted-sm">${st.from}${st.planned ? ' · ' + i18n.t('st_planned') : ''}</div>` : `<span class="muted-sm">${L('មិនទាន់កំណត់', 'Not set')}</span>`,
+        `<span style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-edit="${r.id}" data-need="enter:gen">${L('កែ', 'Edit')}</button> <button class="btn btn-ghost btn-sm" data-del="${r.id}" data-need="enter:gen">${L('លុប', 'Delete')}</button></span>`,
+      ] };
     });
+    const sumBy = src => { const l = rr.filter(r => !src || r.src === src); return [GenReport.total(l, m), l.reduce((t, r) => t + GenReport.ytd(r, m), 0), l.reduce((t, r) => t + r.plan, 0)]; };
+    const [gm, gy, gp] = sumBy(null);
 
     return {
       html: kpis +
         UI.card({ title: i18n.t('gen_inventory'), sub: i18n.t('gen_inventory_src'), right: UI.studyBadge('5.A.1'), body: invTable, cls: 'mb-md' }) +
-        UI.card({ title: i18n.t('src_list'), sub: i18n.t('src_list_sub'), right: UI.sampleBadge(),
+        UI.card({ title: i18n.t('src_list') + ` <span class="badge badge-neutral">${rr.length}</span>`, sub: L('ចុចឈ្មោះរោងចក្រ ដើម្បីមើលនាឡិកាស្ទង់ · ថាមពលបញ្ចេញសុទ្ធ (Dispatching) kWh', 'Click a plant name to see its meters · net energy dispatched (kWh)'),
           body: UI.table([
-            { label: i18n.t('src_code') }, { label: i18n.t('plant_type') }, { label: i18n.t('src_owner') }, { label: i18n.t('voltage') },
-            { label: i18n.t('st_now') + ' · ' + UI.monthLabel(DataService.getMonth()) }, { label: i18n.t('st_since') },
-            { label: i18n.t('meters'), align: 'r' }, { label: 'Offline', align: 'r' }, { label: i18n.t('meter_type') },
-            { label: L('ភ្ជាប់ទៅ L1', 'Link to L1') },
-          ], plantRows) }),
+            { label: L('ប្រភព', 'Source') }, { label: L('ប្រភេទ', 'Type') }, { label: L('រោងចក្រ', 'Plant') }, { label: L('ផែនការ ២០២៦', 'Plan 2026'), align: 'r' },
+            { label: UI.monthLabel(m), align: 'r' }, { label: L('សរុបពីដើមឆ្នាំ', 'Year to date'), align: 'r' }, { label: L('អត្រា (%)', 'Rate (%)'), align: 'r' },
+            { label: i18n.t('st_now') }, { label: '' },
+          ], plantRows, { foot: [i18n.t('total'), '', rr.length + ' ' + L('រោងចក្រ', 'plants'), UI.kwh(gp), UI.kwh(gm), UI.kwh(gy), gp ? UI.num(gy / gp * 100, 2) + '%' : '', '', ''] }) +
+          `<div class="note-line">${L('រោងចក្រដែលមានទិន្នន័យថាមពលរួចហើយ មិនអាចលុបបានទេ (ប្តូរស្ថានភាពជា «ឈប់ប្រើ» ជំនួស)។ គ្រប់ការបន្ថែម កែ លុប កត់ក្នុង Audit log។', 'A plant that already has energy data cannot be deleted (set its status to “Retired” instead). Every add, edit and delete is kept in the audit log.')}</div>` }),
       actions: `<button class="btn btn-primary btn-sm" id="src-add" data-need="enter:gen">${UI.icon('plus')} ${i18n.t('src_add')}</button>`,
       bind($c) {
-        $c.querySelectorAll('[data-plant]').forEach(a => a.addEventListener('click', () => _meterModal(a.dataset.plant)));
-        const b = $c.querySelector('#src-add'); if (b) b.onclick = () => _addSourceModal();
+        $c.querySelectorAll('[data-plant]').forEach(a => a.addEventListener('click', () => {
+          const r = GenReport.find(a.dataset.plant), code = r && GenReport.METER_CODE[r.name];
+          if (code) _meterModal(code); else Toast.show(L('មិនទាន់មានបញ្ជីនាឡិកាស្ទង់សម្រាប់រោងចក្រនេះ', 'No meter list for this plant yet'), 'info');
+        }));
+        const b = $c.querySelector('#src-add'); if (b) b.onclick = () => _plantModal(null);
+        $c.querySelectorAll('[data-edit]').forEach(x => x.onclick = () => _plantModal(x.dataset.edit));
+        $c.querySelectorAll('[data-del]').forEach(x => x.onclick = () => {
+          const r = GenReport.find(x.dataset.del);
+          if (GenReport.hasData(r)) { Toast.show(GenReport.remove(r.id)[0], 'warning', 5000); return; }
+          Modal.confirm({ title: L('លុបរោងចក្រ', 'Delete plant') + ' · ' + UI.esc(r.name), message: L('លុបរោងចក្រនេះចេញពីបញ្ជី? ការលុបត្រូវកត់ក្នុង Audit log។', 'Delete this plant from the list? The delete is kept in the audit log.'),
+            confirmText: L('លុប', 'Delete'), confirmClass: 'btn-danger',
+            onConfirm: () => { const e = GenReport.remove(r.id); Toast.show(e.length ? e[0] : L('បានលុប', 'Deleted'), e.length ? 'warning' : 'success'); Router.reload(); } });
+        });
       },
     };
+  }
+
+  /* ── report-based plants: type filter of the Generation filter bar ── */
+  function _filtered() {
+    const map = { t_fuel: ['Fuel'], t_hydro: ['Hydro', 'Laos (Hydro)'], t_coal: ['Coal'], t_biomass: ['Biomass'], t_solar: ['Solar'] };
+    const f = typeof ModuleTop !== 'undefined' ? ModuleTop.getFilter('gen', 'type') : 'all';
+    return GenReport.rows().filter(r => f === 'all' || (map[f] || []).includes(r.type));
+  }
+  /* status periods by plant name: entered in ELMS; ODMPI COD date from the Planning Dept */
+  function _periods(name) {
+    const base = name === 'ODMPI' ? [{ st: 'st_commercial', from: '2026-12-01', planned: true }] : [];
+    return base.concat((Storage.get('gen_status_extra') || {})[name] || []).sort((a, b) => a.from.localeCompare(b.from));
+  }
+  function _statusAt(name, date) {
+    const ps = _periods(name).filter(e => e.from <= date);
+    return ps.length ? ps[ps.length - 1] : null;
+  }
+  function _plantModal(id) {
+    const r = id ? GenReport.find(id) : { src: 'IPPs', type: 'Solar', name: '', plan: '' };
+    const bd = document.createElement('div');
+    bd.className = 'modal-backdrop';
+    const opt = (list, v) => list.map(o => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('');
+    bd.innerHTML = `<div class="modal">
+      <div class="modal-header"><div class="modal-title">${id ? L('កែរោងចក្រ', 'Edit plant') + ' · ' + UI.esc(r.name) : i18n.t('src_add')}</div></div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">${L('ប្រភព', 'Source')}</label><select class="form-input" id="pm-src">${opt(GenReport.SRCS, r.src)}</select></div>
+          <div class="form-group"><label class="form-label">${L('ប្រភេទ', 'Type')}</label><select class="form-input" id="pm-type">${opt(GenReport.TYPES, r.type)}</select></div>
+        </div>
+        <div class="form-group"><label class="form-label">${L('ឈ្មោះរោងចក្រ', 'Plant name')}</label><input class="form-input" id="pm-name" value="${UI.esc(r.name)}" placeholder="Schneitec Jupiter (PST-350MW)"></div>
+        <div class="form-group"><label class="form-label">${L('ផែនការ ២០២៦ (kWh)', 'Plan 2026 (kWh)')}</label><input class="form-input" id="pm-plan" inputmode="numeric" value="${r.plan === '' ? '' : r.plan}"></div>
+        <div id="pm-err"></div>
+        <div class="note-line">${L('ឈ្មោះរោងចក្រមិនអាចជាន់គ្នា។ ផែនការជាចំនួនគត់ kWh។', 'Plant names must be unique. The plan is a whole number of kWh.')}</div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
+    document.getElementById('modal-container').appendChild(bd);
+    bd.querySelector('[data-x]').onclick = () => bd.remove();
+    bd.querySelector('[data-ok]').onclick = () => {
+      const x = { src: bd.querySelector('#pm-src').value, type: bd.querySelector('#pm-type').value, name: bd.querySelector('#pm-name').value, plan: bd.querySelector('#pm-plan').value };
+      const e = id ? GenReport.edit(id, x) : GenReport.add(x);
+      if (e.length) { bd.querySelector('#pm-err').innerHTML = `<div class="form-error" style="color:var(--c-error);font-size:13px;margin:6px 0">${e.map(t => UI.icon('alert-triangle', { cls: 'ic-inline' }) + ' ' + t).join('<br>')}</div>`; return; }
+      bd.remove(); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
+    };
+  }
+
+  /* ═══ Net energy by month (dispatching) ════════════════ */
+  function _report() {
+    const m = DataService.getMonth();
+    const ms = DataService.MONTHS;
+    const rr = _filtered();
+    const cell = (r, x) => {
+      const v = GenReport.value(r, x), e = GenReport.entered(r, x), lk = GenReport.locked(x);
+      const txt = v === null ? '<span class="muted-sm">—</span>' : v === 0 ? '-' : `<span class="${v < 0 ? 'err-txt' : ''}">${UI.kwh(v)}</span>`;
+      return `<a class="gr-cell${e ? ' gr-entered' : ''}${x === m ? ' gr-cur' : ''}" data-cell="${r.id}|${x}" title="${lk ? L('ខែចាក់សោ', 'Locked month') : L('ចុចដើម្បីបញ្ចូល', 'Click to enter')}">${txt}</a>`;
+    };
+    const body = rr.map(r => ({ cells: [`<span class="badge badge-neutral">${r.src}</span>`, UI.esc(r.type), `<strong>${UI.esc(r.name)}</strong>`, r.plan ? UI.kwh(r.plan) : '—']
+      .concat(ms.map(x => cell(r, x))).concat([`<strong>${UI.kwh(GenReport.ytd(r, ms[ms.length - 1]))}</strong>`]) }));
+    const foot = src => { const l = rr.filter(r => !src || r.src === src);
+      return { cls: 'row-agg', cells: [`<strong>${src ? 'Total ' + src : 'Grand Total'}</strong>`, '', '', UI.kwh(l.reduce((t, r) => t + r.plan, 0))].concat(ms.map(x => UI.kwh(GenReport.total(l, x)))).concat([`<strong>${UI.kwh(l.reduce((t, r) => t + GenReport.ytd(r, ms[ms.length - 1]), 0))}</strong>`]) }; };
+    const tot = src => GenReport.total(rr.filter(r => !src || r.src === src), m);
+    const ytdAll = rr.reduce((t, r) => t + GenReport.ytd(r, m), 0), planAll = rr.reduce((t, r) => t + r.plan, 0);
+    const missing = rr.filter(r => r.type !== 'BESS' && GenReport.value(r, m) === null).length;
+    return {
+      html: `<div class="kpi-grid">
+          ${UI.kpi({ icon: 'zap', label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net energy dispatched') + ' · ' + UI.monthLabel(m), value: UI.gwh(tot(null)) + ' <small>GWh</small>', sub: 'EDC ' + UI.gwh(tot('EDC')) + ' · IPPs ' + UI.gwh(tot('IPPs')) + ' GWh' })}
+          ${UI.kpi({ icon: 'activity', label: L('សរុបពីដើមឆ្នាំ', 'Year to date'), value: UI.gwh(ytdAll) + ' <small>GWh</small>', sub: L('ផែនការ ២០២៦ ', 'Plan 2026 ') + UI.gwh(planAll) + ' GWh', ring: planAll ? ytdAll / planAll * 100 : 0, tone: 'ok' })}
+          ${UI.kpi({ icon: 'clipboard', label: L('មិនទាន់មានតម្លៃ', 'No value yet'), value: missing, sub: UI.monthLabel(m) + ' · ' + L('រោងចក្រ', 'plants'), tone: missing ? 'warn' : 'ok' })}
+          ${UI.kpi({ icon: GenReport.locked(m) ? 'lock' : 'clock', label: i18n.t('pg_bal_confirm'), value: GenReport.locked(m) ? L('ចាក់សោ', 'Locked') : L('បើក', 'Open'), sub: GenReport.locked(m) ? L('កែបានក្រោយការអនុម័តបើកវិញ', 'editable after reopening is approved') : L('អាចបញ្ចូល និងកែបាន', 'values can be entered and changed'), tone: GenReport.locked(m) ? '' : 'warn' })}
+        </div>` +
+        UI.card({ title: L('ថាមពលបញ្ចេញសុទ្ធក្នុងប្រព័ន្ធបញ្ជូនជាតិ ឆ្នាំ២០២៦', 'Net energy dispatched into the national grid, 2026') + ' (kWh)',
+          sub: L('ចុចលើតម្លៃខែ ដើម្បីបញ្ចូល ឬកែ · ខែដែលបានបញ្ជាក់ត្រូវចាក់សោ · តម្លៃដែលបញ្ចូលក្នុង ELMS មានផ្ទៃពណ៌', 'Click a month value to enter or change it · confirmed months are locked · values entered in ELMS are shaded'),
+          body: `<div class="gr-wrap">${UI.table([{ label: L('ប្រភព', 'Source') }, { label: L('ប្រភេទ', 'Type') }, { label: L('រោងចក្រ', 'Plant') }, { label: L('ផែនការ ២០២៦', 'Plan 2026'), align: 'r' }]
+            .concat(ms.map(x => ({ label: UI.monthLabel(x, true), align: 'r' }))).concat([{ label: L('សរុប', 'Total'), align: 'r' }]), body.concat([foot('EDC'), foot('IPPs'), foot(null)]))}</div>` }),
+      bind($c) {
+        $c.querySelectorAll('[data-cell]').forEach(a => a.onclick = () => { const [id, x] = a.dataset.cell.split('|'); _valueModal(GenReport.find(id), x); });
+      },
+    };
+  }
+  function _valueModal(r, m) {
+    const v = GenReport.value(r, m);
+    const bd = document.createElement('div');
+    bd.className = 'modal-backdrop';
+    bd.innerHTML = `<div class="modal">
+      <div class="modal-header"><div class="modal-title">${UI.esc(r.name)} · ${UI.monthLabel(m)}</div></div>
+      <div class="modal-body">
+        <div class="muted-sm" style="margin-bottom:8px">${r.src} · ${UI.esc(r.type)} · ${L('តម្លៃបច្ចុប្បន្ន', 'Current value')}: <strong>${v === null ? '—' : UI.kwh(v) + ' kWh'}</strong>${GenReport.locked(m) ? ' · ' + UI.icon('lock', { cls: 'ic-inline' }) + ' ' + L('ខែចាក់សោ', 'Locked month') : ''}</div>
+        <div class="form-group"><label class="form-label">${L('ថាមពលបញ្ចេញសុទ្ធ (kWh)', 'Net energy dispatched (kWh)')}</label><input class="form-input" id="vm-v" inputmode="decimal" value="${v === null ? '' : v}"></div>
+        <div id="vm-msg"></div>
+      </div>
+      <div class="modal-footer">${GenReport.entered(r, m) ? `<button class="btn btn-ghost" data-clear style="margin-right:auto">${L('លុបតម្លៃ', 'Delete value')}</button>` : ''}<button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-need="enter:gen" data-ok>${i18n.t('save')}</button></div></div>`;
+    document.getElementById('modal-container').appendChild(bd);
+    if (typeof Access !== 'undefined' && Access.apply) Access.apply(bd);
+    const $i = bd.querySelector('#vm-v'); $i.focus(); $i.select();
+    let warned = '';
+    bd.querySelector('[data-x]').onclick = () => bd.remove();
+    const clr = bd.querySelector('[data-clear]');
+    if (clr) clr.onclick = () => {
+      if (GenReport.locked(m)) { bd.querySelector('#vm-msg').innerHTML = _msg([GenReport.checkValue(r, m, 0).errors[0]], 'err'); return; }
+      GenReport.clearValue(r, m); bd.remove(); Toast.show(L('បានលុបតម្លៃ', 'Value deleted'), 'success'); Router.reload();
+    };
+    const ok = bd.querySelector('[data-ok]');
+    if (ok) ok.onclick = () => {
+      const raw = $i.value, res = GenReport.checkValue(r, m, raw);
+      if (res.errors.length) { bd.querySelector('#vm-msg').innerHTML = _msg(res.errors, 'err'); warned = ''; return; }
+      if (res.warnings.length && warned !== raw) { warned = raw; bd.querySelector('#vm-msg').innerHTML = _msg(res.warnings, 'warn') + `<div class="muted-sm">${L('ចុច «រក្សាទុក» ម្តងទៀត ដើម្បីបញ្ជាក់', 'Click “Save” again to confirm')}</div>`; return; }
+      GenReport.setValue(r, m, raw); bd.remove(); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
+    };
+  }
+  function _msg(list, kind) {
+    const c = kind === 'err' ? 'var(--c-error)' : 'var(--c-warning)';
+    return `<div style="color:${c};font-size:13px;margin:6px 0;line-height:1.6">${list.map(t => UI.icon('alert-triangle', { cls: 'ic-inline' }) + ' ' + t).join('<br>')}</div>`;
   }
 
   function _meterModal(code) {
@@ -283,15 +410,13 @@ const GenerationScreen = (() => {
     });
 
     const today = _monthEnd(m);
-    const stRows = allSources().map(p => {
-      const ps = DataService.statusPeriods(p.code);
-      const now = DataService.statusAt(p.code, today);
-      const g = gen.find(r => r.code === p.code) || {};
+    const stRows = _filtered().map(r => {
+      const ps = _periods(r.name);
+      const now = _statusAt(r.name, today);
       const chain = ps.map(e => `<span style="white-space:nowrap">${_stBadge(e.st)} <span class="muted-sm">${e.from}${e.planned ? ' · ' + i18n.t('st_planned') : ''}</span></span>`).join(' <span class="muted-sm">→</span> ');
-      return { cls: ps.length > 1 ? 'row-hl' : '', cells: [
-        `<strong>${UI.esc(p.code)}</strong>`, i18n.t(p.type), _stBadge(now.st), chain,
-        g.phys === null || g.phys === undefined ? '<span class="muted-sm">—</span>' : UI.kwh(g.preCod || 0),
-        g.test ? UI.kwh(g.test) : '—',
+      return { cls: ps.length ? 'row-hl' : '', cells: [
+        `<strong>${UI.esc(r.name)}</strong>`, UI.esc(r.type), now ? _stBadge(now.st) : `<span class="muted-sm">${L('មិនទាន់កំណត់', 'Not set')}</span>`, chain || '<span class="muted-sm">—</span>',
+        GenReport.value(r, m) === null ? '<span class="muted-sm">—</span>' : UI.kwh(GenReport.value(r, m)),
       ] };
     }).sort((a, b) => (b.cls ? 1 : 0) - (a.cls ? 1 : 0));
 
@@ -300,8 +425,8 @@ const GenerationScreen = (() => {
       html:
         UI.card({ title: i18n.t('st_title'), sub: i18n.t('st_sub'), right: UI.sampleBadge(),
           body: UI.table([
-            { label: i18n.t('src_code') }, { label: i18n.t('plant_type') }, { label: i18n.t('st_now') }, { label: i18n.t('st_history') },
-            { label: i18n.t('pre_cod') + ' · ' + UI.monthLabel(m) + ' (kWh)', align: 'r' }, { label: i18n.t('test_energy') + ' (kWh)', align: 'r' },
+            { label: L('រោងចក្រ', 'Plant') }, { label: L('ប្រភេទ', 'Type') }, { label: i18n.t('st_now') + ' · ' + UI.monthLabel(m) }, { label: i18n.t('st_history') },
+            { label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net energy') + ' · ' + UI.monthLabel(m) + ' (kWh)', align: 'r' },
           ], stRows), cls: 'mb-md' }) +
         UI.card({ title: i18n.t('test_periods'), sub: L('ថាមពលតេស្តត្រូវដកចេញពីថាមពលផលិតដែលគិតលុយបាន ប៉ុន្តែនៅក្នុងថាមពលបញ្ចូលជាក់ស្តែង', 'Test energy is taken out of billable generation but stays in physical injection'), right: UI.sampleBadge(),
           body: UI.table([
@@ -566,58 +691,41 @@ const GenerationScreen = (() => {
     return `<span class="badge ${cls}">${i18n.t(st)}</span>`;
   }
   const TYPES = ['t_coal', 't_hydro', 't_solar', 't_wind', 't_biomass', 't_diesel', 't_bess', 't_import', 't_ipp'];
-  function _addSourceModal() {
-    const bd = document.createElement('div');
-    bd.className = 'modal-backdrop';
-    const f = (id, lab, inp) => `<div class="form-group"><label class="form-label">${lab}</label>${inp}</div>`;
-    bd.innerHTML = `<div class="modal">
-      <div class="modal-header"><div class="modal-title">${i18n.t('src_add')}</div></div>
-      <div class="modal-body">
-        <div class="form-row">${f('c', i18n.t('src_code'), '<input class="form-input" id="sa-code" placeholder="WND-01">')}${f('n', i18n.t('src_name'), '<input class="form-input" id="sa-name">')}</div>
-        <div class="form-row">${f('p', i18n.t('src_province'), '<input class="form-input" id="sa-prov">')}${f('m', i18n.t('src_mw'), '<input class="form-input" id="sa-mw" type="number" min="0" step="0.1">')}</div>
-        <div class="form-row">${f('k', i18n.t('voltage'), '<select class="form-input" id="sa-kv"><option>230 kV</option><option>115 kV</option><option>22 kV</option></select>')}
-          ${f('t', i18n.t('plant_type'), `<select class="form-input" id="sa-type">${TYPES.map(t => `<option value="${t}">${i18n.t(t)}</option>`).join('')}</select>`)}</div>
-        <div class="form-row">${f('o', i18n.t('src_owner'), `<select class="form-input" id="sa-own">${['EDC', 'IPP', 'import'].map(o => `<option value="${o}">${i18n.t('own_' + o)}</option>`).join('')}</select>`)}
-          ${f('s', i18n.t('st_now'), `<select class="form-input" id="sa-st">${['st_testing', 'st_commercial'].map(o => `<option value="${o}">${i18n.t(o)}</option>`).join('')}</select>`)}</div>
-        ${f('d', i18n.t('st_since'), `<input class="form-input" id="sa-from" type="date" value="${_today()}">`)}
-        <div class="note-line">${L('នាឡិកាស្ទង់ Main និង Backup បន្ថែមនៅ ការកំណត់ប្រព័ន្ធ › នាឡិកាស្ទង់។', 'Main and Backup meters are added in System Configuration › Meters.')}</div>
-      </div>
-      <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
-    document.getElementById('modal-container').appendChild(bd);
-    bd.querySelector('[data-x]').onclick = () => bd.remove();
-    bd.querySelector('[data-ok]').onclick = () => {
-      const v = id => bd.querySelector(id).value.trim();
-      const code = v('#sa-code');
-      if (!code || allSources().some(x => x.code === code)) { Toast.show(L('កូដរោងចក្រទទេ ឬមានរួចហើយ', 'Plant code is empty or already used'), 'warning'); return; }
-      const x = { code, name: v('#sa-name'), province: v('#sa-prov'), mw: v('#sa-mw'), kv: v('#sa-kv'), type: v('#sa-type'), owner: v('#sa-own'),
-        status: v('#sa-st'), from: v('#sa-from'), meters: 0, offline: 0, direct: v('#sa-kv') === '22 kV', cod: v('#sa-from') };
-      const list = Storage.get('gen_sources_extra') || []; list.push(x); Storage.set('gen_sources_extra', list);
-      DataService.logAudit(i18n.t('src_add'), code, i18n.t(x.type) + ' · ' + i18n.t('own_' + x.owner));
-      bd.remove(); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
-    };
-  }
   function _addStatusModal() {
     const bd = document.createElement('div');
     bd.className = 'modal-backdrop';
     bd.innerHTML = `<div class="modal">
       <div class="modal-header"><div class="modal-title">${i18n.t('st_add')}</div></div>
       <div class="modal-body">
-        <div class="form-group"><label class="form-label">${i18n.t('src_code')}</label>
-          <select class="form-input" id="sd-src">${allSources().map(p => `<option>${UI.esc(p.code)}</option>`).join('')}</select></div>
+        <div class="form-group"><label class="form-label">${L('រោងចក្រ', 'Plant')}</label>
+          <select class="form-input" id="sd-src">${GenReport.rows().map(r => `<option>${UI.esc(r.name)}</option>`).join('')}</select></div>
         <div class="form-row">
           <div class="form-group"><label class="form-label">${i18n.t('st_now')}</label>
             <select class="form-input" id="sd-st">${['st_testing', 'st_commercial', 'st_suspended', 'st_retired'].map(o => `<option value="${o}">${i18n.t(o)}</option>`).join('')}</select></div>
           <div class="form-group"><label class="form-label">${i18n.t('st_since')}</label><input class="form-input" id="sd-from" type="date" value="${_today()}"></div>
         </div>
-        <div class="note-line">${L('ថ្ងៃ COD ពីនាយកដ្ឋានផែនការ កត់ជាថ្ងៃ «ដំណើរការពាណិជ្ជកម្ម»។', 'The COD date from the Planning Dept is recorded as the “Commercial operation” date.')}</div>
+        <div id="sd-err"></div>
+        <div class="note-line">${L('ថ្ងៃ COD ពីនាយកដ្ឋានផែនការ កត់ជាថ្ងៃ «ដំណើរការពាណិជ្ជកម្ម»។ មិនអាចដាក់ថ្ងៃចូលក្នុងខែដែលចាក់សោ ឬថ្ងៃដូចស្ថានភាពមុន។', 'The COD date from the Planning Dept is recorded as the “Commercial operation” date. A date cannot fall in a locked month or repeat an existing date.')}</div>
       </div>
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     bd.querySelector('[data-x]').onclick = () => bd.remove();
     bd.querySelector('[data-ok]').onclick = () => {
-      const code = bd.querySelector('#sd-src').value, st = bd.querySelector('#sd-st').value, from = bd.querySelector('#sd-from').value;
-      DataService.addStatus(code, st, from);
-      DataService.logAudit(i18n.t('st_add'), code, i18n.t(st) + ' · ' + from);
+      const name = bd.querySelector('#sd-src').value, st = bd.querySelector('#sd-st').value, from = bd.querySelector('#sd-from').value;
+      const e = [];
+      if (!from) e.push(L('ត្រូវបញ្ចូលថ្ងៃ', 'A date is required'));
+      else {
+        if (DataService.MONTHS.includes(from.slice(0, 7)) && GenReport.locked(from.slice(0, 7))) e.push(L('ថ្ងៃនេះស្ថិតក្នុងខែដែលបានចាក់សោ', 'This date is in a locked month'));
+        if (_periods(name).some(p => p.from === from)) e.push(L('មានស្ថានភាពនៅថ្ងៃនេះរួចហើយ', 'A status already starts on this date'));
+        const prev = _periods(name).filter(p => p.from < from).pop();
+        if (prev && prev.st === st) e.push(L('ស្ថានភាពដូចគ្នានឹងស្ថានភាពមុន', 'Same status as the one before'));
+        if (prev && prev.st === 'st_retired') e.push(L('រោងចក្រឈប់ប្រើរួចហើយ', 'The plant is already retired'));
+      }
+      if (e.length) { bd.querySelector('#sd-err').innerHTML = _msg(e, 'err'); return; }
+      const all = Storage.get('gen_status_extra') || {};
+      (all[name] = all[name] || []).push({ st, from });
+      Storage.set('gen_status_extra', all);
+      DataService.logAudit(i18n.t('st_add'), name, i18n.t(st) + ' · ' + from);
       bd.remove(); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
     };
   }
