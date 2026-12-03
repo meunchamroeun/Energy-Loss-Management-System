@@ -96,9 +96,9 @@ const i18n = (() => {
     pg_meter_upload:    { en: 'Monthly consumption upload',          km: 'Upload ថាមពលប្រើប្រាស់ប្រចាំខែ' },
     pg_meter_status:    { en: 'Data status',                         km: 'ស្ថានភាពទិន្នន័យ' },
 
-    pg_gen_plants:      { en: 'Plants & meters',                     km: 'រោងចក្រ និងនាឡិកាស្ទង់' },
+    pg_gen_plants:      { en: 'Sources & meters',                    km: 'ប្រភព និងនាឡិកាស្ទង់' },
     pg_gen_mb:          { en: 'Main vs Backup',                      km: 'Main ធៀប Backup' },
-    pg_gen_test:        { en: 'Test period & COD',                   km: 'រយៈពេលតេស្ត និង COD' },
+    pg_gen_test:        { en: 'Status by date & tests',              km: 'ស្ថានភាពតាមថ្ងៃ និងតេស្ត' },
     pg_gen_formula:     { en: 'Formula per plant',                   km: 'រូបមន្តតាមរោងចក្រ' },
     pg_gen_out:         { en: 'Monthly energy out (A)',              km: 'ថាមពលចេញប្រចាំខែ (A)' },
 
@@ -207,7 +207,7 @@ const i18n = (() => {
 
     /* ── Generation ──────────────────────────────────────── */
     gen_title:          { en: 'Generation',                          km: 'ផលិតកម្ម' },
-    gen_sub:            { en: 'Energy out of each plant, handed to level 1 as A. The Generation Dept does not calculate loss.', km: 'ថាមពលចេញពីរោងចក្រនីមួយៗ ប្រគល់ទៅកម្រិត ១ ជា A។ នាយកដ្ឋានផលិតកម្មមិនគណនា Loss ទេ។' },
+    gen_sub:            { en: 'Energy out of each plant, handed to level L1 as A. The Generation Dept does not calculate loss.', km: 'ថាមពលចេញពីរោងចក្រនីមួយៗ ប្រគល់ទៅកម្រិត L1 ជា A។ នាយកដ្ឋានផលិតកម្មមិនគណនា Loss ទេ។' },
     gen_kpi_plants:     { en: 'Plant rows',                          km: 'ជួររោងចក្រ' },
     gen_kpi_meters:     { en: 'Plant meters',                        km: 'នាឡិកាស្ទង់រោងចក្រ' },
     gen_kpi_offline:    { en: 'Offline meters (manual entry)',       km: 'នាឡិកាស្ទង់ Offline (បញ្ចូលដោយដៃ)' },
@@ -268,7 +268,7 @@ const i18n = (() => {
     new_version:        { en: 'New version',                         km: 'កំណែថ្មី' },
     out_physical:       { en: 'Physical injection',                  km: 'ថាមពលបញ្ចូលជាក់ស្តែង' },
     out_billable:       { en: 'Billable generation',                 km: 'ថាមពលគិតលុយបាន' },
-    out_a:              { en: 'A handed to level 1',                 km: 'A ប្រគល់ទៅកម្រិត ១' },
+    out_a:              { en: 'A handed to level L1',                km: 'A ប្រគល់ទៅកម្រិត L1' },
     out_trend:          { en: 'Monthly energy out, 2026 (GWh)',      km: 'ថាមពលចេញប្រចាំខែ ឆ្នាំ ២០២៦ (GWh)' },
     export_term:        { en: 'Export',                              km: 'Export' },
     import_term:        { en: 'Import',                              km: 'Import' },

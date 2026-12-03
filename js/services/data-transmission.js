@@ -129,9 +129,8 @@ const TrnData = (() => {
     { key: 'src_other',   n: 0,  share: 0, rest: true },
   ];
   const IMPORTS = [
-    { code: 'EVN', km: 'វៀតណាម (EVN)', en: 'Vietnam (EVN)', share: 0.52 },
-    { code: 'EGAT', km: 'ថៃ (EGAT)', en: 'Thailand (EGAT)', share: 0.31 },
-    { code: 'EDL', km: 'ឡាវ (EDL)', en: 'Laos (EDL)', share: 0.17 },
+    { code: 'EVN', km: 'វៀតណាម (EVN)', en: 'Vietnam (EVN)', share: 0.68 },
+    { code: 'EDL', km: 'ឡាវ (EDL)', en: 'Laos (EDL)', share: 0.32 },
   ];
   function sources(m) {
     const b = DataService.balance(m);
@@ -146,7 +145,7 @@ const TrnData = (() => {
     Object.assign(rest, { kwh: b.aTrn - used, status: 'measured', n: 48 + 6 - SOURCE_GROUPS.filter(g => !g.rest && !g.reverse).reduce((s, g) => s + g.n, 0) });
     const imp = rows.find(r => r.key === 'src_import');
     const imports = IMPORTS.map(i => ({ code: i.code, km: i.km, en: i.en, kwh: imp.kwh * i.share,
-      status: i.code === 'EGAT' ? 'manual' : 'measured' })); /* HES load profile, or manual entry for an offline meter */
+      status: 'measured' })); /* HES load profile, or manual entry for an offline meter */
     return { rows, imports, total: b.aTrn };
   }
 
