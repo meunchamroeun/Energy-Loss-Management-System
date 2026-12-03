@@ -33,10 +33,10 @@ i18n.add({
   pa_plan_n:     { en: 'Plan set for {{n}} months',   km: 'បានកំណត់ផែនការ {{n}} ខែ' },
   pa_note_set:   { en: 'The plan comes from System Configuration › Plans. Months without a plan are left empty.', km: 'ផែនការមកពី ការកំណត់ប្រព័ន្ធ › ផែនការ។ ខែដែលគ្មានផែនការ ទុកទទេ។' },
   /* Generation update: source list, status by date, work flow, lock and reopen */
-  src_list:      { en: 'Sources',                     km: 'ប្រភព' },
-  src_list_sub:  { en: 'Every source in one list: EDC plants, IPP purchase and import. Click a code to see its meters.', km: 'ប្រភពទាំងអស់ក្នុងបញ្ជីតែមួយ៖ រោងចក្រ EDC ទិញពី IPP និងនាំចូល។ ចុចកូដ ដើម្បីមើលនាឡិកាស្ទង់។' },
-  src_add:       { en: 'Add source',                  km: 'បន្ថែមប្រភព' },
-  src_code:      { en: 'Source ID',                   km: 'ID ប្រភព' },
+  src_list:      { en: 'Plants',                      km: 'រោងចក្រ' },
+  src_list_sub:  { en: 'All plants in one list: EDC plants, IPP plants and import. Click a plant code to see its Main and Backup meters.', km: 'រោងចក្រទាំងអស់ក្នុងបញ្ជីតែមួយ៖ រោងចក្រ EDC រោងចក្រ IPP និងនាំចូល។ ចុចកូដរោងចក្រ ដើម្បីមើលនាឡិកាស្ទង់ Main និង Backup។' },
+  src_add:       { en: 'Add plant',                   km: 'បន្ថែមរោងចក្រ' },
+  src_code:      { en: 'Plant code',                  km: 'កូដរោងចក្រ' },
   src_name:      { en: 'Name',                        km: 'ឈ្មោះ' },
   src_province:  { en: 'Province',                    km: 'ខេត្ត' },
   src_mw:        { en: 'Capacity (MW)',               km: 'អានុភាព (MW)' },
@@ -173,7 +173,7 @@ const GenerationScreen = (() => {
 
   function _meterModal(code) {
     const p = allSources().find(x => x.code === code);
-    if (!p.meters) { Toast.show(L('មិនទាន់មាននាឡិកាស្ទង់សម្រាប់ប្រភពនេះ', 'No meters for this source yet'), 'info'); return; }
+    if (!p.meters) { Toast.show(L('មិនទាន់មាននាឡិកាស្ទង់សម្រាប់រោងចក្រនេះ', 'No meters for this plant yet'), 'info'); return; }
     const bess = p.type === 't_bess';
     const brands = ['Landis+Gyr', 'EDMI'];
     const rows = [];
@@ -588,7 +588,7 @@ const GenerationScreen = (() => {
     bd.querySelector('[data-ok]').onclick = () => {
       const v = id => bd.querySelector(id).value.trim();
       const code = v('#sa-code');
-      if (!code || allSources().some(x => x.code === code)) { Toast.show(L('ID ប្រភពទទេ ឬមានរួចហើយ', 'Source ID is empty or already used'), 'warning'); return; }
+      if (!code || allSources().some(x => x.code === code)) { Toast.show(L('កូដរោងចក្រទទេ ឬមានរួចហើយ', 'Plant code is empty or already used'), 'warning'); return; }
       const x = { code, name: v('#sa-name'), province: v('#sa-prov'), mw: v('#sa-mw'), kv: v('#sa-kv'), type: v('#sa-type'), owner: v('#sa-own'),
         status: v('#sa-st'), from: v('#sa-from'), meters: 0, offline: 0, direct: v('#sa-kv') === '22 kV', cod: v('#sa-from') };
       const list = Storage.get('gen_sources_extra') || []; list.push(x); Storage.set('gen_sources_extra', list);

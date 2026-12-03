@@ -36,7 +36,7 @@ i18n.add({
   nv_config:      { en: 'System Configuration',  km: 'ការកំណត់ប្រព័ន្ធ' },
   pg_net_tree:    { en: 'Network tree',          km: 'មែកធាងបណ្តាញ' },
   pg_setup_hub:   { en: 'System configuration',  km: 'ការកំណត់ប្រព័ន្ធ' },
-  sg_gen_plants:  { en: 'Sources & meters',      km: 'ប្រភព និងនាឡិកាស្ទង់' },
+  sg_gen_plants:  { en: 'Plants & meters',       km: 'រោងចក្រ និងនាឡិកាស្ទង់' },
   sg_gen_mb:      { en: 'Main / Backup',         km: 'Main / Backup' },
   sg_gen_test:    { en: 'Status by date',        km: 'ស្ថានភាពតាមថ្ងៃ' },
   sg_gen_formula: { en: 'Formula',               km: 'រូបមន្ត' },

@@ -96,7 +96,7 @@ const i18n = (() => {
     pg_meter_upload:    { en: 'Monthly consumption upload',          km: 'Upload ថាមពលប្រើប្រាស់ប្រចាំខែ' },
     pg_meter_status:    { en: 'Data status',                         km: 'ស្ថានភាពទិន្នន័យ' },
 
-    pg_gen_plants:      { en: 'Sources & meters',                    km: 'ប្រភព និងនាឡិកាស្ទង់' },
+    pg_gen_plants:      { en: 'Plants & meters',                     km: 'រោងចក្រ និងនាឡិកាស្ទង់' },
     pg_gen_mb:          { en: 'Main vs Backup',                      km: 'Main ធៀប Backup' },
     pg_gen_test:        { en: 'Status by date & tests',              km: 'ស្ថានភាពតាមថ្ងៃ និងតេស្ត' },
     pg_gen_formula:     { en: 'Formula per plant',                   km: 'រូបមន្តតាមរោងចក្រ' },
