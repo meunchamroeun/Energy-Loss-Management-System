@@ -4199,6 +4199,3 @@
   .alr-search-wrap      { width: 100%; }
   .alr-search           { width: 100%; }
 }
-
-/* segmented tabs: start of a new group */
-.view-btn.seg-grp { border-left: 2px solid var(--c-muted); }

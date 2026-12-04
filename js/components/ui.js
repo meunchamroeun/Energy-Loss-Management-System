@@ -188,8 +188,7 @@ const UI = (() => {
     const ok = r => typeof Access === 'undefined' || Access.canRoute(r);
     let seg = Sidebar.segFor(path).filter(s => ok(s.route));
     if (path.indexOf('/setup/') === 0) seg = Sidebar.PAGES.filter(x => x.route.indexOf('/setup/') === 0 && ok(x.route)).map(x => ({ route: x.route, label: i18n.t(x.label) }));
-    /* tabs in groups (e.g. master data · monthly work · report): a group starts with a divider and the group name as a tooltip */
-    const segHtml = seg.length > 1 ? `<div class="view-switcher">${seg.map((s, i) => `<button class="view-btn${s.route === path ? ' active' : ''}${s.grp && i && s.grp !== seg[i - 1].grp ? ' seg-grp' : ''}" data-seg="${s.route}"${s.grp ? ` title="${s.grp}"` : ''}>${s.label}</button>`).join('')}</div>` : '';
+    const segHtml = seg.length > 1 ? `<div class="view-switcher">${seg.map(s => `<button class="view-btn${s.route === path ? ' active' : ''}" data-seg="${s.route}">${s.label}</button>`).join('')}</div>` : '';
     const fl = top && top.filters ? top.filters(DataService.getMonth()) : [];
     const flHtml = fl.map(f => `<select class="filter-select" data-mfilter="${f.id}">${f.options.map(o => `<option value="${esc(o[0])}" ${String(o[0]) === String(ModuleTop.getFilter(top.id, f.id)) ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>`).join('');
     const act = activePreset();
