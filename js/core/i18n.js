@@ -208,7 +208,7 @@ const i18n = (() => {
     /* ── Generation ──────────────────────────────────────── */
     gen_title:          { en: 'Generation',                          km: 'ផលិតកម្ម' },
     gen_sub:            { en: 'Energy out of each plant, handed to level L1 as A. The Generation Dept does not calculate loss.', km: 'ថាមពលចេញពីរោងចក្រនីមួយៗ ប្រគល់ទៅកម្រិត L1 ជា A។ នាយកដ្ឋានផលិតកម្មមិនគណនា Loss ទេ។' },
-    gen_kpi_plants:     { en: 'Plant rows',                          km: 'ជួររោងចក្រ' },
+    gen_kpi_plants:     { en: 'Plants in the meter list',            km: 'រោងចក្រក្នុងបញ្ជីនាឡិកាស្ទង់' },
     gen_kpi_meters:     { en: 'Plant meters',                        km: 'នាឡិកាស្ទង់រោងចក្រ' },
     gen_kpi_offline:    { en: 'Offline meters (manual entry)',       km: 'នាឡិកាស្ទង់ Offline (បញ្ចូលដោយដៃ)' },
     gen_kpi_mb:         { en: 'Main/Backup alerts > 0.4%',           km: 'ការជូនដំណឹង Main/Backup > 0.4%' },
