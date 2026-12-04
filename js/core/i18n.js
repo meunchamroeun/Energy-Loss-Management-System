@@ -98,7 +98,7 @@ const i18n = (() => {
 
     pg_gen_plants:      { en: 'Plants & meters',                     km: 'រោងចក្រ និងនាឡិកាស្ទង់' },
     pg_gen_mb:          { en: 'Main vs Backup',                      km: 'Main ធៀប Backup' },
-    pg_gen_test:        { en: 'Status by date & tests',              km: 'ស្ថានភាពតាមថ្ងៃ និងតេស្ត' },
+    pg_gen_test:        { en: 'Status and tests',                    km: 'ស្ថានភាព និងតេស្ត' },
     pg_gen_formula:     { en: 'Formula per plant',                   km: 'រូបមន្តតាមរោងចក្រ' },
     pg_gen_out:         { en: 'Monthly energy out (A)',              km: 'ថាមពលចេញប្រចាំខែ (A)' },
 
