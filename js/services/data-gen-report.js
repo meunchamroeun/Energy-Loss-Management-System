@@ -1,0 +1,193 @@
+'use strict';
+/* ═══════════════════════════════════════════════════════════
+   GenReport — monthly net energy dispatched into the national grid,
+   per plant, 2026 (kWh). Plant names, source (EDC / IPPs), type and
+   the January–September values are transcribed from the Generation
+   Department's monthly report (September 2026, Tab 2). Every row and
+   column was checked against the report's own totals.
+   The Thailand row of the report has no value and is not shown.
+   October onwards: values are entered in ELMS (prototype: this browser).
+   Add / edit / delete and entries are kept in localStorage and logged.
+   ═══════════════════════════════════════════════════════════ */
+const GenReport = (() => {
+  const MONTHS = ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09'];
+  const SRCS = ['EDC', 'IPPs'];
+  const TYPES = ['Fuel', 'Import', 'Laos (Hydro)', 'Hydro', 'Coal', 'Biomass', 'Solar', 'BESS'];
+  const BASE = [
+    { id: 'P01', src: 'EDC', type: 'Fuel', name: "C2 (GMT)", plan: 25000000, m: [0, 100375, 92950, 91575, 88550, 0, 0, 0, 0] },
+    { id: 'P02', src: 'EDC', type: 'Fuel', name: "C3 (GM, CAT)", plan: 2600000, m: [0, 38000, 36000, 38000, 38000, 0, 0, 0, 0] },
+    { id: 'P03', src: 'EDC', type: 'Fuel', name: "C5 (MIT)", plan: 10000000, m: [0, 57000, 48000, 47000, 44000, 0, 0, 0, 0] },
+    { id: 'P04', src: 'EDC', type: 'Fuel', name: "C6 (WAR)", plan: 20000000, m: [0, 76060, 107772, 133309, 127527, 0, 0, 0, 0] },
+    { id: 'P05', src: 'EDC', type: 'Fuel', name: "C7 (WAR)", plan: 700800000, m: [31621327, 69951615, 38752668, 51462194, 38555714, 903319, 0, 0, 0] },
+    { id: 'P06', src: 'EDC', type: 'Fuel', name: "C7 (MAN)", plan: 700800000, m: [31770108, 64903308, 43314108, 53925308, 38445508, 969808, 0, 0, 0] },
+    { id: 'P07', src: 'IPPs', type: 'Import', name: "Vietnam (230kV)", plan: 957720316, m: [91000718, 72936733, 109461415, 109895172, 132011541, 74645950, 20005926, 14486270, 14588655] },
+    { id: 'P08', src: 'IPPs', type: 'Import', name: "Vietnam (22/35kV)", plan: 264114000, m: [16734978, 9450840, 24198290, 20409228, 20434803, 8163366, 7268711, 8338518, 7074409] },
+    { id: 'P09', src: 'IPPs', type: 'Import', name: "Laos (Preah Vihear)", plan: 100000000, m: [29518184.42, 29624117.31, 35115735.9, 36634412.42, 36449134.59, 32139302.04, 2520485.91, 3080.34, 1195883.6] },
+    { id: 'P10', src: 'IPPs', type: 'Import', name: "Laos (22kV)", plan: 8760000, m: [883400, 1210487, 1395211, 1475529, 961595, 533295, 429708, 505291, 481875] },
+    { id: 'P11', src: 'IPPs', type: 'Laos (Hydro)', name: "Laos (Don Sahong)", plan: 1521000000, m: [138000000, 125000000, 123000000, 122000000, 133000000, 119000000, 123000000, 123000000, 119000000] },
+    { id: 'P12', src: 'IPPs', type: 'Laos (Hydro)', name: "Laos (Atapeu 1)", plan: 652400000, m: [86613079.59, 92672241.68, 152584121.69, 129196396.14, 126035422.13, 126808713.89, 142907032.02, 132459998.37, 141273077.86] },
+    { id: 'P13', src: 'IPPs', type: 'Laos (Hydro)', name: "Nam Phak Hybrid", plan: 1100000000, m: [0, 0, 0, 40653073.45, 81422202.87, 18503680.39, 71324186.66, 82476603.87, 94162987.36] },
+    { id: 'P14', src: 'IPPs', type: 'Hydro', name: "KIRI. I", plan: 41400000, m: [238300, 849100, 2327200, 1264100, 931600, 1936100, 5743800, 7628900, 7368800] },
+    { id: 'P15', src: 'IPPs', type: 'Hydro', name: "KIRI. III", plan: 88467760, m: [219800, 2619300, 7128900, 4732000, 3284200, 7843200, 13025900, 13378900, 12943600] },
+    { id: 'P16', src: 'IPPs', type: 'Hydro', name: "KCH", plan: 473100000, m: [575940, 5876410, 15140490, 13004790, 33389750, 20711600, 87226370, 107682620, 104966780] },
+    { id: 'P17', src: 'IPPs', type: 'Hydro', name: "ATAY", plan: 256239500, m: [70600, 718500, 18183300, 10246700, 19614500, 2771200, 36608900, 48901800, 43648800] },
+    { id: 'P18', src: 'IPPs', type: 'Hydro', name: "LSCR", plan: 954000000, m: [4820200, 8434500, 35206800, 38571200, 44047200, 83850500, 220837000, 240374500, 238837400] },
+    { id: 'P19', src: 'IPPs', type: 'Hydro', name: "TATAY", plan: 849000000, m: [48788000, 31029800, 40757900, 41521300, 14195100, 28485500, 167150400, 184457100, 177565400] },
+    { id: 'P20', src: 'IPPs', type: 'Hydro', name: "LS.II", plan: 1822698706, m: [99377860, 58642320, 64340340, 71740490, 61892980, 86870600, 191754900, 286202560, 281683320] },
+    { id: 'P21', src: 'IPPs', type: 'Hydro', name: "Koh Kong Hydro (Stung Meteuk)", plan: 150000000, m: [0, 0, 0, 0, 0, 51083563, 56602559, 50260899, 21345761] },
+    { id: 'P22', src: 'IPPs', type: 'Hydro', name: "Upper Tatay", plan: 250000000, m: [0, 0, 0, 0, 0, 8335600, 70573700, 64089200, 42378800] },
+    { id: 'P23', src: 'IPPs', type: 'Hydro', name: "KPSP", plan: 5256000, m: [76451, 141570, 67920, 49770, 33380, 67010, 408310, 834350, 776400] },
+    { id: 'P24', src: 'IPPs', type: 'Hydro', name: "SEK SORK", plan: 41610000, m: [3001580, 712750, 360990, 283130, 448960, 1740830, 8498370, 9174620, 7498270] },
+    { id: 'P25', src: 'IPPs', type: 'Hydro', name: "EDC Gen Provinces (Hydro)", plan: 4000000, m: [146287, 106725, 217391, 171448, 186490, 180393, 217959, 643860, 944599] },
+    { id: 'P26', src: 'IPPs', type: 'Coal', name: "CEL", plan: 753058656, m: [75447830, 46140040, 76535520, 71741930, 76365590, 73755330, 3704740, 0, 0] },
+    { id: 'P27', src: 'IPPs', type: 'Coal', name: "CEL II", plan: 996695280, m: [46180000, 90709000, 99945000, 95615000, 100164000, 96483000, 25612000, 0, 0] },
+    { id: 'P28', src: 'IPPs', type: 'Coal', name: "CIIDG-270MW", plan: 1975572720, m: [200209800, 182348600, 201230700, 191583000, 201881500, 193958400, 85240300, 88525200, 49707800] },
+    { id: 'P29', src: 'IPPs', type: 'Coal', name: "CIIDG-135MW", plan: 987786360, m: [100886600, 91636100, 101032200, 96525600, 101574300, 98036900, 9464600, 0, 34233500] },
+    { id: 'P30', src: 'IPPs', type: 'Coal', name: "HSPGC #1 (350MW)", plan: 2432608200, m: [245084300, 223155900, 246224300, 233645100, 247470200, 236890100, 156649600, 97413700, 99675000] },
+    { id: 'P31', src: 'IPPs', type: 'Coal', name: "HSPGC #2 (350MW)", plan: 2432608200, m: [246442600, 225028000, 247541800, 231419700, 247707000, 238024200, 90016100, 88237900, 98740200] },
+    { id: 'P32', src: 'IPPs', type: 'Coal', name: "Sihanoukville Special Economy Zone", plan: 0, m: [84613, 147357, 99436, 165933, 55904, 32648, 31473, 17925, 36847] },
+    { id: 'P33', src: 'IPPs', type: 'Coal', name: "ODMPI", plan: 439314000, m: [11005200, 27444700, 32216100, 38928800, 36661200, 38708100, 27447400, 0, 0] },
+    { id: 'P34', src: 'IPPs', type: 'Fuel', name: "KEP", plan: 132889200, m: [8387000, 7719000, 5167000, 4151000, 10299000, -151000, -161000, -166000, -159000] },
+    { id: 'P35', src: 'IPPs', type: 'Fuel', name: "CEP", plan: 147825000, m: [13840900, 10310600, 5739300, 4833500, 12093700, -182500, -196400, -191500, -174300] },
+    { id: 'P36', src: 'IPPs', type: 'Fuel', name: "GTS", plan: 3504000, m: [0, 0, 0, 0, 4842, 0, 0, 0, 0] },
+    { id: 'P37', src: 'IPPs', type: 'Fuel', name: "SNT-HFO-SHV", plan: 15111000, m: [0, 0, 0, 0, 17810, 0, 0, 0, 0] },
+    { id: 'P38', src: 'IPPs', type: 'Fuel', name: "EDC Gen Provinces (Fuel)", plan: 6120000, m: [150, 90561, 114534, 113990, 108122, 150, 0, 0, 0] },
+    { id: 'P39', src: 'IPPs', type: 'Biomass', name: "PP Sugar", plan: 52560000, m: [11044180, 11022030, 3992700, 1794810, 2572730, 1904470, 1160870, 0, 0] },
+    { id: 'P40', src: 'IPPs', type: 'Biomass', name: "IED-Invest", plan: 4730400, m: [518554, 459627, 503731, 483734, 501665, 453783, 575221, 568932, 530936] },
+    { id: 'P41', src: 'IPPs', type: 'Biomass', name: "KYSR", plan: 10800000, m: [4858420, 3967470, 2606650, 0, 0, 0, 0, 0, 10] },
+    { id: 'P42', src: 'IPPs', type: 'Solar', name: "Schneitec Fundamental", plan: 35040000, m: [3611010, 3202310, 3798970, 3406810, 3325660, 3339860, 3337850, 3434690, 3161570] },
+    { id: 'P43', src: 'IPPs', type: 'Solar', name: "Prime Solar (Tai Seng) 5MW", plan: 8760000, m: [448990, 426800, 591240, 527620, 449340, 487530, 454430, 443290, 468110] },
+    { id: 'P44', src: 'IPPs', type: 'Solar', name: "SNTR (KPS-60MW)", plan: 105120000, m: [9909500, 8084900, 9922600, 9585100, 8240100, 8378800, 8368900, 8802400, 7537300] },
+    { id: 'P45', src: 'IPPs', type: 'Solar', name: "SNTR (KPS-20MW)", plan: 35040000, m: [3320000, 2714700, 3315700, 3211400, 2758900, 2769300, 2772600, 2922400, 2490300] },
+    { id: 'P46', src: 'IPPs', type: 'Solar', name: "SNTS (KCN-60MW)", plan: 105120000, m: [9637100, 8009200, 10033200, 9444800, 8150500, 7755500, 7951200, 7785900, 7284000] },
+    { id: 'P47', src: 'IPPs', type: 'Solar', name: "SNTI (PST-30MW)", plan: 52560000, m: [5415860, 4447591, 5413878, 4937351, 4481381, 4629800, 4623451, 4457527, 3586612] },
+    { id: 'P48', src: 'IPPs', type: 'Solar', name: "SNTS (PST-60MW)", plan: 105120000, m: [10900800, 8959300, 10883300, 10005000, 9045500, 9347800, 9306400, 8961000, 7232400] },
+    { id: 'P49', src: 'IPPs', type: 'Solar', name: "SNTO (KCN-100MW)", plan: 175200000, m: [19797872, 16630137, 20297396, 19227231, 16933552, 16351087, 16406214, 15854889, 14409824] },
+    { id: 'P50', src: 'IPPs', type: 'Solar', name: "SNTO (KCN-50MW)", plan: 87600000, m: [11349573, 9430607, 11568746, 10933505, 9707660, 9363585, 9423353, 9093024, 8451242] },
+    { id: 'P51', src: 'IPPs', type: 'Solar', name: "SNTD (KCN-60MW)", plan: 105120000, m: [12307870, 10065859, 12323211, 12124090, 10731527, 10552305, 10493228, 10691825, 9312583] },
+    { id: 'P52', src: 'IPPs', type: 'Solar', name: "Ray Power (BTC-30MW)", plan: 52560000, m: [5785910, 5082548, 5809576, 5650226, 5238260, 5387022, 4876565, 4515211, 4352797] },
+    { id: 'P53', src: 'IPPs', type: 'Solar', name: "Risen (BTB-60MW)", plan: 105120000, m: [10010800, 8988030, 10933440, 9944110, 9249050, 8884700, 8559300, 8556270, 7234080] },
+    { id: 'P54', src: 'IPPs', type: 'Solar', name: "GSV (Bavet-20MW)", plan: 35040000, m: [2853183, 2422844, 3061938, 2717565, 2715985, 2782869, 2768190, 2917181, 2629588] },
+    { id: 'P55', src: 'IPPs', type: 'Solar', name: "Prime Road (KCN-60MW)", plan: 105120000, m: [12098260, 9844220, 13195420, 13398800, 11254530, 11377550, 11039340, 10950610, 8982710] },
+    { id: 'P56', src: 'IPPs', type: 'Solar', name: "SNTB (PST-150MW)", plan: 262800000, m: [32039521, 26261393, 31850638, 28922273, 27294174, 28016968, 27393692, 26215930, 20876791] },
+    { id: 'P57', src: 'IPPs', type: 'Solar', name: "Dynamic Fusion (KCN-30MW)", plan: 52560000, m: [6106455, 5049049, 6172911, 6122599, 5377554, 5284932, 5326563, 5377387, 4661270] },
+    { id: 'P58', src: 'IPPs', type: 'Solar', name: "Bayan Energy (KCN-300MW)", plan: 525600000, m: [60659498, 49949417, 61430711, 61250203, 54161913, 52436621, 50816107, 52053609, 44426963] },
+    { id: 'P59', src: 'IPPs', type: 'Solar', name: "Schneitec Zealous (PST-10MW)", plan: 17520000, m: [2266463, 1864066, 2206947, 2022699, 1845286, 1902579, 1934818, 1862606, 1492854] },
+    { id: 'P60', src: 'IPPs', type: 'Solar', name: "Schneitec Vibrant (SVR-60MW)", plan: 105120000, m: [12095787, 10324065, 12985594, 12298983, 10887094, 11184642, 11475050, 11738381, 10605814] },
+    { id: 'P61', src: 'IPPs', type: 'Solar', name: "Engreen (BTB-100MW)", plan: 175200000, m: [17397866, 18916691, 22610183, 20965585, 19726821, 18363557, 17578066, 17581881, 14604163] },
+    { id: 'P62', src: 'IPPs', type: 'Solar', name: "Minebea (MSGP, PST-20MW)", plan: 35040000, m: [4464450, 3735992, 4417912, 4136458, 3791231, 3855486, 3861338, 3739830, 2979119] },
+    { id: 'P63', src: 'IPPs', type: 'Solar', name: "Minebea (MSGP, PST-30MW)", plan: 0, m: [0, 0, 0, 0, 0, 0, 0, 0, 421390] },
+    { id: 'P64', src: 'IPPs', type: 'Solar', name: "Schneitec Jupiter (PST-350MW)", plan: 367920000, m: [0, 0, 13538524, 30818313, 51502835, 63766847, 64888055, 60897540, 48126635] },
+    { id: 'P65', src: 'IPPs', type: 'BESS', name: "Scheitec BESS (GS.73)", plan: 0, m: [] },
+    { id: 'P66', src: 'IPPs', type: 'BESS', name: "Scheitec BESS (GS.68)", plan: 0, m: [] },
+    { id: 'P67', src: 'IPPs', type: 'BESS', name: "EDC-ZTT (GS Bek Chan)", plan: 0, m: [] },
+    { id: 'P68', src: 'IPPs', type: 'BESS', name: "EDC-Sungrow (GS Kandal Stung)", plan: 0, m: [] },
+    { id: 'P69', src: 'IPPs', type: 'BESS', name: "EDC-CHMC (GS. Takeo)", plan: 0, m: [] },
+  ];
+  /* report totals for checking (kWh) */
+  const TOTALS = {
+    EDC:   { plan: 1459200000,  m: [63391435, 135126358, 82351498, 105697386, 77299299, 1873127, 0, 0, 0] },
+    IPPs:  { plan: 22585229298, m: [1736532293.01, 1574614097.99, 1928797010.59, 1894501557.01, 2022685274.59, 1937803324.32, 1909303831.59, 1928158608.58, 1835653925.81] },
+    grand: { plan: 24044429298, m: [1799923728.01, 1709740455.99, 2011148508.59, 2000198943.01, 2099984573.59, 1939676451.32, 1909303831.59, 1928158608.58, 1835653925.81] },
+  };
+  /* report plant name → plant code in the meter list (for the meter view) */
+  const METER_CODE = { 'KIRI. I': 'K1', 'KIRI. III': 'K3', 'KCH': 'Kamchay', 'ATAY': 'Atay', 'LSCR': 'LSRC', 'TATAY': 'Tatay', 'LS.II': 'HPLSS2',
+    'CEL': 'CEL', 'CEL II': 'CEL‑II', 'CIIDG-270MW': 'CIIDG', 'CIIDG-135MW': 'CIIDG', 'HSPGC #1 (350MW)': 'HSPGC', 'HSPGC #2 (350MW)': 'HSPGC',
+    'ODMPI': 'ODMPI', 'KEP': 'KEP', 'C7 (WAR)': 'C7', 'C7 (MAN)': 'C7', 'IED-Invest': 'IED', 'Prime Solar (Tai Seng) 5MW': 'Tai Seng' };
+
+  const st = k => Storage.get('genrep_' + k);
+  const put = (k, v) => Storage.set('genrep_' + k, v);
+  const fmt = v => Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+  function rows() {
+    const edits = st('edit') || {}, del = st('del') || [];
+    return BASE.concat(st('add') || []).filter(r => !del.includes(r.id)).map(r => Object.assign({}, r, edits[r.id] || {}));
+  }
+  function find(id) { return rows().find(r => r.id === id) || null; }
+  function value(r, m) {
+    const v = (st('val') || {})[r.id];
+    if (v && v[m] !== undefined) return v[m];
+    const i = MONTHS.indexOf(m);
+    return i >= 0 && r.m && r.m.length ? r.m[i] : null;   /* null = no value yet */
+  }
+  function entered(r, m) { const v = (st('val') || {})[r.id]; return !!(v && v[m] !== undefined); }
+  function ytd(r, m) { return DataService.MONTHS.filter(x => x <= m).reduce((s, x) => s + (value(r, x) || 0), 0); }
+  function hasData(r) { return DataService.MONTHS.some(m => { const v = value(r, m); return v !== null && v !== 0; }); }
+  function total(list, m) { return list.reduce((s, r) => s + (value(r, m) || 0), 0); }
+  function locked(m) { return DataService.confirmation(m).gen.state === 'confirmed'; }
+
+  /* ── validation ── */
+  function check(x, id) {
+    const e = [];
+    const name = (x.name || '').trim();
+    if (!name) e.push(i18n.L('ត្រូវបញ្ចូលឈ្មោះរោងចក្រ', 'Plant name is required'));
+    else if (rows().some(r => r.id !== id && r.name.trim().toLowerCase() === name.toLowerCase())) e.push(i18n.L('ឈ្មោះរោងចក្រនេះមានរួចហើយ', 'This plant name is already used'));
+    if (!SRCS.includes(x.src)) e.push(i18n.L('ត្រូវជ្រើសប្រភព (EDC ឬ IPPs)', 'Choose the source (EDC or IPPs)'));
+    if (!TYPES.includes(x.type)) e.push(i18n.L('ត្រូវជ្រើសប្រភេទ', 'Choose the type'));
+    const p = String(x.plan).replace(/,/g, '').trim();
+    if (p === '' || isNaN(+p) || +p < 0 || !Number.isInteger(+p)) e.push(i18n.L('ផែនការ ២០២៦ ត្រូវជាចំនួនគត់ kWh មិនអវិជ្ជមាន', 'Plan 2026 must be a whole kWh number, not negative'));
+    return e;
+  }
+  const plan = x => +String(x.plan).replace(/,/g, '').trim();
+  function add(x) {
+    const e = check(x, null); if (e.length) return e;
+    const list = st('add') || [];
+    const id = 'N' + String(Date.now()).slice(-6);
+    list.push({ id, src: x.src, type: x.type, name: x.name.trim(), plan: plan(x), m: [] });
+    put('add', list);
+    DataService.logAudit(i18n.L('បន្ថែមរោងចក្រ', 'Add plant'), x.name.trim(), x.src + ' · ' + x.type + ' · ' + i18n.L('ផែនការ', 'plan') + ' ' + fmt(plan(x)));
+    return [];
+  }
+  function edit(id, x) {
+    const e = check(x, id); if (e.length) return e;
+    const old = find(id);
+    const edits = st('edit') || {};
+    edits[id] = { src: x.src, type: x.type, name: x.name.trim(), plan: plan(x) };
+    put('edit', edits);
+    const ch = ['name', 'src', 'type', 'plan'].filter(k => String(old[k]) !== String(edits[id][k])).map(k => k + ': ' + old[k] + ' → ' + edits[id][k]);
+    DataService.logAudit(i18n.L('កែរោងចក្រ', 'Edit plant'), old.name, ch.join(' · ') || '—');
+    return [];
+  }
+  function remove(id) {
+    const r = find(id);
+    if (!r) return [i18n.L('រកមិនឃើញរោងចក្រ', 'Plant not found')];
+    if (hasData(r)) return [i18n.L('លុបមិនបាន៖ រោងចក្រនេះមានទិន្នន័យថាមពលរួចហើយ។ សូមប្តូរស្ថានភាពជា «ឈប់ប្រើ» ជំនួសវិញ។', 'Cannot delete: this plant already has energy data. Set its status to “Retired” instead.')];
+    put('del', (st('del') || []).concat(id));
+    DataService.logAudit(i18n.L('លុបរោងចក្រ', 'Delete plant'), r.name, r.src + ' · ' + r.type);
+    return [];
+  }
+  /* monthly value check: { errors, warnings }; save only with no errors (warnings need a second click) */
+  function checkValue(r, m, raw) {
+    const errors = [], warnings = [];
+    const s = String(raw).replace(/,/g, '').trim();
+    if (locked(m)) errors.push(i18n.L('ខែនេះបានបញ្ជាក់ និងចាក់សោ។ ត្រូវស្នើបើកវិញ និងមានការអនុម័តសិន។', 'This month is confirmed and locked. Request to reopen and get approval first.'));
+    if (s === '' || isNaN(+s)) errors.push(i18n.L('តម្លៃត្រូវជាលេខ kWh', 'The value must be a kWh number'));
+    else if (!/^-?\d+(\.\d{1,2})?$/.test(s)) errors.push(i18n.L('ទសភាគយ៉ាងច្រើន ២ ខ្ទង់', 'At most 2 decimal places'));
+    if (!errors.length) {
+      const v = +s;
+      if (v < 0) warnings.push(i18n.L('ថាមពលបញ្ចេញសុទ្ធអវិជ្ជមាន (រោងចក្រទាញថាមពលពីបណ្តាញ)។ សញ្ញាត្រូវរក្សាទុក។', 'Negative net energy (the plant draws from the grid). The sign is kept.'));
+      if (r.type === 'BESS' && v !== 0) warnings.push(i18n.L('BESS៖ សូមពិនិត្យការសាក និងបញ្ចេញ', 'BESS: check charge and discharge'));
+      const prev = DataService.MONTHS.filter(x => x < m).map(x => value(r, x)).filter(x => x !== null && x > 0);
+      const mx = prev.length ? Math.max(...prev) : null;
+      if (mx && v > mx * 1.5) { const p = Math.round((v / mx - 1) * 100); warnings.push(i18n.L('ខ្ពស់ជាងខែខ្ពស់បំផុតមុន ' + p + ' ភាគរយ', p + ' percent above the highest earlier month')); }
+      if (r.plan && ytd(r, m) - (value(r, m) || 0) + v > r.plan) warnings.push(i18n.L('សរុបពីដើមឆ្នាំលើសផែនការទាំងឆ្នាំ', 'Year to date goes above the plan for the whole year'));
+    }
+    return { errors, warnings };
+  }
+  function setValue(r, m, raw) {
+    const v = +String(raw).replace(/,/g, '').trim();
+    const all = st('val') || {};
+    const old = value(r, m);
+    (all[r.id] = all[r.id] || {})[m] = v;
+    put('val', all);
+    DataService.logAudit(i18n.L('បញ្ចូលថាមពលបញ្ចេញសុទ្ធ', 'Enter net energy'), r.name + ' · ' + m, (old === null ? '—' : fmt(old)) + ' → ' + fmt(v) + ' kWh');
+  }
+  function clearValue(r, m) {
+    const all = st('val') || {};
+    const old = value(r, m);
+    if (all[r.id]) { delete all[r.id][m]; put('val', all); }
+    DataService.logAudit(i18n.L('លុបតម្លៃដែលបានបញ្ចូល', 'Delete entered value'), r.name + ' · ' + m, old === null ? '' : fmt(old) + ' kWh');
+  }
+
+  return { MONTHS, SRCS, TYPES, TOTALS, METER_CODE, rows, find, value, entered, ytd, hasData, total, locked, check, add, edit, remove, checkValue, setValue, clearValue };
+})();

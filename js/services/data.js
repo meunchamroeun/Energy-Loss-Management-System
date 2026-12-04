@@ -175,23 +175,56 @@ const DataService = (() => {
   /* Plants shown in the prototype (codes from the study list; other fields sample).
      outOct = physical energy out, GWh, October 2026 (sample). direct = supplies 22/35 kV directly. */
   const PLANTS = [
-    { code: 'HPLSS2',  type: 't_hydro',   kv: '230 kV', lc: 'lc_commercial', meters: 8,  offline: 0, outOct: 190.4, cod: '2018-12-20' },
-    { code: 'LSRC',    type: 't_hydro',   kv: '230 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 168.2, cod: '2015-01-15' },
-    { code: 'Tatay',   type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 92.5,  cod: '2015-03-01' },
-    { code: 'Kamchay', type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 61.3,  cod: '2011-12-07' },
-    { code: 'Atay',    type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 2, outOct: 38.7,  cod: '2014-05-01' },
-    { code: 'K3',      type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 0, outOct: 9.8,   cod: '2013-01-01' },
-    { code: 'K1',      type: 't_hydro',   kv: '22 kV',  lc: 'lc_commercial', meters: 2,  offline: 2, outOct: 3.6,   cod: '2002-05-01', direct: true },
-    { code: 'CEL',     type: 't_coal',    kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 0, outOct: 142.6, cod: '2014-06-01' },
-    { code: 'CEL‑II',  type: 't_coal',    kv: '230 kV', lc: 'lc_commercial', meters: 4,  offline: 0, outOct: 175.9, cod: '2016-07-01' },
-    { code: 'CIIDG',   type: 't_coal',    kv: '230 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 236.4, cod: '2019-08-01' },
-    { code: 'HSPGC',   type: 't_coal',    kv: '230 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 248.1, cod: '2023-03-01' },
-    { code: 'ODMPI',   type: 't_coal',    kv: '230 kV', lc: 'lc_trial',      meters: 4,  offline: 0, outOct: 41.2,  cod: '2026-12-01' },
-    { code: 'KEP',     type: 't_fuel',    kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 2, outOct: 12.4,  cod: '2009-01-01' },
-    { code: 'C7',      type: 't_fuel',    kv: '22 kV',  lc: 'lc_commercial', meters: 4,  offline: 4, outOct: -0.12, cod: '2006-01-01', direct: true },
-    { code: 'IED',     type: 't_biomass', kv: '22 kV',  lc: 'lc_commercial', meters: 2,  offline: 2, outOct: 2.9,   cod: '2017-04-01', direct: true },
-    { code: 'SNTF',    type: 't_solar',   kv: '22 kV',  lc: 'lc_commercial', meters: 10, offline: 0, outOct: 7.8,   cod: '2019-09-01', direct: true },
-    { code: 'Tai Seng',type: 't_solar',   kv: '22 kV',  lc: 'lc_commercial', meters: 8,  offline: 0, outOct: 5.1,   cod: '2026-06-15', direct: true },
+    { code: 'HPLSS2',  owner: 'IPP', type: 't_hydro',   kv: '230 kV', lc: 'lc_commercial', meters: 8,  offline: 0, outOct: 190.4, cod: '2018-12-20' },
+    { code: 'LSRC',    owner: 'IPP', type: 't_hydro',   kv: '230 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 168.2, cod: '2015-01-15' },
+    { code: 'Tatay',   owner: 'IPP', type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 92.5,  cod: '2015-03-01' },
+    { code: 'Kamchay', owner: 'IPP', type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 61.3,  cod: '2011-12-07' },
+    { code: 'Atay',    owner: 'IPP', type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 2, outOct: 38.7,  cod: '2014-05-01' },
+    { code: 'K3',      owner: 'IPP', type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 0, outOct: 9.8,   cod: '2013-01-01' },
+    { code: 'K1',      owner: 'IPP', type: 't_hydro',   kv: '22 kV',  lc: 'lc_commercial', meters: 2,  offline: 2, outOct: 3.6,   cod: '2002-05-01', direct: true },
+    { code: 'CEL',     owner: 'IPP', type: 't_coal',    kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 0, outOct: 142.6, cod: '2014-06-01' },
+    { code: 'CEL‑II',  owner: 'IPP', type: 't_coal',    kv: '230 kV', lc: 'lc_commercial', meters: 4,  offline: 0, outOct: 175.9, cod: '2016-07-01' },
+    { code: 'CIIDG',   owner: 'IPP', type: 't_coal',    kv: '230 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 236.4, cod: '2019-08-01' },
+    { code: 'HSPGC',   owner: 'IPP', type: 't_coal',    kv: '230 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 248.1, cod: '2023-03-01' },
+    { code: 'ODMPI',   owner: 'IPP', type: 't_coal',    kv: '230 kV', lc: 'lc_trial',      meters: 4,  offline: 0, outOct: 41.2,  cod: '2026-12-01' },
+    { code: 'KEP',     owner: 'EDC', type: 't_fuel',    kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 2, outOct: 12.4,  cod: '2009-01-01' },
+    { code: 'C7',      owner: 'EDC', type: 't_fuel',    kv: '22 kV',  lc: 'lc_commercial', meters: 4,  offline: 4, outOct: -0.12, cod: '2006-01-01', direct: true },
+    { code: 'IED',     owner: 'IPP', type: 't_biomass', kv: '22 kV',  lc: 'lc_commercial', meters: 2,  offline: 2, outOct: 2.9,   cod: '2017-04-01', direct: true },
+    { code: 'SNTF',    owner: 'IPP', type: 't_solar',   kv: '22 kV',  lc: 'lc_commercial', meters: 10, offline: 0, outOct: 7.8,   cod: '2019-09-01', direct: true },
+    { code: 'Tai Seng', owner: 'IPP', type: 't_solar',   kv: '22 kV',  lc: 'lc_commercial', meters: 8,  offline: 0, outOct: 5.1,   cod: '2026-06-15', direct: true },
+  ];
+
+  /* Status by date of each source (sample dates; COD from the plant list).
+     testing → commercial (COD) → suspended → retired. planned = date given by Planning, not reached yet. */
+  const STATUS_EXTRA = {
+    'ODMPI':    [{ st: 'st_testing', from: '2026-08-05' }, { st: 'st_commercial', from: '2026-12-01', planned: true }],
+    'Tai Seng': [{ st: 'st_testing', from: '2026-04-02' }, { st: 'st_commercial', from: '2026-06-15' }],
+    'C7':       [{ st: 'st_commercial', from: '2006-01-01' }, { st: 'st_suspended', from: '2025-07-01' }],
+  };
+  function _baseStatus(code) {
+    if (STATUS_EXTRA[code]) return STATUS_EXTRA[code];
+    const x = (Storage.get('gen_sources_extra') || []).find(e => e.code === code);
+    if (x) return [{ st: x.status, from: x.from }];
+    const p = PLANTS.find(e => e.code === code) || IMPORT_SOURCES.find(e => e.code === code);
+    return p ? [{ st: 'st_commercial', from: p.cod }] : [];
+  }
+  function statusPeriods(code) {
+    const added = (Storage.get('gen_status_extra') || {})[code] || [];
+    return _baseStatus(code).concat(added).slice().sort((x, y) => x.from.localeCompare(y.from));
+  }
+  function addStatus(code, st, from) {
+    const all = Storage.get('gen_status_extra') || {};
+    (all[code] = all[code] || []).push({ st, from });
+    Storage.set('gen_status_extra', all);
+  }
+  function statusAt(code, date) {
+    const ps = statusPeriods(code).filter(e => e.from <= date);
+    return ps.length ? ps[ps.length - 1] : { st: 'st_none', from: null };
+  }
+  /* Import sources (energy is one aggregate row in Energy out; meter points sample) */
+  const IMPORT_SOURCES = [
+    { code: 'EVN', owner: 'import', type: 't_import', country_km: 'វៀតណាម', country_en: 'Vietnam', kv: '230 kV', meters: 4, offline: 0, cod: '2009-12-01' },
+    { code: 'EDL', owner: 'import', type: 't_import', country_km: 'ឡាវ', country_en: 'Laos', kv: '115 kV', meters: 2, offline: 0, cod: '2010-01-01' },
   ];
 
   /* Generation per plant for a month (kWh). Rows: listed plants + aggregate rows so totals match the balance. */
@@ -344,7 +377,7 @@ const DataService = (() => {
     MONTHS, getMonth, setMonth,
     balance, ytd, TRN_OCT_PARTS, TRN_OCT_LETTER_TOTAL, PILOT_LEVELS,
     DEPTS, confirmation, setConfirmed,
-    GEN_INVENTORY, GEN_TOTALS, GEN_OFFLINE_METERS, PLANTS, genEnergy, TEST_PERIODS, COD_TARIFF, FORMULAS,
+    GEN_INVENTORY, GEN_TOTALS, GEN_OFFLINE_METERS, PLANTS, IMPORT_SOURCES, statusPeriods, statusAt, addStatus, genEnergy, TEST_PERIODS, COD_TARIFF, FORMULAS,
     mainBackup, ackMainBackup,
     alerts, alertCount, COVERAGE, logAudit,
   };

@@ -85,9 +85,9 @@ const ModuleTop = (() => {
   const TYPE_COL = { t_hydro: '#3B82F6', t_coal: '#64748B', t_fuel: '#F59E0B', t_biomass: '#10B981', t_solar: '#F97316' };
   const gen = {
     id: 'gen',
-    routes: ['/gen/plants', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'],
+    routes: ['/gen/plants', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'],
     /* these views open on their own table, so the plant cards are not repeated */
-    noMain: ['/gen/energy-out', '/gen/confirm'],
+    noMain: ['/gen/plants', '/gen/report', '/gen/energy-out', '/gen/confirm'],
     filters: () => [
       { id: 'type', options: opts('mt_all_types', Object.keys(TYPE_COL).map(t => [t, i18n.t(t)])) },
       { id: 'kv', options: opts('mt_all_kv', [['230 kV', '230 kV'], ['115 kV', '115 kV'], ['22 kV', '22 kV']]) },
@@ -100,7 +100,7 @@ const ModuleTop = (() => {
       const est = DataService.genEnergy(m).filter(r => r.status === 'estimated').length;
       const hes = 324 - DataService.GEN_OFFLINE_METERS;
       return kpiGrid([
-        UI.kpi({ icon: 'zap', label: i18n.t('mt_billable'), value: UI.gwh(b.A) + ' <small>GWh</small>', sub: L('ប្រគល់ទៅកម្រិត ១', 'handed to level 1') }),
+        UI.kpi({ icon: 'zap', label: i18n.t('mt_billable'), value: UI.gwh(b.A) + ' <small>GWh</small>', sub: L('ប្រគល់ទៅកម្រិត L1', 'handed to level L1') }),
         UI.kpi({ icon: 'gauge', label: L('នាឡិកាស្ទង់រោងចក្រ', 'Plant meters'), value: 324, sub: L(`${hes} ភ្ជាប់ HES`, `${hes} on HES`), ring: hes / 324 * 100, tone: 'ok' }),
         UI.kpi({ icon: 'alert-triangle', label: i18n.t('pg_gen_mb'), value: open, sub: L('លើសកម្រិត 0.4%', 'above the 0.4% limit'), tone: open ? 'warn' : 'ok', ring: open / Math.max(1, mb.length) * 100 }),
         UI.kpi({ icon: 'activity', label: L('តម្លៃប៉ាន់ស្មាន', 'Estimated values'), value: est, sub: L('ត្រូវអនុម័តមុនបញ្ជាក់', 'need approval before confirming'), tone: est ? 'warn' : 'ok', ring: est ? 50 : 100 }),
@@ -120,7 +120,7 @@ const ModuleTop = (() => {
         return `<div class="gl-src-card" data-detail="${p.code}" style="cursor:pointer;">
           <div class="gl-src-card-header">
             <div class="gl-src-icon" style="background:${tc}20;color:${tc};">${UI.icon('zap')}</div>
-            <div class="gl-src-info"><div class="gl-src-name">${p.code}</div><div class="gl-src-meta">${i18n.t(p.lc)} · COD ${p.cod}</div></div>
+            <div class="gl-src-info"><div class="gl-src-name">${p.code}</div><div class="gl-src-meta">${(st => i18n.t(st.st) + (st.from ? ' · ' + st.from : ''))(DataService.statusAt(p.code, m + '-31'))} · ${i18n.t('own_' + p.owner)}</div></div>
             ${UI.status(r.status || 'missing')}
           </div>
           <div class="gl-src-metrics">
@@ -163,7 +163,7 @@ const ModuleTop = (() => {
       const mb = DataService.mainBackup(m).filter(x => x.plant === code);
       const g = v => v === null || v === undefined ? UI.noData() : UI.num(v / 1e6, 2);
       UI.detailModal({
-        id: code, badge: UI.status(r.status || 'missing'), sub: `${i18n.t(p.type)} · ${p.direct ? '22 kV' : p.kv} · ${i18n.t(p.lc)} · COD ${p.cod}`,
+        id: code, badge: UI.status(r.status || 'missing'), sub: `${i18n.t(p.type)} · ${p.direct ? '22 kV' : p.kv} · ${i18n.t('own_' + p.owner)} · ${i18n.t(DataService.statusAt(p.code, m + '-31').st)} · COD ${p.cod}`,
         kpis: [{ label: i18n.t('mt_phys') + ' GWh', value: g(r.phys) }, { label: i18n.t('mt_test'), value: g(r.test) }, { label: i18n.t('mt_precod'), value: g(r.preCod) },
           { label: i18n.t('mt_billable'), value: g(r.billable), color: 'var(--c-primary)' }, { label: i18n.t('mt_meters'), value: p.meters }, { label: 'Offline', value: p.offline, color: p.offline ? '#F59E0B' : '' }],
         sections: [{ title: i18n.t('pg_gen_mb'), html: mb.length ? UI.table([{ label: 'Main/Backup' }, { label: 'Register' }, { label: '%', align: 'r' }, { label: 'kWh', align: 'r' }, { label: i18n.t('status') }],

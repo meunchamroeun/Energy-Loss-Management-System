@@ -258,7 +258,7 @@ const TransmissionScreen = (() => {
     return {
       html: `<div class="kpi-grid">
           ${UI.kpi({ label: i18n.t('energy_in') + ' · ' + UI.monthLabel(m), value: UI.gwh(s.total) + ' <small>GWh</small>', sub: L('ប្រភព 48 · BESS 6', '48 sources · 6 BESS'), badge: UI.studyBadge('6.A.1') })}
-          ${UI.kpi({ label: i18n.t('src_import'), value: UI.gwh(s.rows.find(r => r.key === 'src_import').kwh, 1) + ' <small>GWh</small>', sub: 'EVN · EGAT · EDL' })}
+          ${UI.kpi({ label: i18n.t('src_import'), value: UI.gwh(s.rows.find(r => r.key === 'src_import').kwh, 1) + ' <small>GWh</small>', sub: 'EVN · EDL' })}
           ${UI.kpi({ label: i18n.t('src_reverse'), value: UI.gwh(s.rows.find(r => r.reverse).kwh, 1) + ' <small>GWh</small>', sub: L('រាប់ជាប្រភពចូល GS', 'counted as a source into the GS'), badge: UI.sampleBadge() })}
           ${UI.kpi({ label: 'BESS', value: UI.gwh(s.rows.find(r => r.bess).kwh, 1) + ' <small>GWh</small>', sub: L('BESS 6 ចំណុច · Net', '6 BESS points · net') })}
         </div>` +

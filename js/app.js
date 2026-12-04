@@ -18,7 +18,7 @@
   Router.register('/dashboard', DashboardScreen);
 
   /* Generation menu */
-  ['/gen/plants', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm']
+  ['/gen/plants', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm']
     .forEach(r => Router.register(r, GenerationScreen));
 
   /* Transmission menu */
