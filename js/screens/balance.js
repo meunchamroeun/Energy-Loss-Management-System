@@ -36,10 +36,10 @@ i18n.add({
   ntl_cabins:     { en: 'Cabins with the highest estimated NTL', km: 'កាប៊ីនដែល NTL ប៉ាន់ស្មានខ្ពស់បំផុត' },
   cf_matrix:      { en: 'Confirmation by month and department', km: 'ការបញ្ជាក់តាមខែ និងនាយកដ្ឋាន' },
   cf_check:       { en: 'Checks before confirming',             km: 'ការពិនិត្យមុនបញ្ជាក់' },
-  cf_locked:      { en: 'Locked · a change needs approval',     km: 'បានចាក់សោ · ការកែត្រូវការការអនុម័ត' },
-  cf_request:     { en: 'Request change',                       km: 'ស្នើកែ' },
-  cf_request_msg: { en: 'Reason for the change. The request goes to the approver and is logged.', km: 'មូលហេតុនៃការកែ។ សំណើត្រូវផ្ញើទៅអ្នកអនុម័ត ហើយកត់ត្រាទុក។' },
-  cf_requested:   { en: 'Change request sent for approval',     km: 'បានផ្ញើសំណើកែ ទៅអ្នកអនុម័ត' },
+  cf_locked:      { en: 'Confirmed',     km: 'បានបញ្ជាក់' },
+  cf_request:     { en: 'Reopen',                       km: 'បើកវិញ' },
+  cf_request_msg: { en: 'Reason for reopening. It is written to the audit log.', km: 'មូលហេតុនៃការបើកវិញ។ កត់ក្នុង Audit log។' },
+  cf_requested:   { en: 'Reopened · confirm again',     km: 'បានបើកវិញ · ត្រូវបញ្ជាក់ម្តងទៀត' },
   cf_go:          { en: 'Open',                                 km: 'បើក' },
   cf_order:       { en: 'Order of work each month',             km: 'លំដាប់ការងារប្រចាំខែ' },
   audit_recent:   { en: 'Recent activity',                      km: 'សកម្មភាពថ្មីៗ' },
@@ -240,7 +240,7 @@ const BalanceScreen = (() => {
       const s = cf[x.d];
       const canDst = x.d === 'dst' && s.state !== 'confirmed' && d.billingUploaded;
       const act = s.state === 'confirmed'
-        ? `<div class="muted-sm">${i18n.t('cf_confirmed_by', { who: UI.who(s.by), date: s.date })}</div><div class="lock-line">${UI.icon('lock')} ${i18n.t('cf_locked')} <button class="btn btn-ghost btn-sm" data-req="${x.d}" data-need="confirm:${x.d}">${i18n.t('cf_request')}</button></div>`
+        ? `<div class="muted-sm">${i18n.t('cf_confirmed_by', { who: UI.who(s.by), date: s.date })}</div><div class="lock-line">${UI.icon('check-circle')} ${i18n.t('cf_locked')} <button class="btn btn-ghost btn-sm" data-req="${x.d}" data-need="confirm:${x.d}">${i18n.t('cf_request')}</button></div>`
         : x.route ? `<button class="btn btn-primary btn-sm" data-go="${x.route}">${i18n.t('cf_go')} →</button>`
         : canDst ? `<button class="btn btn-primary btn-sm" data-cfdst="1" data-need="confirm:dst">${i18n.t('cf_confirm_btn')}</button>`
         : `<button class="btn btn-ghost btn-sm" disabled data-need="confirm:dst">${i18n.t('cf_confirm_btn')}</button>`;
@@ -287,7 +287,8 @@ const BalanceScreen = (() => {
           onConfirm: () => { const u = AuthService.getUser(); DataService.setConfirmed(m, 'dst', u ? u.name : 'role_dst'); DataService.logAudit(i18n.t('pg_bal_confirm'), i18n.t('role_dst'), UI.monthLabel(m)); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload(); } });
         $c.querySelectorAll('[data-req]').forEach(b2 => b2.onclick = () => UI.prompt({ title: i18n.t('cf_request') + ' · ' + UI.deptLabel(b2.dataset.req) + ' · ' + UI.monthLabel(m),
           message: i18n.t('cf_request_msg'), confirmText: i18n.t('cf_request'),
-          onConfirm: r => { DataService.logAudit(i18n.t('cf_request'), UI.deptLabel(b2.dataset.req) + ' · ' + UI.monthLabel(m), r); Toast.show(i18n.t('cf_requested'), 'success'); Router.reload(); } }));
+          onConfirm: r => { if (!r) return; const sv = Storage.get('confirm_' + m) || {}; sv[b2.dataset.req] = { state: 'pending', reopened: true }; Storage.set('confirm_' + m, sv);
+            DataService.logAudit(i18n.t('cf_request'), UI.deptLabel(b2.dataset.req) + ' · ' + UI.monthLabel(m), r); Toast.show(i18n.t('cf_requested'), 'success'); Router.reload(); } }));
       },
     };
   }

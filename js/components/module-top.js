@@ -87,7 +87,7 @@ const ModuleTop = (() => {
     id: 'gen',
     routes: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'],
     /* these views open on their own table, so the plant cards are not repeated */
-    noMain: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/energy-out', '/gen/confirm'],
+    noMain: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'],
     filters: () => [
       { id: 'type', options: opts('mt_all_types', Object.keys(TYPE_COL).map(t => [t, i18n.t(t)])) },
       { id: 'kv', options: opts('mt_all_kv', [['230 kV', '230 kV'], ['115 kV', '115 kV'], ['22 kV', '22 kV']]) },
@@ -103,7 +103,7 @@ const ModuleTop = (() => {
         UI.kpi({ icon: 'zap', label: i18n.t('mt_billable'), value: UI.gwh(b.A) + ' <small>GWh</small>', sub: L('ប្រគល់ទៅកម្រិត L1', 'handed to level L1') }),
         UI.kpi({ icon: 'gauge', label: L('នាឡិកាស្ទង់រោងចក្រ', 'Plant meters'), value: 324, sub: L(`${hes} ភ្ជាប់ HES`, `${hes} on HES`), ring: hes / 324 * 100, tone: 'ok' }),
         UI.kpi({ icon: 'alert-triangle', label: i18n.t('pg_gen_mb'), value: open, sub: L('លើសកម្រិត 0.4%', 'above the 0.4% limit'), tone: open ? 'warn' : 'ok', ring: open / Math.max(1, mb.length) * 100 }),
-        UI.kpi({ icon: 'activity', label: L('តម្លៃប៉ាន់ស្មាន', 'Estimated values'), value: est, sub: L('ត្រូវអនុម័តមុនបញ្ជាក់', 'need approval before confirming'), tone: est ? 'warn' : 'ok', ring: est ? 50 : 100 }),
+        UI.kpi({ icon: 'activity', label: L('តម្លៃប៉ាន់ស្មាន', 'Estimated values'), value: est, sub: L('ត្រូវពិនិត្យមុនបញ្ជាក់', 'to check before confirming'), tone: est ? 'warn' : 'ok', ring: est ? 50 : 100 }),
       ]);
     },
     main: m => {

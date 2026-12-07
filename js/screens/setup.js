@@ -111,7 +111,7 @@ i18n.add({
   au_d_ack:       { en: 'Backup meter CT checked, values agree after correction', km: 'ពិនិត្យ CT នាឡិកាស្ទង់ Backup តម្លៃត្រូវគ្នាក្រោយកែ' },
   au_d_recalc:    { en: 'After a multiplier change on GS10', km: 'ក្រោយកែមេគុណនៅ GS10' },
   au_d_pending:   { en: 'Waiting for the Main vs Backup checks', km: 'រង់ចាំការពិនិត្យ Main ធៀប Backup' },
-  au_d_ok:        { en: 'Confirmed and locked',        km: 'បានបញ្ជាក់ និងចាក់សោ' },
+  au_d_ok:        { en: 'Confirmed',        km: 'បានបញ្ជាក់' },
   au_d_replace:   { en: 'Mitsubishi 31512044 → EDMI 31588210', km: 'Mitsubishi 31512044 → EDMI 31588210' },
   au_d_thresh:    { en: 'Cabin loss 5% · 1,000 kWh',   km: 'Loss កាប៊ីន 5% · 1,000 kWh' },
   au_d_mult:      { en: '1500/5 → 2500/5 · ×300 → ×500', km: '1500/5 → 2500/5 · ×300 → ×500' },
@@ -159,10 +159,10 @@ const SetupScreen = (() => {
       <div class="settings-hub-card" data-go="${h.route}">
         <div class="settings-hub-card-icon">${UI.icon(h.icon)}</div>
         <div class="settings-hub-card-title">${i18n.t(h.label)}</div>
-        <div class="settings-hub-card-desc">${L(h.desc[0], h.desc[1])}</div>
+        <div class="settings-hub-card-desc">${h.route === '/setup/formulas' && Access.formulaViews().join() === 'gen' ? L('រូបមន្តថាមពលចេញតាមរោងចក្រ មានកំណែ និងថ្ងៃចាប់ផ្តើម', 'Energy-out formula of each plant, with versions and start dates') : h.route === '/setup/thresholds' && AlertService.depts().length === 1 ? L('កម្រិតជូនដំណឹង % និង kWh', 'Alert limits in % and kWh') : L(h.desc[0], h.desc[1])}</div>
         <div style="margin-top:auto;padding-top:12px;"><span class="btn btn-ghost" style="font-size:0.8125rem;padding:6px 12px;">${i18n.t('hub_configure')} →</span></div>
       </div>`).join('');
-    $c.innerHTML = `<div class="page-header"><div class="page-header-row"><div><h1>${i18n.t('nv_config')}</h1><p>${i18n.t('hub_sub')}</p></div></div></div>
+    $c.innerHTML = `<div class="page-header"><div class="page-header-row"><div><h1>${i18n.t('nv_config')}</h1>${Access.isAdmin() ? `<p>${i18n.t('hub_sub')}</p>` : ''}</div></div></div>
       <div class="settings-hub-grid">${cards}</div>`;
     $c.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => Router.go(el.dataset.go)));
   }
@@ -175,7 +175,7 @@ const SetupScreen = (() => {
     const body = page();
     $c.innerHTML = UI.pageHeader({
       title: UI.titleFor(path),
-      sub: { '/setup/formulas': i18n.t('fx_sub'), '/setup/plans': i18n.t('pl_sub') }[path] || i18n.t('set_sub'), tabs: Sidebar.groupItems('setup'), active: path, actions: body.actions || '', month: body.month !== false,
+      sub: Access.isAdmin() ? ({ '/setup/formulas': i18n.t('fx_sub'), '/setup/plans': i18n.t('pl_sub') }[path] || i18n.t('set_sub')) : '', tabs: Sidebar.groupItems('setup'), active: path, actions: body.actions || '', month: body.month !== false,
     }) + body.html;
     UI.bindPage($c);
     ElmsPager.bind($c);
@@ -335,11 +335,11 @@ const SetupScreen = (() => {
     return {
       month: false,
       html: bar + hero +
-        UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions'), sub: L('ចូលជាធរមានតាមថ្ងៃ · គ្មានជំហានអនុម័ត · ចុច «មើល» ដើម្បីបង្ហាញធាតុខាងក្រោម', 'Takes effect on its date · no approval step · click “View” to show its terms below'),
+        UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions'),
           body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: L('ចាប់ពីថ្ងៃ', 'From') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }, { label: L('ប្តូរពីកំណែមុន', 'Change from previous') }, { label: '', align: 'r' }], verRows, { cls: 'fx-vtable' }), cls: 'mb-md' }) +
         UI.card({ title: L('ធាតុរូបមន្ត', 'Formula terms') + ' · ' + sel.ver,
           body: UI.table([{ label: L('សញ្ញា', 'Sign') }, { label: L('ធាតុ', 'Term') }, { label: L('នាឡិកាស្ទង់', 'Meter') }, { label: 'Register' }, { label: L('ពិពណ៌នា', 'Description') }, { label: i18n.t('source') }], termRows, { cls: 'fx-ttable' }), cls: 'mb-md' }) +
-        `<div class="note-line">${L('ថាមពលចេញអាចអវិជ្ជមាន (រោងចក្រនាំចូលច្រើនជាងនាំចេញ)៖ រក្សាសញ្ញា មិនកំណត់ជាសូន្យ។ ខែដែលប្តូររូបមន្តពាក់កណ្តាលខែ ប្រើកំណែនីមួយៗសម្រាប់ថ្ងៃរបស់វា។', 'Energy out can be negative (the plant imports more than it exports): the sign is kept, not set to zero. When the formula changes within a month, each version is used for its own days.')}</div>`,
+        ``,
       bind($c) {
         _fxBindHead($c);
         const cr = $c.querySelector('#fx-create'); if (cr) cr.onclick = _fxPickPlant;
@@ -404,7 +404,7 @@ const SetupScreen = (() => {
         <div class="fx-chips-h">${L('ចុច Channel ដើម្បីថែមជាធាតុ +/−', 'Click a channel to add it as a + or − term')}</div>
         <div class="fx-chips" id="fe-chips"></div>
         <div class="fx-preview" id="fe-prev"></div>
-        <div class="muted-sm">${L('សញ្ញា', 'Fields with')} <span class="req">*</span> ${L('ពណ៌ក្រហម = ត្រូវបំពេញ · រក្សាទុក៖ ចូលជាធរមានតាមថ្ងៃ (គ្មានការអនុម័ត) · កត់ក្នុង Audit log', 'in red are required · saved: takes effect on its date (no approval) · written to the audit log')}</div>
+        <div class="muted-sm">${L('សញ្ញា', 'Fields with')} <span class="req">*</span> ${L('ពណ៌ក្រហម = ត្រូវបំពេញ', 'in red are required')}</div>
       </div>
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
@@ -602,7 +602,7 @@ const SetupScreen = (() => {
           now[t.key] ? `<span class="badge badge-warning">${now[t.key]}</span>` : '<span class="muted-sm">0</span>', `<button class="btn btn-ghost btn-sm" data-sv="${t.key}" data-need="thresh:${t.dept}">${i18n.t('save')}</button>`])),
       cls: 'mb-md' })).join('');
     return {
-      html: `<div class="note-box mb-md">${i18n.t('th_rule')}</div>` + cards,
+      html: cards,
       bind($c) {
         $c.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => {
           const k = b.dataset.sv, v = {};

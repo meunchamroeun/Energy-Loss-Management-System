@@ -186,7 +186,8 @@ const UI = (() => {
 
   function filterBar({ path, month, top, ytd }) {
     const ok = r => typeof Access === 'undefined' || Access.canRoute(r);
-    let seg = Sidebar.segFor(path).filter(s => ok(s.route));
+    /* Generation pages are listed in the sidebar group, so no second row of tabs */
+    let seg = path.indexOf('/gen/') === 0 ? [] : Sidebar.segFor(path).filter(s => ok(s.route));
     if (path.indexOf('/setup/') === 0) seg = Sidebar.PAGES.filter(x => x.route.indexOf('/setup/') === 0 && ok(x.route)).map(x => ({ route: x.route, label: i18n.t(x.label) }));
     const segHtml = seg.length > 1 ? `<div class="view-switcher">${seg.map(s => `<button class="view-btn${s.route === path ? ' active' : ''}" data-seg="${s.route}">${s.label}</button>`).join('')}</div>` : '';
     const fl = top && top.filters ? top.filters(DataService.getMonth()) : [];
