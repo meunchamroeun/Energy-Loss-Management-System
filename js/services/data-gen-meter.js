@@ -70,6 +70,13 @@ const GenMeter = (() => {
       if (add.length) { v = v.concat(add); Storage.set(KEY, v); }
       Storage.set('genmeter_seed_elms5', 1);
     }
+    /* meters in OMMD come from OMMD (device list): they are listed for mapping, never created in ELMS */
+    if (!Storage.get('genmeter_seed_ommd')) {
+      const add = OMMD.filter(d => !v.some(m => m.serial === d.serial)).map(d => ({ id: 'MO' + d.serial, src: 'OMMD', serial: d.serial, brand: d.brand, model: d.model, type: d.type,
+        digits: 8, dec: 2, regs: ['2.8.0', '1.8.0'], regNotes: {}, data: 'HES', install: '2024-01-15', first: 0, seal: '', plantId: '', point: '', role: '' }));
+      if (add.length) { v = v.concat(add); Storage.set(KEY, v); }
+      Storage.set('genmeter_seed_ommd', 1);
+    }
     return v;
   };
   const save = v => Storage.set(KEY, v);
