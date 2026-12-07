@@ -611,7 +611,7 @@ select.ss-native { display: none !important; }
 .fx-hint svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }
 
 .ss-box.is-invalid { border-color: var(--c-error, #e03131); }
-.ss-box.ss-disabled { opacity: .55; cursor: not-allowed; }
+.ss-box.ss-disabled { cursor: not-allowed; }
 .ss-box .ss-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Generation formulas: bar, formula in force, editor rows */
@@ -646,3 +646,8 @@ select.ss-native { display: none !important; }
 /* selects look like the other fields: same white background as inputs */
 .ss-box.form-input { background-color: var(--c-surface); border-color: var(--c-border-2); }
 .ss-box.form-input:hover { border-color: var(--c-primary); }
+
+/* fields that cannot be changed (disabled, read-only or shown values): light grey */
+.form-input:disabled, .form-input[readonly], .form-input.is-ro, .ss-box.form-input.ss-disabled, .ss-box.ss-disabled {
+  background-color: var(--c-surface-2) !important; color: var(--c-text-2, var(--c-muted)); border-color: var(--c-border-2); cursor: not-allowed; opacity: 1; }
+.form-input:disabled:hover, .ss-box.ss-disabled:hover { border-color: var(--c-border-2); }

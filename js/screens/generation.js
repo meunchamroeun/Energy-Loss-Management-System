@@ -427,7 +427,7 @@ const GenerationScreen = (() => {
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('ខ្ទង់អំណាន', 'Reading digits')} <span class="req">*</span></label>${inp('gm-dig', m.digits, '6', ' inputmode="numeric"')}</div>
           <div class="form-group"><label class="form-label">${L('ខ្ទង់ទសភាគ', 'Decimals')} <span class="req">*</span></label>${inp('gm-dec', m.dec, '2', ' inputmode="numeric"')}</div>
-          <div class="form-group"><label class="form-label">${L('តម្លៃវិលខួប', 'Rollover value')}</label><div class="form-input" id="gm-roll" style="background:var(--c-surface-2,#f4f4f4)">—</div></div>
+          <div class="form-group"><label class="form-label">${L('តម្លៃវិលខួប', 'Rollover value')}</label><div class="form-input is-ro" id="gm-roll">—</div></div>
         </div>
         <div class="form-group"><label class="form-label">Register <span class="req">*</span></label><div style="display:flex;flex-wrap:wrap;gap:14px">${GenMeter.REGS.map(g => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="gm-reg" value="${g.id}"${m.regs.includes(g.id) ? ' checked' : ''}> ${L(g.km, g.en)}</label>`).join('')}</div></div>
         <div class="gm-step">${L('ទិន្នន័យ', 'Data')}</div>

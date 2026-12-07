@@ -201,6 +201,7 @@ const SearchKit = (() => {
     sel.after(box);
     const sync = () => { box.querySelector('.ss-label').textContent = label(); box.classList.toggle('is-invalid', sel.classList.contains('is-invalid')); box.classList.toggle('ss-disabled', sel.disabled); };
     sel._ssSync = sync;
+    sync();
     sel.addEventListener('change', sync);
     new MutationObserver(sync).observe(sel, { attributes: true, attributeFilter: ['class', 'disabled'], childList: true, subtree: true });
     box.addEventListener('click', e => { e.stopPropagation(); e.preventDefault();   /* inside a <label>: stop it re-clicking the hidden select, which would close the list */
