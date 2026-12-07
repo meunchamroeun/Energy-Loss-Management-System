@@ -44,8 +44,31 @@ const GenMeter = (() => {
     { serial: '7710045', brand: 'Mitsubishi', model: 'ME-96', type: 'IoT', company: 'EDC' },
   ];
 
-  const list = () => Storage.get(KEY) || [];
+  /* sample meters mapped to two plants, so Main/Backup and the swap can be shown (OMMD sample serials) */
+  const SEED = [
+    { id: 'MS1', serial: '46100231', plantId: 'P16', point: 'line_out', role: 'Main' },
+    { id: 'MS2', serial: '46100232', plantId: 'P16', point: 'line_out', role: 'Backup' },
+    { id: 'MS3', serial: '218840015', plantId: 'P14', point: 'line_out', role: 'Main' },
+    { id: 'MS4', serial: '218840016', plantId: 'P14', point: 'line_out', role: 'Backup' },
+  ].map(x => { const d = OMMD.find(o => o.serial === x.serial);
+    return Object.assign({ src: 'OMMD', brand: d.brand, model: d.model, type: d.type, digits: 8, dec: 2, regs: ['2.8.0', '1.8.0'], data: 'HES', install: '2024-01-15', first: 0, seal: '' }, x); });
+  const SW_KEY = 'genmeter_swaps';
+  const raw = () => { const v = Storage.get(KEY); if (v) return v; Storage.set(KEY, SEED); return SEED.map(x => Object.assign({}, x)); };
   const save = v => Storage.set(KEY, v);
+  const swaps = () => Storage.get(SW_KEY) || [];
+  /* a swap takes effect on its date: apply the ones that are due, once */
+  function applyDue() {
+    const sw = swaps(), t = new Date().toISOString().slice(0, 10);
+    const due = sw.filter(x => !x.applied && x.from <= t).sort((a, b) => a.from.localeCompare(b.from));
+    if (!due.length) return;
+    const all = raw();
+    due.forEach(x => {
+      all.forEach(m => { if (m.plantId === x.pid && m.point === x.point) { if (m.id === x.newMainId) m.role = 'Main'; else if (m.role === 'Main') m.role = 'Backup'; } });
+      x.applied = true;
+    });
+    save(all); Storage.set(SW_KEY, sw);
+  }
+  const list = () => { applyDue(); return raw(); };
   const find = id => list().find(m => m.id === id) || null;
   const bySerial = s => list().find(m => m.serial === String(s).trim()) || null;
   const byPlant = pid => list().filter(m => m.plantId === pid);
@@ -144,5 +167,43 @@ const GenMeter = (() => {
     if (before !== after) DataService.logAudit(L('ភ្ជាប់នាឡិកាស្ទង់ទៅរោងចក្រ', 'Map meters to plant'), plantName, (before || '—') + ' → ' + (after || '—'));
   }
 
-  return { POINTS, TYPES, BRANDS, REGS, OMMD, list, find, bySerial, byPlant, ommdFree, pointName, point, rollover, check, add, edit, remove, checkMap, assign };
+  /* Main ↔ Backup at one metering point of a plant, from a date (no approval; written to the audit log) */
+  function swapCheck(x) {
+    const e = [];
+    const at = byPlant(x.pid).filter(m => m.point === x.point);
+    const main = at.find(m => m.role === 'Main'), nm = at.find(m => m.id === x.newMainId);
+    if (!x.pid) e.push(L('ត្រូវជ្រើសរោងចក្រ', 'Choose the plant'));
+    if (!x.point) e.push(L('ត្រូវជ្រើសចំណុចវាស់', 'Choose the metering point'));
+    else if (!main || !at.some(m => m.role === 'Backup')) e.push(L('ចំណុចវាស់នេះត្រូវមានទាំង Main និង Backup', 'This point needs both a Main and a Backup'));
+    if (!nm || nm.role !== 'Backup') e.push(L('ត្រូវជ្រើសនាឡិកាស្ទង់ Backup ដែលនឹងក្លាយជា Main', 'Choose the Backup meter that becomes Main'));
+    if (!x.from) e.push(L('ត្រូវបញ្ចូលថ្ងៃចាប់ផ្តើម', 'Start date is required'));
+    else {
+      const mo = x.from.slice(0, 7);
+      if (DataService.MONTHS.includes(mo) && DataService.confirmation(mo).gen.state === 'confirmed') e.push(L('ថ្ងៃនេះស្ថិតក្នុងខែដែលបានបញ្ជាក់រួច៖ បើកខែវិញសិន ឬជ្រើសថ្ងៃក្រោយ', 'This date is in a confirmed month: reopen it first or pick a later date'));
+      if (swaps().some(w => w.pid === x.pid && w.point === x.point && !w.applied)) e.push(L('ចំណុចវាស់នេះមានការប្តូរដែលនឹងអនុវត្តរួចហើយ៖ លុបវាសិន', 'This point already has a swap waiting: cancel it first'));
+    }
+    if (!String(x.reason || '').trim()) e.push(L('ត្រូវបញ្ចូលមូលហេតុ', 'Reason is required'));
+    return e;
+  }
+  function swap(x, plantName) {
+    const e = swapCheck(x); if (e.length) return e;
+    const at = byPlant(x.pid).filter(m => m.point === x.point);
+    const oldMain = at.find(m => m.role === 'Main'), nm = at.find(m => m.id === x.newMainId);
+    const me = typeof AuthService !== 'undefined' ? AuthService.getUser() : null;
+    const rec = { id: 'SW' + Date.now().toString(36), pid: x.pid, plant: plantName, point: x.point, from: x.from, oldMain: oldMain.serial, newMain: nm.serial, newMainId: nm.id,
+      reason: String(x.reason).trim(), by: me ? me.name : '', at: new Date().toISOString().slice(0, 10), applied: false };
+    Storage.set(SW_KEY, swaps().concat(rec));
+    applyDue();
+    DataService.logAudit(L('ប្តូរ Main ↔ Backup', 'Swap Main ↔ Backup'), plantName + ' · ' + pointName(x.point), L('ពី ', 'from ') + x.from + ' · Main ' + oldMain.serial + ' → ' + nm.serial + ' · ' + rec.reason);
+    return [];
+  }
+  function cancelSwap(id) {
+    const sw = swaps(), r = sw.find(x => x.id === id);
+    if (!r || r.applied) return [L('បានអនុវត្តរួច មិនអាចលុបបានទេ', 'Already in effect: it cannot be cancelled')];
+    Storage.set(SW_KEY, sw.filter(x => x.id !== id));
+    DataService.logAudit(L('លុបការប្តូរ Main ↔ Backup', 'Cancel Main ↔ Backup swap'), r.plant + ' · ' + pointName(r.point), r.from + ' · ' + r.newMain);
+    return [];
+  }
+
+  return { POINTS, TYPES, BRANDS, REGS, OMMD, swaps, swapCheck, swap, cancelSwap, list, find, bySerial, byPlant, ommdFree, pointName, point, rollover, check, add, edit, remove, checkMap, assign };
 })();
