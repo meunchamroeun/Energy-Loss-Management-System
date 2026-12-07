@@ -76,6 +76,9 @@ const GenFormula = (() => {
       if (!String(y.meter || '').trim()) e.push(L('ធាតុ ' + n + '៖ ត្រូវមាននាឡិកាស្ទង់ (ប្រភពទិន្នន័យ)', 'Term ' + n + ': a meter (data source) is needed'));
       if (!REGS.some(r => r.id === y.reg)) e.push(L('ធាតុ ' + n + '៖ ត្រូវជ្រើស Register', 'Term ' + n + ': choose a register'));
     });
+    const sig = terms => terms.map(y => y.sign + String(y.name || '').trim() + '@' + String(y.meter || '').trim() + '|' + y.reg).join(';');
+    const prevV = vs.filter(f => !x.from || f.from < x.from).pop();
+    if (T.length && prevV && sig(prevV.terms) === sig(T)) e.push(L('ធាតុដូចកំណែមុន (' + prevV.from + ') ទាំងស្រុង៖ កែធាតុយ៉ាងតិចមួយ', 'The terms are the same as the previous version (' + prevV.from + '): change at least one term'));
     const names = T.map(y => String(y.name || '').trim()).filter(Boolean);
     if (new Set(names).size !== names.length) e.push(L('ឈ្មោះធាតុមិនអាចស្ទួន', 'Term names must be unique'));
     const ch = T.map(y => String(y.meter || '').trim() + '|' + y.reg);
@@ -111,5 +114,12 @@ const GenFormula = (() => {
     DataService.logAudit(L('លុបកំណែរូបមន្ត', 'Delete formula version'), pname(old.pid) + ' ' + old.ver, 'E = ' + expr(old.terms) + ' (' + old.from + ') · ' + reason, 'gen');
     return [];
   }
-  return { REGS, versions, current, state, find, expr, calc, check, add, edit, remove, TODAY };
+  /* what changed against the version before it */
+  function diff(pid, id) {
+    const vs = versions(pid), i = vs.findIndex(f => f.id === id);
+    if (i <= 0) return null;
+    const k = y => y.sign + y.name + '@' + y.meter + '|' + y.reg, a = vs[i - 1].terms.map(k), b = vs[i].terms.map(k);
+    return { add: vs[i].terms.filter(y => !a.includes(k(y))), del: vs[i - 1].terms.filter(y => !b.includes(k(y))) };
+  }
+  return { diff, REGS, versions, current, state, find, expr, calc, check, add, edit, remove, TODAY };
 })();

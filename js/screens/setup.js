@@ -310,7 +310,8 @@ const SetupScreen = (() => {
     }
     const verRows = vers.slice().reverse().map(v => ({ cls: v.id === _fxSel ? 'row-hl' : '', cells: [
       `<strong>${v.ver}</strong>`, `<code class="expr">E = ${GenFormula.expr(v.terms)}</code>`, v.from, UI.esc(v.ref) + (v.sample ? ' ' + UI.sampleBadge() : ''),
-      `<span class="badge ${ST[GenFormula.state(v)][0]}">${ST[GenFormula.state(v)][1]}</span>`, `<span class="muted-sm">${UI.esc(v.by || '—')} · ${v.at || ''}</span>`,
+      `<span class="badge ${ST[GenFormula.state(v)][0]}">${ST[GenFormula.state(v)][1]}</span>`, _fxDiff(v),
+      `<span class="muted-sm">${UI.esc(v.by || '—')}</span>`,
       `<span class="nw"><button class="btn btn-ghost btn-sm" data-fx-see="${v.id}">${L('មើល', 'View')}</button>${canEdit ? ` <button class="btn btn-ghost btn-sm" data-fx-copy="${v.id}">${L('ចម្លង', 'Copy')}</button>` : ''}${canEdit && GenFormula.state(v) === 'future' ? ` <button class="btn btn-ghost btn-sm" data-fx-edit="${v.id}">${L('កែ', 'Edit')}</button> <button class="btn btn-ghost btn-sm" data-fx-del="${v.id}">${L('លុប', 'Delete')}</button>` : ''}</span>`,
     ] }));
     const meters = GenMeter.list();
@@ -321,8 +322,8 @@ const SetupScreen = (() => {
     return {
       html: kpis + head +
         UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions') + ' · ' + UI.esc(P.name), sub: L('កំណែនីមួយៗមានថ្ងៃចូលជាធរមាន ឯកសារយោង និងមូលហេតុ · គ្មានជំហានអនុម័ត៖ ចូលជាធរមានតាមថ្ងៃ', 'Each version has a start date, a reference and a reason · no approval step: it takes effect on its date'),
-          right: canEdit ? `<button class="btn btn-primary btn-sm" id="fx-new">${UI.icon('plus')} ${i18n.t('new_version')}</button>` : newBtn('fx-ro'),
-          body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: i18n.t('valid_from') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }, { label: L('កែដោយ', 'By') }, { label: '' }], verRows), cls: 'mb-md' }) +
+          right: canEdit ? `<button class="btn btn-ghost btn-sm" id="fx-create">${UI.icon('plus')} ${L('រូបមន្តរោងចក្រផ្សេង', 'Formula for another plant')}</button> <button class="btn btn-primary btn-sm" id="fx-new">${UI.icon('plus')} ${i18n.t('new_version')}</button>` : newBtn('fx-ro'),
+          body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: i18n.t('valid_from') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }, { label: L('ប្តូរពីកំណែមុន', 'Change from previous') }, { label: L('កែដោយ', 'By') }, { label: '' }], verRows), cls: 'mb-md' }) +
         `<div class="fx-grid">
           ${UI.card({ title: i18n.t('formula_terms') + ' · ' + sel.ver, sub: L('ធាតុនីមួយៗ៖ សញ្ញា នាឡិកាស្ទង់ និង Register', 'Each term: sign, meter and register'),
             body: UI.table([{ label: L('ធាតុ', 'Term') }, { label: L('សញ្ញា', 'Sign') }, { label: L('នាឡិកាស្ទង់', 'Meter') }, { label: 'Register' }, { label: L('ពិពណ៌នា', 'Description') }, { label: i18n.t('source') }], termRows) })}
@@ -332,6 +333,7 @@ const SetupScreen = (() => {
       bind($c) {
         _fxBindHead($c);
         const b = $c.querySelector('#fx-new'); if (b) b.onclick = () => _fxEditor(null, cur);
+        const cr = $c.querySelector('#fx-create'); if (cr) cr.onclick = _fxPickPlant;
         $c.querySelectorAll('[data-fx-see]').forEach(x => x.onclick = () => { _fxSel = x.dataset.fxSee; Router.reload(); });
         $c.querySelectorAll('[data-fx-copy]').forEach(x => x.onclick = () => _fxEditor(null, GenFormula.find(x.dataset.fxCopy)));
         $c.querySelectorAll('[data-fx-edit]').forEach(x => x.onclick = () => _fxEditor(x.dataset.fxEdit, GenFormula.find(x.dataset.fxEdit)));
@@ -354,6 +356,21 @@ const SetupScreen = (() => {
       },
     };
   }
+  function _fxDiff(v) {
+    const d = GenFormula.diff(v.pid, v.id);
+    if (!d) return `<span class="muted-sm">${L('កំណែដំបូង', 'first version')}</span>`;
+    const one = (y, k) => `<span class="fx-d fx-d-${k}">${k === 'add' ? L('ថែម', 'add') : L('ដក', 'remove')} ${y.sign === '-' ? '−' : '+'}${UI.esc(y.name)}</span>`;
+    return d.add.map(y => one(y, 'add')).concat(d.del.map(y => one(y, 'del'))).join(' ') || `<span class="muted-sm">—</span>`;
+  }
+  /* create a formula for a plant that has none: pick the plant, then the editor opens */
+  function _fxPickPlant() {
+    const none = GenReport.rows().filter(p => !GenFormula.versions(p.id).length);
+    if (!none.length) { Toast.show(L('រោងចក្រទាំងអស់មានរូបមន្តរួចហើយ៖ ប្រើ «កំណែថ្មី»', 'Every plant has a formula: use “New version”'), 'info'); return; }
+    UI.formModal({ title: L('បង្កើតរូបមន្តសម្រាប់រោងចក្រ', 'Create a formula for a plant'), intro: L('រោងចក្រដែលមិនទាន់មានរូបមន្ត', 'Plants without a formula') + ' (' + none.length + ')',
+      fields: [{ id: 'pid', label: i18n.t('plant') + ' *', type: 'select', options: none.map(p => [p.id, p.name]) }], confirmText: L('បន្ទាប់', 'Next'),
+      validate: v => v.pid ? '' : L('ជ្រើសរោងចក្រ', 'Choose a plant'),
+      onSave: v => { _formulaPlant = v.pid; _fxSel = null; Router.reload(); setTimeout(() => _fxEditor(null, null), 50); } });
+  }
   function _fxBindHead($c) {
     $c.querySelector('#fx-plant').onchange = e => { _formulaPlant = e.target.value; _fxSel = null; Router.reload(); };
     $c.querySelector('#fx-miss').onchange = e => { _fxMiss = e.target.checked; Router.reload(); };
@@ -369,6 +386,7 @@ const SetupScreen = (() => {
     bd.innerHTML = `<div class="modal modal-wide">
       <div class="modal-header"><div class="modal-title">${id ? L('កែកំណែ', 'Edit version') + ' ' + base.ver : i18n.t('new_version')} · ${UI.esc(P.name)}</div></div>
       <div class="modal-body">
+        <div id="fe-err"></div>
         <div class="form-row" style="grid-template-columns:1fr 2fr">
           <div class="form-group"><label class="form-label">${i18n.t('valid_from')} <span class="req">*</span></label><input class="form-input" id="fe-from" type="date" value="${id ? base.from : nextMonth}"></div>
           <div class="form-group"><label class="form-label">${i18n.t('agreement_ref')} <span class="req">*</span></label><input class="form-input" id="fe-ref" value="${id ? UI.esc(base.ref) : ''}" placeholder="${L('ឧ. កំណត់ហេតុអង្គប្រជុំ EDC–IPP ថ្ងៃ…', 'e.g. MoM EDC–IPP of …')}"></div>
@@ -378,8 +396,9 @@ const SetupScreen = (() => {
         <datalist id="fe-meters">${sugg.map(s => `<option value="${UI.esc(s)}">`).join('')}</datalist>
         <div id="fe-terms"></div>
         <div style="display:flex;gap:8px;margin:6px 0"><button class="btn btn-ghost btn-sm" data-add="+">${UI.icon('plus')} ${L('ធាតុ +', 'Term +')}</button><button class="btn btn-ghost btn-sm" data-add="-">${UI.icon('plus')} ${L('ធាតុ −', 'Term −')}</button></div>
+        <div class="fx-chips-h">${L('ចុច Channel ដើម្បីថែមជាធាតុ +/−', 'Click a channel to add it as a + or − term')}</div>
+        <div class="fx-chips" id="fe-chips"></div>
         <div class="fx-preview" id="fe-prev"></div>
-        <div id="fe-err"></div>
         <div class="muted-sm">${L('សញ្ញា', 'Fields with')} <span class="req">*</span> ${L('ពណ៌ក្រហម = ត្រូវបំពេញ · រក្សាទុក៖ ចូលជាធរមានតាមថ្ងៃ (គ្មានការអនុម័ត) · កត់ក្នុង Audit log', 'in red are required · saved: takes effect on its date (no approval) · written to the audit log')}</div>
       </div>
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
@@ -389,23 +408,46 @@ const SetupScreen = (() => {
       $('#fe-terms').innerHTML = UI.table([{ label: L('សញ្ញា', 'Sign') }, { label: L('ឈ្មោះធាតុ', 'Term name') }, { label: L('នាឡិកាស្ទង់', 'Meter') }, { label: 'Register' }, { label: L('ពិពណ៌នា', 'Description') }, { label: '' }],
         terms.map((y, i) => [
           `<select class="form-input fe-f" data-i="${i}" data-k="sign" style="width:64px"><option value="+"${y.sign === '+' ? ' selected' : ''}>+</option><option value="-"${y.sign === '-' ? ' selected' : ''}>−</option></select>`,
-          `<input class="form-input fe-f" data-i="${i}" data-k="name" value="${UI.esc(y.name)}" style="width:110px">`,
-          `<input class="form-input fe-f" data-i="${i}" data-k="meter" list="fe-meters" value="${UI.esc(y.meter)}" placeholder="${L('ជ្រើស ឬវាយ', 'pick or type')}" style="width:210px">`,
-          `<select class="form-input fe-f" data-i="${i}" data-k="reg" style="min-width:150px">${GenFormula.REGS.map(r => `<option value="${r.id}"${r.id === y.reg ? ' selected' : ''}>${L(r.km, r.en)}</option>`).join('')}</select>`,
-          `<input class="form-input fe-f" data-i="${i}" data-k="note" value="${UI.esc(y.note || '')}" style="min-width:180px;width:100%">`,
+          `<input class="form-input fe-f" data-i="${i}" data-k="name" value="${UI.esc(y.name)}" style="width:90px">`,
+          `<input class="form-input fe-f" data-i="${i}" data-k="meter" list="fe-meters" value="${UI.esc(y.meter)}" placeholder="${L('ជ្រើស ឬវាយ', 'pick or type')}" style="width:190px">`,
+          `<select class="form-input fe-f" data-i="${i}" data-k="reg" style="width:140px">${GenFormula.REGS.map(r => `<option value="${r.id}"${r.id === y.reg ? ' selected' : ''}>${L(r.km, r.en)}</option>`).join('')}</select>`,
+          `<input class="form-input fe-f" data-i="${i}" data-k="note" value="${UI.esc(y.note || '')}" style="width:150px">`,
           `<button class="btn btn-ghost btn-sm" data-rm="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button>`]));
       bd.querySelectorAll('.fe-f').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { terms[+el.dataset.i][el.dataset.k] = el.value; prev(); }));
       bd.querySelectorAll('[data-rm]').forEach(el => el.onclick = () => { terms.splice(+el.dataset.rm, 1); render(); });
       prev();
     }
-    const prev = () => { $('#fe-prev').innerHTML = `${L('មើលជាមុន', 'Preview')}: <code class="expr big">E = ${UI.esc(GenFormula.expr(terms)) || '—'}</code>`; };
+    /* channels of the plant: its meters in ELMS and the meters already used in its formulas */
+    const chans = [];
+    GenMeter.byPlant(_formulaPlant).forEach(m => m.regs.forEach(r => chans.push({ meter: m.serial, reg: r, tag: m.role || '' })));
+    GenFormula.versions(_formulaPlant).forEach(f => f.terms.forEach(y => { if (!chans.some(c => c.meter === y.meter && c.reg === y.reg)) chans.push({ meter: y.meter, reg: y.reg, tag: '' }); }));
+    const regName = r => ({ '2.8.0': 'Export', '1.8.0': 'Import', '3.8.0': 'Import varh', '4.8.0': 'Export varh' })[r] || r;
+    $('#fe-chips').innerHTML = chans.length ? chans.map((c, i) => `<span class="fx-chip"><button type="button" data-ch="${i}" data-s="+" title="+">+</button><span>${UI.esc(c.meter)} · <code>${c.reg}</code></span><button type="button" data-ch="${i}" data-s="-" title="−">−</button></span>`).join('')
+      : `<span class="muted-sm">${L('រោងចក្រនេះមិនទាន់មាននាឡិកាស្ទង់ក្នុង ELMS៖ ភ្ជាប់នៅ Tab «រោងចក្រ» ឬវាយឈ្មោះនាឡិកាស្ទង់ក្នុងធាតុ', 'This plant has no meter in ELMS yet: map one in the “Plants” tab, or type the meter in the term')}</span>`;
+    bd.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => {
+      const c = chans[+b.dataset.ch];
+      if (terms.some(y => y.meter === c.meter && y.reg === c.reg)) { Toast.show(L('Channel នេះមានក្នុងរូបមន្តរួចហើយ', 'This channel is already in the formula'), 'info'); return; }
+      let nm = regName(c.reg), k = 2; while (terms.some(y => y.name === nm)) nm = regName(c.reg) + ' ' + k++;
+      terms.push({ name: nm, sign: b.dataset.s, meter: c.meter, reg: c.reg, note: c.tag }); render();
+    });
+    const prev = () => {
+      const probs = GenFormula.check(_formulaPlant, { from: '9999-12-31', ref: '-', reason: '-', terms }, id).filter(m => !/9999|ថ្ងៃ|date/i.test(m));
+      $('#fe-prev').innerHTML = `${L('មើលជាមុន', 'Preview')}: <code class="expr big">E = ${UI.esc(GenFormula.expr(terms)) || '—'}</code> ` +
+        (probs.length ? `<span class="fx-bad" title="${UI.esc(probs.join(' · '))}">✗ ${L('មិនទាន់ត្រឹមត្រូវ', 'Not valid yet')} (${probs.length})</span>` : `<span class="fx-ok">✓ ${L('រូបមន្តត្រឹមត្រូវ', 'Valid formula')}</span>`);
+    };
     bd.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { terms.push({ name: '', sign: b.dataset.add, meter: '', reg: b.dataset.add === '+' ? '2.8.0' : '1.8.0', note: '' }); render(); const ins = bd.querySelectorAll('[data-k="name"]'); ins[ins.length - 1].focus(); });
     render();
     $('[data-x]').onclick = () => bd.remove();
     $('[data-ok]').onclick = () => {
       const x = { from: $('#fe-from').value, ref: $('#fe-ref').value, reason: $('#fe-reason').value, terms };
       const e = id ? GenFormula.edit(id, x) : GenFormula.add(_formulaPlant, x);
-      if (e.length) { $('#fe-err').innerHTML = `<div class="form-err">${e.map(UI.esc).join('<br>')}</div>`; bd.querySelectorAll('.form-group').forEach(g => { const f = g.querySelector('input'); if (g.querySelector('.req') && f && !f.value.trim()) f.classList.add('is-invalid'); }); return; }
+      if (e.length) {
+        $('#fe-err').innerHTML = `<div class="form-err fx-err">${UI.icon('alert-triangle')} <div>${e.map(UI.esc).join('<br>')}</div></div>`;
+        bd.querySelectorAll('.form-group input, .fe-f').forEach(f => { const bad = (f.closest('.form-group') ? !!f.closest('.form-group').querySelector('.req') : ['name', 'meter'].includes(f.dataset.k)) && !f.value.trim(); f.classList.toggle('is-invalid', bad); });
+        bd.querySelector('.modal-body').scrollTop = 0;
+        const first = bd.querySelector('.is-invalid'); if (first) first.focus();
+        return;
+      }
       bd.remove(); _fxSel = null; Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
     };
   }
