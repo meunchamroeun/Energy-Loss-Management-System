@@ -365,7 +365,7 @@ const GenerationScreen = (() => {
             `<select class="form-input" data-r="${i}" data-f="meterId"><option value="">—</option>${meters.filter(m => m.id === x.meterId || !rows.some(y => y.meterId === m.id)).map(m => `<option value="${m.id}"${m.id === x.meterId ? ' selected' : ''}>${UI.esc(m.serial)} · ${m.brand}</option>`).join('')}</select>`,
             `<select class="form-input" data-r="${i}" data-f="point"><option value="">—</option>${GenMeter.POINTS.map(p => `<option value="${p.id}"${p.id === x.point ? ' selected' : ''}>${L(p.km, p.en)}</option>`).join('')}</select>`,
             `<select class="form-input" style="min-width:110px" data-r="${i}" data-f="role">${['Main', 'Backup'].map(o => `<option${o === x.role ? ' selected' : ''}>${o}</option>`).join('')}</select>`,
-            mt ? `<span class="muted-sm">${mt.src === 'OMMD' ? 'OMMD' : 'ELMS'} · CT ${mt.ctP}/${mt.ctS} · VT ${mt.vtP}/${mt.vtS} · ×${mt.mult}</span>` : '',
+            mt ? `<span class="muted-sm">${mt.src === 'OMMD' ? 'OMMD' : 'ELMS'} · ${UI.esc(mt.brand)} · ${mt.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')}</span>` : '',
             `<button class="btn btn-ghost btn-sm" data-r-del="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button>`,
           ];
         }));
@@ -400,7 +400,7 @@ const GenerationScreen = (() => {
   /* ── meter form: pick from OMMD or create in ELMS ── */
   function _gmModal(mid, opts) {
     opts = opts || {};
-    const m = mid ? GenMeter.find(mid) : { src: 'OMMD', serial: '', brand: 'Landis+Gyr', model: '', type: 'SmartMeter', ctP: '', ctS: '', vtP: '', vtS: '', mult: '', digits: 6, dec: 2, regs: ['2.8.0', '1.8.0'], data: 'HES', install: new Date().toISOString().slice(0, 10), first: 0, seal: '' };
+    const m = mid ? GenMeter.find(mid) : { src: 'OMMD', serial: '', brand: 'Landis+Gyr', model: '', type: 'SmartMeter', digits: 6, dec: 2, regs: ['2.8.0', '1.8.0'], data: 'HES', install: new Date().toISOString().slice(0, 10), first: 0, seal: '' };
     const ommd = GenMeter.ommdFree(m.serial);
     const bd = document.createElement('div');
     bd.className = 'modal-backdrop';
@@ -422,11 +422,6 @@ const GenerationScreen = (() => {
         </div>
         <div class="gm-step">${L('២. ការវាស់', '2. Measuring')}</div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
-          <div class="form-group"><label class="form-label">${L('ផលធៀប CT', 'CT ratio')} <span class="req">*</span></label><div style="display:flex;gap:4px;align-items:center">${inp('gm-ctp', m.ctP, '600', ' inputmode="decimal"')}/${inp('gm-cts', m.ctS, '5', ' inputmode="decimal"')}</div></div>
-          <div class="form-group"><label class="form-label">${L('ផលធៀប VT', 'VT ratio')} <span class="req">*</span></label><div style="display:flex;gap:4px;align-items:center">${inp('gm-vtp', m.vtP, '22000', ' inputmode="decimal"')}/${inp('gm-vts', m.vtS, '110', ' inputmode="decimal"')}</div></div>
-          <div class="form-group"><label class="form-label">${L('មេគុណ', 'Multiplier')} <span class="req">*</span> <span class="muted-sm">= CT × VT</span></label>${inp('gm-mult', m.mult, '', ' inputmode="decimal"')}</div>
-        </div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('ខ្ទង់អំណាន', 'Reading digits')} <span class="req">*</span></label>${inp('gm-dig', m.digits, '6', ' inputmode="numeric"')}</div>
           <div class="form-group"><label class="form-label">${L('ខ្ទង់ទសភាគ', 'Decimals')} <span class="req">*</span></label>${inp('gm-dec', m.dec, '2', ' inputmode="numeric"')}</div>
           <div class="form-group"><label class="form-label">${L('តម្លៃវិលខួប', 'Rollover value')}</label><div class="form-input" id="gm-roll" style="background:var(--c-surface-2,#f4f4f4)">—</div></div>
@@ -446,7 +441,6 @@ const GenerationScreen = (() => {
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     const $ = s => bd.querySelector(s);
-    let multTouched = !!mid;
     function syncSrc() {
       const o = $('#gm-src').value === 'OMMD';
       $('#gm-ser-o').style.display = o ? '' : 'none'; $('#gm-ser-e').style.display = o ? 'none' : '';
@@ -454,21 +448,17 @@ const GenerationScreen = (() => {
       if (o) { const d = GenMeter.OMMD.find(x => x.serial === $('#gm-ommd').value); if (d) { $('#gm-brand').value = d.brand; $('#gm-model').value = d.model; $('#gm-type').value = d.type; } }
     }
     function syncCalc() {
-      const v = GenMeter.multiplier({ ctP: $('#gm-ctp').value, ctS: $('#gm-cts').value, vtP: $('#gm-vtp').value, vtS: $('#gm-vts').value });
-      if (!multTouched && v !== null) $('#gm-mult').value = v;
       const r = GenMeter.rollover($('#gm-dig').value, $('#gm-dec').value);
       $('#gm-roll').textContent = r === null ? '—' : r.toLocaleString('en-US', { maximumFractionDigits: 3 });
     }
     $('#gm-src').onchange = syncSrc; $('#gm-ommd').onchange = syncSrc;
     $('#gm-type').addEventListener('change', () => { if ($('#gm-type').value === 'Mechanical') $('#gm-data').value = 'manual'; });
-    ['#gm-ctp', '#gm-cts', '#gm-vtp', '#gm-vts', '#gm-dig', '#gm-dec'].forEach(k => $(k).addEventListener('input', syncCalc));
-    $('#gm-mult').addEventListener('input', () => { multTouched = $('#gm-mult').value.trim() !== ''; });
+    ['#gm-dig', '#gm-dec'].forEach(k => $(k).addEventListener('input', syncCalc));
     syncSrc(); syncCalc();
     $('[data-x]').onclick = () => bd.remove();
     $('[data-ok]').onclick = () => {
       const o = $('#gm-src').value === 'OMMD';
       const x = { src: $('#gm-src').value, serial: o ? $('#gm-ommd').value : $('#gm-serial').value, brand: $('#gm-brand').value, model: $('#gm-model').value, type: $('#gm-type').value,
-        ctP: $('#gm-ctp').value, ctS: $('#gm-cts').value, vtP: $('#gm-vtp').value, vtS: $('#gm-vts').value, mult: $('#gm-mult').value,
         digits: $('#gm-dig').value, dec: $('#gm-dec').value, regs: [...bd.querySelectorAll('.gm-reg:checked')].map(c => c.value),
         data: $('#gm-data').value, install: $('#gm-inst').value, first: $('#gm-first').value, seal: $('#gm-seal').value };
       if (o && !x.serial) { $('#gm-err').innerHTML = _msg([L('ត្រូវជ្រើសលេខសេរីពី OMMD', 'Choose a serial from OMMD')], 'err'); _markReq(bd); return; }
@@ -486,11 +476,11 @@ const GenerationScreen = (() => {
     const plantName = (pid, mid) => { const p = pid && GenReport.find(pid); return p ? `<a class="link" data-gm-plant="${p.id}">${UI.esc(p.name)}</a>` : `<span class="warn-txt">${L('មិនទាន់ភ្ជាប់', 'Not mapped')}</span> <a class="link" data-gm-map="${mid}" data-need="enter:gen">${L('ភ្ជាប់', 'Map')}</a>`; };
     return UI.table([
       { label: L('លេខសេរី', 'Serial') }, { label: L('ប្រភព', 'Source') }, { label: L('ម៉ាក · ប្រភេទ', 'Brand · type') }, { label: L('រោងចក្រ', 'Plant') },
-      { label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: 'CT / VT' }, { label: L('មេគុណ', 'Multiplier'), align: 'r' },
+      { label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') },
       { label: L('វិលខួប', 'Rollover'), align: 'r' }, { label: L('ទិន្នន័យ', 'Data') }, { label: '' },
     ], list.map(m => [
       `<strong>${UI.esc(m.serial)}</strong>`, `<span class="badge ${m.src === 'OMMD' ? 'badge-neutral' : 'badge-info'}">${m.src}</span>`, UI.esc(m.brand) + (m.model ? ' ' + UI.esc(m.model) : '') + ' · ' + (m.type === 'Mechanical' ? L('មេកានិច', 'Mechanical') : m.type),
-      plantName(m.plantId, m.id), m.point ? GenMeter.pointName(m.point) : '—', m.role || '—', `${m.ctP}/${m.ctS} · ${m.vtP}/${m.vtS}`, UI.num(m.mult, 3),
+      plantName(m.plantId, m.id), m.point ? GenMeter.pointName(m.point) : '—', m.role || '—',
       GenMeter.rollover(m.digits, m.dec).toLocaleString('en-US'), m.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual'),
       `<span style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-gm-edit="${m.id}" data-need="enter:gen">${L('កែ', 'Edit')}</button> <button class="btn btn-ghost btn-sm" data-gm-del="${m.id}" data-need="enter:gen">${L('លុប', 'Delete')}</button></span>`,
     ]));
@@ -503,8 +493,8 @@ const GenerationScreen = (() => {
     bd.className = 'modal-backdrop';
     bd.innerHTML = `<div class="modal modal-wide">
       <div class="modal-header"><div class="modal-title">${UI.esc(p.name)} · ${i18n.t('meters')}</div></div>
-      <div class="modal-body">${UI.table([{ label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: L('លេខសេរី', 'Serial') }, { label: L('ប្រភព', 'Source') }, { label: L('ម៉ាក', 'Brand') }, { label: 'CT / VT' }, { label: L('មេគុណ', 'Multiplier'), align: 'r' }, { label: L('វិលខួប', 'Rollover'), align: 'r' }, { label: 'Register' }, { label: L('ទិន្នន័យ', 'Data') }],
-        ms.map(m => [GenMeter.pointName(m.point), m.role, `<strong>${UI.esc(m.serial)}</strong>`, m.src, UI.esc(m.brand), `${m.ctP}/${m.ctS} · ${m.vtP}/${m.vtS}`, UI.num(m.mult, 3), GenMeter.rollover(m.digits, m.dec).toLocaleString('en-US'), m.regs.join(', '), m.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')]))}</div>
+      <div class="modal-body">${UI.table([{ label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: L('លេខសេរី', 'Serial') }, { label: L('ប្រភព', 'Source') }, { label: L('ម៉ាក', 'Brand') }, { label: L('វិលខួប', 'Rollover'), align: 'r' }, { label: 'Register' }, { label: L('ទិន្នន័យ', 'Data') }],
+        ms.map(m => [GenMeter.pointName(m.point), m.role, `<strong>${UI.esc(m.serial)}</strong>`, m.src, UI.esc(m.brand), GenMeter.rollover(m.digits, m.dec).toLocaleString('en-US'), m.regs.join(', '), m.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')]))}</div>
       <div class="modal-footer"><button class="btn btn-ghost" data-ed data-need="enter:gen">${L('កែការភ្ជាប់', 'Edit mapping')}</button><button class="btn btn-primary" data-x>${i18n.t('close')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     if (typeof Access !== 'undefined' && Access.apply) Access.apply(bd);
@@ -594,8 +584,6 @@ const GenerationScreen = (() => {
         `${(4100000 + code.length * 97131 + i * 1373) % 90000000}`,
         brands[(code.length + i) % 2],
         offline ? `<span class="warn-txt">${i18n.t('offline_meter')}</span>` : i18n.t('smart_meter'),
-        (p.kv === '22 kV' ? 'CT 400/5 · VT 22000/110' : 'CT 1200/1 · VT 230000/110'),
-        p.kv === '22 kV' ? '16,000' : '2,509,090.9',
         offline ? '99,999' : '99,999,999',
         bess ? L('សាក 1.8.0 · បញ្ចេញ 2.8.0', 'Charge 1.8.0 · Discharge 2.8.0') : 'Import 1.8.0 · Export 2.8.0',
         offline ? UI.status('manual') : UI.status('measured'),
@@ -607,9 +595,9 @@ const GenerationScreen = (() => {
       <div class="modal-header"><div class="modal-title">${code} · ${i18n.t('meters')} ${UI.sampleBadge()}</div></div>
       <div class="modal-body">${UI.table([
         { label: i18n.t('meter') }, { label: i18n.t('role') }, { label: i18n.t('serial') }, { label: i18n.t('brand') },
-        { label: i18n.t('meter_type') }, { label: 'CT / VT' }, { label: i18n.t('multiplier'), align: 'r' }, { label: i18n.t('rollover'), align: 'r' }, { label: i18n.t('registers') }, { label: i18n.t('source') },
+        { label: i18n.t('meter_type') }, { label: i18n.t('rollover'), align: 'r' }, { label: i18n.t('registers') }, { label: i18n.t('source') },
       ], rows)}
-      <div class="note-line">${L('លេខស៊េរីរក្សាទុកជាអត្ថបទ។ មេគុណ = CT × VT។ ពេល Register លើសតម្លៃវិលខួប អំណានបន្ទាប់ចាប់ពីសូន្យឡើងវិញ ហើយមិនចាត់ទុកជាលេខអវិជ្ជមានទេ។ BESS៖ ការសាក និងបញ្ចេញ ជា Register ដាច់ពីគ្នា។', 'Serial numbers are kept as text. Multiplier = CT × VT. When a register passes its rollover value, the next reading continues from zero and is not treated as negative. BESS: charge and discharge are separate registers.')}</div></div>
+      <div class="note-line">${L('លេខស៊េរីរក្សាទុកជាអត្ថបទ។ ពេល Register លើសតម្លៃវិលខួប អំណានបន្ទាប់ចាប់ពីសូន្យឡើងវិញ ហើយមិនចាត់ទុកជាលេខអវិជ្ជមានទេ។ BESS៖ ការសាក និងបញ្ចេញ ជា Register ដាច់ពីគ្នា។', 'Serial numbers are kept as text. When a register passes its rollover value, the next reading continues from zero and is not treated as negative. BESS: charge and discharge are separate registers.')}</div></div>
       <div class="modal-footer"><button class="btn btn-primary" data-x>${i18n.t('close')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     bd.querySelector('[data-x]').onclick = () => bd.remove();
@@ -664,7 +652,7 @@ const GenerationScreen = (() => {
         $c.querySelectorAll('[data-ack]').forEach(b => b.onclick = () => UI.prompt({
           title: i18n.t('mb_ack_btn') + ' · ' + b.dataset.ack,
           message: i18n.t('mb_ack_prompt'),
-          placeholder: L('CT Backup ត្រូវប្តូរ', 'Backup CT to be replaced'),
+          placeholder: L('នាឡិកាស្ទង់ Backup ត្រូវប្តូរ', 'Backup meter to be replaced'),
           confirmText: i18n.t('mb_ack_btn'),
           onConfirm: reason => {
             DataService.ackMainBackup(m, b.dataset.ack, reason);

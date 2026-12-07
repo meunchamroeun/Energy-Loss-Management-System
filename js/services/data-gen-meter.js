@@ -4,10 +4,11 @@
    A meter is either picked from OMMD (serial, brand, model, type are
    read from OMMD) or created in ELMS when OMMD does not have it
    (for example a mechanical meter). ELMS adds what the Generation
-   Department needs: plant, metering point, Main/Backup, CT/VT,
-   multiplier, reading digits/decimals (rollover), registers.
+   Department needs: plant, metering point, Main/Backup,
+   reading digits/decimals (rollover), registers.
    Field names follow OMMD staging (device, channel) and Oone
-   (meter: multiplier / reading digits / decimals, sealed by).
+   (meter: reading digits / decimals, sealed by). CT, VT and multiplier are not in the
+   Generation Department documents, so they are not asked here.
    Prototype: kept in this browser (localStorage), every change logged.
    ═══════════════════════════════════════════════════════════ */
 const GenMeter = (() => {
@@ -53,10 +54,6 @@ const GenMeter = (() => {
   const pointName = id => { const p = point(id); return p ? L(p.km, p.en) : '—'; };
   const num = v => +String(v === undefined || v === null ? '' : v).replace(/,/g, '').trim();
   const isNum = v => String(v === undefined || v === null ? '' : v).replace(/,/g, '').trim() !== '' && !isNaN(num(v));
-  function multiplier(x) {
-    if (![x.ctP, x.ctS, x.vtP, x.vtS].every(v => isNum(v) && num(v) > 0)) return null;
-    return Math.round(num(x.ctP) / num(x.ctS) * num(x.vtP) / num(x.vtS) * 1000) / 1000;
-  }
   function rollover(digits, dec) {
     const d = parseInt(digits, 10), f = parseInt(dec, 10) || 0;
     if (!(d > 0)) return null;
@@ -78,9 +75,6 @@ const GenMeter = (() => {
     if (!BRANDS.includes(x.brand)) e.push(L('ត្រូវជ្រើសម៉ាក', 'Choose the brand'));
     if (!TYPES.includes(x.type)) e.push(L('ត្រូវជ្រើសប្រភេទឧបករណ៍', 'Choose the device type'));
     if (x.type === 'Mechanical' && x.data === 'HES') e.push(L('នាឡិកាស្ទង់មេកានិចមិនភ្ជាប់ HES ទេ៖ ត្រូវបញ្ចូលដោយដៃ', 'A mechanical meter is not on HES: it is entered by hand'));
-    if (![x.ctP, x.ctS].every(v => isNum(v) && num(v) > 0)) e.push(L('ផលធៀប CT ត្រូវជាលេខធំជាង 0 (ឧ. 600/5)', 'CT ratio must be numbers above 0 (e.g. 600/5)'));
-    if (![x.vtP, x.vtS].every(v => isNum(v) && num(v) > 0)) e.push(L('ផលធៀប VT ត្រូវជាលេខធំជាង 0 (ឧ. 22000/110)', 'VT ratio must be numbers above 0 (e.g. 22000/110)'));
-    if (!(isNum(x.mult) && num(x.mult) > 0)) e.push(L('មេគុណត្រូវជាលេខធំជាង 0', 'Multiplier must be a number above 0'));
     const d = parseInt(x.digits, 10), f = parseInt(x.dec, 10);
     if (!(d >= 4 && d <= 10) || String(d) !== String(x.digits).trim()) e.push(L('ខ្ទង់អំណានពី 4 ដល់ 10', 'Reading digits from 4 to 10'));
     if (!(f >= 0 && f <= 3) || String(f) !== String(x.dec).trim()) e.push(L('ខ្ទង់ទសភាគពី 0 ដល់ 3', 'Decimals from 0 to 3'));
@@ -94,14 +88,14 @@ const GenMeter = (() => {
   }
   function clean(x) {
     return { serial: String(x.serial).trim(), src: x.src === 'OMMD' ? 'OMMD' : 'ELMS', brand: x.brand, model: String(x.model || '').trim(), type: x.type,
-      ctP: num(x.ctP), ctS: num(x.ctS), vtP: num(x.vtP), vtS: num(x.vtS), mult: num(x.mult), digits: parseInt(x.digits, 10), dec: parseInt(x.dec, 10),
+      digits: parseInt(x.digits, 10), dec: parseInt(x.dec, 10),
       regs: x.regs.slice(), data: x.data, install: x.install, first: num(x.first), seal: String(x.seal || '').trim() };
   }
   function add(x) {
     const e = check(x, null); if (e.length) return { errors: e };
     const m = Object.assign({ id: 'M' + Date.now().toString(36) + Math.floor(Math.random() * 1e3), plantId: '', point: '', role: '' }, clean(x));
     save(list().concat(m));
-    DataService.logAudit(L('បង្កើតនាឡិកាស្ទង់', 'Create meter'), m.serial, (m.src === 'OMMD' ? L('ពី OMMD', 'from OMMD') : L('បង្កើតក្នុង ELMS', 'created in ELMS')) + ' · ' + m.brand + ' · CT ' + m.ctP + '/' + m.ctS + ' · VT ' + m.vtP + '/' + m.vtS + ' · ×' + m.mult);
+    DataService.logAudit(L('បង្កើតនាឡិកាស្ទង់', 'Create meter'), m.serial, (m.src === 'OMMD' ? L('ពី OMMD', 'from OMMD') : L('បង្កើតក្នុង ELMS', 'created in ELMS')) + ' · ' + m.brand + ' · ' + m.type);
     return { errors: [], id: m.id };
   }
   function edit(id, x) {
@@ -109,7 +103,7 @@ const GenMeter = (() => {
     const all = list(), i = all.findIndex(m => m.id === id), old = all[i];
     all[i] = Object.assign({}, old, clean(x));
     save(all);
-    const ch = ['serial', 'brand', 'type', 'ctP', 'ctS', 'vtP', 'vtS', 'mult', 'digits', 'dec', 'data', 'install', 'first'].filter(k => String(old[k]) !== String(all[i][k])).map(k => k + ': ' + old[k] + ' → ' + all[i][k]);
+    const ch = ['serial', 'brand', 'type', 'digits', 'dec', 'data', 'install', 'first'].filter(k => String(old[k]) !== String(all[i][k])).map(k => k + ': ' + old[k] + ' → ' + all[i][k]);
     DataService.logAudit(L('កែនាឡិកាស្ទង់', 'Edit meter'), old.serial, ch.join(' · ') || '—');
     return { errors: [], id };
   }
@@ -150,5 +144,5 @@ const GenMeter = (() => {
     if (before !== after) DataService.logAudit(L('ភ្ជាប់នាឡិកាស្ទង់ទៅរោងចក្រ', 'Map meters to plant'), plantName, (before || '—') + ' → ' + (after || '—'));
   }
 
-  return { POINTS, TYPES, BRANDS, REGS, OMMD, list, find, bySerial, byPlant, ommdFree, pointName, point, multiplier, rollover, check, add, edit, remove, checkMap, assign };
+  return { POINTS, TYPES, BRANDS, REGS, OMMD, list, find, bySerial, byPlant, ommdFree, pointName, point, rollover, check, add, edit, remove, checkMap, assign };
 })();
