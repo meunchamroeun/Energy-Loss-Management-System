@@ -267,10 +267,10 @@ const UI = (() => {
       : tone === 'warn' ? i18n.t('kpi_attention') : tone === 'neg' ? i18n.t('kpi_review') : monthLabel(DataService.getMonth());
     const cls = tone === 'warn' ? 'up' : tone === 'ok' ? 'down' : 'neutral';
     return `<div class="kpi-card elms-kpi${r === null ? '' : ' has-ring'}">
-      <div class="kpi-card-category">${icon(name)} ${label}</div>
+      <div class="kpi-card-category"${_tip(label, 20)}>${icon(name)} ${label}</div>
       <div class="kpi-card-value">${value}</div>
-      <div class="kpi-card-label">${sub}</div>
-      <div class="kpi-card-delta ${cls}">${line}</div>
+      <div class="kpi-card-label"${_tip(sub, 28)}>${sub}</div>
+      <div class="kpi-card-delta ${cls}"${_tip(line, 28)}>${line}</div>
       ${r === null ? '' : `<div class="kpi-indicator" data-ring="${r}" data-ring-color="${col}"></div>`}
     </div>`;
   }
@@ -324,18 +324,20 @@ const UI = (() => {
   }
 
   /* ── Card ──────────────────────────────────────────────── */
+  /* full text of a cell or label, shown on hover when the line is cut with … */
+  const _tip = (v, min = 24) => { const t = String(v === null || v === undefined ? '' : v).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); return t.length > min ? ` title="${esc(t)}"` : ''; };
   function card({ title, sub = '', right = '', body = '', cls = '', id = '' }) {
     return `<div class="card ${cls}" ${id ? `id="${id}"` : ''}>
-      ${title ? `<div class="card-header"><div><div class="card-title">${title}</div>${sub ? `<div class="card-subtitle">${sub}</div>` : ''}</div><div class="card-right">${right}</div></div>` : ''}
+      ${title ? `<div class="card-header"><div><div class="card-title">${title}</div>${sub ? `<div class="card-subtitle"${_tip(sub, 40)}>${sub}</div>` : ''}</div><div class="card-right">${right}</div></div>` : ''}
       ${body}
     </div>`;
   }
 
   /* ── Table: columns [{label, align, cls}], rows [[html,…]] ─ */
   function table(columns, rows, { foot = null, empty = null, cls = '' } = {}) {
-    const th = columns.map(c => `<th class="${c.align === 'r' ? 'ta-r' : ''} ${c.cls || ''}">${c.label}</th>`).join('');
+    const th = columns.map(c => `<th class="${c.align === 'r' ? 'ta-r' : ''} ${c.cls || ''}"${_tip(c.label, 16)}>${c.label}</th>`).join('');
     const body = rows.length
-      ? rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${(r.cells || r).map((v, i) => `<td class="${columns[i] && columns[i].align === 'r' ? 'ta-r num' : ''}">${v === null || v === undefined ? '' : v}</td>`).join('')}</tr>`).join('')
+      ? rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${(r.cells || r).map((v, i) => `<td class="${columns[i] && columns[i].align === 'r' ? 'ta-r num' : ''}"${/<(select|input|button)/.test(String(v)) ? '' : _tip(v)}>${v === null || v === undefined ? '' : v}</td>`).join('')}</tr>`).join('')
       : `<tr><td colspan="${columns.length}" class="empty-cell">${empty || i18n.t('no_data')}</td></tr>`;
     const tf = foot ? `<tfoot><tr>${foot.map((v, i) => `<td class="${columns[i] && columns[i].align === 'r' ? 'ta-r num' : ''}">${v}</td>`).join('')}</tr></tfoot>` : '';
     return `<div class="table-wrap"><table class="data-table ${cls}"><thead><tr>${th}</tr></thead><tbody>${body}</tbody>${tf}</table></div>`;

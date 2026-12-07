@@ -75,3 +75,10 @@
     if (AuthService.isLoggedIn() && Router.current() !== '/login') Router.reload();
   });
 })();
+
+/* text cut with … shows its full text on hover */
+document.addEventListener('mouseover', e => {
+  const el = e.target;
+  if (!(el instanceof HTMLElement) || el.title || el.closest('svg')) return;
+  if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).textOverflow === 'ellipsis') el.title = el.innerText.trim();
+});

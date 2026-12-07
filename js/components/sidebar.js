@@ -217,7 +217,7 @@ const Sidebar = (() => {
   function _buildExpand(it, to) {
     const ok = r => typeof Access === 'undefined' || Access.canRoute(r);
     const pages = it.routes.map(r => PAGES.find(x => x.route === r)).filter(p => p && ok(p.route));
-    const open = Storage.get(_openKey(it.id)) !== false;
+    const open = Storage.get(_openKey(it.id)) === true || it.routes.includes(Router.current());
     let last = null, sub = '';
     pages.forEach(p => {
       if (p.sub && p.sub !== last) { sub += `<div class="nav-sub-label">${i18n.t(p.sub)}</div>`; last = p.sub; }
@@ -310,10 +310,13 @@ const Sidebar = (() => {
     const it = navItemFor(route);
     document.querySelectorAll('#sidebar .nav-item').forEach(el => el.classList.toggle('active', !!it && el.dataset.item === it.id));
     document.querySelectorAll('#sidebar .nav-sub-item').forEach(el => el.classList.toggle('active', el.dataset.route === route));
-    if (it && it.expand) {   /* a page inside the item keeps its list open */
-      const $p = document.querySelector(`#sidebar [data-expand="${it.id}"]`), $s = document.querySelector(`#sidebar [data-sub="${it.id}"]`);
-      if ($p && $s) { $p.classList.add('open'); $s.classList.add('open'); $p.setAttribute('aria-expanded', 'true'); }
-    }
+    /* an expandable item is open while one of its pages is shown, otherwise as the user left it */
+    ITEMS.filter(x => x.expand).forEach(x => {
+      const $p = document.querySelector(`#sidebar [data-expand="${x.id}"]`), $s = document.querySelector(`#sidebar [data-sub="${x.id}"]`);
+      if (!$p || !$s) return;
+      const open = x.routes.includes(route) || Storage.get(_openKey(x.id)) === true;
+      $p.classList.toggle('open', open); $s.classList.toggle('open', open); $p.setAttribute('aria-expanded', open);
+    });
   }
 
   document.addEventListener('DOMContentLoaded', () => {

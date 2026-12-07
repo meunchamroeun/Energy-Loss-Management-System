@@ -550,3 +550,21 @@ select.ss-native { display: none !important; }
 .nav-sub-item.active { color: var(--c-primary); font-weight: 600; background: var(--c-surface-2); }
 .nav-sub-item.active::before { content: ''; position: absolute; left: 26px; top: 50%; width: 5px; height: 5px; border-radius: 50%; background: var(--c-primary); transform: translateY(-50%); }
 #sidebar.collapsed .nav-sub, #sidebar.collapsed .nav-caret { display: none !important; }
+/* one-line UI text: no wrapping; long text is cut with … and the full text shows on hover */
+.data-table th, .data-table td { white-space: nowrap; }
+.data-table td { max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
+.data-table td:has(select), .data-table td:has(input), .data-table td:has(.btn) { overflow: visible; max-width: none; }
+.kpi-card-category, .kpi-card-label, .kpi-card-delta, .card-subtitle, .card-title,
+.form-label, .nav-item-label, .nav-group-label, .view-btn, .btn, .badge, .modal-title, .filter-select, .date-preset {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi-card.has-ring .kpi-card-label, .kpi-card.has-ring .kpi-card-delta, .kpi-card.has-ring .kpi-card-category { padding-right: 64px; }
+.card-header > div:first-child { min-width: 0; flex: 1; }
+.form-label { display: block; }
+.form-hint { font-size: 12px; color: var(--c-muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.view-switcher { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.view-switcher::-webkit-scrollbar { display: none; }
+.fl-rank-sub, .fl-rank-id, .fl-rank-pct, .flow-node-label, .flow-node-extra, .gl-src-meta, .gl-src-metric-label,
+.gwf-s, .krc-meta, .wf-label, .net-node, .kpi-card-value small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-rank-left, .fl-rank-right, .gl-src-info, .gwf-step, .flow-node, .wf-row > *, .gl-src-metric { min-width: 0; }
+.fl-rank-sub, .flow-node-label, .flow-node-extra, .gl-src-meta, .gwf-s, .krc-meta { display: block; max-width: 100%; }
+.fl-rank-row { grid-template-columns: 210px minmax(80px, 1fr) 84px; }
