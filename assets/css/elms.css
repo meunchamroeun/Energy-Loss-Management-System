@@ -526,3 +526,6 @@ select.ss-native { display: none !important; }
 .gr-cell:hover { background: var(--c-surface-3); }
 .gr-entered { background: var(--c-warning-lt); }
 .gr-cur { outline: 1px solid var(--c-primary); }
+
+.gm-step { font-weight: 600; margin: 14px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--c-border, #e3e3e3); }
+.gm-step:first-child { margin-top: 0; }
