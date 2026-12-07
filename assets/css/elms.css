@@ -607,3 +607,5 @@ select.ss-native { display: none !important; }
 .fx-d { font-size: 0.78rem; padding: 1px 6px; border-radius: 6px; }
 .fx-d-add { background: #ebfbee; color: #2b8a3e; } .fx-d-del { background: #fff5f5; color: #c92a2a; }
 .fx-ok { color: #2b8a3e; font-size: 0.82rem; margin-left: 8px; } .fx-bad { color: #c92a2a; font-size: 0.82rem; margin-left: 8px; cursor: help; }
+.fx-hint { display: flex; gap: 8px; align-items: flex-start; font-size: 0.84rem; background: var(--c-info-lt, #e7f5ff); color: var(--c-info, #1971c2); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+.fx-hint svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }

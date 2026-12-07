@@ -311,7 +311,7 @@ const SetupScreen = (() => {
       `<strong>${v.ver}</strong>`, `<code class="expr">E = ${GenFormula.expr(v.terms)}</code>`, v.from, UI.esc(v.ref) + (v.sample ? ' ' + UI.sampleBadge() : ''),
       `<span class="badge ${ST[GenFormula.state(v)][0]}">${ST[GenFormula.state(v)][1]}</span>`, _fxDiff(v),
       `<span class="muted-sm">${UI.esc(v.by || '—')}</span>`,
-      `<span class="nw"><button class="btn btn-ghost btn-sm" data-fx-see="${v.id}">${L('មើល', 'View')}</button>${canEdit ? ` <button class="btn btn-ghost btn-sm" data-fx-copy="${v.id}">${L('ចម្លង', 'Copy')}</button>` : ''}${canEdit && GenFormula.state(v) === 'future' ? ` <button class="btn btn-ghost btn-sm" data-fx-edit="${v.id}">${L('កែ', 'Edit')}</button> <button class="btn btn-ghost btn-sm" data-fx-del="${v.id}">${L('លុប', 'Delete')}</button>` : ''}</span>`,
+      `<span class="nw"><button class="btn btn-ghost btn-sm" data-fx-see="${v.id}">${L('មើល', 'View')}</button>${canEdit && GenFormula.state(v) === 'current' ? ` <button class="btn btn-primary btn-sm" data-fx-fix="${v.id}">${L('កែ', 'Edit')}</button>` : ''}${canEdit && GenFormula.state(v) === 'future' ? ` <button class="btn btn-ghost btn-sm" data-fx-edit="${v.id}">${L('កែ', 'Edit')}</button> <button class="btn btn-ghost btn-sm" data-fx-del="${v.id}" title="${L('លុប', 'Delete')}">✕</button>` : ''}</span>`,
     ] }));
     const meters = GenMeter.list();
     const src = y => { const m = meters.find(x => x.serial === y.meter); return m ? `<span class="badge badge-success">${m.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')}</span>` : `<span class="muted-sm">${L('មិនទាន់មានក្នុងបញ្ជីនាឡិកាស្ទង់ ELMS', 'not yet in the ELMS meter list')}</span>`; };
@@ -321,7 +321,7 @@ const SetupScreen = (() => {
     return {
       html: kpis + head +
         UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions') + ' · ' + UI.esc(P.name), sub: L('កំណែនីមួយៗមានថ្ងៃចូលជាធរមាន ឯកសារយោង និងមូលហេតុ · គ្មានជំហានអនុម័ត៖ ចូលជាធរមានតាមថ្ងៃ', 'Each version has a start date, a reference and a reason · no approval step: it takes effect on its date'),
-          right: canEdit ? `<button class="btn btn-ghost btn-sm" id="fx-create">${UI.icon('plus')} ${L('រូបមន្តរោងចក្រផ្សេង', 'Formula for another plant')}</button> <button class="btn btn-primary btn-sm" id="fx-new">${UI.icon('plus')} ${i18n.t('new_version')}</button>` : newBtn('fx-ro'),
+          right: canEdit ? `<button class="btn btn-ghost btn-sm" id="fx-create">${UI.icon('plus')} ${L('រូបមន្តរោងចក្រផ្សេង', 'Formula for another plant')}</button>` : newBtn('fx-ro'),
           body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: i18n.t('valid_from') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }, { label: L('ប្តូរពីកំណែមុន', 'Change from previous') }, { label: L('កែដោយ', 'By') }, { label: '' }], verRows), cls: 'mb-md' }) +
         `<div class="fx-grid">
           ${UI.card({ title: i18n.t('formula_terms') + ' · ' + sel.ver, sub: L('ធាតុនីមួយៗ៖ សញ្ញា នាឡិកាស្ទង់ និង Register', 'Each term: sign, meter and register'),
@@ -331,10 +331,9 @@ const SetupScreen = (() => {
         `<div class="note-line">${L('ថាមពលចេញអាចអវិជ្ជមាន (រោងចក្រនាំចូលច្រើនជាងនាំចេញ)៖ រក្សាសញ្ញា មិនកំណត់ជាសូន្យ។ កំណែដែលចូលជាធរមានរួច មិនអាចកែ ឬលុបបាន៖ បង្កើតកំណែថ្មីដែលមានថ្ងៃក្រោយ។ ខែដែលប្តូររូបមន្តពាក់កណ្តាលខែ ប្រើកំណែនីមួយៗសម្រាប់ថ្ងៃរបស់វា។', 'Energy out can be negative (the plant imports more than it exports): the sign is kept, not set to zero. A version already in force cannot be edited or deleted: create a new version with a later date. When the formula changes within a month, each version is used for its own days.')}</div>`,
       bind($c) {
         _fxBindHead($c);
-        const b = $c.querySelector('#fx-new'); if (b) b.onclick = () => _fxEditor(null, cur);
         const cr = $c.querySelector('#fx-create'); if (cr) cr.onclick = _fxPickPlant;
         $c.querySelectorAll('[data-fx-see]').forEach(x => x.onclick = () => { _fxSel = x.dataset.fxSee; Router.reload(); });
-        $c.querySelectorAll('[data-fx-copy]').forEach(x => x.onclick = () => _fxEditor(null, GenFormula.find(x.dataset.fxCopy)));
+        $c.querySelectorAll('[data-fx-fix]').forEach(x => x.onclick = () => _fxEditor(null, GenFormula.find(x.dataset.fxFix)));
         $c.querySelectorAll('[data-fx-edit]').forEach(x => x.onclick = () => _fxEditor(x.dataset.fxEdit, GenFormula.find(x.dataset.fxEdit)));
         $c.querySelectorAll('[data-fx-del]').forEach(x => x.onclick = () => {
           const f = GenFormula.find(x.dataset.fxDel);
@@ -383,11 +382,12 @@ const SetupScreen = (() => {
     const bd = document.createElement('div');
     bd.className = 'modal-backdrop';
     bd.innerHTML = `<div class="modal modal-wide">
-      <div class="modal-header"><div class="modal-title">${id ? L('កែកំណែ', 'Edit version') + ' ' + base.ver : i18n.t('new_version')} · ${UI.esc(P.name)}</div></div>
+      <div class="modal-header"><div class="modal-title">${base ? L('កែរូបមន្ត', 'Edit formula') + ' ' + base.ver : L('បង្កើតរូបមន្ត', 'Create formula')} · ${UI.esc(P.name)}</div></div>
       <div class="modal-body">
         <div id="fe-err"></div>
+        ${base && !id ? `<div class="fx-hint">${UI.icon('clock')} ${L('ការកែចូលជាធរមានចាប់ពីថ្ងៃដែលជ្រើស។ ខែមុនថ្ងៃនោះនៅប្រើរូបមន្តចាស់ (' + base.ver + ') ដូច្នេះ A ដែលបានប្រគល់រួចមិនប្តូរ។', 'The change takes effect from the chosen date. Months before it keep the old formula (' + base.ver + '), so A already handed over does not change.')}</div>` : ''}
         <div class="form-row" style="grid-template-columns:1fr 2fr">
-          <div class="form-group"><label class="form-label">${i18n.t('valid_from')} <span class="req">*</span></label><input class="form-input" id="fe-from" type="date" value="${id ? base.from : nextMonth}"></div>
+          <div class="form-group"><label class="form-label">${base && !id ? L('ចាប់ពីថ្ងៃ', 'Takes effect from') : i18n.t('valid_from')} <span class="req">*</span></label><input class="form-input" id="fe-from" type="date" value="${id ? base.from : nextMonth}"></div>
           <div class="form-group"><label class="form-label">${i18n.t('agreement_ref')} <span class="req">*</span></label><input class="form-input" id="fe-ref" value="${id ? UI.esc(base.ref) : ''}" placeholder="${L('ឧ. កំណត់ហេតុអង្គប្រជុំ EDC–IPP ថ្ងៃ…', 'e.g. MoM EDC–IPP of …')}"></div>
         </div>
         <div class="form-group"><label class="form-label">${i18n.t('reason')} <span class="req">*</span></label><input class="form-input" id="fe-reason" value="${id ? UI.esc(base.reason) : ''}"></div>
