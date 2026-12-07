@@ -320,7 +320,7 @@ const SetupScreen = (() => {
       <div class="fx-res" id="fx-res"></div>`;
     return {
       html: kpis + head +
-        UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions') + ' · ' + UI.esc(P.name), sub: L('កំណែនីមួយៗមានថ្ងៃចូលជាធរមាន ឯកសារយោង និងមូលហេតុ · គ្មានជំហានអនុម័ត៖ ចូលជាធរមានតាមថ្ងៃ', 'Each version has a start date, a reference and a reason · no approval step: it takes effect on its date'),
+        UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions'), sub: L('កំណែនីមួយៗមានថ្ងៃចូលជាធរមាន ឯកសារយោង និងមូលហេតុ · គ្មានជំហានអនុម័ត៖ ចូលជាធរមានតាមថ្ងៃ', 'Each version has a start date, a reference and a reason · no approval step: it takes effect on its date'),
           right: canEdit ? `<button class="btn btn-ghost btn-sm" id="fx-create">${UI.icon('plus')} ${L('រូបមន្តរោងចក្រផ្សេង', 'Formula for another plant')}</button>` : newBtn('fx-ro'),
           body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: i18n.t('valid_from') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }, { label: L('ប្តូរពីកំណែមុន', 'Change from previous') }, { label: L('កែដោយ', 'By') }, { label: '' }], verRows), cls: 'mb-md' }) +
         `<div class="fx-grid">
@@ -588,7 +588,8 @@ const SetupScreen = (() => {
       dst_neg: DstData.month(m).cabins.filter(c => c.lossPct !== null && c.lossPct < 0).length, dst_miss: DstData.month(m).cabins.filter(c => c.type === 'check' && c.kwh === null).length,
     };
     const inp = (t, f, w) => t[f] === undefined ? '<span class="muted-sm">—</span>' : `<input class="form-input th-in" type="number" step="any" data-k="${t.key}" data-f="${f}" value="${t[f]}" style="width:${w}px" data-need="thresh:${t.dept}">`;
-    const cards = ['gen', 'trn', 'dst'].map(d => UI.card({ title: UI.deptLabel(d),
+    const DS = AlertService.depts();
+    const cards = (DS.length ? DS : ['gen', 'trn', 'dst']).map(d => UI.card({ title: DS.length === 1 ? i18n.t('pg_setup_thresh') + ' · ' + UI.deptLabel(d) : UI.deptLabel(d),
       body: UI.table([{ label: i18n.t('th_alert') }, { label: i18n.t('th_pct') }, { label: i18n.t('th_kwh') }, { label: i18n.t('th_days') }, { label: i18n.t('th_to') }, { label: i18n.t('th_ch') }, { label: i18n.t('lk_since') }, { label: i18n.t('th_now'), align: 'r' }, { label: '' }],
         T.filter(t => t.dept === d).map(t => [`<strong>${i18n.t(t.alert)}</strong>`, inp(t, 'pct', 76), inp(t, 'kwh', 100), inp(t, 'days', 64), i18n.t(t.to), `<span class="muted-sm">${i18n.t(t.ch)}</span>`,
           `<input class="form-input th-in" type="date" data-k="${t.key}" data-f="since" value="${t.since}" style="width:140px" data-need="thresh:${t.dept}">`,
