@@ -48,6 +48,8 @@ i18n.add({
   sg_gen_out:     { en: 'Energy out',        km: 'ថាមពលចេញ' },
   pg_setup_plans: { en: 'Plans',                 km: 'ផែនការ' },
   pg_setup_formulas: { en: 'Formulas',           km: 'រូបមន្ត' },
+  pg_setup_regs:  { en: 'Registers',             km: 'Register' },
+  pg_setup_tariffs: { en: 'Tariff tables',       km: 'តារាងតម្លៃ' },
   sg_gen_confirm: { en: 'Monthly confirmation',  km: 'ការបញ្ជាក់ប្រចាំខែ' },
   pg_gen_confirm: { en: 'Monthly confirmation',  km: 'ការបញ្ជាក់ប្រចាំខែ' },
   sg_trn_loss:    { en: 'L1 + L2 loss',          km: 'Loss L1 + L2' },
@@ -135,6 +137,8 @@ const Sidebar = (() => {
     { route: '/setup/meters',      label: 'pg_setup_meters',  menu: 'setup' },
     { route: '/setup/formulas',    label: 'pg_setup_formulas', menu: 'setup' },
     { route: '/setup/plans',       label: 'pg_setup_plans',   menu: 'setup' },
+    { route: '/setup/registers',   label: 'pg_setup_regs',    menu: 'setup' },
+    { route: '/setup/tariffs',     label: 'pg_setup_tariffs', menu: 'setup' },
     { route: '/knowledge',         label: 'nv_kb',            menu: 'help' },
     { route: '/setup/thresholds',  label: 'pg_setup_thresh',  menu: 'setup' },
     { route: '/setup/users',       label: 'pg_setup_users',   menu: 'setup' },
@@ -173,7 +177,7 @@ const Sidebar = (() => {
       { id: 'reports', label: 'nv_reports', icon: 'report', route: '/trn/report', routes: ['/trn/report'] },
     ]},
     { group: 'grp_config', items: [
-      { id: 'config', label: 'nv_config', icon: 'settings', route: '/setup', routes: ['/setup', '/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/thresholds', '/setup/users', '/setup/audit'] },
+      { id: 'config', label: 'nv_config', icon: 'settings', route: '/setup', routes: ['/setup', '/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/registers', '/setup/tariffs', '/setup/thresholds', '/setup/users', '/setup/audit'] },
     ]},
     { group: 'grp_help', items: [
       { id: 'kb', label: 'nv_kb', icon: 'knowledge', route: '/knowledge', routes: ['/knowledge'] },

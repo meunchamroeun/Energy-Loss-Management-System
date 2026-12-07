@@ -148,6 +148,18 @@ const GenReport = (() => {
     if (!owner) { if (isNew) e.push(i18n.L('ត្រូវបញ្ចូលឈ្មោះម្ចាស់រោងចក្រ', 'Plant owner name is required')); }
     else if (owner.length < 2 || owner.length > 80) e.push(i18n.L('ឈ្មោះម្ចាស់រោងចក្រមាន 2–80 តួ', 'Plant owner name has 2–80 characters'));
     if (x.cod && !/^\d{4}-\d{2}-\d{2}$/.test(x.cod)) e.push(i18n.L('ថ្ងៃ COD មិនត្រឹមត្រូវ', 'COD date is not valid'));
+    /* tariff per register (System Configuration › Tariff tables) */
+    const tl = (x.tariffs || []);
+    tl.forEach((t, i) => {
+      const n = '#' + (i + 1);
+      if (!t.reg || !GenConf.reg(t.reg)) e.push(i18n.L('តារាងតម្លៃ ' + n + '៖ ត្រូវជ្រើស Register', 'Tariff ' + n + ': choose the register'));
+      const tf = t.tariff && GenConf.tariff(t.tariff);
+      if (!tf) e.push(i18n.L('តារាងតម្លៃ ' + n + '៖ ត្រូវជ្រើសតារាងតម្លៃ', 'Tariff ' + n + ': choose the tariff'));
+      else if (GenConf.reg(t.reg) && tf.unit !== GenConf.reg(t.reg).unit) e.push(i18n.L('តារាងតម្លៃ ' + n + '៖ ឯកតាមិនត្រូវនឹង Register (' + tf.unit + ')', 'Tariff ' + n + ': the unit does not match the register (' + tf.unit + ')'));
+    });
+    const tregs = tl.map(t => t.reg).filter(Boolean);
+    if (new Set(tregs).size !== tregs.length) e.push(i18n.L('Register មួយមានតារាងតម្លៃតែមួយ', 'A register has one tariff only'));
+    if (x.src === 'IPPs' && isNew && !tl.some(t => t.tariff)) e.push(i18n.L('IPP៖ ត្រូវភ្ជាប់តារាងតម្លៃយ៉ាងតិចមួយ', 'IPP: link at least one tariff'));
     if (x.src === 'IPPs' && isNew && !String(x.ppa || '').trim()) e.push(i18n.L('IPP៖ ត្រូវបញ្ចូលលេខ Power Purchase Agreement (PPA)', 'IPP: Power Purchase Agreement (PPA) number is required'));
     const p = String(x.plan).replace(/,/g, '').trim();
     if (p === '' || isNaN(+p) || +p < 0 || !Number.isInteger(+p)) e.push(i18n.L('ផែនការ ២០២៦ ត្រូវជាចំនួនគត់ kWh មិនអវិជ្ជមាន', 'Plan 2026 must be a whole kWh number, not negative'));
@@ -155,7 +167,7 @@ const GenReport = (() => {
   }
   const plan = x => +String(x.plan).replace(/,/g, '').trim();
   const extra = x => ({ code: String(x.code || '').trim(), owner: String(x.owner || '').trim(), site: x.site || '', prov: x.prov || '', mw: String(x.mw || '').trim() === '' ? '' : +String(x.mw).replace(/,/g, ''), kv: String(x.kv || ''),
-    direct: x.direct === 'yes' ? 'yes' : 'no', cod: x.cod || '', ppa: String(x.ppa || '').trim(), note: String(x.note || '').trim() });
+    direct: x.direct === 'yes' ? 'yes' : 'no', cod: x.cod || '', ppa: String(x.ppa || '').trim(), note: String(x.note || '').trim(), tariffs: (x.tariffs || []).filter(t => t.reg || t.tariff).map(t => ({ reg: t.reg, tariff: t.tariff })) });
   function add(x) {
     const e = check(x, null); if (e.length) return e;
     const list = st('add') || [];
@@ -182,6 +194,8 @@ const GenReport = (() => {
     edits[id] = Object.assign({ src: x.src, type: x.type, name: x.name.trim(), plan: plan(x) }, extra(x));
     put('edit', edits);
     const ch = ['code', 'owner', 'site', 'prov', 'name', 'src', 'type', 'mw', 'kv', 'direct', 'cod', 'ppa', 'plan'].filter(k => String(old[k] === undefined ? '' : old[k]) !== String(edits[id][k])).map(k => k + ': ' + (old[k] === undefined ? '' : old[k]) + ' → ' + edits[id][k]);
+    const tf = l => (l || []).map(t => t.reg + '=' + t.tariff).join(', ');
+    if (tf(old.tariffs) !== tf(edits[id].tariffs)) ch.push(i18n.L('តារាងតម្លៃ', 'tariffs') + ': ' + (tf(old.tariffs) || '—') + ' → ' + (tf(edits[id].tariffs) || '—'));
     DataService.logAudit(i18n.L('កែរោងចក្រ', 'Edit plant'), old.name, (ch.join(' · ') || '—') + (String(x.planWhy || '').trim() ? ' · ' + i18n.L('មូលហេតុកែផែនការ៖ ', 'plan reason: ') + String(x.planWhy).trim() : ''));
     return [];
   }

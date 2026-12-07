@@ -44,6 +44,8 @@
   Router.register('/setup', SetupScreen);
   Router.register('/setup/formulas', SetupScreen);
   Router.register('/setup/plans', SetupScreen);
+  Router.register('/setup/registers', SetupScreen);
+  Router.register('/setup/tariffs', SetupScreen);
   Router.register('/knowledge', KnowledgeScreen);
   /* old link: Generation › Formula now lives in System Configuration › Formulas */
   Router.register('/gen/formula', { mount() {

@@ -74,7 +74,7 @@ const GenFormula = (() => {
       const n = '#' + (i + 1);
       if (!String(y.name || '').trim()) e.push(L('ធាតុ ' + n + '៖ ត្រូវមានឈ្មោះ', 'Term ' + n + ': a name is needed'));
       if (!String(y.meter || '').trim()) e.push(L('ធាតុ ' + n + '៖ ត្រូវមាននាឡិកាស្ទង់ (ប្រភពទិន្នន័យ)', 'Term ' + n + ': a meter (data source) is needed'));
-      if (!REGS.some(r => r.id === y.reg)) e.push(L('ធាតុ ' + n + '៖ ត្រូវជ្រើស Register', 'Term ' + n + ': choose a register'));
+      if (!GenConf.reg(y.reg)) e.push(L('ធាតុ ' + n + '៖ ត្រូវជ្រើស Register', 'Term ' + n + ': choose a register'));
     });
     const sig = terms => terms.map(y => y.sign + String(y.name || '').trim() + '@' + String(y.meter || '').trim() + '|' + y.reg).join(';');
     const prevV = vs.filter(f => !x.from || f.from < x.from).pop();

@@ -150,6 +150,8 @@ const SetupScreen = (() => {
     { route: '/setup/meters',     icon: 'gauge',     label: 'pg_setup_meters',     desc: ['ចំណុចវាស់ មេគុណ និងប្រភេទ HES / Offline', 'Metering points, multipliers and HES / Offline type'] },
     { route: '/setup/formulas',   icon: 'function',  label: 'pg_setup_formulas',   desc: ['រូបមន្តថាមពល និង Loss តាមរោងចក្រ និងអនុស្ថានីយ មានកំណែ និងថ្ងៃចាប់ផ្តើម', 'Energy and loss formulas by plant and substation, with versions and start dates'] },
     { route: '/setup/plans',      icon: 'trend-down', label: 'pg_setup_plans',     desc: ['ផែនការ Loss តាមខេត្ត និងផែនការថាមពលចេញប្រចាំខែ ឆ្នាំ ២០២៦', 'Loss plan by province and the monthly energy-out plan for 2026'] },
+    { route: '/setup/registers',  icon: 'gauge',     label: 'pg_setup_regs',       desc: ['Register អំណាន kWh និង kVarh', 'Reading registers, kWh and kVarh'] },
+    { route: '/setup/tariffs',    icon: 'clipboard', label: 'pg_setup_tariffs',    desc: ['តារាងតម្លៃ និងតម្លៃតាមថ្ងៃ', 'Tariff tables and rates by date'] },
     { route: '/setup/thresholds', icon: 'sliders',   label: 'pg_setup_thresh', desc: ['កម្រិតជូនដំណឹង % និង kWh តាមកម្រិត', 'Alert limits in % and kWh by level'] },
     { route: '/setup/users',      icon: 'users',     label: 'pg_setup_users',      desc: ['សិទ្ធិ មើល បញ្ចូល បញ្ជាក់ និងកែកម្រិត តាមតួនាទី', 'View, enter, confirm and threshold rights by role'] },
     { route: '/setup/audit',      icon: 'clipboard', label: 'pg_setup_audit',      desc: ['អ្នកណាកែអ្វី និងពេលណា', 'Who changed what, and when'] },
@@ -171,7 +173,7 @@ const SetupScreen = (() => {
     if (path !== _last) { _q = ''; _last = path; }
     const $c = document.getElementById('content');
     if (path === '/setup') { _hub($c); return; }
-    const page = { '/setup/network': _network, '/setup/meters': _meters, '/setup/formulas': _formulas, '/setup/plans': _plans, '/setup/thresholds': _thresh, '/setup/users': _users, '/setup/audit': _audit }[path] || _network;
+    const page = { '/setup/network': _network, '/setup/meters': _meters, '/setup/formulas': _formulas, '/setup/plans': _plans, '/setup/registers': _regs, '/setup/tariffs': _tariffs, '/setup/thresholds': _thresh, '/setup/users': _users, '/setup/audit': _audit }[path] || _network;
     const body = page();
     $c.innerHTML = UI.pageHeader({
       title: UI.titleFor(path),
@@ -431,7 +433,7 @@ const SetupScreen = (() => {
           <select class="form-input fe-f" data-i="${i}" data-k="sign"><option value="+"${y.sign === '+' ? ' selected' : ''}>+ ${L('បូក', 'add')}</option><option value="-"${y.sign === '-' ? ' selected' : ''}>− ${L('ដក', 'subtract')}</option></select>
           <input class="form-input fe-f" data-i="${i}" data-k="name" value="${UI.esc(y.name)}">
           <select class="form-input fe-f" data-i="${i}" data-k="meter">${mOpts(y.meter)}</select>
-          <select class="form-input fe-f" data-i="${i}" data-k="reg">${GenFormula.REGS.map(r => `<option value="${r.id}"${r.id === y.reg ? ' selected' : ''}>${L(r.km, r.en)}</option>`).join('')}</select>
+          <select class="form-input fe-f" data-i="${i}" data-k="reg">${GenConf.regs().map(r => `<option value="${r.code}"${r.code === y.reg ? ' selected' : ''}>${UI.esc(GenConf.regLabel(r.code))}</option>`).join('')}</select>
           <input class="form-input fe-f" data-i="${i}" data-k="note" value="${UI.esc(y.note || '')}">
           <button class="btn btn-ghost btn-sm" data-rm="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button></div>`).join('');
       bd.querySelectorAll('.fe-f').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { terms[+el.dataset.i][el.dataset.k] = el.value; prev(); }));
@@ -649,6 +651,117 @@ const SetupScreen = (() => {
           Toast.show(i18n.t('th_saved'), 'success'); Router.reload();
         });
       },
+    };
+  }
+
+  /* ═══ Registers (kWh / kVarh) ═══════════════════════ */
+  function _regs() {
+    const R = GenConf.regs();
+    const ed = Access.isAdmin() || (Access.role() || {}).role === 'role_gen';
+    const dir = d => { const x = GenConf.DIRS.find(y => y.id === d); return x ? L(x.km, x.en) : d; };
+    const rows = R.map(r => { const u = GenConf.regUsed(r.code); return [`<strong>${r.code}</strong>`, UI.esc(r.name), r.unit, dir(r.dir), `<code>${UI.esc(r.obis || '')}</code>`, `<span class="muted-sm">${UI.esc(r.note || '')}</span>`,
+      u.length ? u.join(', ') : '—', ed ? `<span class="fx-acts"><button class="btn btn-ghost btn-sm" data-rg-ed="${r.code}">${L('កែ', 'Edit')}</button><button class="btn btn-ghost btn-sm" data-rg-rm="${r.code}" title="${L('លុប', 'Delete')}">✕</button></span>` : '']; });
+    const form = r => UI.formModal({
+      title: r ? L('កែ Register', 'Edit register') + ' · ' + r.code : L('បន្ថែម Register', 'Add register'),
+      fields: [
+        { id: 'code', label: L('លេខកូដ (OBIS)', 'Code (OBIS)') + ' *', half: true, value: r ? r.code : '' },
+        { id: 'name', label: L('ឈ្មោះ', 'Name') + ' *', half: true, value: r ? r.name : '' },
+        { id: 'unit', label: L('ឯកតា', 'Unit') + ' *', type: 'select', half: true, options: GenConf.UNITS.map(u => [u, u]), value: r ? r.unit : 'kWh' },
+        { id: 'dir', label: L('ទិស', 'Direction') + ' *', type: 'select', half: true, options: GenConf.DIRS.map(d => [d.id, L(d.km, d.en)]), value: r ? r.dir : 'import' },
+        { id: 'obis', label: L('ឈ្មោះក្នុង OMMD', 'Name in OMMD'), half: true, value: r ? r.obis : '' },
+        { id: 'note', label: L('ចំណាំ', 'Note'), half: true, value: r ? r.note : '' },
+      ],
+      validate: v => GenConf.regCheck(v, r ? r.code : null).join(' · '),
+      onSave: v => { GenConf.regSave(v, r ? r.code : null); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload(); },
+    });
+    return {
+      month: false,
+      actions: ed ? `<button class="btn btn-primary btn-sm" id="rg-add">${UI.icon('plus')} ${L('បន្ថែម Register', 'Add register')}</button>` : '',
+      html: UI.card({ title: L('Register', 'Registers') + ` <span class="badge badge-neutral">${R.length}</span>`,
+        body: UI.table([{ label: L('លេខកូដ', 'Code') }, { label: L('ឈ្មោះ', 'Name') }, { label: L('ឯកតា', 'Unit') }, { label: L('ទិស', 'Direction') }, { label: 'OMMD' }, { label: L('ចំណាំ', 'Note') }, { label: L('កំពុងប្រើក្នុង', 'Used in') }, { label: '', align: 'r' }], rows, { cls: 'fx-vtable' }) }),
+      bind($c) {
+        const a = $c.querySelector('#rg-add'); if (a) a.onclick = () => form(null);
+        $c.querySelectorAll('[data-rg-ed]').forEach(b => b.onclick = () => form(GenConf.reg(b.dataset.rgEd)));
+        $c.querySelectorAll('[data-rg-rm]').forEach(b => b.onclick = () => Modal.confirm({ title: L('លុប Register', 'Delete register') + ' ' + b.dataset.rgRm, message: L('លុប Register នេះ?', 'Delete this register?'), confirmText: L('លុប', 'Delete'),
+          onConfirm: () => { const e = GenConf.regRemove(b.dataset.rgRm); Toast.show(e.length ? e[0] : L('បានលុប', 'Deleted'), e.length ? 'warning' : 'success'); Router.reload(); } }));
+      },
+    };
+  }
+
+  /* ═══ Tariff tables (Oone style: header + dated rate rows) ═══ */
+  function _tariffs() {
+    const T = GenConf.tariffs();
+    const ed = Access.isAdmin() || (Access.role() || {}).role === 'role_gen';
+    const nm = (list, id) => { const x = list.find(y => y.id === id); return x ? L(x.km, x.en) : id; };
+    const rows = T.map(t => { const r = GenConf.rateNow(t), u = GenConf.tarUsed(t.code);
+      return [`<strong>${UI.esc(t.code)}</strong>`, UI.esc(t.name), nm(GenConf.USE, t.use), UI.esc(t.company), t.currency, t.unit, nm(GenConf.CALC, t.calc),
+        r ? `<strong>${r.rate}</strong> ${t.currency}/${t.unit} <span class="muted-sm">${L('ពី', 'from')} ${r.from}</span>` : '—',
+        u.length ? `<span title="${UI.esc(u.join(', '))}">${u.length}</span>` : '—',
+        ed ? `<span class="fx-acts"><button class="btn btn-ghost btn-sm" data-tf-ed="${UI.esc(t.code)}">${L('កែ', 'Edit')}</button><button class="btn btn-ghost btn-sm" data-tf-rm="${UI.esc(t.code)}" title="${L('លុប', 'Delete')}">✕</button></span>` : '']; });
+    return {
+      month: false,
+      actions: ed ? `<button class="btn btn-primary btn-sm" id="tf-add">${UI.icon('plus')} ${L('បន្ថែមតារាងតម្លៃ', 'Add tariff')}</button>` : '',
+      html: UI.card({ title: L('តារាងតម្លៃ', 'Tariff tables') + ` <span class="badge badge-neutral">${T.length}</span>`,
+        body: UI.table([{ label: L('លេខកូដ', 'Code') }, { label: L('ឈ្មោះ', 'Name') }, { label: L('ប្រើសម្រាប់', 'Used for') }, { label: L('ក្រុមហ៊ុន', 'Company') }, { label: L('រូបិយប័ណ្ណ', 'Currency') }, { label: L('ឯកតា', 'Unit') },
+          { label: L('វិធីគណនា', 'Calculation') }, { label: L('តម្លៃបច្ចុប្បន្ន', 'Current rate') }, { label: L('រោងចក្រ', 'Plants'), align: 'r' }, { label: '', align: 'r' }], rows, { cls: 'fx-vtable' }) }),
+      bind($c) {
+        const a = $c.querySelector('#tf-add'); if (a) a.onclick = () => _tariffEditor(null);
+        $c.querySelectorAll('[data-tf-ed]').forEach(b => b.onclick = () => _tariffEditor(GenConf.tariff(b.dataset.tfEd)));
+        $c.querySelectorAll('[data-tf-rm]').forEach(b => b.onclick = () => Modal.confirm({ title: L('លុបតារាងតម្លៃ', 'Delete tariff') + ' ' + b.dataset.tfRm, message: L('លុបតារាងតម្លៃនេះ?', 'Delete this tariff?'), confirmText: L('លុប', 'Delete'),
+          onConfirm: () => { const e = GenConf.tarRemove(b.dataset.tfRm); Toast.show(e.length ? e[0] : L('បានលុប', 'Deleted'), e.length ? 'warning' : 'success'); Router.reload(); } }));
+      },
+    };
+  }
+  function _tariffEditor(t) {
+    let rates = t ? t.rates.map(r => Object.assign({}, r)) : [{ from: new Date().toISOString().slice(0, 10), kwh: 0, rate: '' }], sel = -1;
+    const o = (list, v) => list.map(x => `<option value="${x.id}"${x.id === v ? ' selected' : ''}>${L(x.km, x.en)}</option>`).join('');
+    const s = (list, v) => list.map(x => `<option${x === v ? ' selected' : ''}>${x}</option>`).join('');
+    const bd = document.createElement('div');
+    bd.className = 'modal-backdrop';
+    bd.innerHTML = `<div class="modal modal-wide">
+      <div class="modal-header"><div class="modal-title">${t ? L('កែតារាងតម្លៃ', 'Edit tariff') + ' · ' + UI.esc(t.code) : L('បន្ថែមតារាងតម្លៃ', 'Add tariff')}</div></div>
+      <div class="modal-body">
+        <div id="tf-err"></div>
+        <div class="form-row" style="grid-template-columns:1fr 2fr 1fr">
+          <div class="form-group"><label class="form-label">${L('លេខកូដ', 'Code')} <span class="req">*</span></label><input class="form-input" id="tf-code" value="${t ? UI.esc(t.code) : ''}"></div>
+          <div class="form-group"><label class="form-label">${L('ឈ្មោះ', 'Name')} <span class="req">*</span></label><input class="form-input" id="tf-name" value="${t ? UI.esc(t.name) : ''}"></div>
+          <div class="form-group"><label class="form-label">${L('ប្រើសម្រាប់', 'Used for')} <span class="req">*</span></label><select class="form-input" id="tf-use">${o(GenConf.USE, t ? t.use : 'ipp')}</select></div>
+        </div>
+        <div class="form-row" style="grid-template-columns:2fr 1fr 1fr 1fr">
+          <div class="form-group"><label class="form-label">${L('ក្រុមហ៊ុន', 'Company')} <span class="req">*</span></label><select class="form-input" id="tf-company">${GenReport.OMMD_SITES.map(x => `<option${t && t.company === x ? ' selected' : ''}>${UI.esc(x)}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label">${L('រូបិយប័ណ្ណ', 'Currency')} <span class="req">*</span></label><select class="form-input" id="tf-cur">${s(GenConf.CURR, t ? t.currency : 'USD')}</select></div>
+          <div class="form-group"><label class="form-label">${L('ឯកតា', 'Unit')} <span class="req">*</span></label><select class="form-input" id="tf-unit">${s(GenConf.UNITS, t ? t.unit : 'kWh')}</select></div>
+          <div class="form-group"><label class="form-label">${L('វិធីគណនា', 'Calculation')} <span class="req">*</span></label><select class="form-input" id="tf-calc">${o(GenConf.CALC, t ? t.calc : 'flat')}</select></div>
+        </div>
+        <div class="form-group"><div class="rg-top"><label class="form-label">${L('តម្លៃ', 'Rates')} <span class="req">*</span></label><span class="rg-acts"><a class="link" data-tr-add>${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម', 'Add')}</a><a class="link" data-tr-del>${UI.icon('x', { cls: 'ic-inline' })} ${L('លុប', 'Delete')}</a></span></div>
+          <div class="rg-table tr-table" id="tf-rates"></div></div>
+        <div class="muted-sm">${L('សញ្ញា', 'Fields with')} <span class="req">*</span> ${L('ពណ៌ក្រហម = ត្រូវបំពេញ', 'in red are required')}</div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
+    document.getElementById('modal-container').appendChild(bd);
+    const $ = q => bd.querySelector(q);
+    const render = () => {
+      const step = $('#tf-calc').value === 'step', unit = $('#tf-unit').value, cur = $('#tf-cur').value;
+      $('#tf-rates').innerHTML = `<div class="rg-row rg-h"><span>${L('ចាប់ពីថ្ងៃ', 'From date')} *</span><span>${L('ថាមពលចាប់ពី', 'From energy')} (${unit})</span><span>${L('តម្លៃ', 'Rate')} (${cur}/${unit}) *</span></div>` +
+        rates.map((r, i) => `<div class="rg-row${i === sel ? ' sel' : ''}" data-tr="${i}">
+          <input class="form-input tr-f" type="date" data-i="${i}" data-k="from" value="${r.from || ''}">
+          <input class="form-input tr-f${step ? '' : ' is-ro'}" data-i="${i}" data-k="kwh" inputmode="numeric" value="${step ? (r.kwh || 0) : 0}"${step ? '' : ' readonly'}>
+          <input class="form-input tr-f" data-i="${i}" data-k="rate" inputmode="decimal" value="${r.rate}"></div>`).join('');
+      bd.querySelectorAll('.tr-f').forEach(el => el.addEventListener('input', () => { rates[+el.dataset.i][el.dataset.k] = el.value; }));
+      bd.querySelectorAll('[data-tr]').forEach(el => el.addEventListener('mousedown', () => { sel = +el.dataset.tr; bd.querySelectorAll('[data-tr]').forEach(x => x.classList.toggle('sel', +x.dataset.tr === sel)); }));
+    };
+    ['#tf-calc', '#tf-unit', '#tf-cur'].forEach(k => $(k).addEventListener('change', render));
+    $('[data-tr-add]').onclick = () => { rates.push({ from: '', kwh: 0, rate: '' }); sel = rates.length - 1; render(); };
+    $('[data-tr-del]').onclick = () => { if (sel < 0 || sel >= rates.length) { Toast.show(L('ចុចលើជួរដែលចង់លុបសិន', 'Click the row to delete first'), 'info'); return; } rates.splice(sel, 1); sel = -1; render(); };
+    render();
+    $('[data-x]').onclick = () => bd.remove();
+    $('[data-ok]').onclick = () => {
+      const step = $('#tf-calc').value === 'step';
+      const x = { code: $('#tf-code').value, name: $('#tf-name').value, use: $('#tf-use').value, company: $('#tf-company').value, currency: $('#tf-cur').value, unit: $('#tf-unit').value, calc: $('#tf-calc').value,
+        rates: rates.map(r => ({ from: r.from, kwh: step ? String(r.kwh).replace(/,/g, '') : 0, rate: String(r.rate).replace(/,/g, '').trim() })) };
+      const e = GenConf.tarSave(x, t ? t.code : null);
+      if (e.length) { $('#tf-err').innerHTML = `<div class="form-err fx-err">${UI.icon('alert-triangle')} <div>${e.map(UI.esc).join('<br>')}</div></div>`; bd.querySelector('.modal-body').scrollTop = 0; return; }
+      bd.remove(); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
     };
   }
 

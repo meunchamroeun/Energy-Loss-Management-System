@@ -328,6 +328,8 @@ const GenerationScreen = (() => {
         </div>
         ${id ? `<div class="form-group" id="pm-why-g" style="display:none"><label class="form-label">${L('មូលហេតុកែផែនការ', 'Reason for changing the plan')} <span class="req">*</span></label><input class="form-input" id="pm-planWhy"></div>` : ''}
         <div class="form-group"><label class="form-label">${L('កំណត់សម្គាល់', 'Note')}</label><input class="form-input" id="pm-note" value="${UI.esc(r.note || '')}"></div>
+        <div class="rg-top gm-step"><span>${L('Register និងតារាងតម្លៃ', 'Registers and tariffs')} <span id="pm-tf-req">${r.src === 'IPPs' && !id ? '<span class="req">*</span>' : ''}</span></span><span class="rg-acts"><a class="link" data-pt-add>${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម', 'Add')}</a><a class="link" data-pt-del>${UI.icon('x', { cls: 'ic-inline' })} ${L('លុប', 'Delete')}</a></span></div>
+        <div class="rg-table pt-table" id="pm-tf"></div>
         <div class="gm-step">${L('នាឡិកាស្ទង់របស់រោងចក្រ', 'Meters of the plant')} ${id ? '' : '<span class="req">*</span>'}</div>
         <div id="pm-map"></div>
         <div style="display:flex;gap:8px;margin:8px 0 4px">
@@ -341,7 +343,23 @@ const GenerationScreen = (() => {
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     const $map = bd.querySelector('#pm-map');
-    bd.querySelector('#pm-src').onchange = () => { if (bd.querySelector('#pm-src').value === 'EDC' && !bd.querySelector('#pm-owner').value.trim()) bd.querySelector('#pm-owner').value = 'EDC'; bd.querySelector('#pm-ppa-req').innerHTML = bd.querySelector('#pm-src').value === 'IPPs' && !id ? '<span class="req">*</span>' : ''; };
+    /* tariff per register (System Configuration › Tariff tables); click a row, then Delete */
+    let pt = (r.tariffs || []).map(t => Object.assign({}, t)), ptSel = -1;
+    const ptRender = () => {
+      bd.querySelector('#pm-tf').innerHTML = `<div class="rg-row rg-h"><span>Register *</span><span>${L('តារាងតម្លៃ', 'Tariff')} *</span><span>${L('តម្លៃបច្ចុប្បន្ន', 'Current rate')}</span></div>` +
+        (pt.length ? pt.map((t, i) => { const rg = GenConf.reg(t.reg), tf = GenConf.tariff(t.tariff), rn = tf && GenConf.rateNow(tf);
+          return `<div class="rg-row${i === ptSel ? ' sel' : ''}" data-pt="${i}">
+          <select class="form-input pt-f" data-i="${i}" data-k="reg"><option value="">—</option>${GenConf.regs().map(x => `<option value="${x.code}"${x.code === t.reg ? ' selected' : ''}>${UI.esc(GenConf.regLabel(x.code))}</option>`).join('')}</select>
+          <select class="form-input pt-f" data-i="${i}" data-k="tariff"><option value="">—</option>${GenConf.tariffs().filter(x => !rg || x.unit === rg.unit).map(x => `<option value="${UI.esc(x.code)}"${x.code === t.tariff ? ' selected' : ''}>${UI.esc(x.code)} · ${UI.esc(x.name)}</option>`).join('')}</select>
+          <div class="form-input is-ro">${rn ? rn.rate + ' ' + tf.currency + '/' + tf.unit + ' · ' + L('ពី', 'from') + ' ' + rn.from : '—'}</div></div>`; }).join('')
+        : `<div class="rg-empty">${L('ចុច «បន្ថែម» ដើម្បីភ្ជាប់តារាងតម្លៃ', 'Click “Add” to link a tariff')}</div>`);
+      bd.querySelectorAll('.pt-f').forEach(el => el.addEventListener('change', () => { const t = pt[+el.dataset.i]; t[el.dataset.k] = el.value; if (el.dataset.k === 'reg') t.tariff = ''; ptRender(); }));
+      bd.querySelectorAll('[data-pt]').forEach(el => el.addEventListener('mousedown', () => { ptSel = +el.dataset.pt; bd.querySelectorAll('[data-pt]').forEach(x => x.classList.toggle('sel', +x.dataset.pt === ptSel)); }));
+    };
+    bd.querySelector('[data-pt-add]').onclick = () => { const used = pt.map(t => t.reg); const nx = GenConf.regs().find(x => !used.includes(x.code) && x.dir === 'export') || GenConf.regs().find(x => !used.includes(x.code)); pt.push({ reg: nx ? nx.code : '', tariff: '' }); ptSel = pt.length - 1; ptRender(); };
+    bd.querySelector('[data-pt-del]').onclick = () => { if (ptSel < 0 || ptSel >= pt.length) { Toast.show(L('ចុចលើជួរដែលចង់លុបសិន', 'Click the row to delete first'), 'info'); return; } pt.splice(ptSel, 1); ptSel = -1; ptRender(); };
+    ptRender();
+    bd.querySelector('#pm-src').onchange = () => { bd.querySelector('#pm-tf-req').innerHTML = bd.querySelector('#pm-src').value === 'IPPs' && !id ? '<span class="req">*</span>' : ''; if (bd.querySelector('#pm-src').value === 'EDC' && !bd.querySelector('#pm-owner').value.trim()) bd.querySelector('#pm-owner').value = 'EDC'; bd.querySelector('#pm-ppa-req').innerHTML = bd.querySelector('#pm-src').value === 'IPPs' && !id ? '<span class="req">*</span>' : ''; };
     const free = () => GenMeter.list().filter(m => !m.plantId || m.plantId === id || rows.some(x => x.meterId === m.id));
     function render() {
       const $e = bd.querySelector('#pm-err'); if ($e) $e.innerHTML = '';
@@ -382,7 +400,7 @@ const GenerationScreen = (() => {
     bd.querySelector('[data-ok]').onclick = () => {
       const v = k => bd.querySelector('#pm-' + k).value;
       const x = { code: v('code'), src: v('src'), type: v('type'), name: v('name'), prov: v('prov'), mw: v('mw'), kv: v('kv'), direct: v('direct'),
-        owner: v('owner'), site: v('site'), cod: v('cod'), ppa: v('ppa'), plan: v('plan'), note: v('note'), planWhy: id ? v('planWhy') : '' };
+        owner: v('owner'), site: v('site'), cod: v('cod'), ppa: v('ppa'), plan: v('plan'), note: v('note'), planWhy: id ? v('planWhy') : '', tariffs: pt };
       const e = GenReport.check(x, id || null).concat(GenMeter.checkMap(rows, !id));
       if (e.length) { bd.querySelector('#pm-err').innerHTML = _msg(e, 'err'); _markReq(bd); return; }
       const e2 = id ? GenReport.edit(id, x) : GenReport.add(x);
@@ -422,7 +440,8 @@ const GenerationScreen = (() => {
           <div class="form-group"><label class="form-label">${L('ខ្ទង់ទសភាគ', 'Decimals')} <span class="req">*</span></label>${inp('gm-dec', m.dec, '2', ' inputmode="numeric"')}</div>
           <div class="form-group"><label class="form-label">${L('តម្លៃវិលខួប', 'Rollover value')}</label><div class="form-input is-ro" id="gm-roll">—</div></div>
         </div>
-        <div class="form-group"><label class="form-label">Register <span class="req">*</span></label><div style="display:flex;flex-wrap:wrap;gap:14px">${GenMeter.REGS.map(g => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="gm-reg" value="${g.id}"${m.regs.includes(g.id) ? ' checked' : ''}> ${L(g.km, g.en)}</label>`).join('')}</div></div>
+        <div class="form-group"><div class="rg-top"><label class="form-label">Register <span class="req">*</span></label><span class="rg-acts"><a class="link" data-rg-add>${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម', 'Add')}</a><a class="link" data-rg-del>${UI.icon('x', { cls: 'ic-inline' })} ${L('លុប', 'Delete')}</a></span></div>
+          <div class="rg-table" id="gm-regs"></div></div>
         <div class="gm-step">${L('ទិន្នន័យ', 'Data')}</div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('វិធីទទួលទិន្នន័យ', 'How data comes in')} <span class="req">*</span></label>${sel('gm-data', [['HES', 'HES'], ['manual', L('បញ្ចូលដោយដៃ', 'Entered by hand')]], m.data)}</div>
@@ -447,6 +466,23 @@ const GenerationScreen = (() => {
       const r = GenMeter.rollover($('#gm-dig').value, $('#gm-dec').value);
       $('#gm-roll').textContent = r === null ? '—' : r.toLocaleString('en-US', { maximumFractionDigits: 3 });
     }
+    /* registers: one row per register (unit, code, note), like the Oone reading code table; click a row, then Delete */
+    let rg = (m.regs || []).map(c => ({ unit: (GenConf.reg(c) || {}).unit || 'kWh', code: c, note: (m.regNotes || {})[c] || '' })), rgSel = -1;
+    const rgRender = () => {
+      const opt = u => GenConf.regs().filter(r => r.unit === u);
+      $('#gm-regs').innerHTML = `<div class="rg-row rg-h"><span>${L('ឯកតា', 'Unit')}</span><span>Register</span><span>${L('ចំណាំ', 'Note')}</span></div>` +
+        (rg.length ? rg.map((r, i) => `<div class="rg-row${i === rgSel ? ' sel' : ''}" data-rg="${i}">
+          <select class="form-input rg-f" data-i="${i}" data-k="unit">${GenConf.UNITS.map(u => `<option${u === r.unit ? ' selected' : ''}>${u}</option>`).join('')}</select>
+          <select class="form-input rg-f" data-i="${i}" data-k="code"><option value="">—</option>${opt(r.unit).map(x => `<option value="${x.code}"${x.code === r.code ? ' selected' : ''}>${x.code} · ${UI.esc(x.name)}</option>`).join('')}</select>
+          <input class="form-input rg-f" data-i="${i}" data-k="note" value="${UI.esc(r.note)}"></div>`).join('') : `<div class="rg-empty">${L('ចុច «បន្ថែម» ដើម្បីបន្ថែម Register', 'Click “Add” to add a register')}</div>`);
+      bd.querySelectorAll('.rg-f').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+        const r = rg[+el.dataset.i]; r[el.dataset.k] = el.value; if (el.dataset.k === 'unit') { r.code = ''; rgRender(); }
+      }));
+      bd.querySelectorAll('[data-rg]').forEach(el => el.addEventListener('mousedown', () => { rgSel = +el.dataset.rg; bd.querySelectorAll('[data-rg]').forEach(x => x.classList.toggle('sel', +x.dataset.rg === rgSel)); }));
+    };
+    $('[data-rg-add]').onclick = () => { const used = rg.map(r => r.code); const nx = GenConf.regs().find(r => !used.includes(r.code)); rg.push({ unit: nx ? nx.unit : 'kWh', code: nx ? nx.code : '', note: '' }); rgSel = rg.length - 1; rgRender(); };
+    $('[data-rg-del]').onclick = () => { if (rgSel < 0 || rgSel >= rg.length) { Toast.show(L('ចុចលើជួរ Register ដែលចង់លុបសិន', 'Click the register row to delete first'), 'info'); return; } rg.splice(rgSel, 1); rgSel = Math.min(rgSel, rg.length - 1); rgRender(); };
+    rgRender();
     $('#gm-src').onchange = syncSrc; $('#gm-ommd').onchange = syncSrc;
     $('#gm-type').addEventListener('change', () => { if ($('#gm-type').value === 'Mechanical') $('#gm-data').value = 'manual'; });
     ['#gm-dig', '#gm-dec'].forEach(k => $(k).addEventListener('input', syncCalc));
@@ -455,7 +491,7 @@ const GenerationScreen = (() => {
     $('[data-ok]').onclick = () => {
       const o = $('#gm-src').value === 'OMMD';
       const x = { src: $('#gm-src').value, serial: o ? $('#gm-ommd').value : $('#gm-serial').value, brand: $('#gm-brand').value, model: $('#gm-model').value, type: $('#gm-type').value,
-        digits: $('#gm-dig').value, dec: $('#gm-dec').value, regs: [...bd.querySelectorAll('.gm-reg:checked')].map(c => c.value),
+        digits: $('#gm-dig').value, dec: $('#gm-dec').value, regs: rg.map(r => r.code), regNotes: rg.reduce((o, r) => { if (r.code && r.note.trim()) o[r.code] = r.note.trim(); return o; }, {}),
         data: $('#gm-data').value, install: $('#gm-inst').value, first: $('#gm-first').value, seal: $('#gm-seal').value };
       if (o && !x.serial) { $('#gm-err').innerHTML = _msg([L('ត្រូវជ្រើសលេខសេរីពី OMMD', 'Choose a serial from OMMD')], 'err'); _markReq(bd); return; }
       const res = mid ? GenMeter.edit(mid, x) : GenMeter.add(x);
@@ -546,7 +582,7 @@ const GenerationScreen = (() => {
     bd.innerHTML = `<div class="modal modal-wide">
       <div class="modal-header"><div class="modal-title">${UI.esc(p.name)} · ${i18n.t('meters')}</div></div>
       <div class="modal-body">${UI.table([{ label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: L('លេខសេរី', 'Serial') }, { label: L('ប្រភព', 'Source') }, { label: L('ម៉ាក', 'Brand') }, { label: L('វិលខួប', 'Rollover'), align: 'r' }, { label: 'Register' }, { label: L('ទិន្នន័យ', 'Data') }],
-        ms.map(m => [GenMeter.pointName(m.point), m.role, `<strong>${UI.esc(m.serial)}</strong>`, m.src, UI.esc(m.brand), GenMeter.rollover(m.digits, m.dec).toLocaleString('en-US'), m.regs.join(', '), m.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')]))}</div>
+        ms.map(m => [GenMeter.pointName(m.point), m.role, `<strong>${UI.esc(m.serial)}</strong>`, m.src, UI.esc(m.brand), GenMeter.rollover(m.digits, m.dec).toLocaleString('en-US'), m.regs.map(c => GenConf.regLabel(c)).join(', '), m.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')]))}</div>
       <div class="modal-footer"><button class="btn btn-ghost" data-sw data-need="enter:gen">${UI.icon('arrow-left-right')} ${L('ប្តូរ Main ↔ Backup', 'Swap Main ↔ Backup')}</button><button class="btn btn-ghost" data-ed data-need="enter:gen">${L('កែការភ្ជាប់', 'Edit mapping')}</button><button class="btn btn-primary" data-x>${i18n.t('close')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     if (typeof Access !== 'undefined' && Access.apply) Access.apply(bd);

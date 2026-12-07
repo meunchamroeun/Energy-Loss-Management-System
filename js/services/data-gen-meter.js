@@ -101,7 +101,12 @@ const GenMeter = (() => {
     const d = parseInt(x.digits, 10), f = parseInt(x.dec, 10);
     if (!(d >= 4 && d <= 10) || String(d) !== String(x.digits).trim()) e.push(L('ខ្ទង់អំណានពី 4 ដល់ 10', 'Reading digits from 4 to 10'));
     if (!(f >= 0 && f <= 3) || String(f) !== String(x.dec).trim()) e.push(L('ខ្ទង់ទសភាគពី 0 ដល់ 3', 'Decimals from 0 to 3'));
-    if (!x.regs || !x.regs.length) e.push(L('ត្រូវជ្រើស Register យ៉ាងតិចមួយ', 'Choose at least one register'));
+    if (!x.regs || !x.regs.length) e.push(L('ត្រូវមាន Register យ៉ាងតិចមួយ', 'At least one register is needed'));
+    else {
+      if (x.regs.some(c => !c || !GenConf.reg(c))) e.push(L('ជួរ Register នីមួយៗត្រូវជ្រើសលេខកូដ', 'Each register row needs a code'));
+      const ok = x.regs.filter(Boolean);
+      if (new Set(ok).size !== ok.length) e.push(L('Register មួយមិនអាចមានពីរដង', 'A register cannot be listed twice'));
+    }
     if (!['HES', 'manual'].includes(x.data)) e.push(L('ត្រូវជ្រើសវិធីទទួលទិន្នន័យ', 'Choose how data comes in'));
     if (!x.install) e.push(L('ត្រូវបញ្ចូលថ្ងៃដំឡើង', 'Install date is required'));
     else if (x.install > today()) e.push(L('ថ្ងៃដំឡើងមិនអាចលើសថ្ងៃនេះ', 'Install date cannot be after today'));
@@ -112,7 +117,7 @@ const GenMeter = (() => {
   function clean(x) {
     return { serial: String(x.serial).trim(), src: x.src === 'OMMD' ? 'OMMD' : 'ELMS', brand: x.brand, model: String(x.model || '').trim(), type: x.type,
       digits: parseInt(x.digits, 10), dec: parseInt(x.dec, 10),
-      regs: x.regs.slice(), data: x.data, install: x.install, first: num(x.first), seal: String(x.seal || '').trim() };
+      regs: x.regs.slice(), regNotes: Object.assign({}, x.regNotes || {}), data: x.data, install: x.install, first: num(x.first), seal: String(x.seal || '').trim() };
   }
   function add(x) {
     const e = check(x, null); if (e.length) return { errors: e };

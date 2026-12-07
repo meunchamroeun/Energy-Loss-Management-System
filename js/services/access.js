@@ -53,13 +53,15 @@ const Access = (() => {
     if (path === '/dst/alerts') return AlertService.depts().length > 0;   /* each role sees its own department's alerts */
     if (path === '/trn/report') return reportViews().length > 0;
     if (path === '/setup/formulas') return formulaViews().length > 0;
+    /* Registers and tariff tables: the Generation Dept (edits) and the loss office (views); administrators */
+    if (path === '/setup/registers' || path === '/setup/tariffs') return r.role === 'role_gen' || r.role === 'role_loss';
     if (path === '/setup/plans' && r.role === 'role_gen') return false;   /* Generation keeps its plan on each plant (annual kWh) */
     if (path === '/setup/plans') return ['/setup/network', '/setup/meters', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
     if (path === '/gen/formula') return canRoute('/setup/formulas');   /* old link, opens /setup/formulas */
     if (path === '/setup/thresholds' && r.thresh && (SetupData.RIGHTS.thresh[r.role] || []).length) return true;
     if ((r.setupPages || []).includes(path)) return true;
     /* the configuration hub opens when at least one of its pages opens */
-    if (path === '/setup') return ['/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
+    if (path === '/setup') return ['/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/registers', '/setup/tariffs', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
     const g = Sidebar.groupOf(path);
     if (!g || !r.menus.includes(g)) return false;
     if (r.pages && g === 'dst' && !r.pages.includes(path)) return false;
