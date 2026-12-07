@@ -176,7 +176,7 @@ const i18n = (() => {
     dash_sub:           { en: 'Loss at five levels, from plant to customer · {{month}}', km: 'Loss ៥ កម្រិត ពីរោងចក្រដល់អតិថិជន · {{month}}' },
     dash_kpi_a:         { en: 'Energy out of plants',            km: 'ថាមពលចេញពីរោងចក្រ' },
     dash_kpi_trn:       { en: 'Transmission loss (L1 + L2)',         km: 'Loss បញ្ជូន (L1 + L2)' },
-    dash_kpi_dst:       { en: 'Distribution loss (L3 – L5)',         km: 'Loss ចែកចាយ (L3 – L5)' },
+    dash_kpi_dst:       { en: 'Distribution loss',                   km: 'Loss ចែកចាយ' },
     dash_kpi_alerts:    { en: 'Open alerts',                         km: 'ការជូនដំណឹងនៅបើក' },
     dash_flow:          { en: 'Five-level flow',                     km: 'លំហូរ ៥ កម្រិត' },
     dash_flow_sub:      { en: 'A → B → E → F → customers · monthly', km: 'A → B → E → F → អតិថិជន · ប្រចាំខែ' },
@@ -195,7 +195,7 @@ const i18n = (() => {
 
     /* ── Levels ──────────────────────────────────────────── */
     lv_l1:              { en: 'Plant → substation line meters',      km: 'រោងចក្រ → នាឡិកាស្ទង់ខ្សែនៅអនុស្ថានីយ៍' },
-    lv_l2:              { en: 'Substation → C, D and 22 kV feeders', km: 'អនុស្ថានីយ៍ → C, D និង Feeder 22 kV' },
+    lv_l2:              { en: 'Substation → large customers and 22 kV feeders', km: 'អនុស្ថានីយ៍ → អតិថិជនធំ និង Feeder 22 kV' },
     lv_l3:              { en: 'Feeder → cabin / transformer',        km: 'Feeder → កាប៊ីន / ត្រង់ស្វូ' },
     lv_l4:              { en: 'Transformer F1 → customers',          km: 'ត្រង់ស្វូ F1 → អតិថិជន' },
     lv_l5:              { en: 'Transformer F2 → customers',          km: 'ត្រង់ស្វូ F2 → អតិថិជន' },

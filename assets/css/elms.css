@@ -98,7 +98,7 @@ html[lang="km"] .kpi-card-category { text-transform: none; letter-spacing: 0; }
 .data-table tr.row-hl td { background: var(--c-primary-lt); }
 .data-table tr.row-agg td { color: var(--c-muted); font-style: italic; }
 .data-table .empty-cell { text-align: center; color: var(--c-muted); padding: 28px; }
-.levels-table td:nth-child(2) { font-family: ui-monospace, Menlo, monospace; font-size: 0.75rem; white-space: nowrap; }
+.levels-table td:nth-child(2) { color: var(--c-text-2); }
 .note-line { font-size: 0.75rem; color: var(--c-muted); margin-top: 10px; line-height: 1.5; }
 .note-line.warn { color: var(--c-warning); }
 .muted-sm { font-size: 0.75rem; color: var(--c-muted); }
@@ -779,3 +779,4 @@ html[data-motion="off"] .db-flow { display:none; }
 }
 [data-theme="dark"] .db-kpi-badge.ok { background:rgba(16,185,129,.15); color:#34D399; }
 [data-theme="dark"] .db-kpi-badge.bad { background:rgba(220,38,38,.18); color:#F87171; }
+.levels-table .lv-sub { padding-left:14px; color:var(--c-text-2); position:relative; } .levels-table .lv-sub::before { content:'└'; position:absolute; left:0; color:var(--c-muted); }

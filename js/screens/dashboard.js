@@ -21,7 +21,7 @@ const DashboardScreen = (() => {
     db_trend_sub:  { en: 'TL (amber) + NTL (red) stacked · plan {{p}}', km: 'TL (លឿង) + NTL (ក្រហម) តម្រួតគ្នា · ផែនការ {{p}}' },
     db_plan_line:  { en: 'Plan {{p}}',                     km: 'ផែនការ {{p}}' },
     db_top_fd:     { en: 'Top loss feeders',               km: 'Feeder Loss ខ្ពស់បំផុត' },
-    db_top_fd_sub: { en: 'Feeder pairs by L3 loss · pilot', km: 'គូ Feeder តាម Loss L3 · សាកល្បង' },
+    db_top_fd_sub: { en: 'Feeder pairs by feeder loss · pilot', km: 'គូ Feeder តាម Loss Feeder · សាកល្បង' },
     db_months:     { en: '{{n}} months with billing',      km: 'មាន Billing {{n}} ខែ' },
   });
 
@@ -203,8 +203,8 @@ const DashboardScreen = (() => {
       ${o.spark || ''}${o.bar !== undefined ? `<div class="db-kpi-bar"><i style="width:${Math.min(100, o.bar)}%"></i>${o.mark !== undefined ? `<b style="left:${o.mark}%"></b>` : ''}</div>` : ''}
     </div>`;
     return [
-      card(0, { key: 'A', label: L('ថាមពលចេញ A', 'Energy out A'), color: '#4F46E5', value: t.A / 1e6, dec: 1, unit: 'GWh', sub: delta(cur.A / 1e6, prev && prev.A / 1e6, 'GWh', 'up'), spark: _spark(bs.map(x => x.A), 'gen') }),
-      card(1, { key: 'B', label: L('ទទួលនៅ GS B', 'Received at GS B'), color: '#0891B2', value: t.B / 1e6, dec: 1, unit: 'GWh', sub: delta(cur.B / 1e6, prev && prev.B / 1e6, 'GWh', 'up'), spark: _spark(bs.map(x => x.B), 'trn') }),
+      card(0, { key: 'A', label: L('ថាមពលចេញពីរោងចក្រ', 'Energy out of plants'), color: '#4F46E5', value: t.A / 1e6, dec: 1, unit: 'GWh', sub: delta(cur.A / 1e6, prev && prev.A / 1e6, 'GWh', 'up'), spark: _spark(bs.map(x => x.A), 'gen') }),
+      card(1, { key: 'B', label: L('ថាមពលទទួលនៅអនុស្ថានីយ៍', 'Received at substations'), color: '#0891B2', value: t.B / 1e6, dec: 1, unit: 'GWh', sub: delta(cur.B / 1e6, prev && prev.B / 1e6, 'GWh', 'up'), spark: _spark(bs.map(x => x.B), 'trn') }),
       card(2, { key: 'tot', label: i18n.t('db_total'), color: '#64748B', value: t.totPct, dec: 2, unit: '%', sub: t.totPct === null ? i18n.t('db_no_dst') : delta(cur.dst.pct === null ? null : (cur.trn.kwh + cur.dst.kwh) / cur.A * 100, prev && prev.dst.pct !== null ? (prev.trn.kwh + prev.dst.kwh) / prev.A * 100 : null, '%', 'down'), spark: _spark(bs.map(x => x.dst.pct === null ? null : (x.trn.kwh + x.dst.kwh) / x.A * 100), 'neutral') }),
       card(3, { key: 'dst', label: i18n.t('dash_kpi_dst'), color: '#0D9488', value: t.dstPct, dec: 2, unit: '%', tone: over ? 'bad' : '',
         badge: t.dstPct === null ? '' : `<span class="db-kpi-badge ${over ? 'bad' : 'ok'}">${over ? i18n.t('db_over_plan') : i18n.t('db_on_plan')}</span>`,
@@ -222,8 +222,8 @@ const DashboardScreen = (() => {
     const pct = [b.l1.pct, b.l2.pct, b.dst.pct];
     const h = x => x === null ? 0 : Math.max(3, x / v[0] * maxH);
     const col = ['#4F46E5', '#0891B2', '#0D9488', '#7C3AED'];
-    const names = [i18n.t('node_a'), i18n.t('node_b'), L('ចែកចាយ C, D, E', 'Distribution C, D, E'), i18n.t('node_cust')];
-    const lv = ['L1', 'L2', 'L3–L5'];
+    const names = [L('រោងចក្រ', 'Plants'), L('អនុស្ថានីយ៍ (GS)', 'Substations (GS)'), L('ចែកចាយ', 'Distribution'), i18n.t('node_cust')];
+    const lv = [L('Loss ខ្សែបញ្ជូន', 'Transmission line loss'), L('Loss ក្នុងអនុស្ថានីយ៍', 'Loss inside substations'), L('Loss ចែកចាយ', 'Distribution loss')];
     let bands = '', losses = '', nodes = '', flows = '';
     for (let i = 0; i < 3; i++) {
       const x0 = X[i] + 14, x1 = X[i + 1] - 14, h0 = h(v[i]), h1 = v[i + 1] === null ? h0 - h(loss[i]) : h(v[i + 1]), mx = (x0 + x1) / 2;
@@ -338,19 +338,25 @@ const DashboardScreen = (() => {
     const P0 = DataService.PILOT_LEVELS, PL = DstData.pilotLevels(b.month);
     const P = { l3: Object.assign({}, P0.l3, PL.l3), l4: Object.assign({}, P0.l4, PL.l4), l5: Object.assign({}, P0.l5, PL.l5) };
     const pilot = (p) => L(p.note_km, p.note_en);
+    const N = {
+      l1: L('Loss ខ្សែបញ្ជូន', 'Transmission line loss'), l2: L('Loss ក្នុងអនុស្ថានីយ៍', 'Loss inside substations'),
+      dst: L('Loss ចែកចាយសរុប', 'Distribution loss, total'), l3: L('Loss Feeder 22 kV', '22 kV feeder loss'),
+      l4: L('Loss កាប៊ីន', 'Cabin loss'), l5: L('Loss កាប៊ីន', 'Cabin loss'),
+    };
+    const sub = x => `<span class="lv-sub">${x}</span>`;
     const rows = [
-      ['L1', 'A = B + TL + NTL', i18n.t('lv_l1'), UI.deptChip('trn'), UI.gwh(b.l1.kwh, 2), UI.lossPct(b.l1.pct, { warn: 3, crit: 5 }), UI.status(b.l1.status)],
-      ['L2', 'B = C + D + E + TL + NTL', i18n.t('lv_l2'), UI.deptChip('trn'), UI.gwh(b.l2.kwh, 2), UI.lossPct(b.l2.pct, { warn: 3, crit: 5 }), UI.status(b.l2.status)],
-      [{ html: 'L3–L5' }, L('ចែកចាយសរុប EDC', 'EDC distribution total'), L('ថាមពលចែកចាយ − ថាមពលប្រើប្រាស់', 'dispatched − sold'), UI.deptChip('dst'), b.dst.kwh === null ? UI.noData() : UI.gwh(b.dst.kwh, 2), UI.lossPct(b.dst.pct), UI.status(b.dst.status)],
-      ['L3', 'E = F1 + F2 + TL + NTL', pilot(P.l3), UI.deptChip('dst'), UI.kwh(P.l3.kwh) + ' kWh', UI.lossPct(P.l3.pct), UI.status(P.l3.status)],
-      ['L4', 'F1 = F1‑1 + F1‑2 + TL + NTL', pilot(P.l4), UI.deptChip('dst'), P.l4.kwh === null ? UI.noData() : UI.kwh(P.l4.kwh) + ' kWh', UI.lossPct(P.l4.pct), UI.status(P.l4.status)],
-      ['L5', 'F2 = F2‑1 + F2‑2 + TL + NTL', pilot(P.l5), UI.deptChip('dst'), P.l5.kwh === null ? UI.noData() : UI.kwh(P.l5.kwh) + ' kWh', UI.lossPct(P.l5.pct), UI.status(P.l5.status)],
-    ].map(r => r.map(c => (c && c.html) ? c.html : c));
+      [`<strong>${N.l1}</strong>`, i18n.t('lv_l1'), UI.deptChip('trn'), UI.gwh(b.l1.kwh, 2), UI.lossPct(b.l1.pct, { warn: 3, crit: 5 }), UI.status(b.l1.status)],
+      [`<strong>${N.l2}</strong>`, i18n.t('lv_l2'), UI.deptChip('trn'), UI.gwh(b.l2.kwh, 2), UI.lossPct(b.l2.pct, { warn: 3, crit: 5 }), UI.status(b.l2.status)],
+      [`<strong>${N.dst}</strong>`, L('ថាមពលចែកចាយ − ថាមពលប្រើប្រាស់', 'dispatched − sold'), UI.deptChip('dst'), b.dst.kwh === null ? UI.noData() : UI.gwh(b.dst.kwh, 2), UI.lossPct(b.dst.pct), UI.status(b.dst.status)],
+      [sub(N.l3), pilot(P.l3), UI.deptChip('dst'), UI.kwh(P.l3.kwh) + ' kWh', UI.lossPct(P.l3.pct), UI.status(P.l3.status)],
+      [sub(N.l4), pilot(P.l4), UI.deptChip('dst'), P.l4.kwh === null ? UI.noData() : UI.kwh(P.l4.kwh) + ' kWh', UI.lossPct(P.l4.pct), UI.status(P.l4.status)],
+      [sub(N.l5), pilot(P.l5), UI.deptChip('dst'), P.l5.kwh === null ? UI.noData() : UI.kwh(P.l5.kwh) + ' kWh', UI.lossPct(P.l5.pct), UI.status(P.l5.status)],
+    ];
     return UI.table([
-      { label: i18n.t('level') }, { label: i18n.t('formula') }, { label: L('ពី → ទៅ', 'From → to') }, { label: i18n.t('department') },
+      { label: L('Loss', 'Loss') }, { label: L('ពី → ទៅ', 'From → to') }, { label: i18n.t('department') },
       { label: L('Loss (GWh)', 'Loss (GWh)'), align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('status') },
     ], rows, { cls: 'levels-table' }) +
-      `<div class="note-line">${L('L3–L5 តាមគូ Feeder សំណុំ ១ (GS01‑F40 / GS11‑F9)។ L4 និង L5 គណនាតែពេល EDC CHECK និង Billing ស្ថិតក្នុងរយៈពេលដូចគ្នា។', 'L3–L5 by feeder pair, Set 1 (GS01‑F40 / GS11‑F9). L4 and L5 are calculated only when EDC CHECK and billing cover the same period.')}</div>`;
+      `<div class="note-line">${L('Loss Feeder និង Loss កាប៊ីន តាមគូ Feeder សំណុំ ១ (GS01‑F40 / GS11‑F9)។ Loss កាប៊ីនគណនាតែពេល EDC CHECK និង Billing ស្ថិតក្នុងរយៈពេលដូចគ្នា។', 'Feeder and cabin loss by feeder pair, Set 1 (GS01‑F40 / GS11‑F9). Cabin loss is calculated only when EDC CHECK and billing cover the same period.')}</div>`;
   }
 
   function _trendChart() {
