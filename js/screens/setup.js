@@ -227,7 +227,7 @@ const SetupScreen = (() => {
       const rows = [{ cls: 'row-hl', cells: [`<strong>${L('សរុប EDC', 'EDC total')}</strong>`, '—', `<strong>${P.edc.toFixed(2)}%</strong>`, edDst ? btn('dst', 'EDC') : ''] }]
         .concat(P.provinces.map(x => ({ cells: [L(x.km, x.en), x.ab, x.plan.toFixed(2) + '%', edDst ? btn('dst', x.ab) : ''] })));
       body = UI.card({ title: L('ផែនការ Loss ចែកចាយ ២០២៦', 'Distribution loss plan 2026'), sub: L(`EDC សរុប និង ${P.provinces.length} ខេត្ត · % នៃថាមពលចែកចាយ`, `EDC total and ${P.provinces.length} provinces · % of energy dispatched`), right: edDst ? '' : ro,
-        body: UI.table([{ label: L('ខេត្ត', 'Province') }, { label: L('កូដ', 'Code') }, { label: L('ផែនការ ២០២៦', 'Plan 2026'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
+        body: UI.table([{ label: L('ទីតាំង', 'Location') }, { label: L('កូដ', 'Code') }, { label: L('ផែនការ ២០២៦', 'Plan 2026'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
     } else {
       const rows = P.gen.map(g => ({ cells: [UI.monthLabel(g.m), g.gwh === null ? `<span class="muted-sm">${i18n.t('pa_no_plan')}</span>` : `<strong>${UI.num(g.gwh, 1)}</strong>`,
         DataService.MONTHS.includes(g.m) ? UI.gwh(DataService.balance(g.m).aTrn, 1) : '—', edGen ? btn('gen', g.m) : ''] }));

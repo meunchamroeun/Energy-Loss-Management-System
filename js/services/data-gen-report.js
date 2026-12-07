@@ -142,7 +142,10 @@ const GenReport = (() => {
     if (x.direct === 'yes') {
       if (!['22', '35'].includes(String(x.kv))) e.push(i18n.L('ផ្គត់ផ្គង់ផ្ទាល់មានតែ 22 ឬ 35 kV', 'Direct supply is only at 22 or 35 kV'));
     }
-    if (isNew && !x.prov) e.push(i18n.L('ត្រូវជ្រើសខេត្ត', 'Choose the province'));
+    if (isNew && !x.prov) e.push(i18n.L('ត្រូវជ្រើសទីតាំង (ខេត្ត)', 'Choose the location (province)'));
+    const la = String(x.lat || '').trim(), lo = String(x.lng || '').trim();
+    if ((la === '') !== (lo === '')) e.push(i18n.L('ទីតាំង៖ ត្រូវបញ្ចូលទាំងរយៈទទឹង និងរយៈបណ្តោយ', 'Location: enter both latitude and longitude'));
+    else if (la !== '' && (isNaN(+la) || isNaN(+lo) || +la < 9.5 || +la > 15 || +lo < 102 || +lo > 108)) e.push(i18n.L('ទីតាំង៖ រយៈទទឹង 9.5–15 និងរយៈបណ្តោយ 102–108 (ក្នុងកម្ពុជា)', 'Location: latitude 9.5–15 and longitude 102–108 (in Cambodia)'));
     if (isNew && !x.site) e.push(i18n.L('ត្រូវជ្រើសក្រុមហ៊ុន (សាខា) ក្នុង OMMD', 'Choose the company (branch) in OMMD'));
     const owner = String(x.owner || '').trim();
     if (!owner) { if (isNew) e.push(i18n.L('ត្រូវបញ្ចូលឈ្មោះម្ចាស់រោងចក្រ', 'Plant owner name is required')); }
@@ -166,7 +169,7 @@ const GenReport = (() => {
     return e;
   }
   const plan = x => +String(x.plan).replace(/,/g, '').trim();
-  const extra = x => ({ code: String(x.code || '').trim(), owner: String(x.owner || '').trim(), site: x.site || '', prov: x.prov || '', mw: String(x.mw || '').trim() === '' ? '' : +String(x.mw).replace(/,/g, ''), kv: String(x.kv || ''),
+  const extra = x => ({ code: String(x.code || '').trim(), owner: String(x.owner || '').trim(), site: x.site || '', prov: x.prov || '', lat: String(x.lat || '').trim() === '' ? '' : +x.lat, lng: String(x.lng || '').trim() === '' ? '' : +x.lng, mw: String(x.mw || '').trim() === '' ? '' : +String(x.mw).replace(/,/g, ''), kv: String(x.kv || ''),
     direct: x.direct === 'yes' ? 'yes' : 'no', cod: x.cod || '', ppa: String(x.ppa || '').trim(), note: String(x.note || '').trim(), tariffs: (x.tariffs || []).filter(t => t.reg || t.tariff).map(t => ({ reg: t.reg, tariff: t.tariff })) });
   function add(x) {
     const e = check(x, null); if (e.length) return e;
@@ -193,7 +196,7 @@ const GenReport = (() => {
     const edits = st('edit') || {};
     edits[id] = Object.assign({ src: x.src, type: x.type, name: x.name.trim(), plan: plan(x) }, extra(x));
     put('edit', edits);
-    const ch = ['code', 'owner', 'site', 'prov', 'name', 'src', 'type', 'mw', 'kv', 'direct', 'cod', 'ppa', 'plan'].filter(k => String(old[k] === undefined ? '' : old[k]) !== String(edits[id][k])).map(k => k + ': ' + (old[k] === undefined ? '' : old[k]) + ' → ' + edits[id][k]);
+    const ch = ['code', 'owner', 'site', 'prov', 'lat', 'lng', 'name', 'src', 'type', 'mw', 'kv', 'direct', 'cod', 'ppa', 'plan'].filter(k => String(old[k] === undefined ? '' : old[k]) !== String(edits[id][k])).map(k => k + ': ' + (old[k] === undefined ? '' : old[k]) + ' → ' + edits[id][k]);
     const tf = l => (l || []).map(t => t.reg + '=' + t.tariff).join(', ');
     if (tf(old.tariffs) !== tf(edits[id].tariffs)) ch.push(i18n.L('តារាងតម្លៃ', 'tariffs') + ': ' + (tf(old.tariffs) || '—') + ' → ' + (tf(edits[id].tariffs) || '—'));
     DataService.logAudit(i18n.L('កែរោងចក្រ', 'Edit plant'), old.name, (ch.join(' · ') || '—') + (String(x.planWhy || '').trim() ? ' · ' + i18n.L('មូលហេតុកែផែនការ៖ ', 'plan reason: ') + String(x.planWhy).trim() : ''));

@@ -38,7 +38,7 @@ i18n.add({
   src_add:       { en: 'Add plant',                   km: 'បន្ថែមរោងចក្រ' },
   src_code:      { en: 'Plant code',                  km: 'កូដរោងចក្រ' },
   src_name:      { en: 'Name',                        km: 'ឈ្មោះ' },
-  src_province:  { en: 'Province',                    km: 'ខេត្ត' },
+  src_province:  { en: 'Location',                    km: 'ទីតាំង' },
   src_mw:        { en: 'Capacity (MW)',               km: 'អានុភាព (MW)' },
   src_owner:     { en: 'Owner',                       km: 'ម្ចាស់' },
   own_EDC:       { en: 'EDC',                         km: 'EDC' },
@@ -312,7 +312,12 @@ const GenerationScreen = (() => {
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('ប្រភព', 'Source')} <span class="req">*</span></label><select class="form-input" id="pm-src">${opt(GenReport.SRCS, r.src)}</select></div>
           <div class="form-group"><label class="form-label">${L('ប្រភេទប្រភព', 'Source type')} <span class="req">*</span></label><select class="form-input" id="pm-type">${opt(GenReport.TYPES, r.type)}</select></div>
-          <div class="form-group"><label class="form-label">${L('ខេត្ត', 'Province')} ${id ? '' : '<span class="req">*</span>'}</label><select class="form-input" id="pm-prov"><option value="">—</option>${opt(GenReport.PROVINCES, r.prov)}</select></div>
+          <div class="form-group"><label class="form-label">${L('ទីតាំង (ខេត្ត)', 'Location (province)')} ${id ? '' : '<span class="req">*</span>'}</label><select class="form-input" id="pm-prov"><option value="">—</option>${opt(GenReport.PROVINCES, r.prov)}</select></div>
+        </div>
+        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+          <div class="form-group"><label class="form-label">${L('រយៈទទឹង (Latitude)', 'Latitude')}</label><input class="form-input" id="pm-lat" inputmode="decimal" value="${r.lat === undefined ? '' : r.lat}"></div>
+          <div class="form-group"><label class="form-label">${L('រយៈបណ្តោយ (Longitude)', 'Longitude')}</label><input class="form-input" id="pm-lng" inputmode="decimal" value="${r.lng === undefined ? '' : r.lng}"></div>
+          <div class="form-group"><label class="form-label">&nbsp;</label><a class="btn btn-ghost" id="pm-geo" target="_blank" rel="noopener">${UI.icon('map-pin', { cls: 'ic-inline' })} ${L('មើលលើផែនទី', 'View on map')}</a></div>
         </div>
         <div class="form-group"><label class="form-label">${L('ក្រុមហ៊ុន (សាខា) ក្នុង OMMD', 'Company (branch) in OMMD')} ${id ? '' : '<span class="req">*</span>'} ${UI.sampleBadge()}</label><select class="form-input" id="pm-site"><option value="">—</option>${opt(GenReport.OMMD_SITES, r.site)}</select></div>
         <div class="form-group"><label class="form-label">${L('ឈ្មោះម្ចាស់រោងចក្រ', 'Plant owner name')} <span class="req">*</span></label><input class="form-input" id="pm-owner" value="${UI.esc(r.owner || (id && r.src === 'EDC' ? 'EDC' : ''))}"></div>
@@ -397,10 +402,15 @@ const GenerationScreen = (() => {
       const w = bd.querySelector('#pm-why-g'); if (w) w.style.display = id && now !== oldPlan ? '' : 'none';
     };
     pIn.addEventListener('input', pChk); pChk();
+    /* location: map link from latitude / longitude (as the OMMD device location) */
+    const mapSync = () => { const a = bd.querySelector('#pm-lat').value.trim(), b = bd.querySelector('#pm-lng').value.trim(), m = bd.querySelector("#pm-geo");
+      const ok = a !== '' && b !== '' && !isNaN(+a) && !isNaN(+b); m.classList.toggle('disabled', !ok); m.style.pointerEvents = ok ? '' : 'none'; m.style.opacity = ok ? '' : '.5';
+      if (ok) m.href = 'https://www.google.com/maps?q=' + (+a) + ',' + (+b); else m.removeAttribute('href'); };
+    ['#pm-lat', '#pm-lng'].forEach(k => bd.querySelector(k).addEventListener('input', mapSync)); mapSync();
     bd.querySelector('[data-ok]').onclick = () => {
       const v = k => bd.querySelector('#pm-' + k).value;
       const x = { code: v('code'), src: v('src'), type: v('type'), name: v('name'), prov: v('prov'), mw: v('mw'), kv: v('kv'), direct: v('direct'),
-        owner: v('owner'), site: v('site'), cod: v('cod'), ppa: v('ppa'), plan: v('plan'), note: v('note'), planWhy: id ? v('planWhy') : '', tariffs: pt };
+        owner: v('owner'), site: v('site'), cod: v('cod'), ppa: v('ppa'), plan: v('plan'), note: v('note'), planWhy: id ? v('planWhy') : '', tariffs: pt, lat: v('lat'), lng: v('lng') };
       const e = GenReport.check(x, id || null).concat(GenMeter.checkMap(rows, !id));
       if (e.length) { bd.querySelector('#pm-err').innerHTML = _msg(e, 'err'); _markReq(bd); return; }
       const e2 = id ? GenReport.edit(id, x) : GenReport.add(x);
