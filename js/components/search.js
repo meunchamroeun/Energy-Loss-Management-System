@@ -203,7 +203,8 @@ const SearchKit = (() => {
     sel._ssSync = sync;
     sel.addEventListener('change', sync);
     new MutationObserver(sync).observe(sel, { attributes: true, attributeFilter: ['class', 'disabled'], childList: true, subtree: true });
-    box.addEventListener('click', e => { e.stopPropagation(); if (sel.disabled) return; _open && _open.box === box ? close() : open(sel, box); });
+    box.addEventListener('click', e => { e.stopPropagation(); e.preventDefault();   /* inside a <label>: stop it re-clicking the hidden select, which would close the list */
+      if (sel.disabled) return; _open && _open.box === box ? close() : open(sel, box); });
     box.addEventListener('keydown', e => {
       if (['ArrowDown', 'Enter', ' '].includes(e.key) && !(_open && _open.box === box)) { e.preventDefault(); open(sel, box); }
     });
