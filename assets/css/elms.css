@@ -642,3 +642,7 @@ select.ss-native { display: none !important; }
 .sw-modal .form-row > .form-group { min-width: 0; }
 .sw-modal .ss-box { width: 100%; max-width: none; }
 .sw-now { flex-wrap: nowrap; } .sw-now > span { white-space: nowrap; }
+
+/* selects look like the other fields: same white background as inputs */
+.ss-box.form-input { background-color: var(--c-surface); border-color: var(--c-border-2); }
+.ss-box.form-input:hover { border-color: var(--c-primary); }
