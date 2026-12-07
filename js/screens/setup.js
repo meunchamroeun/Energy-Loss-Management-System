@@ -331,16 +331,14 @@ const SetupScreen = (() => {
     /* 4. terms of the selected version, with a test value on each line */
     const meters = GenMeter.list();
     const src = y => { const m = meters.find(x => x.serial === y.meter); return m ? `<span class="badge badge-success">${m.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')}</span>` : `<span class="muted-sm" title="${L('មិនទាន់មានក្នុងបញ្ជីនាឡិកាស្ទង់ ELMS', 'not yet in the ELMS meter list')}">${L('មិនទាន់មាន', 'Not listed')}</span>`; };
-    const SAMPLE = [1250000, 0, 380000, 42000, 3500, 21000];
-    const termRows = sel.terms.map((y, i) => [`<span class="fx-sign ${y.sign === '-' ? 'neg' : 'pos'}">${y.sign === '-' ? '−' : '+'}</span>`, `<strong>${UI.esc(y.name)}</strong>`, UI.esc(y.meter), `<code>${y.reg}</code>`, `<span class="muted-sm">${UI.esc(y.note || '')}</span>`, src(y),
-      `<input class="form-input fx-v" data-i="${i}" inputmode="decimal" value="${SAMPLE[i] || 0}">`]);
+    const termRows = sel.terms.map((y, i) => [`<span class="fx-sign ${y.sign === '-' ? 'neg' : 'pos'}">${y.sign === '-' ? '−' : '+'}</span>`, `<strong>${UI.esc(y.name)}</strong>`, UI.esc(y.meter), `<code>${y.reg}</code>`, `<span class="muted-sm">${UI.esc(y.note || '')}</span>`, src(y)]);
     return {
       month: false,
       html: bar + hero +
         UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions'), sub: L('ចូលជាធរមានតាមថ្ងៃ · គ្មានជំហានអនុម័ត · ចុច «មើល» ដើម្បីបង្ហាញធាតុខាងក្រោម', 'Takes effect on its date · no approval step · click “View” to show its terms below'),
           body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: L('ចាប់ពីថ្ងៃ', 'From') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }, { label: L('ប្តូរពីកំណែមុន', 'Change from previous') }, { label: '', align: 'r' }], verRows, { cls: 'fx-vtable' }), cls: 'mb-md' }) +
-        UI.card({ title: L('ធាតុរូបមន្ត', 'Formula terms') + ' · ' + sel.ver, sub: L('វាយ kWh ក្នុងជួរឈរចុងក្រោយ ដើម្បីសាកល្បងគណនា · មិនរក្សាទុក', 'Type kWh in the last column to test the calculation · not saved'),
-          body: UI.table([{ label: L('សញ្ញា', 'Sign') }, { label: L('ធាតុ', 'Term') }, { label: L('នាឡិកាស្ទង់', 'Meter') }, { label: 'Register' }, { label: L('ពិពណ៌នា', 'Description') }, { label: i18n.t('source') }, { label: L('kWh សាកល្បង', 'Test kWh'), align: 'r' }], termRows, { cls: 'fx-ttable' }) + `<div class="fx-res" id="fx-res"></div>`, cls: 'mb-md' }) +
+        UI.card({ title: L('ធាតុរូបមន្ត', 'Formula terms') + ' · ' + sel.ver,
+          body: UI.table([{ label: L('សញ្ញា', 'Sign') }, { label: L('ធាតុ', 'Term') }, { label: L('នាឡិកាស្ទង់', 'Meter') }, { label: 'Register' }, { label: L('ពិពណ៌នា', 'Description') }, { label: i18n.t('source') }], termRows, { cls: 'fx-ttable' }), cls: 'mb-md' }) +
         `<div class="note-line">${L('ថាមពលចេញអាចអវិជ្ជមាន (រោងចក្រនាំចូលច្រើនជាងនាំចេញ)៖ រក្សាសញ្ញា មិនកំណត់ជាសូន្យ។ ខែដែលប្តូររូបមន្តពាក់កណ្តាលខែ ប្រើកំណែនីមួយៗសម្រាប់ថ្ងៃរបស់វា។', 'Energy out can be negative (the plant imports more than it exports): the sign is kept, not set to zero. When the formula changes within a month, each version is used for its own days.')}</div>`,
       bind($c) {
         _fxBindHead($c);
@@ -355,15 +353,6 @@ const SetupScreen = (() => {
             validate: v => v.reason ? '' : L('ត្រូវបញ្ចូលមូលហេតុ', 'Reason is required'),
             onSave: v => { const e = GenFormula.remove(f.id, v.reason); Toast.show(e.length ? e[0] : L('បានលុប', 'Deleted'), e.length ? 'warning' : 'success'); _fxSel = null; Router.reload(); } });
         });
-        const res = () => {
-          const vals = [...$c.querySelectorAll('.fx-v')].map(i => i.value.replace(/,/g, ''));
-          const bad = vals.some(v => v.trim() !== '' && isNaN(+v));
-          const e = GenFormula.calc(sel.terms, vals);
-          $c.querySelector('#fx-res').innerHTML = bad ? `<span class="err-txt">${L('តម្លៃត្រូវជាលេខ', 'Values must be numbers')}</span>` :
-            `<div class="mn-live-row"><span>E = ${GenFormula.expr(sel.terms)}</span><strong class="${e < 0 ? 'err-txt' : ''}">${UI.num(e, 2)} kWh</strong></div>
-             <div class="muted-sm">${sel.terms.map((y, i) => (i ? (y.sign === '-' ? ' − ' : ' + ') : (y.sign === '-' ? '− ' : '')) + UI.num(+vals[i] || 0, 2)).join('')}${e < 0 ? ' · ' + L('អវិជ្ជមាន៖ រក្សាសញ្ញា', 'negative: the sign is kept') : ''}</div>`;
-        };
-        $c.querySelectorAll('.fx-v').forEach(i => i.addEventListener('input', res)); res();
       },
     };
   }
