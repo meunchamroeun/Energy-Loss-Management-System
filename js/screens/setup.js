@@ -214,7 +214,9 @@ const SetupScreen = (() => {
   function _plans() {
     const P = SetupData.plans();
     const edDst = Access.canEditPlan('dst'), edGen = Access.canEditPlan('gen');
-    const seg = `<div class="view-switcher">${[['dst', 'rv_dst'], ['gen', 'rv_gen']].map(([k, l]) => `<button class="view-btn${_plView === k ? ' active' : ''}" data-plv="${k}">${i18n.t(l)}</button>`).join('')}</div>`;
+    const r0 = Access.role(), own = !Access.isAdmin() && r0 && ({ role_gen: 'gen', role_dst: 'dst', role_prov: 'dst' })[r0.role];
+    if (own) _plView = own;
+    const seg = own ? '' : `<div class="view-switcher">${[['dst', 'rv_dst'], ['gen', 'rv_gen']].map(([k, l]) => `<button class="view-btn${_plView === k ? ' active' : ''}" data-plv="${k}">${i18n.t(l)}</button>`).join('')}</div>`;
     const ro = `<span class="badge badge-neutral">${UI.icon('lock')} ${L('មើលប៉ុណ្ណោះ', 'Read only')}</span>`;
     const btn = (kind, key) => `<button class="btn btn-ghost btn-sm" data-pl="${kind}|${key}">${i18n.t('pl_edit')}</button>`;
     const genSet = P.gen.filter(g => g.gwh !== null).length;
