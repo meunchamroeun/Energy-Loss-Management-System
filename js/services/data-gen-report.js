@@ -141,6 +141,9 @@ const GenReport = (() => {
       if (!['22', '35'].includes(String(x.kv))) e.push(i18n.L('ផ្គត់ផ្គង់ផ្ទាល់មានតែ 22 ឬ 35 kV', 'Direct supply is only at 22 or 35 kV'));
       if (!String(x.f1 || '').trim()) e.push(i18n.L('ផ្គត់ផ្គង់ផ្ទាល់៖ ត្រូវបញ្ចូលត្រង់ស្វូ F1', 'Direct supply: transformer F1 is required'));
     } else if (isNew && x.kv && !String(x.sub || '').trim()) e.push(i18n.L('ត្រូវបញ្ចូលអនុស្ថានីយ៍ និងខ្សែបណ្តាញដែលរោងចក្របញ្ជូនភ្លើងទៅ', 'Enter the substation and line the plant feeds'));
+    const owner = String(x.owner || '').trim();
+    if (!owner) { if (isNew) e.push(i18n.L('ត្រូវបញ្ចូលឈ្មោះម្ចាស់រោងចក្រ', 'Plant owner name is required')); }
+    else if (owner.length < 2 || owner.length > 80) e.push(i18n.L('ឈ្មោះម្ចាស់រោងចក្រមាន 2–80 តួ', 'Plant owner name has 2–80 characters'));
     if (x.cod && !/^\d{4}-\d{2}-\d{2}$/.test(x.cod)) e.push(i18n.L('ថ្ងៃ COD មិនត្រឹមត្រូវ', 'COD date is not valid'));
     if (x.src === 'IPPs' && isNew && !String(x.ppa || '').trim()) e.push(i18n.L('IPP៖ ត្រូវបញ្ចូលលេខ Power Purchase Agreement (PPA)', 'IPP: Power Purchase Agreement (PPA) number is required'));
     const p = String(x.plan).replace(/,/g, '').trim();
@@ -148,7 +151,7 @@ const GenReport = (() => {
     return e;
   }
   const plan = x => +String(x.plan).replace(/,/g, '').trim();
-  const extra = x => ({ code: String(x.code || '').trim(), prov: x.prov || '', mw: String(x.mw || '').trim() === '' ? '' : +String(x.mw).replace(/,/g, ''), kv: String(x.kv || ''),
+  const extra = x => ({ code: String(x.code || '').trim(), owner: String(x.owner || '').trim(), prov: x.prov || '', mw: String(x.mw || '').trim() === '' ? '' : +String(x.mw).replace(/,/g, ''), kv: String(x.kv || ''),
     direct: x.direct === 'yes' ? 'yes' : 'no', sub: String(x.sub || '').trim(), f1: String(x.f1 || '').trim(), cod: x.cod || '', ppa: String(x.ppa || '').trim(), note: String(x.note || '').trim() });
   function add(x) {
     const e = check(x, null); if (e.length) return e;
@@ -165,7 +168,7 @@ const GenReport = (() => {
     const edits = st('edit') || {};
     edits[id] = Object.assign({ src: x.src, type: x.type, name: x.name.trim(), plan: plan(x) }, extra(x));
     put('edit', edits);
-    const ch = ['code', 'name', 'src', 'type', 'mw', 'kv', 'direct', 'sub', 'f1', 'cod', 'ppa', 'plan'].filter(k => String(old[k] === undefined ? '' : old[k]) !== String(edits[id][k])).map(k => k + ': ' + (old[k] === undefined ? '' : old[k]) + ' → ' + edits[id][k]);
+    const ch = ['code', 'owner', 'name', 'src', 'type', 'mw', 'kv', 'direct', 'sub', 'f1', 'cod', 'ppa', 'plan'].filter(k => String(old[k] === undefined ? '' : old[k]) !== String(edits[id][k])).map(k => k + ': ' + (old[k] === undefined ? '' : old[k]) + ' → ' + edits[id][k]);
     DataService.logAudit(i18n.L('កែរោងចក្រ', 'Edit plant'), old.name, ch.join(' · ') || '—');
     return [];
   }

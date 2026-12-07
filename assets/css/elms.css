@@ -529,3 +529,7 @@ select.ss-native { display: none !important; }
 
 .gm-step { font-weight: 600; margin: 14px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--c-border, #e3e3e3); }
 .gm-step:first-child { margin-top: 0; }
+.req { color: var(--c-error, #e03131); font-weight: 700; }
+/* long forms: header and footer stay, body scrolls */
+.modal { max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
+.modal-body { overflow-y: auto; min-height: 0; }
