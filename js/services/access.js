@@ -53,6 +53,7 @@ const Access = (() => {
     if (path === '/dst/alerts') return AlertService.depts().length > 0;   /* each role sees its own department's alerts */
     if (path === '/trn/report') return reportViews().length > 0;
     if (path === '/setup/formulas') return formulaViews().length > 0;
+    if (path === '/setup/plans' && r.role === 'role_gen') return false;   /* Generation keeps its plan on each plant (annual kWh) */
     if (path === '/setup/plans') return ['/setup/network', '/setup/meters', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
     if (path === '/gen/formula') return canRoute('/setup/formulas');   /* old link, opens /setup/formulas */
     if (path === '/setup/thresholds' && r.thresh && (SetupData.RIGHTS.thresh[r.role] || []).length) return true;

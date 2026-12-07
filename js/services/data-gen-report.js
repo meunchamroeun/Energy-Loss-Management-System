@@ -166,14 +166,24 @@ const GenReport = (() => {
     DataService.logAudit(i18n.L('បន្ថែមរោងចក្រ', 'Add plant'), x.name.trim(), String(x.code || '').trim() + ' · ' + x.src + ' · ' + x.type + ' · ' + x.mw + ' MW · ' + x.kv + ' kV · ' + i18n.L('ផែនការ', 'plan') + ' ' + fmt(plan(x)));
     return [];
   }
+  /* BR-12: a plan to review (not blocking): a round figure, or a change above 20% */
+  function planFlags(v, old) {
+    const f = [];
+    v = +String(v === undefined || v === null ? '' : v).replace(/,/g, '');
+    if (!v) return f;
+    if (v >= 1e6 && v % 1e6 === 0) f.push(i18n.L('ផែនការជាលេខមូល (គត់លាន kWh)', 'Round figure (whole millions of kWh)'));
+    if (old && Math.abs(v - old) / old > 0.2) f.push(i18n.L('ប្រែប្រួល ', 'Changed by ') + Math.round((v - old) / old * 100) + i18n.L('% ពីផែនការមុន', '% from the previous plan'));
+    return f;
+  }
   function edit(id, x) {
     const e = check(x, id); if (e.length) return e;
     const old = find(id);
+    if (String(plan(x)) !== String(old.plan) && !String(x.planWhy || '').trim()) return [i18n.L('ត្រូវបញ្ចូលមូលហេតុកែផែនការ', 'Give the reason for changing the plan')];
     const edits = st('edit') || {};
     edits[id] = Object.assign({ src: x.src, type: x.type, name: x.name.trim(), plan: plan(x) }, extra(x));
     put('edit', edits);
     const ch = ['code', 'owner', 'site', 'prov', 'name', 'src', 'type', 'mw', 'kv', 'direct', 'sub', 'f1', 'cod', 'ppa', 'plan'].filter(k => String(old[k] === undefined ? '' : old[k]) !== String(edits[id][k])).map(k => k + ': ' + (old[k] === undefined ? '' : old[k]) + ' → ' + edits[id][k]);
-    DataService.logAudit(i18n.L('កែរោងចក្រ', 'Edit plant'), old.name, ch.join(' · ') || '—');
+    DataService.logAudit(i18n.L('កែរោងចក្រ', 'Edit plant'), old.name, (ch.join(' · ') || '—') + (String(x.planWhy || '').trim() ? ' · ' + i18n.L('មូលហេតុកែផែនការ៖ ', 'plan reason: ') + String(x.planWhy).trim() : ''));
     return [];
   }
   function remove(id) {
@@ -217,5 +227,5 @@ const GenReport = (() => {
     DataService.logAudit(i18n.L('លុបតម្លៃដែលបានបញ្ចូល', 'Delete entered value'), r.name + ' · ' + m, old === null ? '' : fmt(old) + ' kWh');
   }
 
-  return { MONTHS, SRCS, TYPES, KVS, PROVINCES, OMMD_SITES, TOTALS, METER_CODE, rows, find, value, entered, ytd, hasData, total, locked, check, add, edit, remove, checkValue, setValue, clearValue };
+  return { MONTHS, SRCS, TYPES, KVS, PROVINCES, OMMD_SITES, TOTALS, METER_CODE, rows, find, value, entered, ytd, hasData, total, locked, check, planFlags, add, edit, remove, checkValue, setValue, clearValue };
 })();

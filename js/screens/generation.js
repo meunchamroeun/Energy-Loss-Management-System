@@ -142,7 +142,7 @@ const GenerationScreen = (() => {
         `<span class="badge badge-neutral">${r.src}</span>`, UI.esc(r.type),
         `<a class="link" data-plant="${r.id}">${UI.esc(r.name)}</a>${r.code ? ` <span class="muted-sm">${UI.esc(r.code)}${r.mw ? ' · ' + r.mw + ' MW' : ''}${r.kv ? ' · ' + r.kv + ' kV' : ''}</span>` : ''}`,
         _meterCountCell(r),
-        r.plan ? UI.kwh(r.plan) : '—',
+        r.plan ? UI.kwh(r.plan) + (GenReport.planFlags(r.plan).length ? ` <span class="badge badge-warning" title="${UI.esc(GenReport.planFlags(r.plan).join(' · '))}">${L('ពិនិត្យ', 'Review')}</span>` : '') : '—',
         v === null ? `<span class="muted-sm">${L('មិនទាន់មាន', 'Not yet')}</span>` : v === 0 ? '-' : `<span class="${v < 0 ? 'err-txt' : ''}">${UI.kwh(v)}</span>`,
         UI.kwh(y), r.plan ? UI.num(y / r.plan * 100, 2) + '%' : '—',
         st ? _stBadge(st.st) + `<div class="muted-sm">${st.from}${st.planned ? ' · ' + i18n.t('st_planned') : ''}</div>` : `<span class="muted-sm">${L('មិនទាន់កំណត់', 'Not set')}</span>`,
@@ -333,8 +333,9 @@ const GenerationScreen = (() => {
         </div>
         <div class="form-row">
           <div class="form-group"><label class="form-label">${L('លេខ Power Purchase Agreement (PPA)', 'Power Purchase Agreement (PPA) number')} <span id="pm-ppa-req">${r.src === 'IPPs' && !id ? '<span class="req">*</span>' : ''}</span></label><input class="form-input" id="pm-ppa" value="${UI.esc(r.ppa || '')}" placeholder="PPA-2024-017"></div>
-          <div class="form-group"><label class="form-label">${L('ផែនការ ២០២៦ (kWh)', 'Plan 2026 (kWh)')} <span class="req">*</span></label><input class="form-input" id="pm-plan" inputmode="numeric" value="${r.plan === '' ? '' : r.plan}"></div>
+          <div class="form-group"><label class="form-label">${L('ផែនការ ២០២៦ (kWh)', 'Plan 2026 (kWh)')} <span class="req">*</span></label><input class="form-input" id="pm-plan" inputmode="numeric" value="${r.plan === '' ? '' : r.plan}"><div class="form-hint" id="pm-plan-flag"></div></div>
         </div>
+        ${id ? `<div class="form-group" id="pm-why-g" style="display:none"><label class="form-label">${L('មូលហេតុកែផែនការ', 'Reason for changing the plan')} <span class="req">*</span></label><input class="form-input" id="pm-planWhy" placeholder="${L('ឧ. កិច្ចព្រមព្រៀងថ្មីជាមួយរោងចក្រ', 'e.g. new agreement with the plant')}"></div>` : ''}
         <div class="form-group"><label class="form-label">${L('កំណត់សម្គាល់', 'Note')}</label><input class="form-input" id="pm-note" value="${UI.esc(r.note || '')}"></div>
         <div class="gm-step">${L('២. នាឡិកាស្ទង់របស់រោងចក្រ', '2. Meters of the plant')} ${id ? '' : '<span class="req">*</span>'}</div>
         <div class="muted-sm" style="margin-bottom:6px">${L('ជ្រើសនាឡិកាស្ទង់ដែលមានរួច ឬបង្កើតថ្មី រួចកំណត់ចំណុចវាស់ និង Main/Backup។ ចំណុចវាស់នីមួយៗមាន Main មួយ។', 'Pick an existing meter or create a new one, then set the metering point and Main/Backup. Each metering point has one Main.')}</div>
@@ -383,10 +384,17 @@ const GenerationScreen = (() => {
     };
     bd.querySelector('[data-map-new]').onclick = () => _gmModal(null, { onDone: mid => { rows.push({ meterId: mid, point: outPt(), role: nextRole(outPt()) }); render(); } });
     bd.querySelector('[data-x]').onclick = () => bd.remove();
+    const pIn = bd.querySelector('#pm-plan'), oldPlan = id ? +r.plan : 0;
+    const pChk = () => {
+      const f = GenReport.planFlags(pIn.value, oldPlan || null), now = +String(pIn.value).replace(/,/g, '');
+      bd.querySelector('#pm-plan-flag').innerHTML = f.length ? `<span class="warn-txt">⚠ ${L('ត្រូវពិនិត្យ', 'To review')}: ${f.join(' · ')}</span>` : '';
+      const w = bd.querySelector('#pm-why-g'); if (w) w.style.display = id && now !== oldPlan ? '' : 'none';
+    };
+    pIn.addEventListener('input', pChk); pChk();
     bd.querySelector('[data-ok]').onclick = () => {
       const v = k => bd.querySelector('#pm-' + k).value;
       const x = { code: v('code'), src: v('src'), type: v('type'), name: v('name'), prov: v('prov'), mw: v('mw'), kv: v('kv'), direct: v('direct'),
-        owner: v('owner'), site: v('site'), sub: v('direct') === 'yes' ? '' : v('sub'), f1: v('direct') === 'yes' ? v('f1') : '', cod: v('cod'), ppa: v('ppa'), plan: v('plan'), note: v('note') };
+        owner: v('owner'), site: v('site'), sub: v('direct') === 'yes' ? '' : v('sub'), f1: v('direct') === 'yes' ? v('f1') : '', cod: v('cod'), ppa: v('ppa'), plan: v('plan'), note: v('note'), planWhy: id ? v('planWhy') : '' };
       const e = GenReport.check(x, id || null).concat(GenMeter.checkMap(rows, !id));
       if (e.length) { bd.querySelector('#pm-err').innerHTML = _msg(e, 'err'); _markReq(bd); return; }
       const e2 = id ? GenReport.edit(id, x) : GenReport.add(x);
@@ -848,23 +856,26 @@ const GenerationScreen = (() => {
     return `<div class="muted-sm rd-line">${md(d.date)} (${i18n.t(d.how)}) / ${md(d.cutoff)} · ${st}</div>`;
   }
 
-  /* ── Plan vs actual (no plan figure in the data: shown as Plan not set) ── */
-  /* the plan comes from System Configuration › Plans; months without a plan are left empty */
+  /* ── Plan vs actual: energy out summed from January against the annual plan of the plants
+     (Plan 2026 per plant, as in the Generation monthly report; no monthly plan in the documents) ── */
+  function _paData() {
+    const rr = GenReport.rows(), ms = GenReport.MONTHS;
+    const plan = rr.reduce((t, r) => t + (+r.plan || 0), 0);
+    let c = 0; const cum = ms.map(x => +((c += GenReport.total(rr, x)) / 1e9).toFixed(2));
+    return { ms, cum, plan: +(plan / 1e9).toFixed(2), pct: plan ? c / plan * 100 : 0, flagged: rr.filter(r => GenReport.planFlags(r.plan).length).length };
+  }
   function planActualCard(id) {
-    const n = DataService.MONTHS.filter(x => SetupData.genPlan(x) !== null).length;
-    return UI.card({ title: i18n.t('pa_title'), sub: i18n.t('pa_actual') + (n ? ' · ' + i18n.t('pa_plan') : '') + ' · GWh',
-      right: n ? `<span class="badge badge-info">${i18n.t('pa_plan_n', { n })}</span>` : `<span class="badge badge-neutral">${i18n.t('pa_no_plan')}</span>`,
-      body: `<div id="${id}"></div><div class="note-line">${n ? i18n.t('pa_note_set') : i18n.t('pa_note')}</div>` });
+    const d = _paData(), last = d.ms[d.ms.length - 1];
+    return UI.card({ title: L('ផែនការធៀបជាក់ស្តែង · ថាមពលចេញ ២០២៦', 'Plan vs actual · energy out 2026'),
+      sub: L('ថាមពលចេញបូកបន្តពីមករា ធៀបនឹងផែនការប្រចាំឆ្នាំ · TWh', 'Energy out summed from January against the annual plan · TWh'),
+      right: `<span class="badge badge-info">${L('សម្រេច', 'Reached')} ${UI.num(d.pct, 1)}% ${L('នៃផែនការឆ្នាំ', 'of the annual plan')} (${UI.monthLabel(last, true)})</span>`,
+      body: `<div id="${id}"></div><div class="note-line">${L('ផែនការឆ្នាំ = ផលបូក «ផែនការ ២០២៦» នៃរោងចក្រនីមួយៗ (កែក្នុងទម្រង់រោងចក្រ)។ ', 'Annual plan = sum of each plant’s “Plan 2026” (edited in the plant form). ')}${d.flagged ? L(`រោងចក្រ ${d.flagged} មានផែនការត្រូវពិនិត្យ (លេខមូល)។`, `${d.flagged} plants have a plan to review (round figure).`) : ''}</div>` });
   }
   function drawPlanActual(el) {
     if (!el) return;
-    const ms = DataService.MONTHS;
-    /* A handed to level 1 (230/115 kV), the same figure as Energy out (A) */
-    const actual = ms.map(x => +(DataService.balance(x).aTrn / 1e6).toFixed(1));
-    const plan = ms.map(x => SetupData.genPlan(x));
-    if (plan.some(v => v !== null)) {
-      Chart.line(el, [{ label: i18n.t('pa_actual'), color: 'var(--c-chart-1)', data: actual }, { label: i18n.t('pa_plan'), color: 'var(--c-success)', data: plan }], ms.map(x => UI.monthLabel(x, true)), { unit: 'GWh' });
-    } else Chart.bar(el, [{ label: i18n.t('pa_actual'), color: 'var(--c-chart-1)', data: actual }], ms.map(x => UI.monthLabel(x, true)), { unit: 'GWh' });
+    const d = _paData();
+    Chart.line(el, [{ label: L('ថាមពលចេញបូកបន្ត', 'Energy out, summed'), color: 'var(--c-chart-1)', data: d.cum }], d.ms.map(x => UI.monthLabel(x, true)),
+      { unit: '', refLines: [{ value: d.plan, label: L('ផែនការឆ្នាំ', 'Annual plan') + ' ' + UI.num(d.plan, 2) + ' TWh', color: 'var(--c-success)' }] });
   }
 
   /* ── Confirm the month for Generation (shared by Energy out and Monthly confirmation) ── */

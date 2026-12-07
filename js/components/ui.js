@@ -430,7 +430,7 @@ const UI = (() => {
         : f.type === 'textarea' ? `<textarea class="form-input" id="fm-${f.id}" rows="2">${esc(v)}</textarea>`
         : f.type === 'static' ? `<div class="form-static">${v}</div>`
         : `<input class="form-input" id="fm-${f.id}" type="${f.type || 'text'}" value="${esc(v)}" ${f.step ? `step="${f.step}"` : ''} ${f.accept ? `accept="${f.accept}"` : ''}>`;
-      return `<div class="form-group"><label class="form-label">${f.label}</label>${input}${f.hint ? `<div class="form-hint">${f.hint}</div>` : ''}</div>`;
+      return `<div class="form-group"><label class="form-label">${String(f.label).replace(/\s*\*\s*$/, ' <span class="req">*</span>')}</label>${input}${f.hint ? `<div class="form-hint">${f.hint}</div>` : ''}</div>`;
     };
     const rows = []; let buf = [];
     fields.forEach(f => { if (f.half) { buf.push(f); if (buf.length === 2) { rows.push(`<div class="form-row">${buf.map(fld).join('')}</div>`); buf = []; } } else { if (buf.length) { rows.push(`<div class="form-row">${buf.map(fld).join('')}</div>`); buf = []; } rows.push(fld(f)); } });
