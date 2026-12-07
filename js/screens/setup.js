@@ -294,7 +294,6 @@ const SetupScreen = (() => {
     const kpis = `<div class="kpi-grid">
       ${UI.kpi({ icon: 'function', label: L('រោងចក្រមានរូបមន្ត', 'Plants with a formula'), value: withF + ' / ' + plants.length, sub: L('គ្មានរូបមន្ត ', 'without a formula ') + (plants.length - withF), tone: withF < plants.length ? 'warn' : 'ok' })}
       ${UI.kpi({ icon: 'clock', label: L('កំណែនឹងចូលជាធរមាន', 'Versions starting later'), value: future, sub: L('កែ ឬលុបបាន មុនថ្ងៃចាប់ផ្តើម', 'can be edited or deleted before they start') })}
-      ${UI.kpi({ icon: 'clipboard', label: L('ឯកសារយោងពិត', 'Real reference'), value: 'LS.II', sub: L('កំណត់ហេតុ EDC–HPLSS2 ១៣-១០-២០២១', 'MoM EDC–HPLSS2 13-10-2021') })}
     </div>`;
     const head = `<div class="fx-head">
         <label class="month-select"><span>${i18n.t('plant')}</span>
