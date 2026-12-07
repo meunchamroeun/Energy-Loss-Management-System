@@ -40,7 +40,7 @@ i18n.add({
   sg_gen_meters:  { en: 'Meters',                km: 'នាឡិកាស្ទង់' },
   gsg_master:     { en: 'Master data',           km: 'ទិន្នន័យមេ' },
   gsg_month:      { en: 'Monthly work',          km: 'ការងារប្រចាំខែ' },
-  sg_gen_report:  { en: 'Net energy',            km: 'ថាមពលបញ្ចេញសុទ្ធ' },
+  sg_gen_report:  { en: 'Monthly report',        km: 'របាយការណ៍ប្រចាំខែ' },
   pg_gen_report:  { en: 'Net energy by month',   km: 'ថាមពលបញ្ចេញសុទ្ធប្រចាំខែ' },
   sg_gen_mb:      { en: 'Main / Backup',         km: 'Main / Backup' },
   sg_gen_test:    { en: 'Status by date',        km: 'ស្ថានភាពតាមថ្ងៃ' },
@@ -151,7 +151,7 @@ const Sidebar = (() => {
       { id: 'dashboard', label: 'nav_dashboard', icon: 'dashboard', route: '/dashboard', routes: ['/dashboard'] },
     ]},
     { group: 'grp_loss', items: [
-      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'], seg: true, expand: true },
+      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/meters', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm', '/gen/report'], seg: true, expand: true },
       { id: 'trn',    label: 'nv_trn',    icon: 'substation',  route: '/trn/loss',    routes: ['/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld'], seg: true },
       { id: 'feeder', label: 'nv_feeder', icon: 'feeder',      route: '/dst/feeders', routes: ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period'], seg: true },
       { id: 'cabin',  label: 'nv_cabin',  icon: 'transformer', route: '/dst/cabin',   routes: ['/dst/cabin'] },
@@ -222,11 +222,11 @@ const Sidebar = (() => {
     const ok = r => typeof Access === 'undefined' || Access.canRoute(r);
     const pages = it.routes.map(r => PAGES.find(x => x.route === r)).filter(p => p && ok(p.route));
     const open = Storage.get(_openKey(it.id)) === true || it.routes.includes(Router.current());
-    let last = null, sub = '';
-    pages.forEach(p => {
-      if (p.sub && p.sub !== last) { sub += `<div class="nav-sub-label">${i18n.t(p.sub)}</div>`; last = p.sub; }
-      sub += `<div class="nav-sub-item" data-route="${p.route}" title="${UI.esc(i18n.t(p.seg || p.label))}">${i18n.t(p.seg || p.label)}</div>`;
-    });
+    /* groups: a small caption, then its pages on a guide line */
+    const groups = [];
+    pages.forEach(p => { const g = groups.find(x => x.sub === (p.sub || '')); if (g) g.pages.push(p); else groups.push({ sub: p.sub || '', pages: [p] }); });
+    const sub = groups.map(g => `<div class="nav-sub-group">${g.sub ? `<div class="nav-sub-label">${i18n.t(g.sub)}</div>` : ''}<div class="nav-sub-list">` +
+      g.pages.map(p => `<div class="nav-sub-item" data-route="${p.route}" title="${UI.esc(i18n.t(p.seg || p.label))}">${i18n.t(p.seg || p.label)}</div>`).join('') + '</div></div>').join('');
     return `
       <div class="nav-item nav-item-parent${open ? ' open' : ''}" data-route="${to}" data-item="${it.id}" data-expand="${it.id}" title="${UI.esc(i18n.t(it.label))}" aria-expanded="${open}">
         ${ICONS[it.icon] || ''}

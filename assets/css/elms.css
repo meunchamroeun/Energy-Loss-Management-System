@@ -544,11 +544,18 @@ select.ss-native { display: none !important; }
 .nav-item-parent.open .nav-caret svg { transform: rotate(-90deg); }
 .nav-sub { display: none; margin: 2px 0 6px; }
 .nav-sub.open { display: block; }
-.nav-sub-label { font-size: 0.7rem; color: var(--c-muted); padding: 6px 10px 2px 38px; letter-spacing: .02em; }
-.nav-sub-item { padding: 6px 10px 6px 38px; border-radius: var(--r-sm); font-size: 0.84rem; color: var(--c-muted); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
-.nav-sub-item:hover { background: var(--c-surface-2); color: var(--c-text-2); }
-.nav-sub-item.active { color: var(--c-primary); font-weight: 600; background: var(--c-surface-2); }
-.nav-sub-item.active::before { content: ''; position: absolute; left: 26px; top: 50%; width: 5px; height: 5px; border-radius: 50%; background: var(--c-primary); transform: translateY(-50%); }
+.nav-sub-group { margin: 4px 0 6px; }
+/* caption: small, light, not clickable — reads as a heading, not a page */
+.nav-sub-label { font-size: 0.66rem; font-weight: 600; color: var(--c-muted); opacity: .75; padding: 8px 10px 4px 22px; letter-spacing: .04em; text-transform: uppercase; pointer-events: none; }
+/* pages hang on a guide line under the parent icon */
+.nav-sub-list { margin-left: 21px; border-left: 1px solid var(--c-border); padding-left: 6px; }
+.nav-sub-item { padding: 6px 10px 6px 12px; border-radius: var(--r-sm); font-size: 0.84rem; color: var(--c-text-2); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
+.nav-sub-item:hover { background: var(--c-surface-2); color: var(--c-text); }
+.nav-sub-item.active { color: var(--c-primary); font-weight: 600; background: var(--c-primary-lt, #e8effb); }
+.nav-sub-item.active::before { content: ''; position: absolute; left: -7px; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: var(--c-primary); }
+/* the parent of the open page: coloured text only, so one highlight shows where you are */
+.nav-item-parent.active { background: transparent !important; box-shadow: none !important; }
+.nav-item-parent.active::before { display: none !important; }
 #sidebar.collapsed .nav-sub, #sidebar.collapsed .nav-caret { display: none !important; }
 /* one-line UI text: no wrapping; long text is cut with … and the full text shows on hover */
 .data-table th, .data-table td { white-space: nowrap; }
