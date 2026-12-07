@@ -36,7 +36,8 @@ i18n.add({
   nv_config:      { en: 'System Configuration',  km: 'ការកំណត់ប្រព័ន្ធ' },
   pg_net_tree:    { en: 'Network tree',          km: 'មែកធាងបណ្តាញ' },
   pg_setup_hub:   { en: 'System configuration',  km: 'ការកំណត់ប្រព័ន្ធ' },
-  sg_gen_plants:  { en: 'Plants & meters',       km: 'រោងចក្រ និងនាឡិកាស្ទង់' },
+  sg_gen_plants:  { en: 'Plants',                km: 'រោងចក្រ' },
+  sg_gen_meters:  { en: 'Meters',                km: 'នាឡិកាស្ទង់' },
   sg_gen_report:  { en: 'Net energy',            km: 'ថាមពលបញ្ចេញសុទ្ធ' },
   pg_gen_report:  { en: 'Net energy by month',   km: 'ថាមពលបញ្ចេញសុទ្ធប្រចាំខែ' },
   sg_gen_mb:      { en: 'Main / Backup',         km: 'Main / Backup' },
@@ -97,6 +98,7 @@ const Sidebar = (() => {
   const PAGES = [
     { route: '/dashboard',         label: 'nav_dashboard',    menu: 'bal' },
     { route: '/gen/plants',        label: 'pg_gen_plants',    menu: 'gen', seg: 'sg_gen_plants' },
+    { route: '/gen/meters',        label: 'pg_gen_meters',    menu: 'gen', seg: 'sg_gen_meters' },
     { route: '/gen/report',        label: 'pg_gen_report',    menu: 'gen', seg: 'sg_gen_report' },
     { route: '/gen/main-backup',   label: 'pg_gen_mb',        menu: 'gen', seg: 'sg_gen_mb' },
     { route: '/gen/test-cod',      label: 'pg_gen_test',      menu: 'gen', seg: 'sg_gen_test' },
@@ -143,7 +145,7 @@ const Sidebar = (() => {
       { id: 'dashboard', label: 'nav_dashboard', icon: 'dashboard', route: '/dashboard', routes: ['/dashboard'] },
     ]},
     { group: 'grp_loss', items: [
-      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'], seg: true },
+      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'], seg: true },
       { id: 'trn',    label: 'nv_trn',    icon: 'substation',  route: '/trn/loss',    routes: ['/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld'], seg: true },
       { id: 'feeder', label: 'nv_feeder', icon: 'feeder',      route: '/dst/feeders', routes: ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period'], seg: true },
       { id: 'cabin',  label: 'nv_cabin',  icon: 'transformer', route: '/dst/cabin',   routes: ['/dst/cabin'] },
