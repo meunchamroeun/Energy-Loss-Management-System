@@ -356,7 +356,7 @@ const GenerationScreen = (() => {
       bd.querySelectorAll('.pt-f').forEach(el => el.addEventListener('change', () => { const t = pt[+el.dataset.i]; t[el.dataset.k] = el.value; if (el.dataset.k === 'reg') t.tariff = ''; ptRender(); }));
       bd.querySelectorAll('[data-pt]').forEach(el => el.addEventListener('mousedown', () => { ptSel = +el.dataset.pt; bd.querySelectorAll('[data-pt]').forEach(x => x.classList.toggle('sel', +x.dataset.pt === ptSel)); }));
     };
-    bd.querySelector('[data-pt-add]').onclick = () => { const used = pt.map(t => t.reg); const nx = GenConf.regs().find(x => !used.includes(x.code) && x.dir === 'export') || GenConf.regs().find(x => !used.includes(x.code)); pt.push({ reg: nx ? nx.code : '', tariff: '' }); ptSel = pt.length - 1; ptRender(); };
+    bd.querySelector('[data-pt-add]').onclick = () => { pt.push({ reg: '', tariff: '' }); ptSel = pt.length - 1; ptRender(); };   /* empty row: the user chooses the register */
     bd.querySelector('[data-pt-del]').onclick = () => { if (ptSel < 0 || ptSel >= pt.length) { Toast.show(L('ចុចលើជួរដែលចង់លុបសិន', 'Click the row to delete first'), 'info'); return; } pt.splice(ptSel, 1); ptSel = -1; ptRender(); };
     ptRender();
     bd.querySelector('#pm-src').onchange = () => { bd.querySelector('#pm-tf-req').innerHTML = bd.querySelector('#pm-src').value === 'IPPs' && !id ? '<span class="req">*</span>' : ''; if (bd.querySelector('#pm-src').value === 'EDC' && !bd.querySelector('#pm-owner').value.trim()) bd.querySelector('#pm-owner').value = 'EDC'; bd.querySelector('#pm-ppa-req').innerHTML = bd.querySelector('#pm-src').value === 'IPPs' && !id ? '<span class="req">*</span>' : ''; };
@@ -469,18 +469,18 @@ const GenerationScreen = (() => {
     /* registers: one row per register (unit, code, note), like the Oone reading code table; click a row, then Delete */
     let rg = (m.regs || []).map(c => ({ unit: (GenConf.reg(c) || {}).unit || 'kWh', code: c, note: (m.regNotes || {})[c] || '' })), rgSel = -1;
     const rgRender = () => {
-      const opt = u => GenConf.regs().filter(r => r.unit === u);
+      const opt = u => GenConf.regs().filter(r => !u || r.unit === u);
       $('#gm-regs').innerHTML = `<div class="rg-row rg-h"><span>${L('ផ្ទាក់នាឡិកា', 'Meter unit')}</span><span>Register</span><span>${L('ចំណាំ/សម្គាល់', 'Note')}</span></div>` +
         (rg.length ? rg.map((r, i) => `<div class="rg-row${i === rgSel ? ' sel' : ''}" data-rg="${i}">
-          <select class="form-input rg-f" data-i="${i}" data-k="unit">${GenConf.UNITS.map(u => `<option${u === r.unit ? ' selected' : ''}>${u}</option>`).join('')}</select>
+          <select class="form-input rg-f" data-i="${i}" data-k="unit"><option value="">—</option>${GenConf.UNITS.map(u => `<option${u === r.unit ? ' selected' : ''}>${u}</option>`).join('')}</select>
           <select class="form-input rg-f" data-i="${i}" data-k="code"><option value="">—</option>${opt(r.unit).map(x => `<option value="${x.code}"${x.code === r.code ? ' selected' : ''}>${x.code} · ${UI.esc(x.name)}</option>`).join('')}</select>
           <input class="form-input rg-f" data-i="${i}" data-k="note" value="${UI.esc(r.note)}"></div>`).join('') : `<div class="rg-empty">${L('ចុច «បន្ថែម» ដើម្បីបន្ថែម Register', 'Click “Add” to add a register')}</div>`);
       bd.querySelectorAll('.rg-f').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
-        const r = rg[+el.dataset.i]; r[el.dataset.k] = el.value; if (el.dataset.k === 'unit') { r.code = ''; rgRender(); }
+        const r = rg[+el.dataset.i]; r[el.dataset.k] = el.value; if (el.dataset.k === 'unit') { r.code = ''; rgRender(); } else if (el.dataset.k === 'code' && el.value) { r.unit = (GenConf.reg(el.value) || {}).unit || r.unit; rgRender(); }
       }));
       bd.querySelectorAll('[data-rg]').forEach(el => el.addEventListener('mousedown', () => { rgSel = +el.dataset.rg; bd.querySelectorAll('[data-rg]').forEach(x => x.classList.toggle('sel', +x.dataset.rg === rgSel)); }));
     };
-    $('[data-rg-add]').onclick = () => { const used = rg.map(r => r.code); const nx = GenConf.regs().find(r => !used.includes(r.code)); rg.push({ unit: nx ? nx.unit : 'kWh', code: nx ? nx.code : '', note: '' }); rgSel = rg.length - 1; rgRender(); };
+    $('[data-rg-add]').onclick = () => { rg.push({ unit: '', code: '', note: '' }); rgSel = rg.length - 1; rgRender(); };   /* empty row: the user chooses */
     $('[data-rg-del]').onclick = () => { if (rgSel < 0 || rgSel >= rg.length) { Toast.show(L('ចុចលើជួរ Register ដែលចង់លុបសិន', 'Click the register row to delete first'), 'info'); return; } rg.splice(rgSel, 1); rgSel = Math.min(rgSel, rg.length - 1); rgRender(); };
     rgRender();
     $('#gm-src').onchange = syncSrc; $('#gm-ommd').onchange = syncSrc;
