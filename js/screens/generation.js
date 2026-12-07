@@ -284,13 +284,14 @@ const GenerationScreen = (() => {
       $map.querySelectorAll('[data-r-del]').forEach(el => el.onclick = () => { rows.splice(+el.dataset.rDel, 1); render(); });
     }
     const nextRole = pt => rows.some(x => x.point === pt && x.role === 'Main') ? 'Backup' : 'Main';
+    const outPt = () => bd.querySelector('#pm-direct').value === 'yes' ? 'direct' : 'line_out';
     render();
     bd.querySelector('[data-map-add]').onclick = () => {
       const left = free().filter(m => !rows.some(x => x.meterId === m.id));
       if (!left.length) { Toast.show(L('គ្មាននាឡិកាស្ទង់ទំនេរ៖ សូមបង្កើតនាឡិកាស្ទង់ថ្មី', 'No free meter: create a new meter'), 'info'); return; }
-      rows.push({ meterId: left[0].id, point: 'line_out', role: nextRole('line_out') }); render();
+      rows.push({ meterId: left[0].id, point: outPt(), role: nextRole(outPt()) }); render();
     };
-    bd.querySelector('[data-map-new]').onclick = () => _gmModal(null, { onDone: mid => { rows.push({ meterId: mid, point: 'line_out', role: nextRole('line_out') }); render(); } });
+    bd.querySelector('[data-map-new]').onclick = () => _gmModal(null, { onDone: mid => { rows.push({ meterId: mid, point: outPt(), role: nextRole(outPt()) }); render(); } });
     bd.querySelector('[data-x]').onclick = () => bd.remove();
     bd.querySelector('[data-ok]').onclick = () => {
       const v = k => bd.querySelector('#pm-' + k).value;
