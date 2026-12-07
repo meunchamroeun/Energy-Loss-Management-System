@@ -497,29 +497,47 @@ const SetupScreen = (() => {
   function _network() {
     const all = SetupData.links();
     const q = _q.toLowerCase();
-    const list = all.filter(r => (_lv === 'all' || r.lv === _lv) && (!q || (r.from + ' ' + r.to + ' ' + r.via).toLowerCase().includes(q)));
+    const list = all.filter(r => (_lv === 'all' || (_lv === 'unlinked' ? r.unlinked : r.lv === _lv)) && (!q || (r.from + ' ' + r.to + ' ' + r.via).toLowerCase().includes(q)))
+      .sort((a, b) => (b.unlinked ? 1 : 0) - (a.unlinked ? 1 : 0));
+    const unl = all.filter(r => r.unlinked).length, nPlants = typeof GenReport !== 'undefined' ? GenReport.rows().length : 48;
     const cnt = lv => all.filter(r => r.lv === lv).length;
     const shown = ElmsPager.slice('net', list);
-    const rows = shown.map(r => [`<span class="lv-tag">${i18n.t('lv_' + r.lv)}</span>`, `<strong>${UI.esc(r.from)}</strong>`, '→', UI.esc(r.to), `<span class="muted-sm">${UI.esc(r.via)}</span>`, r.kv, r.since, r.until || '—']);
+    const rows = shown.map(r => [`<span class="lv-tag">${i18n.t('lv_' + r.lv)}</span>`, `<strong>${UI.esc(r.from)}</strong>`, '→', r.unlinked ? `<span class="badge badge-warning">${L('មិនទាន់ភ្ជាប់', 'Not linked')}</span>` : UI.esc(r.to), `<span class="muted-sm">${UI.esc(r.via)}</span>`, r.kv, r.since || '—', r.until || '—',
+      r.unlinked ? `<button class="btn btn-primary btn-sm" data-plink="${r.pid}" data-need="enter:setup">${L('ភ្ជាប់', 'Link')}</button>` : '']);
     const ch = SetupData.linkChanges();
     return {
       actions: `<button class="btn btn-primary btn-sm" id="lk-add" data-need="enter:setup">${UI.icon('plus')} ${i18n.t('lk_add')}</button>`,
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: L('រោងចក្រ', 'Plants'), value: 48, sub: L(`${cnt('plant_gs') + cnt('plant_fd')} ភ្ជាប់ក្នុងបញ្ជីនេះ`, `${cnt('plant_gs') + cnt('plant_fd')} linked in this list`) })}
+          ${UI.kpi({ label: L('រោងចក្រ', 'Plants'), value: nPlants, sub: unl ? L(`មិនទាន់ភ្ជាប់ GS ឬ Feeder ${unl}`, `${unl} not linked to a GS or feeder`) : L('ភ្ជាប់ទាំងអស់', 'all linked'), tone: unl ? 'warn' : 'ok' })}
           ${UI.kpi({ label: 'GS', value: 95, sub: L(`${TrnData.GS.length} GS · ${cnt('gs_gs')} ខ្សែ`, `${TrnData.GS.length} GS · ${cnt('gs_gs')} lines`) })}
           ${UI.kpi({ label: 'Feeder → ' + i18n.t('cabin'), value: cnt('fd_cab'), sub: L('Feeder សាកល្បង ៨ · តាម Open point ចុងខែ', '8 pilot feeders · by Open point at month end') })}
           ${UI.kpi({ label: L('ការប្រែប្រួលបណ្តាញ', 'Network changes'), value: ch.length, sub: L('មានកាលបរិច្ឆេទ · សម្គាល់ខែដែលពាក់ព័ន្ធ', 'dated · affected months marked') })}
         </div>` +
         `<div class="filter-bar"><div class="filter-controls">
-          <select class="filter-select" id="lk-lv"><option value="all">${i18n.t('lk_level')}: ${i18n.t('all')}</option>${LEVELS.map(l => `<option value="${l}" ${_lv === l ? 'selected' : ''}>${i18n.t('lv_' + l)} (${cnt(l)})</option>`).join('')}</select></div></div>` +
+          <select class="filter-select" id="lk-lv"><option value="all">${i18n.t('lk_level')}: ${i18n.t('all')}</option><option value="unlinked"${_lv === 'unlinked' ? ' selected' : ''}>${L('រោងចក្រមិនទាន់ភ្ជាប់', 'Plants not linked')} (${unl})</option>${LEVELS.map(l => `<option value="${l}" ${_lv === l ? 'selected' : ''}>${i18n.t('lv_' + l)} (${cnt(l)})</option>`).join('')}</select></div></div>` +
         UI.card({ title: i18n.t('pg_setup_network') + ' · ' + L('រោងចក្រ → GS → Feeder → កាប៊ីន → អតិថិជន', 'Plant → GS → feeder → cabin → customers'),
           sub: L('ភ្ជាប់ម្តង ហើយកត់ត្រាការប្រែប្រួលនីមួយៗជាមួយកាលបរិច្ឆេទ', 'Entered once; each change is recorded with its date'),
-          body: UI.table([{ label: i18n.t('lk_level') }, { label: i18n.t('lk_from') }, { label: '' }, { label: i18n.t('lk_to') }, { label: i18n.t('lk_via') }, { label: 'kV' }, { label: i18n.t('lk_since') }, { label: i18n.t('lk_until') }], rows) + ElmsPager.foot('net', shown.length, list.length), cls: 'mb-md' }) +
+          body: UI.table([{ label: i18n.t('lk_level') }, { label: i18n.t('lk_from') }, { label: '' }, { label: i18n.t('lk_to') }, { label: i18n.t('lk_via') }, { label: 'kV' }, { label: i18n.t('lk_since') }, { label: i18n.t('lk_until') }, { label: '' }], rows) + ElmsPager.foot('net', shown.length, list.length), cls: 'mb-md' }) +
         UI.card({ title: i18n.t('lk_changes'), sub: L('ពីម៉ឺនុយ បញ្ជូន › ការប្រែប្រួលបណ្តាញ និង ចែកចាយ › Open point', 'From Transmission › Network changes and Distribution › Open point'),
           body: UI.table([{ label: i18n.t('ch_date') }, { label: i18n.t('lk_until') }, { label: i18n.t('department') }, { label: L('ប្រភេទ', 'Type') }, { label: i18n.t('au_object') }, { label: i18n.t('reason') }],
             ch.map(c => [c.date, c.until || '—', UI.deptChip(c.dept), c.what, `<strong>${UI.esc(c.obj)}</strong>`, `<span class="muted-sm">${UI.esc(c.note)}</span>`])) }),
       bind($c) {
         $c.querySelector('#lk-lv').onchange = e => { _lv = e.target.value; ElmsPager.reset('net'); Router.reload(); };
+        $c.querySelectorAll('[data-plink]').forEach(b => b.onclick = () => {
+          const r = GenReport.find(b.dataset.plink); if (!r) return;
+          const fd = r.direct === 'yes';
+          UI.formModal({
+            title: L('ភ្ជាប់រោងចក្រ', 'Link plant') + ' · ' + UI.esc(r.name),
+            fields: [
+              { id: 'to', label: (fd ? L('Feeder 22 kV', '22 kV feeder') : L('អនុស្ថានីយ៍ទទួល', 'Receiving substation')) + ' *', type: 'select', options: [['', '—']].concat(fd ? TrnData.FEEDERS.map(f => [f.key, f.key]) : TrnData.GS.map(g => [g.code, g.code + ' · ' + g.kv])), value: '' },
+              { id: 'via', label: (fd ? L('ត្រង់ស្វូ F1', 'Transformer F1') : L('ខ្សែបណ្តាញ', 'Line')) + ' *', half: true, value: '' },
+              { id: 'since', label: i18n.t('lk_since') + ' *', type: 'date', half: true, value: r.cod || new Date().toISOString().slice(0, 10) },
+            ],
+            validate: v => !v.to ? (fd ? L('ត្រូវជ្រើស Feeder', 'Choose the feeder') : L('ត្រូវជ្រើសអនុស្ថានីយ៍', 'Choose the substation')) : !String(v.via).trim() ? (fd ? L('ត្រូវបញ្ចូលត្រង់ស្វូ F1', 'Enter transformer F1') : L('ត្រូវបញ្ចូលខ្សែបណ្តាញ', 'Enter the line')) : !v.since ? L('ត្រូវបញ្ចូលថ្ងៃចាប់ផ្តើម', 'Start date is required') : '',
+            onSave: v => { SetupData.addLink({ lv: fd ? 'plant_fd' : 'plant_gs', from: r.name, to: v.to, via: String(v.via).trim(), kv: r.kv ? r.kv + ' kV' : '', since: v.since, until: '' });
+              DataService.logAudit(L('ភ្ជាប់រោងចក្រ', 'Link plant'), r.name + ' → ' + v.to, String(v.via).trim() + ' · ' + v.since); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload(); },
+          });
+        });
         $c.querySelector('#lk-add').onclick = () => UI.formModal({
           title: i18n.t('lk_add'),
           fields: [

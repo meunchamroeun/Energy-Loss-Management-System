@@ -31,6 +31,13 @@ const SetupData = (() => {
       if (p.direct) rows.push({ lv: 'plant_fd', from: p.code, to: DIRECT_FD[p.code], via: '22 kV', since: p.cod, kv: p.kv });
       else rows.push({ lv: 'plant_gs', from: p.code, to: PLANT_GS[p.code][0], via: PLANT_GS[p.code][1], since: p.cod, kv: p.kv });
     });
+    /* every plant of the Generation list: a plant created in the plant form shows here until it is linked */
+    const saved = Storage.get('setup_links') || [];
+    if (typeof GenReport !== 'undefined') GenReport.rows().slice().reverse().forEach(r => {   /* newest first */
+      const code = GenReport.METER_CODE[r.name] || r.name;
+      const linked = DataService.PLANTS.some(p => p.code === code) || saved.some(l => (l.lv === 'plant_gs' || l.lv === 'plant_fd') && (l.from === r.name || l.from === code));
+      if (!linked) rows.push({ lv: r.direct === 'yes' ? 'plant_fd' : 'plant_gs', from: r.name, to: '', via: '', since: '', kv: r.kv ? r.kv + ' kV' : '', pid: r.id, unlinked: true });
+    });
     TrnData.SEGMENTS.forEach(s => rows.push({ lv: 'gs_gs', from: s.from, to: s.to, via: 'Line ' + s.id, since: s.since || '2012-01-01', kv: s.kv + ' kV' }));
     TrnData.CD.forEach(c => rows.push({ lv: 'gs_cd', from: c.gs, to: c.name, via: c.code, since: '2019-01-01', kv: c.kv }));
     TrnData.FEEDERS.forEach(f => rows.push({ lv: 'gs_fd', from: f.gs, to: f.key, via: f.f, since: '2016-01-01', kv: '22 kV' }));
@@ -58,8 +65,19 @@ const SetupData = (() => {
     return Math.round(p / s * (v ? v[0] / v[1] : 1));
   }
   let _points = null;
+  /* meters mapped to a plant in the plant form (Generation › Meters), for plants not in the sample list above */
+  function genExtra() {
+    if (typeof GenMeter === 'undefined' || typeof GenReport === 'undefined') return [];
+    return GenMeter.list().filter(m => m.plantId).map(m => {
+      const r = GenReport.find(m.plantId); if (!r) return null;
+      const code = GenReport.METER_CODE[r.name] || r.name;
+      if (DataService.PLANTS.some(p => p.code === code)) return null;
+      return { id: 'GM‑' + m.id, dept: 'gen', node: r.name, point: GenMeter.pointName(m.point) + ' · ' + m.role, role: m.role, meter: m.brand + ' ' + m.serial, brand: m.brand,
+        kv: r.kv ? r.kv + ' kV' : '—', ct: '—', mult: 1, dir: 'exp', type: m.data === 'HES' ? 'hes' : 'offline', since: m.install, reg: (m.regs || [])[0] || '' };
+    }).filter(Boolean);
+  }
   function points() {
-    if (_points) return applyEdits(_points);
+    if (_points) return applyEdits(_points.concat(genExtra()));
     const P = [];
     const brandOf = s => ['Landis+Gyr', 'EDMI', 'Landis+Gyr', 'Mitsubishi'][Math.floor(_u(s) * 4)];
     DataService.PLANTS.forEach(p => {
@@ -93,7 +111,7 @@ const SetupData = (() => {
     });
     P.forEach(p => { p.mult = mult(p.ct, p.kv); });
     _points = P;
-    return applyEdits(P);
+    return applyEdits(P.concat(genExtra()));
   }
   function applyEdits(P) {
     const ed = Storage.get('setup_mult') || {};
