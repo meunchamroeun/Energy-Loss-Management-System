@@ -257,7 +257,7 @@ const DashboardScreen = (() => {
       : s.state === 'pending' ? `<span class="badge badge-warning">${i18n.t('cf_pending')}</span>`
       : `<span class="badge badge-neutral">${i18n.t('cf_not_ready')}</span>`;
     const what = {
-      gen: L('ថាមពលចេញ (A)', 'Energy out (A)'),
+      gen: L('ថាមពលចេញ', 'Energy out'),
       trn: L('B, E និង Loss L1–L2', 'B, E and loss L1–L2'),
       dst: L('Loss L3–L5', 'Loss L3–L5'),
     };

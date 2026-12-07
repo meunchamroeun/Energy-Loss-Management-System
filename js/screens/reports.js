@@ -13,7 +13,7 @@ i18n.add({
   rv_all:        { en: 'All levels',                     km: 'គ្រប់កម្រិត' },
   rp_sub:        { en: 'Monthly loss reports by department, with the five-level summary', km: 'របាយការណ៍ Loss ប្រចាំខែ តាមនាយកដ្ឋាន និងសង្ខេប ៥ កម្រិត' },
   rp_gen_title:  { en: 'Energy out by plant',            km: 'ថាមពលចេញតាមរោងចក្រ' },
-  rp_gen_rank:   { en: 'Plants by energy out (A)',       km: 'រោងចក្រតាមថាមពលចេញ (A)' },
+  rp_gen_rank:   { en: 'Plants by energy out',       km: 'រោងចក្រតាមថាមពលចេញ' },
   rp_dst_prov:   { en: 'Loss by province against the 2026 plan', km: 'Loss តាមខេត្ត ធៀបផែនការ ២០២៦' },
   rp_dst_cab:    { en: 'Top cabins by loss kWh',         km: 'កាប៊ីន Loss kWh ខ្ពស់បំផុត' },
   rp_all_title:  { en: 'Five-level summary · A → B → E → customers', km: 'សង្ខេប ៥ កម្រិត · A → B → E → អតិថិជន' },

@@ -16,7 +16,7 @@ i18n.add({
   mt_phys:        { en: 'Physical out',                   km: 'ថាមពលចេញជាក់ស្តែង' },
   mt_test:        { en: 'Test energy',                    km: 'ថាមពលតេស្ត' },
   mt_precod:      { en: 'Before COD',                     km: 'មុន COD' },
-  mt_billable:    { en: 'Energy out (A)',                 km: 'ថាមពលចេញ (A)' },
+  mt_billable:    { en: 'Energy out',                 km: 'ថាមពលចេញ' },
   mt_mb_diff:     { en: 'Main/Backup',                    km: 'Main/Backup' },
   mt_ref04:       { en: '0.4% limit',                     km: 'កម្រិត 0.4%' },
   mt_lines:       { en: 'Line segments by loss',          km: 'ចន្លោះខ្សែតាម Loss' },

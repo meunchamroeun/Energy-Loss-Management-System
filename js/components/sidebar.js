@@ -42,7 +42,7 @@ i18n.add({
   sg_gen_mb:      { en: 'Main / Backup',         km: 'Main / Backup' },
   sg_gen_test:    { en: 'Status by date',        km: 'ស្ថានភាពតាមថ្ងៃ' },
   sg_gen_formula: { en: 'Formula',               km: 'រូបមន្ត' },
-  sg_gen_out:     { en: 'Energy out (A)',        km: 'ថាមពលចេញ (A)' },
+  sg_gen_out:     { en: 'Energy out',        km: 'ថាមពលចេញ' },
   pg_setup_plans: { en: 'Plans',                 km: 'ផែនការ' },
   pg_setup_formulas: { en: 'Formulas',           km: 'រូបមន្ត' },
   sg_gen_confirm: { en: 'Monthly confirmation',  km: 'ការបញ្ជាក់ប្រចាំខែ' },

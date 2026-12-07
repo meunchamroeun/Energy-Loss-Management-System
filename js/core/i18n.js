@@ -100,7 +100,7 @@ const i18n = (() => {
     pg_gen_mb:          { en: 'Main vs Backup',                      km: 'Main ធៀប Backup' },
     pg_gen_test:        { en: 'Status by date & tests',              km: 'ស្ថានភាពតាមថ្ងៃ និងតេស្ត' },
     pg_gen_formula:     { en: 'Formula per plant',                   km: 'រូបមន្តតាមរោងចក្រ' },
-    pg_gen_out:         { en: 'Monthly energy out (A)',              km: 'ថាមពលចេញប្រចាំខែ (A)' },
+    pg_gen_out:         { en: 'Monthly energy out',              km: 'ថាមពលចេញប្រចាំខែ' },
 
     pg_trn_gs:          { en: 'Substations (GS)',                    km: 'អនុស្ថានីយ៍ (GS)' },
     pg_trn_loss:        { en: 'Line, transformer & busbar loss',     km: 'Loss ខ្សែ ត្រង់ស្វូ និង busbar' },
@@ -173,7 +173,7 @@ const i18n = (() => {
     /* ── Dashboard ───────────────────────────────────────── */
     dash_title:         { en: 'Energy balance · Dashboard',          km: 'Energy balance · Dashboard' },
     dash_sub:           { en: 'Loss at five levels, from plant to customer · {{month}}', km: 'Loss ៥ កម្រិត ពីរោងចក្រដល់អតិថិជន · {{month}}' },
-    dash_kpi_a:         { en: 'Energy out of plants (A)',            km: 'ថាមពលចេញពីរោងចក្រ (A)' },
+    dash_kpi_a:         { en: 'Energy out of plants',            km: 'ថាមពលចេញពីរោងចក្រ' },
     dash_kpi_trn:       { en: 'Transmission loss (L1 + L2)',         km: 'Loss បញ្ជូន (L1 + L2)' },
     dash_kpi_dst:       { en: 'Distribution loss (L3 – L5)',         km: 'Loss ចែកចាយ (L3 – L5)' },
     dash_kpi_alerts:    { en: 'Open alerts',                         km: 'ការជូនដំណឹងនៅបើក' },

@@ -27,7 +27,7 @@ i18n.add({
   mc_at:         { en: 'Confirmed on',                km: 'កាលបរិច្ឆេទបញ្ជាក់' },
   mc_not_yet:    { en: 'Not confirmed',               km: 'មិនទាន់បញ្ជាក់' },
   pa_title:      { en: 'Plan vs actual · energy out, Jan–Oct 2026', km: 'ផែនការធៀបជាក់ស្តែង · ថាមពលចេញ មករា–តុលា ២០២៦' },
-  pa_actual:     { en: 'Actual energy out (A)',       km: 'ថាមពលចេញជាក់ស្តែង (A)' },
+  pa_actual:     { en: 'Actual energy out',       km: 'ថាមពលចេញជាក់ស្តែង' },
   pa_no_plan:    { en: 'Plan not set',                km: 'មិនទាន់កំណត់ផែនការ' },
   pa_plan:       { en: 'Plan',                        km: 'ផែនការ' },
   pa_plan_n:     { en: 'Plan set for {{n}} months',   km: 'បានកំណត់ផែនការ {{n}} ខែ' },
@@ -721,7 +721,7 @@ const GenerationScreen = (() => {
       bind($c) {
         drawPlanActual($c.querySelector('#eo-plan'));
         Chart.bar($c.querySelector('#eo-chart'), [
-          { label: L('ទៅបណ្តាញបញ្ជូន (A)', 'Into transmission (A)'), color: 'var(--c-chart-1)', data: bs.map(x => +(x.aTrn / 1e6).toFixed(1)) },
+          { label: L('ទៅបណ្តាញបញ្ជូន', 'Into transmission'), color: 'var(--c-chart-1)', data: bs.map(x => +(x.aTrn / 1e6).toFixed(1)) },
           { label: i18n.t('direct_supply'), color: 'var(--c-chart-3)', data: bs.map(x => +(x.direct / 1e6).toFixed(1)) },
         ], ms.map(x => UI.monthLabel(x, true)), { stacked: true });
 
