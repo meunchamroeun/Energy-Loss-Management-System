@@ -568,24 +568,13 @@ select.ss-native { display: none !important; }
 .fl-rank-left, .fl-rank-right, .gl-src-info, .gwf-step, .flow-node, .wf-row > *, .gl-src-metric { min-width: 0; }
 .fl-rank-sub, .flow-node-label, .flow-node-extra, .gl-src-meta, .gwf-s, .krc-meta { display: block; max-width: 100%; }
 .fl-rank-row { grid-template-columns: 210px minmax(80px, 1fr) 84px; }
-/* reading entry table (Enter → next) */
-.mg-head { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 12px; margin-bottom: 8px; }
-.mg-tools { display: flex; gap: 6px; align-items: center; }
-.mg-tools kbd, .mg-tools .btn kbd { font: 10px/1 var(--font-mono, monospace); padding: 2px 4px; border: 1px solid currentColor; border-radius: 4px; opacity: .7; margin-left: 4px; }
-.mg-wrap { max-height: calc(100vh - 330px); overflow: auto; }
-.mg-table thead th { position: sticky; top: 0; background: var(--c-surface, #fff); z-index: 1; }
-.mg-table td { padding-top: 4px; padding-bottom: 4px; }
-.mg-n { color: var(--c-muted); width: 36px; }
-.mg-in { width: 170px; }
-.mg-input { width: 160px; height: 32px; padding: 0 10px; text-align: right; font-variant-numeric: tabular-nums; border: 1px solid var(--c-border, #d6d6d6); border-radius: 6px; background: var(--c-surface, #fff); color: inherit; font-size: 0.9rem; }
-.mg-input:focus { outline: none; border-color: var(--c-primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, .18); }
-.mg-input.mg-draft { background: #fffbea; }
-.mg-wait .mg-input:placeholder-shown { border-style: dashed; }
-tr.mg-cur td { background: rgba(37, 99, 235, .05); }
-tr.mg-row-err .mg-input { border-color: var(--c-error, #e03131); background: #fff5f5; }
-tr.mg-row-warn .mg-input { border-color: #f59f00; }
-.mg-msg { font-size: 0.8rem; }
-.mg-err-t { color: var(--c-error, #e03131); } .mg-warn-t { color: #d9480f; } .mg-ok-t { color: #2f9e44; }
-.mg-legend { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 0.78rem; color: var(--c-muted); margin-top: 10px; }
-.mg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: -8px; }
-.mg-dot.mg-ok { background: #2f9e44; } .mg-dot.mg-warn { background: #f59f00; } .mg-dot.mg-err { background: #e03131; } .mg-dot.mg-dr { background: #fff3bf; border: 1px solid #e8c547; }
+/* reading entry form: Enter saves and opens the next meter */
+.mn-modal .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mf-read { display: grid; grid-template-columns: 1fr auto 1.3fr auto 0.8fr; gap: 10px; align-items: start; margin: 4px 0 6px; }
+.mf-prev-v { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; padding-top: 8px; }
+.mf-arrow { padding-top: 34px; color: var(--c-muted); }
+.mf-val { font-size: 1.15rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.mf-over { color: #d9480f; }
+.mf-saved { font-size: 0.82rem; color: #2f9e44; margin: 4px 0; }
+.mf-keys { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.76rem; color: var(--c-muted); margin-top: 6px; }
+.mf-keys kbd { font: 10px/1 var(--font-mono, monospace); padding: 2px 4px; border: 1px solid var(--c-border, #ccc); border-radius: 4px; background: var(--c-surface-2, #f6f6f6); }
