@@ -146,7 +146,7 @@ const GenReport = (() => {
     const la = String(x.lat || '').trim(), lo = String(x.lng || '').trim();
     if ((la === '') !== (lo === '')) e.push(i18n.L('ទីតាំង៖ ត្រូវបញ្ចូលទាំងរយៈទទឹង និងរយៈបណ្តោយ', 'Location: enter both latitude and longitude'));
     else if (la !== '' && (isNaN(+la) || isNaN(+lo) || +la < 9.5 || +la > 15 || +lo < 102 || +lo > 108)) e.push(i18n.L('ទីតាំង៖ រយៈទទឹង 9.5–15 និងរយៈបណ្តោយ 102–108 (ក្នុងកម្ពុជា)', 'Location: latitude 9.5–15 and longitude 102–108 (in Cambodia)'));
-    if (isNew && !x.site) e.push(i18n.L('ត្រូវជ្រើសក្រុមហ៊ុន (សាខា) ក្នុង OMMD', 'Choose the company (branch) in OMMD'));
+    if (isNew && !x.site) e.push(i18n.L('ត្រូវជ្រើសក្រុមហ៊ុន', 'Choose the company'));
     const owner = String(x.owner || '').trim();
     if (!owner) { if (isNew) e.push(i18n.L('ត្រូវបញ្ចូលឈ្មោះម្ចាស់រោងចក្រ', 'Plant owner name is required')); }
     else if (owner.length < 2 || owner.length > 80) e.push(i18n.L('ឈ្មោះម្ចាស់រោងចក្រមាន 2–80 តួ', 'Plant owner name has 2–80 characters'));

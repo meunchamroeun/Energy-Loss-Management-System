@@ -319,7 +319,7 @@ const GenerationScreen = (() => {
           <div class="form-group"><label class="form-label">${L('រយៈបណ្តោយ (Longitude)', 'Longitude')}</label><input class="form-input" id="pm-lng" inputmode="decimal" value="${r.lng === undefined ? '' : r.lng}"></div>
           <div class="form-group"><label class="form-label">&nbsp;</label><a class="btn btn-ghost" id="pm-geo" target="_blank" rel="noopener">${UI.icon('map-pin', { cls: 'ic-inline' })} ${L('មើលលើផែនទី', 'View on map')}</a></div>
         </div>
-        <div class="form-group"><label class="form-label">${L('ក្រុមហ៊ុន (សាខា) ក្នុង OMMD', 'Company (branch) in OMMD')} ${id ? '' : '<span class="req">*</span>'} ${UI.sampleBadge()}</label><select class="form-input" id="pm-site"><option value="">—</option>${opt(GenReport.OMMD_SITES, r.site)}</select></div>
+        <div class="form-group"><label class="form-label">${L('ក្រុមហ៊ុន', 'Company')} ${id ? '' : '<span class="req">*</span>'} ${UI.sampleBadge()}</label><select class="form-input" id="pm-site"><option value="">—</option>${opt(GenReport.OMMD_SITES, r.site)}</select></div>
         <div class="form-group"><label class="form-label">${L('ឈ្មោះម្ចាស់រោងចក្រ', 'Plant owner name')} <span class="req">*</span></label><input class="form-input" id="pm-owner" value="${UI.esc(r.owner || (id && r.src === 'EDC' ? 'EDC' : ''))}"></div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('អានុភាពដំឡើង (MW)', 'Installed capacity (MW)')} <span class="req">*</span></label><input class="form-input" id="pm-mw" inputmode="decimal" value="${r.mw === undefined ? '' : r.mw}"></div>
