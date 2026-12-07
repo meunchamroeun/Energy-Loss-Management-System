@@ -14,6 +14,8 @@ const GenReport = (() => {
   const SRCS = ['EDC', 'IPPs'];
   const TYPES = ['Fuel', 'Import', 'Laos (Hydro)', 'Hydro', 'Coal', 'Biomass', 'Solar', 'BESS'];
   const KVS = ['230', '115', '35', '22'];
+  /* sample of OMMD companies (branches) seen in OMMD staging; the real list comes from OMMD core/v1/Site */
+  const OMMD_SITES = ['EDC អគ្គិសនីកម្ពុជា', 'PP-WP សាខាវត្តភ្នំ', 'PP-OBK សាខាអូរបែកក្អម'];
   const PROVINCES = ['Phnom Penh', 'Banteay Meanchey', 'Battambang', 'Kampong Cham', 'Kampong Chhnang', 'Kampong Speu', 'Kampong Thom', 'Kampot', 'Kandal', 'Kep', 'Koh Kong', 'Kratie', 'Mondulkiri', 'Oddar Meanchey', 'Pailin', 'Preah Sihanouk', 'Preah Vihear', 'Prey Veng', 'Pursat', 'Ratanakiri', 'Siem Reap', 'Stung Treng', 'Svay Rieng', 'Takeo', 'Tbong Khmum'];
   const BASE = [
     { id: 'P01', src: 'EDC', type: 'Fuel', name: "C2 (GMT)", plan: 25000000, m: [0, 100375, 92950, 91575, 88550, 0, 0, 0, 0] },
@@ -141,6 +143,8 @@ const GenReport = (() => {
       if (!['22', '35'].includes(String(x.kv))) e.push(i18n.L('ផ្គត់ផ្គង់ផ្ទាល់មានតែ 22 ឬ 35 kV', 'Direct supply is only at 22 or 35 kV'));
       if (!String(x.f1 || '').trim()) e.push(i18n.L('ផ្គត់ផ្គង់ផ្ទាល់៖ ត្រូវបញ្ចូលត្រង់ស្វូ F1', 'Direct supply: transformer F1 is required'));
     } else if (isNew && x.kv && !String(x.sub || '').trim()) e.push(i18n.L('ត្រូវបញ្ចូលអនុស្ថានីយ៍ និងខ្សែបណ្តាញដែលរោងចក្របញ្ជូនភ្លើងទៅ', 'Enter the substation and line the plant feeds'));
+    if (isNew && !x.prov) e.push(i18n.L('ត្រូវជ្រើសខេត្ត', 'Choose the province'));
+    if (isNew && !x.site) e.push(i18n.L('ត្រូវជ្រើសក្រុមហ៊ុន (សាខា) ក្នុង OMMD', 'Choose the company (branch) in OMMD'));
     const owner = String(x.owner || '').trim();
     if (!owner) { if (isNew) e.push(i18n.L('ត្រូវបញ្ចូលឈ្មោះម្ចាស់រោងចក្រ', 'Plant owner name is required')); }
     else if (owner.length < 2 || owner.length > 80) e.push(i18n.L('ឈ្មោះម្ចាស់រោងចក្រមាន 2–80 តួ', 'Plant owner name has 2–80 characters'));
@@ -151,7 +155,7 @@ const GenReport = (() => {
     return e;
   }
   const plan = x => +String(x.plan).replace(/,/g, '').trim();
-  const extra = x => ({ code: String(x.code || '').trim(), owner: String(x.owner || '').trim(), prov: x.prov || '', mw: String(x.mw || '').trim() === '' ? '' : +String(x.mw).replace(/,/g, ''), kv: String(x.kv || ''),
+  const extra = x => ({ code: String(x.code || '').trim(), owner: String(x.owner || '').trim(), site: x.site || '', prov: x.prov || '', mw: String(x.mw || '').trim() === '' ? '' : +String(x.mw).replace(/,/g, ''), kv: String(x.kv || ''),
     direct: x.direct === 'yes' ? 'yes' : 'no', sub: String(x.sub || '').trim(), f1: String(x.f1 || '').trim(), cod: x.cod || '', ppa: String(x.ppa || '').trim(), note: String(x.note || '').trim() });
   function add(x) {
     const e = check(x, null); if (e.length) return e;
@@ -168,7 +172,7 @@ const GenReport = (() => {
     const edits = st('edit') || {};
     edits[id] = Object.assign({ src: x.src, type: x.type, name: x.name.trim(), plan: plan(x) }, extra(x));
     put('edit', edits);
-    const ch = ['code', 'owner', 'name', 'src', 'type', 'mw', 'kv', 'direct', 'sub', 'f1', 'cod', 'ppa', 'plan'].filter(k => String(old[k] === undefined ? '' : old[k]) !== String(edits[id][k])).map(k => k + ': ' + (old[k] === undefined ? '' : old[k]) + ' → ' + edits[id][k]);
+    const ch = ['code', 'owner', 'site', 'prov', 'name', 'src', 'type', 'mw', 'kv', 'direct', 'sub', 'f1', 'cod', 'ppa', 'plan'].filter(k => String(old[k] === undefined ? '' : old[k]) !== String(edits[id][k])).map(k => k + ': ' + (old[k] === undefined ? '' : old[k]) + ' → ' + edits[id][k]);
     DataService.logAudit(i18n.L('កែរោងចក្រ', 'Edit plant'), old.name, ch.join(' · ') || '—');
     return [];
   }
@@ -213,5 +217,5 @@ const GenReport = (() => {
     DataService.logAudit(i18n.L('លុបតម្លៃដែលបានបញ្ចូល', 'Delete entered value'), r.name + ' · ' + m, old === null ? '' : fmt(old) + ' kWh');
   }
 
-  return { MONTHS, SRCS, TYPES, KVS, PROVINCES, TOTALS, METER_CODE, rows, find, value, entered, ytd, hasData, total, locked, check, add, edit, remove, checkValue, setValue, clearValue };
+  return { MONTHS, SRCS, TYPES, KVS, PROVINCES, OMMD_SITES, TOTALS, METER_CODE, rows, find, value, entered, ytd, hasData, total, locked, check, add, edit, remove, checkValue, setValue, clearValue };
 })();

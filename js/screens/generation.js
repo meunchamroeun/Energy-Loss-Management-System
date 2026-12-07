@@ -231,8 +231,9 @@ const GenerationScreen = (() => {
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('ប្រភព', 'Source')} <span class="req">*</span></label><select class="form-input" id="pm-src">${opt(GenReport.SRCS, r.src)}</select></div>
           <div class="form-group"><label class="form-label">${L('ប្រភេទប្រភព', 'Source type')} <span class="req">*</span></label><select class="form-input" id="pm-type">${opt(GenReport.TYPES, r.type)}</select></div>
-          <div class="form-group"><label class="form-label">${L('ខេត្ត', 'Province')}</label><select class="form-input" id="pm-prov"><option value="">—</option>${opt(GenReport.PROVINCES, r.prov)}</select></div>
+          <div class="form-group"><label class="form-label">${L('ខេត្ត', 'Province')} ${id ? '' : '<span class="req">*</span>'}</label><select class="form-input" id="pm-prov"><option value="">—</option>${opt(GenReport.PROVINCES, r.prov)}</select></div>
         </div>
+        <div class="form-group"><label class="form-label">${L('ក្រុមហ៊ុន (សាខា) ក្នុង OMMD', 'Company (branch) in OMMD')} ${id ? '' : '<span class="req">*</span>'} ${UI.sampleBadge()}</label><select class="form-input" id="pm-site"><option value="">—</option>${opt(GenReport.OMMD_SITES, r.site)}</select></div>
         <div class="form-group"><label class="form-label">${L('ឈ្មោះម្ចាស់រោងចក្រ', 'Plant owner name')} <span class="req">*</span> <span class="muted-sm">${L('ក្រុមហ៊ុន IPP ឬអ្នកលក់ថាមពលនាំចូល (ឧ. EVN, EDL); រោងចក្រ EDC៖ EDC', 'IPP company or import seller (e.g. EVN, EDL); EDC plants: EDC')}</span></label><input class="form-input" id="pm-owner" value="${UI.esc(r.owner || (id && r.src === 'EDC' ? 'EDC' : ''))}" placeholder="Schneitec Co., Ltd."></div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('អានុភាពដំឡើង (MW)', 'Installed capacity (MW)')} <span class="req">*</span></label><input class="form-input" id="pm-mw" inputmode="decimal" value="${r.mw === undefined ? '' : r.mw}" placeholder="350"></div>
@@ -298,7 +299,7 @@ const GenerationScreen = (() => {
     bd.querySelector('[data-ok]').onclick = () => {
       const v = k => bd.querySelector('#pm-' + k).value;
       const x = { code: v('code'), src: v('src'), type: v('type'), name: v('name'), prov: v('prov'), mw: v('mw'), kv: v('kv'), direct: v('direct'),
-        owner: v('owner'), sub: v('direct') === 'yes' ? '' : v('sub'), f1: v('direct') === 'yes' ? v('f1') : '', cod: v('cod'), ppa: v('ppa'), plan: v('plan'), note: v('note') };
+        owner: v('owner'), site: v('site'), sub: v('direct') === 'yes' ? '' : v('sub'), f1: v('direct') === 'yes' ? v('f1') : '', cod: v('cod'), ppa: v('ppa'), plan: v('plan'), note: v('note') };
       const e = GenReport.check(x, id || null).concat(GenMeter.checkMap(rows, !id));
       if (e.length) { bd.querySelector('#pm-err').innerHTML = _msg(e, 'err'); return; }
       const e2 = id ? GenReport.edit(id, x) : GenReport.add(x);
