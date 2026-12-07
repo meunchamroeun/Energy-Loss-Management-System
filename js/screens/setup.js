@@ -188,7 +188,7 @@ const SetupScreen = (() => {
   /* ═══ Formulas (configuration, not monthly results) ═══
      Generation: formula per plant with versions (moved from Generation).
      Transmission: the loss formulas in use (moved from Transmission Loss). */
-  let _fxView = null, _fxFor = null, _formulaPlant = 'P20';
+  let _fxView = null, _fxFor = null, _formulaPlant = '';
   function formulaView(v) { _fxView = v; const me = Access.me(); _fxFor = me && me.login; }
   function _formulas() {
     const views = Access.formulaViews();
@@ -281,7 +281,7 @@ const SetupScreen = (() => {
   let _fxSel = null, _fxMiss = false;
   function _fxGen(newBtn) {
     const plants = GenReport.rows();
-    if (!plants.some(p => p.id === _formulaPlant)) _formulaPlant = 'P20';
+    if (_formulaPlant && !plants.some(p => p.id === _formulaPlant)) _formulaPlant = '';
     const has = pid => GenFormula.versions(pid).length > 0;
     const withF = plants.filter(p => has(p.id)).length;
     const future = plants.reduce((s, p) => s + GenFormula.versions(p.id).filter(f => GenFormula.state(f) === 'future').length, 0);
@@ -296,14 +296,30 @@ const SetupScreen = (() => {
     /* 1. bar: plant (select with search), filter, summary, other plant */
     const bar = `<div class="card fx-bar mb-md">
         <label class="fx-bar-plant"><span>${i18n.t('plant')}</span>
-          <select class="form-input" id="fx-plant">${list.map(p => `<option value="${p.id}"${p.id === _formulaPlant ? ' selected' : ''}>${has(p.id) ? '✓ ' : '— '}${UI.esc(p.name)}</option>`).join('')}</select></label>
+          <select class="form-input" id="fx-plant"><option value=""${_formulaPlant ? '' : ' selected'}>${L('— គ្រប់រោងចក្រ —', '— all plants —')}</option>${list.map(p => `<option value="${p.id}"${p.id === _formulaPlant ? ' selected' : ''}>${has(p.id) ? '✓ ' : '— '}${UI.esc(p.name)}</option>`).join('')}</select></label>
         <label class="chk-inline"><input type="checkbox" id="fx-miss"${_fxMiss ? ' checked' : ''}> ${L('តែរោងចក្រគ្មានរូបមន្ត', 'Only plants without a formula')}</label>
         <div class="fx-bar-sum">
           <span class="fx-pill">${L('មានរូបមន្ត', 'With a formula')} <b>${withF} / ${plants.length}</b></span>
           <span class="fx-pill">${L('នឹងចូលជាធរមាន', 'Starting later')} <b>${future}</b></span>
-          ${canEdit ? `<button class="btn btn-ghost btn-sm" id="fx-create">${UI.icon('plus')} ${L('រូបមន្តរោងចក្រផ្សេង', 'Formula for another plant')}</button>` : newBtn('fx-ro')}
+          ${canEdit ? `<button class="btn btn-ghost btn-sm" id="fx-create">${UI.icon('plus')} ${L('បង្កើតរូបមន្ត', 'Create formula')}</button>` : newBtn('fx-ro')}
         </div>
       </div>`;
+    if (!_formulaPlant) {
+      const rowsF = plants.filter(p => _fxMiss ? !has(p.id) : has(p.id)).map(p => {
+        const c = GenFormula.current(p.id), vs = GenFormula.versions(p.id), nx = vs.find(f => GenFormula.state(f) === 'future');
+        return { attrs: `data-fx-open="${p.id}"`, cls: 'row-click', cells: [`<strong>${UI.esc(p.name)}</strong>`, c ? `<code class="expr" title="${UI.esc('E = ' + GenFormula.expr(c.terms))}">E = ${GenFormula.expr(c.terms)}</code>` : `<span class="muted-sm">${L('មិនទាន់មាន', 'None yet')}</span>`,
+          c ? c.ver + ' · ' + c.from : '—', vs.length || '—', nx ? `<span class="badge badge-info">${nx.ver} · ${nx.from}</span>` : '—'] };
+      });
+      return {
+        html: bar + UI.card({ title: _fxMiss ? L('រោងចក្រគ្មានរូបមន្ត', 'Plants without a formula') : L('រោងចក្រមានរូបមន្ត', 'Plants with a formula'),
+          body: UI.table([{ label: i18n.t('plant') }, { label: L('រូបមន្តប្រើបច្ចុប្បន្ន', 'Formula in force') }, { label: L('កំណែ · ចាប់ពីថ្ងៃ', 'Version · from') }, { label: L('ចំនួនកំណែ', 'Versions'), align: 'r' }, { label: L('កំណែបន្ទាប់', 'Next version') }], rowsF.map(r => r.cells), { empty: L('គ្មានទិន្នន័យ', 'No data') }) }),
+        bind($c) {
+          _fxBindHead($c); const cr = $c.querySelector('#fx-create'); if (cr) cr.onclick = _fxPickPlant;
+          const trs = $c.querySelectorAll('.card tbody tr');
+          rowsF.forEach((r, i) => { const tr = trs[i]; if (!tr) return; tr.style.cursor = 'pointer'; tr.onclick = () => { _formulaPlant = r.attrs.match(/"(.+)"/)[1]; _fxSel = null; Router.reload(); }; });
+        },
+      };
+    }
     if (!vers.length) {
       return {
         html: bar + UI.card({ title: UI.esc(P.name), body: `<div class="gm-empty">${UI.icon('function')}<div><strong>${L('រោងចក្រនេះមិនទាន់មានរូបមន្តថាមពលចេញ', 'This plant has no energy-out formula yet')}</strong><div class="muted-sm">${L('បង្កើតរូបមន្ត៖ ជ្រើសនាឡិកាស្ទង់ និង Register សម្រាប់ធាតុនីមួយៗ (ឧ. Export − Import − ថាមពលប្រើក្នុងរោងចក្រ)។', 'Create the formula: choose the meter and register of each term (for example Export − Import − Auxiliary).')}</div></div>${canEdit ? `<button class="btn btn-primary btn-sm" id="fx-new">${UI.icon('plus')} ${L('បង្កើតរូបមន្ត', 'Create formula')}</button>` : ''}</div>` }),
