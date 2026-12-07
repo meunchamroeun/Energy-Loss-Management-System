@@ -201,7 +201,7 @@ const SetupScreen = (() => {
     const body = _fxView === 'gen' ? _fxGen(newBtn) : _fxTrn(newBtn);
     return {
       month: false,
-      html: `<div class="formula-seg" style="margin-bottom:var(--space-md);display:flex;align-items:center;gap:12px;">${seg}<span class="muted-sm">${L('រូបមន្តជាការកំណត់ មិនមែនលទ្ធផលប្រចាំខែទេ', 'Formulas are configuration, not monthly results')}</span></div>` + body.html,
+      html: (seg ? `<div class="formula-seg" style="margin-bottom:var(--space-md);display:flex;align-items:center;gap:12px;">${seg}<span class="muted-sm">${L('រូបមន្តជាការកំណត់ មិនមែនលទ្ធផលប្រចាំខែទេ', 'Formulas are configuration, not monthly results')}</span></div>` : '') + body.html,
       bind($c) {
         $c.querySelectorAll('[data-fxv]').forEach(b => b.onclick = () => { _fxView = b.dataset.fxv; Router.reload(); });
         body.bind($c);
@@ -293,44 +293,55 @@ const SetupScreen = (() => {
     const canEdit = Access.canEditFormula('gen');
     const ST = { current: ['badge-success', L('ប្រើបច្ចុប្បន្ន', 'In force')], old: ['badge-neutral', L('ចាស់', 'Old')], future: ['badge-info', L('នឹងចូលជាធរមាន', 'Starts later')] };
     const list = plants.filter(p => !_fxMiss || !has(p.id) || p.id === _formulaPlant);
-    const kpis = `<div class="kpi-grid">
-      ${UI.kpi({ icon: 'function', label: L('រោងចក្រមានរូបមន្ត', 'Plants with a formula'), value: withF + ' / ' + plants.length, sub: L('គ្មានរូបមន្ត ', 'without a formula ') + (plants.length - withF), tone: withF < plants.length ? 'warn' : 'ok' })}
-      ${UI.kpi({ icon: 'clock', label: L('កំណែនឹងចូលជាធរមាន', 'Versions starting later'), value: future, sub: L('កែ ឬលុបបាន មុនថ្ងៃចាប់ផ្តើម', 'can be edited or deleted before they start') })}
-    </div>`;
-    const head = `<div class="fx-head">
-        <label class="month-select"><span>${i18n.t('plant')}</span>
-          <select class="filter-select" id="fx-plant">${list.map(p => `<option value="${p.id}"${p.id === _formulaPlant ? ' selected' : ''}>${has(p.id) ? '✓ ' : '— '}${UI.esc(p.name)}</option>`).join('')}</select></label>
-        <label class="chk-inline"><input type="checkbox" id="fx-miss"${_fxMiss ? ' checked' : ''}> ${L('បង្ហាញតែរោងចក្រគ្មានរូបមន្ត', 'Only plants without a formula')}</label>
-        ${cur ? `<div class="formula-current">${L('ប្រើបច្ចុប្បន្ន', 'In force')} (${cur.ver}, ${L('ពី', 'from')} ${cur.from}): <code class="expr big">E = ${GenFormula.expr(cur.terms)}</code></div>` : ''}
+    /* 1. bar: plant (select with search), filter, summary, other plant */
+    const bar = `<div class="card fx-bar mb-md">
+        <label class="fx-bar-plant"><span>${i18n.t('plant')}</span>
+          <select class="form-input" id="fx-plant">${list.map(p => `<option value="${p.id}"${p.id === _formulaPlant ? ' selected' : ''}>${has(p.id) ? '✓ ' : '— '}${UI.esc(p.name)}</option>`).join('')}</select></label>
+        <label class="chk-inline"><input type="checkbox" id="fx-miss"${_fxMiss ? ' checked' : ''}> ${L('តែរោងចក្រគ្មានរូបមន្ត', 'Only plants without a formula')}</label>
+        <div class="fx-bar-sum">
+          <span class="fx-pill">${L('មានរូបមន្ត', 'With a formula')} <b>${withF} / ${plants.length}</b></span>
+          <span class="fx-pill">${L('នឹងចូលជាធរមាន', 'Starting later')} <b>${future}</b></span>
+          ${canEdit ? `<button class="btn btn-ghost btn-sm" id="fx-create">${UI.icon('plus')} ${L('រូបមន្តរោងចក្រផ្សេង', 'Formula for another plant')}</button>` : newBtn('fx-ro')}
+        </div>
       </div>`;
     if (!vers.length) {
       return {
-        html: kpis + head + UI.card({ title: UI.esc(P.name), body: `<div class="gm-empty">${UI.icon('function')}<div><strong>${L('រោងចក្រនេះមិនទាន់មានរូបមន្តថាមពលចេញ', 'This plant has no energy-out formula yet')}</strong><div class="muted-sm">${L('បង្កើតរូបមន្ត៖ ជ្រើសនាឡិកាស្ទង់ និង Register សម្រាប់ធាតុនីមួយៗ (ឧ. Export − Import − ថាមពលប្រើក្នុងរោងចក្រ)។', 'Create the formula: choose the meter and register of each term (for example Export − Import − Auxiliary).')}</div></div>${canEdit ? `<button class="btn btn-primary btn-sm" id="fx-new">${UI.icon('plus')} ${L('បង្កើតរូបមន្ត', 'Create formula')}</button>` : ''}</div>` }),
-        bind($c) { _fxBindHead($c); const b = $c.querySelector('#fx-new'); if (b) b.onclick = () => _fxEditor(null, null); },
+        html: bar + UI.card({ title: UI.esc(P.name), body: `<div class="gm-empty">${UI.icon('function')}<div><strong>${L('រោងចក្រនេះមិនទាន់មានរូបមន្តថាមពលចេញ', 'This plant has no energy-out formula yet')}</strong><div class="muted-sm">${L('បង្កើតរូបមន្ត៖ ជ្រើសនាឡិកាស្ទង់ និង Register សម្រាប់ធាតុនីមួយៗ (ឧ. Export − Import − ថាមពលប្រើក្នុងរោងចក្រ)។', 'Create the formula: choose the meter and register of each term (for example Export − Import − Auxiliary).')}</div></div>${canEdit ? `<button class="btn btn-primary btn-sm" id="fx-new">${UI.icon('plus')} ${L('បង្កើតរូបមន្ត', 'Create formula')}</button>` : ''}</div>` }),
+        bind($c) { _fxBindHead($c); const cr = $c.querySelector('#fx-create'); if (cr) cr.onclick = _fxPickPlant; const b = $c.querySelector('#fx-new'); if (b) b.onclick = () => _fxEditor(null, null); },
       };
     }
+    /* 2. the formula in force */
+    const hero = cur ? `<div class="card fx-hero mb-md">
+        <div class="fx-hero-main">
+          <div class="fx-hero-top"><span class="badge badge-success">${L('ប្រើបច្ចុប្បន្ន', 'In force')} · ${cur.ver}</span><span class="muted-sm">${L('ចាប់ពី', 'from')} ${cur.from} · ${UI.esc(cur.ref)}</span></div>
+          <code class="fx-hero-expr">E = ${GenFormula.expr(cur.terms)}</code>
+        </div>
+        ${canEdit ? `<button class="btn btn-primary" data-fx-fix="${cur.id}">${UI.icon('wrench')} ${L('កែរូបមន្ត', 'Edit formula')}</button>` : ''}
+      </div>` : '';
+    /* 3. versions, edit on each row */
+    const act = v => {
+      const st = GenFormula.state(v);
+      return `<span class="fx-acts"><button class="btn btn-ghost btn-sm" data-fx-see="${v.id}">${L('មើល', 'View')}</button>${canEdit && st === 'current' ? `<button class="btn btn-ghost btn-sm" data-fx-fix="${v.id}">${L('កែ', 'Edit')}</button>` : ''}${canEdit && st === 'future' ? `<button class="btn btn-ghost btn-sm" data-fx-edit="${v.id}">${L('កែ', 'Edit')}</button><button class="btn btn-ghost btn-sm" data-fx-del="${v.id}" title="${L('លុប', 'Delete')}">✕</button>` : ''}</span>`;
+    };
     const verRows = vers.slice().reverse().map(v => ({ cls: v.id === _fxSel ? 'row-hl' : '', cells: [
-      `<strong>${v.ver}</strong>`, `<code class="expr">E = ${GenFormula.expr(v.terms)}</code>`, v.from, UI.esc(v.ref) + (v.sample ? ' ' + UI.sampleBadge() : ''),
-      `<span class="badge ${ST[GenFormula.state(v)][0]}">${ST[GenFormula.state(v)][1]}</span>`, _fxDiff(v),
-      `<span class="muted-sm">${UI.esc(v.by || '—')}</span>`,
-      `<span class="nw"><button class="btn btn-ghost btn-sm" data-fx-see="${v.id}">${L('មើល', 'View')}</button>${canEdit && GenFormula.state(v) === 'current' ? ` <button class="btn btn-primary btn-sm" data-fx-fix="${v.id}">${L('កែ', 'Edit')}</button>` : ''}${canEdit && GenFormula.state(v) === 'future' ? ` <button class="btn btn-ghost btn-sm" data-fx-edit="${v.id}">${L('កែ', 'Edit')}</button> <button class="btn btn-ghost btn-sm" data-fx-del="${v.id}" title="${L('លុប', 'Delete')}">✕</button>` : ''}</span>`,
+      `<strong>${v.ver}</strong>`, `<code class="expr" title="${UI.esc('E = ' + GenFormula.expr(v.terms))}">E = ${GenFormula.expr(v.terms)}</code>`, v.from,
+      `<span title="${UI.esc((v.reason || '') + (v.by ? ' · ' + v.by : ''))}">${UI.esc(v.ref)}</span>` + (v.sample ? ' ' + UI.sampleBadge() : ''),
+      `<span class="badge ${ST[GenFormula.state(v)][0]}">${ST[GenFormula.state(v)][1]}</span>`, _fxDiff(v), act(v),
     ] }));
+    /* 4. terms of the selected version, with a test value on each line */
     const meters = GenMeter.list();
-    const src = y => { const m = meters.find(x => x.serial === y.meter); return m ? `<span class="badge badge-success">${m.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')}</span>` : `<span class="muted-sm">${L('មិនទាន់មានក្នុងបញ្ជីនាឡិកាស្ទង់ ELMS', 'not yet in the ELMS meter list')}</span>`; };
-    const termRows = sel.terms.map(y => [`<strong>${UI.esc(y.name)}</strong>`, y.sign === '-' ? '−' : '+', UI.esc(y.meter), `<code>${y.reg}</code>`, `<span class="muted-sm">${UI.esc(y.note || '')}</span>`, src(y)]);
-    const test = `<div class="fx-test">${sel.terms.map((y, i) => `<label><span>${y.sign === '-' ? '−' : '+'} ${UI.esc(y.name)}</span><input class="form-input fx-v" data-i="${i}" inputmode="decimal" value="${[1250000, 0, 380000, 42000, 3500, 21000][i] || 0}"></label>`).join('')}</div>
-      <div class="fx-res" id="fx-res"></div>`;
+    const src = y => { const m = meters.find(x => x.serial === y.meter); return m ? `<span class="badge badge-success">${m.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')}</span>` : `<span class="muted-sm" title="${L('មិនទាន់មានក្នុងបញ្ជីនាឡិកាស្ទង់ ELMS', 'not yet in the ELMS meter list')}">${L('មិនទាន់មាន', 'Not listed')}</span>`; };
+    const SAMPLE = [1250000, 0, 380000, 42000, 3500, 21000];
+    const termRows = sel.terms.map((y, i) => [`<span class="fx-sign ${y.sign === '-' ? 'neg' : 'pos'}">${y.sign === '-' ? '−' : '+'}</span>`, `<strong>${UI.esc(y.name)}</strong>`, UI.esc(y.meter), `<code>${y.reg}</code>`, `<span class="muted-sm">${UI.esc(y.note || '')}</span>`, src(y),
+      `<input class="form-input fx-v" data-i="${i}" inputmode="decimal" value="${SAMPLE[i] || 0}">`]);
     return {
-      html: kpis + head +
-        UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions'), sub: L('កំណែនីមួយៗមានថ្ងៃចូលជាធរមាន ឯកសារយោង និងមូលហេតុ · គ្មានជំហានអនុម័ត៖ ចូលជាធរមានតាមថ្ងៃ', 'Each version has a start date, a reference and a reason · no approval step: it takes effect on its date'),
-          right: canEdit ? `<button class="btn btn-ghost btn-sm" id="fx-create">${UI.icon('plus')} ${L('រូបមន្តរោងចក្រផ្សេង', 'Formula for another plant')}</button>` : newBtn('fx-ro'),
-          body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: i18n.t('valid_from') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }, { label: L('ប្តូរពីកំណែមុន', 'Change from previous') }, { label: L('កែដោយ', 'By') }, { label: '' }], verRows), cls: 'mb-md' }) +
-        `<div class="fx-grid">
-          ${UI.card({ title: i18n.t('formula_terms') + ' · ' + sel.ver, sub: L('ធាតុនីមួយៗ៖ សញ្ញា នាឡិកាស្ទង់ និង Register', 'Each term: sign, meter and register'),
-            body: UI.table([{ label: L('ធាតុ', 'Term') }, { label: L('សញ្ញា', 'Sign') }, { label: L('នាឡិកាស្ទង់', 'Meter') }, { label: 'Register' }, { label: L('ពិពណ៌នា', 'Description') }, { label: i18n.t('source') }], termRows) })}
-          ${UI.card({ title: L('សាកល្បងគណនា', 'Test the calculation') + ' · ' + sel.ver, sub: L('វាយតម្លៃ kWh នៃធាតុនីមួយៗ ដើម្បីមើលលទ្ធផល · មិនរក្សាទុក', 'Type the kWh of each term to see the result · not saved'), body: test })}
-        </div>` +
-        `<div class="note-line">${L('ថាមពលចេញអាចអវិជ្ជមាន (រោងចក្រនាំចូលច្រើនជាងនាំចេញ)៖ រក្សាសញ្ញា មិនកំណត់ជាសូន្យ។ កំណែដែលចូលជាធរមានរួច មិនអាចកែ ឬលុបបាន៖ បង្កើតកំណែថ្មីដែលមានថ្ងៃក្រោយ។ ខែដែលប្តូររូបមន្តពាក់កណ្តាលខែ ប្រើកំណែនីមួយៗសម្រាប់ថ្ងៃរបស់វា។', 'Energy out can be negative (the plant imports more than it exports): the sign is kept, not set to zero. A version already in force cannot be edited or deleted: create a new version with a later date. When the formula changes within a month, each version is used for its own days.')}</div>`,
+      month: false,
+      html: bar + hero +
+        UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions'), sub: L('ចូលជាធរមានតាមថ្ងៃ · គ្មានជំហានអនុម័ត · ចុច «មើល» ដើម្បីបង្ហាញធាតុខាងក្រោម', 'Takes effect on its date · no approval step · click “View” to show its terms below'),
+          body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: L('ចាប់ពីថ្ងៃ', 'From') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }, { label: L('ប្តូរពីកំណែមុន', 'Change from previous') }, { label: '', align: 'r' }], verRows, { cls: 'fx-vtable' }), cls: 'mb-md' }) +
+        UI.card({ title: L('ធាតុរូបមន្ត', 'Formula terms') + ' · ' + sel.ver, sub: L('វាយ kWh ក្នុងជួរឈរចុងក្រោយ ដើម្បីសាកល្បងគណនា · មិនរក្សាទុក', 'Type kWh in the last column to test the calculation · not saved'),
+          body: UI.table([{ label: L('សញ្ញា', 'Sign') }, { label: L('ធាតុ', 'Term') }, { label: L('នាឡិកាស្ទង់', 'Meter') }, { label: 'Register' }, { label: L('ពិពណ៌នា', 'Description') }, { label: i18n.t('source') }, { label: L('kWh សាកល្បង', 'Test kWh'), align: 'r' }], termRows, { cls: 'fx-ttable' }) + `<div class="fx-res" id="fx-res"></div>`, cls: 'mb-md' }) +
+        `<div class="note-line">${L('ថាមពលចេញអាចអវិជ្ជមាន (រោងចក្រនាំចូលច្រើនជាងនាំចេញ)៖ រក្សាសញ្ញា មិនកំណត់ជាសូន្យ។ ខែដែលប្តូររូបមន្តពាក់កណ្តាលខែ ប្រើកំណែនីមួយៗសម្រាប់ថ្ងៃរបស់វា។', 'Energy out can be negative (the plant imports more than it exports): the sign is kept, not set to zero. When the formula changes within a month, each version is used for its own days.')}</div>`,
       bind($c) {
         _fxBindHead($c);
         const cr = $c.querySelector('#fx-create'); if (cr) cr.onclick = _fxPickPlant;
@@ -380,10 +391,15 @@ const SetupScreen = (() => {
     const P = GenReport.find(_formulaPlant);
     const nextMonth = (() => { const d = new Date(), y = d.getFullYear() + (d.getMonth() === 11 ? 1 : 0), m = (d.getMonth() + 1) % 12 + 1; return y + '-' + String(m).padStart(2, '0') + '-01'; })();
     let terms = base ? base.terms.map(y => Object.assign({}, y)) : [{ name: 'Export', sign: '+', meter: '', reg: '2.8.0', note: '' }, { name: 'Import', sign: '-', meter: '', reg: '1.8.0', note: '' }, { name: 'Auxiliary', sign: '-', meter: '', reg: '1.8.0', note: L('ថាមពលប្រើក្នុងរោងចក្រ', 'auxiliary') }];
-    const sugg = [...new Set(GenMeter.byPlant(_formulaPlant).map(m => m.serial).concat(GenFormula.versions(_formulaPlant).flatMap(f => f.terms.map(y => y.meter))))];
+    /* meters to choose: this plant's meters and those already used in its formulas first, then every other ELMS meter */
+    const own = [...new Set(GenMeter.byPlant(_formulaPlant).map(m => m.serial).concat(GenFormula.versions(_formulaPlant).flatMap(f => f.terms.map(y => y.meter))))].filter(Boolean);
+    const others = [...new Set(GenMeter.list().map(m => m.serial))].filter(x => !own.includes(x));
+    const mOpts = cur => `<option value="">${L('— ជ្រើសនាឡិកាស្ទង់ —', '— choose a meter —')}</option>` +
+      (own.length ? `<optgroup label="${L('នាឡិកាស្ទង់របស់រោងចក្រនេះ', 'Meters of this plant')}">${own.map(x => `<option value="${UI.esc(x)}"${x === cur ? ' selected' : ''}>${UI.esc(x)}</option>`).join('')}</optgroup>` : '') +
+      (others.length ? `<optgroup label="${L('នាឡិកាស្ទង់ផ្សេង', 'Other meters')}">${others.map(x => `<option value="${UI.esc(x)}"${x === cur ? ' selected' : ''}>${UI.esc(x)}</option>`).join('')}</optgroup>` : '');
     const bd = document.createElement('div');
     bd.className = 'modal-backdrop';
-    bd.innerHTML = `<div class="modal modal-wide">
+    bd.innerHTML = `<div class="modal modal-wide fx-editor">
       <div class="modal-header"><div class="modal-title">${base ? L('កែរូបមន្ត', 'Edit formula') + ' ' + base.ver : L('បង្កើតរូបមន្ត', 'Create formula')} · ${UI.esc(P.name)}</div></div>
       <div class="modal-body">
         <div id="fe-err"></div>
@@ -394,7 +410,6 @@ const SetupScreen = (() => {
         </div>
         <div class="form-group"><label class="form-label">${i18n.t('reason')} <span class="req">*</span></label><input class="form-input" id="fe-reason" value="${id ? UI.esc(base.reason) : ''}"></div>
         <div class="gm-step">${L('ធាតុនៃរូបមន្ត', 'Terms of the formula')} <span class="req">*</span></div>
-        <datalist id="fe-meters">${sugg.map(s => `<option value="${UI.esc(s)}">`).join('')}</datalist>
         <div id="fe-terms"></div>
         <div style="display:flex;gap:8px;margin:6px 0"><button class="btn btn-ghost btn-sm" data-add="+">${UI.icon('plus')} ${L('ធាតុ +', 'Term +')}</button><button class="btn btn-ghost btn-sm" data-add="-">${UI.icon('plus')} ${L('ធាតុ −', 'Term −')}</button></div>
         <div class="fx-chips-h">${L('ចុច Channel ដើម្បីថែមជាធាតុ +/−', 'Click a channel to add it as a + or − term')}</div>
@@ -406,14 +421,14 @@ const SetupScreen = (() => {
     document.getElementById('modal-container').appendChild(bd);
     const $ = s => bd.querySelector(s);
     function render() {
-      $('#fe-terms').innerHTML = UI.table([{ label: L('សញ្ញា', 'Sign') }, { label: L('ឈ្មោះធាតុ', 'Term name') }, { label: L('នាឡិកាស្ទង់', 'Meter') }, { label: 'Register' }, { label: L('ពិពណ៌នា', 'Description') }, { label: '' }],
-        terms.map((y, i) => [
-          `<select class="form-input fe-f" data-i="${i}" data-k="sign" style="width:64px"><option value="+"${y.sign === '+' ? ' selected' : ''}>+</option><option value="-"${y.sign === '-' ? ' selected' : ''}>−</option></select>`,
-          `<input class="form-input fe-f" data-i="${i}" data-k="name" value="${UI.esc(y.name)}" style="width:90px">`,
-          `<input class="form-input fe-f" data-i="${i}" data-k="meter" list="fe-meters" value="${UI.esc(y.meter)}" placeholder="${L('ជ្រើស ឬវាយ', 'pick or type')}" style="width:190px">`,
-          `<select class="form-input fe-f" data-i="${i}" data-k="reg" style="width:140px">${GenFormula.REGS.map(r => `<option value="${r.id}"${r.id === y.reg ? ' selected' : ''}>${L(r.km, r.en)}</option>`).join('')}</select>`,
-          `<input class="form-input fe-f" data-i="${i}" data-k="note" value="${UI.esc(y.note || '')}" style="width:150px">`,
-          `<button class="btn btn-ghost btn-sm" data-rm="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button>`]));
+      $('#fe-terms').innerHTML = `<div class="fe-grid fe-head"><span>${L('សញ្ញា', 'Sign')} <span class="req">*</span></span><span>${L('ឈ្មោះធាតុ', 'Term name')} <span class="req">*</span></span><span>${L('នាឡិកាស្ទង់', 'Meter')} <span class="req">*</span></span><span>Register <span class="req">*</span></span><span>${L('ពិពណ៌នា', 'Description')}</span><span></span></div>` +
+        terms.map((y, i) => `<div class="fe-grid">
+          <select class="form-input fe-f" data-i="${i}" data-k="sign"><option value="+"${y.sign === '+' ? ' selected' : ''}>+ ${L('បូក', 'add')}</option><option value="-"${y.sign === '-' ? ' selected' : ''}>− ${L('ដក', 'subtract')}</option></select>
+          <input class="form-input fe-f" data-i="${i}" data-k="name" value="${UI.esc(y.name)}" placeholder="${L('ឧ. Export', 'e.g. Export')}">
+          <select class="form-input fe-f" data-i="${i}" data-k="meter">${mOpts(y.meter)}</select>
+          <select class="form-input fe-f" data-i="${i}" data-k="reg">${GenFormula.REGS.map(r => `<option value="${r.id}"${r.id === y.reg ? ' selected' : ''}>${L(r.km, r.en)}</option>`).join('')}</select>
+          <input class="form-input fe-f" data-i="${i}" data-k="note" value="${UI.esc(y.note || '')}">
+          <button class="btn btn-ghost btn-sm" data-rm="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button></div>`).join('');
       bd.querySelectorAll('.fe-f').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { terms[+el.dataset.i][el.dataset.k] = el.value; prev(); }));
       bd.querySelectorAll('[data-rm]').forEach(el => el.onclick = () => { terms.splice(+el.dataset.rm, 1); render(); });
       prev();
