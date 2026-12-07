@@ -53,7 +53,25 @@ const GenMeter = (() => {
   ].map(x => { const d = OMMD.find(o => o.serial === x.serial);
     return Object.assign({ src: 'OMMD', brand: d.brand, model: d.model, type: d.type, digits: 8, dec: 2, regs: ['2.8.0', '1.8.0'], data: 'HES', install: '2024-01-15', first: 0, seal: '' }, x); });
   const SW_KEY = 'genmeter_swaps';
-  const raw = () => { const v = Storage.get(KEY); if (v) return v; Storage.set(KEY, SEED); return SEED.map(x => Object.assign({}, x)); };
+  /* five meters created in ELMS (not in OMMD), not yet mapped to a plant */
+  const SEED_ELMS = [
+    { id: 'ME1', serial: '25120101', brand: 'EDMI', model: 'Mk10E', type: 'SmartMeter', digits: 8, dec: 2, regs: ['2.8.0', '1.8.0', '4.8.0'], data: 'manual', install: '2026-12-01', first: 0, seal: 'ផលិតកម្ម' },
+    { id: 'ME2', serial: '25120102', brand: 'EDMI', model: 'Mk10E', type: 'SmartMeter', digits: 8, dec: 2, regs: ['2.8.0', '1.8.0', '4.8.0'], data: 'manual', install: '2026-12-01', first: 0, seal: 'ផលិតកម្ម' },
+    { id: 'ME3', serial: '25120103', brand: 'Landis+Gyr', model: 'E650', type: 'SmartMeter', digits: 7, dec: 2, regs: ['2.8.0', '1.8.0'], data: 'manual', install: '2026-12-02', first: 1250.5, seal: 'ផលិតកម្ម' },
+    { id: 'ME4', serial: '25120104', brand: 'CEWE', model: 'Prometer 100', type: 'SmartMeter', digits: 8, dec: 3, regs: ['2.8.0', '1.8.0', '3.8.0', '4.8.0'], data: 'manual', install: '2026-12-03', first: 0, seal: 'ផលិតកម្ម' },
+    { id: 'ME5', serial: '25120105', brand: 'Mitsubishi', model: 'MF-33', type: 'Mechanical', digits: 6, dec: 1, regs: ['2.8.0'], data: 'manual', install: '2026-12-03', first: 48210.4, seal: 'ផលិតកម្ម' },
+  ].map(x => Object.assign({ src: 'ELMS', plantId: '', point: '', role: '', regNotes: {} }, x));
+  const raw = () => {
+    let v = Storage.get(KEY);
+    if (!v) { v = SEED.map(x => Object.assign({}, x)); Storage.set(KEY, v); }
+    /* add the five ELMS sample meters once, also for a browser that already has saved meters */
+    if (!Storage.get('genmeter_seed_elms5')) {
+      const add = SEED_ELMS.filter(x => !v.some(m => m.serial === x.serial)).map(x => Object.assign({}, x));
+      if (add.length) { v = v.concat(add); Storage.set(KEY, v); }
+      Storage.set('genmeter_seed_elms5', 1);
+    }
+    return v;
+  };
   const save = v => Storage.set(KEY, v);
   const swaps = () => Storage.get(SW_KEY) || [];
   /* a swap takes effect on its date: apply the ones that are due, once */
