@@ -585,3 +585,15 @@ select.ss-native { display: none !important; }
 .up-cols summary { cursor: pointer; color: var(--c-primary); }
 .up-cols-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 8px 0 4px; color: var(--c-muted); }
 .up-cols-list code { color: var(--c-text, inherit); }
+
+/* formulas (Generation) */
+.fx-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 4px 0 var(--space-md, 16px); }
+.fx-head .formula-current { margin-left: auto; }
+.fx-test { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; margin-bottom: 10px; }
+.fx-test label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--c-muted); }
+.fx-test input { text-align: right; font-variant-numeric: tabular-nums; }
+.fx-preview { margin: 8px 0; font-size: 0.86rem; }
+.fx-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: var(--space-md, 16px); }
+@media (max-width: 1200px) { .fx-grid { grid-template-columns: minmax(0, 1fr); } }
+.fx-grid > .card { min-width: 0; }
+.fx-test { grid-template-columns: repeat(2, minmax(0, 1fr)); }
