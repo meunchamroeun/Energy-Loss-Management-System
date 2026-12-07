@@ -111,7 +111,7 @@ const GenerationScreen = (() => {
     $c.innerHTML = UI.pageHeader({
       title: UI.titleFor(path),
       sub: i18n.t('gen_sub'),
-      tabs: _tabs(), active: path,
+      tabs: Sidebar.segFor(path), active: path,
       actions: body.actions || '',
     }) + body.html;
     UI.bindPage($c);

@@ -38,6 +38,8 @@ i18n.add({
   pg_setup_hub:   { en: 'System configuration',  km: 'ការកំណត់ប្រព័ន្ធ' },
   sg_gen_plants:  { en: 'Plants',                km: 'រោងចក្រ' },
   sg_gen_meters:  { en: 'Meters',                km: 'នាឡិកាស្ទង់' },
+  gsg_master:     { en: 'Master data',           km: 'ទិន្នន័យមេ' },
+  gsg_month:      { en: 'Monthly work',          km: 'ការងារប្រចាំខែ' },
   sg_gen_report:  { en: 'Net energy',            km: 'ថាមពលបញ្ចេញសុទ្ធ' },
   pg_gen_report:  { en: 'Net energy by month',   km: 'ថាមពលបញ្ចេញសុទ្ធប្រចាំខែ' },
   sg_gen_mb:      { en: 'Main / Backup',         km: 'Main / Backup' },
@@ -97,13 +99,13 @@ const Sidebar = (() => {
   /* ── Pages: every route, its label and its menu (for rights) ── */
   const PAGES = [
     { route: '/dashboard',         label: 'nav_dashboard',    menu: 'bal' },
-    { route: '/gen/plants',        label: 'pg_gen_plants',    menu: 'gen', seg: 'sg_gen_plants' },
-    { route: '/gen/meters',        label: 'pg_gen_meters',    menu: 'gen', seg: 'sg_gen_meters' },
-    { route: '/gen/report',        label: 'pg_gen_report',    menu: 'gen', seg: 'sg_gen_report' },
-    { route: '/gen/main-backup',   label: 'pg_gen_mb',        menu: 'gen', seg: 'sg_gen_mb' },
-    { route: '/gen/test-cod',      label: 'pg_gen_test',      menu: 'gen', seg: 'sg_gen_test' },
-    { route: '/gen/energy-out',    label: 'pg_gen_out',       menu: 'gen', seg: 'sg_gen_out' },
-    { route: '/gen/confirm',       label: 'pg_gen_confirm',   menu: 'gen', seg: 'sg_gen_confirm' },
+    { route: '/gen/plants',        label: 'pg_gen_plants',    menu: 'gen', seg: 'sg_gen_plants', sub: 'gsg_master' },
+    { route: '/gen/meters',        label: 'pg_gen_meters',    menu: 'gen', seg: 'sg_gen_meters', sub: 'gsg_master' },
+    { route: '/gen/report',        label: 'pg_gen_report',    menu: 'gen', seg: 'sg_gen_report', sub: 'gsg_month' },
+    { route: '/gen/main-backup',   label: 'pg_gen_mb',        menu: 'gen', seg: 'sg_gen_mb', sub: 'gsg_month' },
+    { route: '/gen/test-cod',      label: 'pg_gen_test',      menu: 'gen', seg: 'sg_gen_test', sub: 'gsg_month' },
+    { route: '/gen/energy-out',    label: 'pg_gen_out',       menu: 'gen', seg: 'sg_gen_out', sub: 'gsg_month' },
+    { route: '/gen/confirm',       label: 'pg_gen_confirm',   menu: 'gen', seg: 'sg_gen_confirm', sub: 'gsg_month' },
     { route: '/trn/loss',          label: 'pg_trn_loss',      menu: 'trn', seg: 'sg_trn_loss' },
     { route: '/trn/sources',       label: 'pg_trn_src',       menu: 'trn', seg: 'sg_trn_src' },
     { route: '/trn/changes',       label: 'pg_trn_change',    menu: 'trn', seg: 'sg_trn_change' },
@@ -145,7 +147,7 @@ const Sidebar = (() => {
       { id: 'dashboard', label: 'nav_dashboard', icon: 'dashboard', route: '/dashboard', routes: ['/dashboard'] },
     ]},
     { group: 'grp_loss', items: [
-      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'], seg: true },
+      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'], seg: true, expand: true },
       { id: 'trn',    label: 'nv_trn',    icon: 'substation',  route: '/trn/loss',    routes: ['/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld'], seg: true },
       { id: 'feeder', label: 'nv_feeder', icon: 'feeder',      route: '/dst/feeders', routes: ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period'], seg: true },
       { id: 'cabin',  label: 'nv_cabin',  icon: 'transformer', route: '/dst/cabin',   routes: ['/dst/cabin'] },
@@ -194,7 +196,9 @@ const Sidebar = (() => {
   function segFor(route) {
     const it = navItemFor(route);
     if (!it || !it.seg) return [];
-    return it.routes.map(r => { const p = PAGES.find(x => x.route === r); return { route: r, label: i18n.t(p.seg || p.label) }; });
+    const cur = PAGES.find(x => x.route === route);
+    return it.routes.map(r => PAGES.find(x => x.route === r)).filter(p => !cur || !cur.sub || p.sub === cur.sub)
+      .map(p => ({ route: p.route, label: i18n.t(p.seg || p.label) }));
   }
   /* first page of an item the user can open */
   function _target(it) {
@@ -208,9 +212,29 @@ const Sidebar = (() => {
     return typeof AlertService !== 'undefined' ? AlertService.openCount(DataService.getMonth()) : 0;
   }
 
+  /* expandable item: the item, then its pages under their sub-group labels */
+  const _openKey = id => 'sb_open_' + id;
+  function _buildExpand(it, to) {
+    const ok = r => typeof Access === 'undefined' || Access.canRoute(r);
+    const pages = it.routes.map(r => PAGES.find(x => x.route === r)).filter(p => p && ok(p.route));
+    const open = Storage.get(_openKey(it.id)) !== false;
+    let last = null, sub = '';
+    pages.forEach(p => {
+      if (p.sub && p.sub !== last) { sub += `<div class="nav-sub-label">${i18n.t(p.sub)}</div>`; last = p.sub; }
+      sub += `<div class="nav-sub-item" data-route="${p.route}" title="${UI.esc(i18n.t(p.seg || p.label))}">${i18n.t(p.seg || p.label)}</div>`;
+    });
+    return `
+      <div class="nav-item nav-item-parent${open ? ' open' : ''}" data-route="${to}" data-item="${it.id}" data-expand="${it.id}" title="${UI.esc(i18n.t(it.label))}" aria-expanded="${open}">
+        ${ICONS[it.icon] || ''}
+        <span class="nav-item-label">${i18n.t(it.label)}</span>
+        <span class="nav-caret">${ICONS.chevron || '›'}</span>
+      </div>
+      <div class="nav-sub${open ? ' open' : ''}" data-sub="${it.id}">${sub}</div>`;
+  }
   function _buildNavItem(it) {
     const to = _target(it);
     if (!to) return '';
+    if (it.expand) return _buildExpand(it, to);
     const n = it.badge ? _alertBadge() : 0;
     const badge = n ? `<span class="nav-item-badge badge-warn">${n}</span>` : '';
     return `
@@ -254,7 +278,14 @@ const Sidebar = (() => {
       </div>`;
 
     $sb.querySelector('#sidebar-collapse-btn').addEventListener('click', toggleCollapse);
-    $sb.querySelectorAll('.nav-item[data-route]').forEach(el => el.addEventListener('click', () => { closeMobile(); Router.go(el.dataset.route); }));
+    $sb.querySelectorAll('.nav-item[data-route]:not([data-expand])').forEach(el => el.addEventListener('click', () => { closeMobile(); Router.go(el.dataset.route); }));
+    $sb.querySelectorAll('.nav-sub-item[data-route]').forEach(el => el.addEventListener('click', () => { closeMobile(); Router.go(el.dataset.route); }));
+    $sb.querySelectorAll('[data-expand]').forEach(el => el.addEventListener('click', () => {
+      if (_collapsed) { closeMobile(); Router.go(el.dataset.route); return; }   /* icon only: open the first page */
+      const id = el.dataset.expand, $s = $sb.querySelector(`[data-sub="${id}"]`), open = !el.classList.contains('open');
+      el.classList.toggle('open', open); $s.classList.toggle('open', open); el.setAttribute('aria-expanded', open);
+      Storage.set(_openKey(id), open);
+    }));
     setActive(Router.current());
   }
 
@@ -278,6 +309,11 @@ const Sidebar = (() => {
   function setActive(route) {
     const it = navItemFor(route);
     document.querySelectorAll('#sidebar .nav-item').forEach(el => el.classList.toggle('active', !!it && el.dataset.item === it.id));
+    document.querySelectorAll('#sidebar .nav-sub-item').forEach(el => el.classList.toggle('active', el.dataset.route === route));
+    if (it && it.expand) {   /* a page inside the item keeps its list open */
+      const $p = document.querySelector(`#sidebar [data-expand="${it.id}"]`), $s = document.querySelector(`#sidebar [data-sub="${it.id}"]`);
+      if ($p && $s) { $p.classList.add('open'); $s.classList.add('open'); $p.setAttribute('aria-expanded', 'true'); }
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
