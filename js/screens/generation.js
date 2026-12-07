@@ -470,7 +470,7 @@ const GenerationScreen = (() => {
     let rg = (m.regs || []).map(c => ({ unit: (GenConf.reg(c) || {}).unit || 'kWh', code: c, note: (m.regNotes || {})[c] || '' })), rgSel = -1;
     const rgRender = () => {
       const opt = u => GenConf.regs().filter(r => r.unit === u);
-      $('#gm-regs').innerHTML = `<div class="rg-row rg-h"><span>${L('ឯកតា', 'Unit')}</span><span>Register</span><span>${L('ចំណាំ', 'Note')}</span></div>` +
+      $('#gm-regs').innerHTML = `<div class="rg-row rg-h"><span>${L('ផ្ទាក់នាឡិកា', 'Meter unit')}</span><span>Register</span><span>${L('ចំណាំ/សម្គាល់', 'Note')}</span></div>` +
         (rg.length ? rg.map((r, i) => `<div class="rg-row${i === rgSel ? ' sel' : ''}" data-rg="${i}">
           <select class="form-input rg-f" data-i="${i}" data-k="unit">${GenConf.UNITS.map(u => `<option${u === r.unit ? ' selected' : ''}>${u}</option>`).join('')}</select>
           <select class="form-input rg-f" data-i="${i}" data-k="code"><option value="">—</option>${opt(r.unit).map(x => `<option value="${x.code}"${x.code === r.code ? ' selected' : ''}>${x.code} · ${UI.esc(x.name)}</option>`).join('')}</select>

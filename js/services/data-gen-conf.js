@@ -16,7 +16,7 @@ const GenConf = (() => {
   const UNITS = ['kWh', 'kVarh'];
   const DIRS = [{ id: 'import', km: 'នាំចូល', en: 'Import' }, { id: 'export', km: 'នាំចេញ', en: 'Export' }];
   const CURR = ['USD', 'KHR'];
-  const CALC = [{ id: 'flat', km: 'តម្លៃថេរ', en: 'Flat rate' }, { id: 'step', km: 'តាមកម្រិតថាមពល', en: 'By energy step' }];
+  const CALC = [{ id: 'flat', km: 'អត្រាថេរ', en: 'Fixed rate' }, { id: 'step', km: 'អត្រាប្រែប្រួល', en: 'Variable rate' }];
   const USE = [{ id: 'ipp', km: 'ទិញពី IPP', en: 'Bought from an IPP' }, { id: 'import', km: 'នាំចូល', en: 'Import' }, { id: 'edc', km: 'រោងចក្រ EDC', en: 'EDC plant' }];
 
   const REG_SEED = [
@@ -25,15 +25,18 @@ const GenConf = (() => {
     { code: '3.8.0', name: 'Import', unit: 'kVarh', dir: 'import', obis: '3.8.0 [+R]', note: '' },
     { code: '4.8.0', name: 'Export', unit: 'kVarh', dir: 'export', obis: '4.8.0 [-R]', note: '' },
   ];
+  /* Oone tariff: header + detail grouped by effective period; each row = energy up to (blank = no limit), rate, note */
+  const P = (from, rate) => [{ from, to: '', rows: [{ upto: '', rate, note: '' }] }];
   const TAR_SEED = [
-    { code: 'IPP-HYD', name: 'IPP វារីអគ្គិសនី', use: 'ipp', company: 'EDC', currency: 'USD', unit: 'kWh', calc: 'flat', rates: [{ from: '2026-01-01', kwh: 0, rate: 0.075 }] },
-    { code: 'IPP-SOL', name: 'IPP ពន្លឺព្រះអាទិត្យ', use: 'ipp', company: 'EDC', currency: 'USD', unit: 'kWh', calc: 'flat', rates: [{ from: '2026-01-01', kwh: 0, rate: 0.0388 }] },
-    { code: 'IPP-COAL', name: 'IPP ធ្យូងថ្ម', use: 'ipp', company: 'EDC', currency: 'USD', unit: 'kWh', calc: 'flat', rates: [{ from: '2026-01-01', kwh: 0, rate: 0.082 }] },
-    { code: 'IMP-VN', name: 'នាំចូល វៀតណាម', use: 'import', company: 'EDC', currency: 'USD', unit: 'kWh', calc: 'flat', rates: [{ from: '2026-01-01', kwh: 0, rate: 0.0795 }] },
-    { code: 'KVARH', name: 'ថាមពលប្រតិកម្ម', use: 'ipp', company: 'EDC', currency: 'USD', unit: 'kVarh', calc: 'flat', rates: [{ from: '2026-01-01', kwh: 0, rate: 0.005 }] },
+    { code: 'IPP-HYD', name: 'IPP វារីអគ្គិសនី', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.075) },
+    { code: 'IPP-SOL', name: 'IPP ពន្លឺព្រះអាទិត្យ', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.0388) },
+    { code: 'IPP-COAL', name: 'IPP ធ្យូងថ្ម', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.082) },
+    { code: 'IMP-VN', name: 'នាំចូល វៀតណាម', use: 'import', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.0795) },
+    { code: 'KVARH', name: 'ថាមពលប្រតិកម្ម', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kVarh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.005) },
   ];
+
   const today = () => new Date().toISOString().slice(0, 10);
-  const get = (k, seed) => { const v = Storage.get(k); if (v) return v; const s = seed.map(x => JSON.parse(JSON.stringify(x))); Storage.set(k, s); return s; };
+  const get = (k, seed) => { const v = Storage.get(k); if (v && (k !== TK || v.every(t => t.periods))) return v; const s = seed.map(x => JSON.parse(JSON.stringify(x))); Storage.set(k, s); return s; };
 
   /* ── Registers ── */
   const regs = () => get(RK, REG_SEED);
@@ -77,7 +80,9 @@ const GenConf = (() => {
   /* ── Tariffs ── */
   const tariffs = () => get(TK, TAR_SEED);
   const tariff = code => tariffs().find(t => t.code === code) || null;
-  const rateNow = (t, d) => { const r = (t.rates || []).filter(x => x.from <= (d || today())).sort((a, b) => b.from.localeCompare(a.from) || b.kwh - a.kwh); return r[0] || null; };
+  const period = (t, d) => { d = d || today(); return (t.periods || []).filter(p => p.from <= d && (!p.to || p.to >= d)).sort((a, b) => b.from.localeCompare(a.from))[0] || null; };
+  /* first rate of the period in force (the only one for a fixed rate) */
+  const rateNow = (t, d) => { const p = period(t, d); return p && p.rows.length ? { rate: p.rows[0].rate, from: p.from, to: p.to, steps: p.rows.length } : null; };
   const tarUsed = code => typeof GenReport === 'undefined' ? [] : GenReport.rows().filter(p => (p.tariffs || []).some(t => t.tariff === code)).map(p => p.name);
   function tarCheck(x, old) {
     const e = [], c = String(x.code || '').trim();
@@ -91,30 +96,41 @@ const GenConf = (() => {
     if (!CURR.includes(x.currency)) e.push(L('ត្រូវជ្រើសរូបិយប័ណ្ណ', 'Choose the currency'));
     if (!UNITS.includes(x.unit)) e.push(L('ត្រូវជ្រើសឯកតា', 'Choose the unit'));
     if (!CALC.some(c2 => c2.id === x.calc)) e.push(L('ត្រូវជ្រើសវិធីគណនា', 'Choose how it is calculated'));
-    const rs = x.rates || [];
-    if (!rs.length) e.push(L('ត្រូវមានតម្លៃយ៉ាងតិចមួយជួរ', 'At least one rate row is needed'));
-    rs.forEach((r, i) => {
-      const n = '#' + (i + 1) + ' ';
-      if (!r.from) e.push(L('ជួរ ' + n + '៖ ត្រូវបញ្ចូលថ្ងៃចាប់ផ្តើម', 'Row ' + n + ': start date is required'));
-      if (String(r.rate).trim() === '' || isNaN(+r.rate) || +r.rate < 0) e.push(L('ជួរ ' + n + '៖ តម្លៃត្រូវជាលេខមិនអវិជ្ជមាន', 'Row ' + n + ': the rate must be a number, not negative'));
-      if (isNaN(+r.kwh) || +r.kwh < 0) e.push(L('ជួរ ' + n + '៖ ថាមពលចាប់ពី ត្រូវជាលេខមិនអវិជ្ជមាន', 'Row ' + n + ': “from energy” must be a number, not negative'));
+    if (x.show && x.show.from && x.show.to && x.show.to < x.show.from) e.push(L('បង្ហាញដល់ ត្រូវក្រោយ បង្ហាញចាប់ពី', '“Show until” must be after “Show from”'));
+    const ps = x.periods || [];
+    if (!ps.length) e.push(L('លម្អិតតារាងតម្លៃ៖ ត្រូវមានយ៉ាងតិចមួយរយៈពេល', 'Tariff details: at least one period is needed'));
+    ps.forEach(pp => e.push(...periodCheck(pp, x.calc, ps)));
+    return e;
+  }
+  function periodCheck(p, calc, all) {
+    const e = [], n = (p.from || '?') + ': ';
+    if (!p.from) e.push(L('ត្រូវបញ្ចូល ប្រសិទ្ធភាពចាប់ពី', '“Effective from” is required'));
+    if (p.to && p.from && p.to < p.from) e.push(n + L('ប្រសិទ្ធភាពដល់ ត្រូវក្រោយ ប្រសិទ្ធភាពចាប់ពី', '“Effective until” must be after “Effective from”'));
+    const end = q => q.to || '9999-12-31';
+    if (all && p.from && all.some(q => q !== p && q.from && q.from <= end(p) && p.from <= end(q))) e.push(n + L('រយៈពេលត្រួតគ្នាជាមួយរយៈពេលផ្សេង', 'the period overlaps another period'));
+    const rows = p.rows || [];
+    if (!rows.length) e.push(n + L('ត្រូវមានអត្រាយ៉ាងតិចមួយជួរ', 'at least one rate row is needed'));
+    if (calc === 'flat' && rows.length > 1) e.push(n + L('អត្រាថេរ៖ មានតែមួយជួរ', 'fixed rate: one row only'));
+    rows.forEach((r, i) => {
+      if (String(r.rate).trim() === '' || isNaN(+r.rate) || +r.rate < 0) e.push(n + L('ជួរ ' + (i + 1) + '៖ អត្រាត្រូវជាលេខមិនអវិជ្ជមាន', 'row ' + (i + 1) + ': the rate must be a number, not negative'));
+      const last = i === rows.length - 1;
+      if (!last && (String(r.upto).trim() === '' || isNaN(+r.upto) || +r.upto <= 0)) e.push(n + L('ជួរ ' + (i + 1) + '៖ ថាមពល (ដល់) ត្រូវជាលេខ; តែជួរចុងក្រោយទេ ដែល «មិនកំណត់»', 'row ' + (i + 1) + ': energy (up to) must be a number; only the last row is “no limit”'));
+      if (i > 0 && !last && +r.upto <= +rows[i - 1].upto) e.push(n + L('ជួរ ' + (i + 1) + '៖ ថាមពលត្រូវធំជាងជួរមុន', 'row ' + (i + 1) + ': energy must be larger than the row before'));
     });
-    const keys = rs.map(r => r.from + '|' + (+r.kwh || 0));
-    if (new Set(keys).size !== keys.length) e.push(L('ជួរពីរមានថ្ងៃ និងថាមពលចាប់ពីដូចគ្នា', 'Two rows have the same date and “from energy”'));
-    if (x.calc === 'flat' && rs.some(r => +r.kwh > 0)) e.push(L('តម្លៃថេរ៖ ថាមពលចាប់ពីត្រូវជា 0', 'Flat rate: “from energy” must be 0'));
     return e;
   }
   function tarSave(x, old) {
     const e = tarCheck(x, old); if (e.length) return e;
     const all = tariffs();
     const rec = { code: String(x.code).trim(), name: String(x.name).trim(), use: x.use, company: String(x.company).trim(), currency: x.currency, unit: x.unit, calc: x.calc,
-      rates: x.rates.map(r => ({ from: r.from, kwh: +r.kwh || 0, rate: +r.rate })).sort((a, b) => a.from.localeCompare(b.from) || a.kwh - b.kwh) };
+      show: { from: (x.show || {}).from || '', to: (x.show || {}).to || '' }, note: String(x.note || '').trim(),
+      periods: x.periods.map(p => ({ from: p.from, to: p.to || '', rows: p.rows.map((r, i) => ({ upto: i === p.rows.length - 1 ? '' : +r.upto, rate: +r.rate, note: String(r.note || '').trim() })) })).sort((a, b) => a.from.localeCompare(b.from)) };
     const i = old ? all.findIndex(t => t.code === old) : -1;
     const before = i >= 0 ? all[i] : null;
     if (i >= 0) all[i] = rec; else all.push(rec);
     Storage.set(TK, all);
     const r = rateNow(rec);
-    DataService.logAudit(before ? L('កែតារាងតម្លៃ', 'Edit tariff') : L('បន្ថែមតារាងតម្លៃ', 'Add tariff'), rec.code, rec.name + (r ? ' · ' + r.rate + ' ' + rec.currency + '/' + rec.unit : ''));
+    DataService.logAudit(before ? L('កែតារាងតម្លៃ', 'Edit tariff') : L('បន្ថែមតារាងតម្លៃ', 'Add tariff'), rec.code, rec.name + (r ? ' · ' + r.rate + ' ' + rec.currency + '/' + rec.unit + ' ' + L('ពី', 'from') + ' ' + r.from : ''));
     return [];
   }
   function tarRemove(code) {
@@ -125,5 +141,5 @@ const GenConf = (() => {
     return [];
   }
 
-  return { UNITS, DIRS, CURR, CALC, USE, regs, reg, regLabel, regUsed, regCheck, regSave, regRemove, tariffs, tariff, rateNow, tarUsed, tarCheck, tarSave, tarRemove };
+  return { UNITS, DIRS, CURR, CALC, USE, regs, reg, regLabel, regUsed, regCheck, regSave, regRemove, tariffs, tariff, period, periodCheck, rateNow, tarUsed, tarCheck, tarSave, tarRemove };
 })();
