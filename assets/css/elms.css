@@ -689,3 +689,6 @@ select.ss-native { display: none !important; }
 .pd-row { border-top: 1px dashed var(--c-border) !important; font-size: 0.85rem; }
 .pr-table .rg-row { grid-template-columns: 1fr 1fr 1.6fr; }
 .pr-table .rg-row .is-ro { display: flex; align-items: center; }
+
+/* units such as kWh / kVarh keep their case in table headers */
+th .unit, .table th .unit { text-transform: none; }

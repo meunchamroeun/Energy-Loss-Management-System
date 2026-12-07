@@ -259,6 +259,9 @@ const MeterScreen = (() => {
       $('mf-prev-d').textContent = r.prevDate;
       $('mf-val').value = r.cur === null ? '' : r.cur;
       $('mf-mult').value = r.mult;
+      /* Generation does not set multipliers: shown read-only (grey) */
+      const ro = typeof Access !== 'undefined' && (Access.role() || {}).role === 'role_gen';
+      $('mf-mult').readOnly = ro; $('mf-mult').classList.toggle('is-ro', ro);
       $('mf-mult-hint').textContent = L('តាមការកំណត់', 'Configured') + ' ×' + UI.num(r.multCfg);
       $('mf-reason-g').hidden = r.waiting;
       $('mf-reason').value = '';

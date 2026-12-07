@@ -41,7 +41,7 @@ i18n.add({
   gsg_master:     { en: 'Master data',           km: 'ទិន្នន័យមេ' },
   gsg_month:      { en: 'Monthly work',          km: 'ការងារប្រចាំខែ' },
   sg_gen_report:  { en: 'Monthly report',        km: 'របាយការណ៍ប្រចាំខែ' },
-  pg_gen_report:  { en: 'Net energy by month',   km: 'ថាមពលបញ្ចេញសុទ្ធប្រចាំខែ' },
+  pg_gen_report:  { en: 'Monthly report',        km: 'របាយការណ៍ប្រចាំខែ' },
   sg_gen_mb:      { en: 'Main / Backup',         km: 'Main / Backup' },
   sg_gen_test:    { en: 'Status by date',        km: 'ស្ថានភាពតាមថ្ងៃ' },
   sg_gen_formula: { en: 'Formula',               km: 'រូបមន្ត' },

@@ -109,6 +109,7 @@ const GenerationScreen = (() => {
     $c.innerHTML = UI.pageHeader({
       title: (Sidebar.findItem(path) ? i18n.t(Sidebar.findItem(path).label) : UI.titleFor(path)),
       actions: body.actions || '',
+      bar: body.bar !== false,
     }) + body.html;
     UI.bindPage($c);
     if (body.bind) body.bind($c);
@@ -123,9 +124,11 @@ const GenerationScreen = (() => {
     const inv = DataService.GEN_INVENTORY;
 
     const kpis = `<div class="kpi-grid">
-      ${UI.kpi({ label: i18n.t('gen_kpi_plants'), value: T.rows, sub: L('ឥន្ធនៈ ៩ · វារីអគ្គិសនី ៩ · ធ្យូងថ្ម ៥ · ជីវម៉ាស ៣ · សូឡា ២២', 'Fuel 9 · Hydro 9 · Coal 5 · Biomass 3 · Solar 22'), badge: UI.studyBadge('5.A.1') })}
-      ${UI.kpi({ label: i18n.t('gen_kpi_meters'), value: T.meters, sub: 'L&G 202 · EDMI 114 · Mitsubishi 6 · CEWE 2', status: L('ភ្ជាប់ HES ', 'on HES ') + (T.meters - DataService.GEN_OFFLINE_METERS) + '/' + T.meters, ring: (T.meters - DataService.GEN_OFFLINE_METERS) / T.meters * 100, tone: 'ok', badge: UI.studyBadge('5.A.1') })}
-      ${UI.kpi({ label: i18n.t('gen_kpi_offline'), value: DataService.GEN_OFFLINE_METERS, sub: L('ស្រង់លេខ ហើយបញ្ចូលក្នុង OMMD', 'read on site and entered in OMMD'), badge: UI.sampleBadge() })}
+      ${UI.kpi({ label: L('រោងចក្រ និងប្រភពនាំចូល', 'Plants and import sources'), value: GenReport.rows().length, sub: [...new Set(GenReport.rows().map(r => r.type))].map(t => i18n.t(t) + ' ' + GenReport.rows().filter(r => r.type === t).length).join(' · '), badge: UI.studyBadge('5.A.1') })}
+      ${(() => { const all = GenMeter.list(), mp = all.filter(x => x.plantId).length;
+        return UI.kpi({ label: L('នាឡិកាស្ទង់ក្នុង ELMS', 'Meters in ELMS'), value: all.length, sub: L('ភ្ជាប់រោងចក្រ ', 'mapped ') + mp + ' · ' + L('មិនទាន់ភ្ជាប់ ', 'not mapped ') + (all.length - mp), ring: all.length ? mp / all.length * 100 : 0 }); })()}
+      ${(() => { const n = GenReport.rows().filter(r => !GenMeter.byPlant(r.id).some(x => x.role === 'Main')).length;
+        return UI.kpi({ label: L('រោងចក្រគ្មាន Main', 'Plants without a Main meter'), value: n, sub: L('ត្រូវភ្ជាប់នាឡិកាស្ទង់ក្នុងទម្រង់រោងចក្រ', 'map meters in the plant form'), tone: n ? 'warn' : '' }); })()}
       ${UI.kpi({ label: i18n.t('gen_kpi_mb'), value: open, sub: UI.monthLabel(m) + ' · ' + L('កម្រិត 0.4%', 'threshold 0.4%'), badge: UI.sampleBadge(), tone: open ? 'warn' : '' })}
     </div>`;
 
@@ -183,11 +186,10 @@ const GenerationScreen = (() => {
     const T = DataService.GEN_TOTALS, inv = DataService.GEN_INVENTORY;
     const mapped = all.filter(m => m.plantId).length, manual = all.filter(m => m.data === 'manual').length, fromO = all.filter(m => m.src === 'OMMD').length;
     const plants = GenReport.rows().filter(p => all.some(m => m.plantId === p.id));
-    const kpis = `<div class="kpi-grid">
+    const kpis = `<div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
       ${UI.kpi({ icon: 'gauge', label: L('នាឡិកាស្ទង់ក្នុង ELMS', 'Meters in ELMS'), value: all.length, sub: 'OMMD ' + fromO + ' · ELMS ' + (all.length - fromO) })}
       ${UI.kpi({ icon: 'network', label: L('ភ្ជាប់នឹងរោងចក្រ', 'Mapped to a plant'), value: mapped + ' / ' + all.length, sub: all.length - mapped ? L('មិនទាន់ភ្ជាប់ ', 'not mapped ') + (all.length - mapped) : L('ភ្ជាប់ទាំងអស់', 'all mapped'), tone: all.length - mapped ? 'warn' : 'ok', ring: all.length ? mapped / all.length * 100 : 0 })}
       ${UI.kpi({ icon: 'wrench', label: L('បញ្ចូលដោយដៃ', 'Entered by hand'), value: manual, sub: L('នាឡិកាស្ទង់គ្មាន HES', 'meters without HES') })}
-      ${UI.kpi({ icon: 'clipboard', label: i18n.t('gen_kpi_meters') + ' (' + L('ការសិក្សា', 'study') + ')', value: T.meters, sub: L('ត្រូវបញ្ចូលក្នុង ELMS ', 'to enter in ELMS ') + Math.max(0, T.meters - all.length), badge: UI.studyBadge('5.A.1') })}
     </div>`;
     const sel = (id, list) => `<select class="form-input gm-f" id="${id}">${list.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
     const filters = `<div class="gm-filters">
@@ -204,6 +206,7 @@ const GenerationScreen = (() => {
     ], inv.map(r => [i18n.t(r.type), r.plants, r.lg, r.edmi, r.mit, r.cewe, `<strong>${r.meters}</strong>`, `<span class="muted-sm">${r.codes}</span>`]),
     { foot: [i18n.t('total'), T.rows, T.lg, T.edmi, T.mit, T.cewe, T.meters, ''] });
     return {
+      bar: false,
       html: kpis +
         UI.card({ title: L('បញ្ជីនាឡិកាស្ទង់', 'Meter list') + ` <span class="badge badge-neutral" id="gm-count">${all.length}</span>`,
           body: filters + '<div id="gm-table"></div>' +
@@ -520,6 +523,11 @@ const GenerationScreen = (() => {
   }
 
   /* ── meters of one plant (from ELMS mapping) ── */
+  /* one name per plant on every page: the name in the plant list; the OMMD/meter code shows on hover */
+  function _pname(code) {
+    const n = Object.keys(GenReport.METER_CODE).find(k => GenReport.METER_CODE[k] === code);
+    return n ? `<strong title="${UI.esc(code)}">${UI.esc(n)}</strong>` : `<strong>${UI.esc(code)}</strong>`;
+  }
   /* plants created in ELMS (plant form): shown on the monthly pages until their first reading */
   function _newPlants() { return GenReport.rows().filter(r => String(r.id).charAt(0) === 'N'); }
   function _newPlantState(r) {
@@ -710,7 +718,7 @@ const GenerationScreen = (() => {
     const rows = list.sort((a, b) => (b.gap || 0) - (a.gap || 0)).map(r => ({
       cls: r.raise ? 'row-alert' : '',
       cells: [
-        `<strong>${r.plant}</strong>`, r.pair, r.reg, `${i18n.t(r.source)} ${UI.status(r.status)}`,
+        _pname(r.plant), r.pair, r.reg, `${i18n.t(r.source)} ${UI.status(r.status)}`,
         UI.kwh(r.main), UI.kwh(r.backup),
         `<span class="${r.over ? 'err-txt' : ''}">${UI.num(r.diff, 2)}%</span>`, UI.kwh(r.gap),
         stBadge(r) + (r.reason ? `<div class="muted-sm">${UI.esc(r.reason)}</div>` : ''),
@@ -852,7 +860,7 @@ const GenerationScreen = (() => {
     const name = r => r.agg === 'imports' ? L('នាំចូល (វៀតណាម EVN, ឡាវ EDL)', 'Imports (Vietnam EVN, Laos EDL)') + ' ' + UI.confirmBadge()
       : r.agg === 'other_trn' ? L('រោងចក្រផ្សេងទៀត (230/115 kV)', 'Other plants (230/115 kV)')
       : r.agg === 'other_direct' ? L('រោងចក្រផ្សេងទៀត (ផ្គត់ផ្គង់ផ្ទាល់)', 'Other plants (direct supply)')
-      : `<strong>${r.code}</strong>` + _rdLine(r.code, m);
+      : _pname(r.code) + _rdLine(r.code, m);
 
     const sum = k => rows.reduce((s, r) => s + (r[k] || 0), 0);
     const tableRows = rows.map(r => ({ cls: r.agg ? 'row-agg' : '', cells: [
@@ -1008,7 +1016,7 @@ const GenerationScreen = (() => {
     const lock = !done ? (cf.reopened ? `<div class="lock-line mb-md">${UI.icon('alert-triangle', { cls: 'ic-inline warn' })} ${i18n.t('lk_reopened')}</div>` : '')
       : `<div class="lock-line mb-md">${UI.icon('check-circle')} ${i18n.t('lk_locked')} <button class="btn btn-ghost btn-sm" id="lk-req" data-need="confirm:gen">${i18n.t('lk_request')}</button></div>`;
     const trs = rows.map(r => [
-      `<strong>${r.code}</strong>`, i18n.t(r.type), r.billable === null ? (r.status === 'na' ? `<span class="muted-sm">${L('មិនទាន់ដំណើរការ', 'Not energised')}</span>` : UI.noData()) : UI.kwh(r.billable),
+      _pname(r.code), i18n.t(r.type), r.billable === null ? (r.status === 'na' ? `<span class="muted-sm">${L('មិនទាន់ដំណើរការ', 'Not energised')}</span>` : UI.noData()) : UI.kwh(r.billable),
       UI.status(r.status),
       openOf(r.code) ? `<span class="badge badge-error">${openOf(r.code)}</span>` : '—',
       done ? UI.who(cf.by) : `<span class="muted-sm">${i18n.t('mc_not_yet')}</span>`, done ? cf.date : '—',
