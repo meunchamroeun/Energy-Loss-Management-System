@@ -307,7 +307,7 @@ const GenerationScreen = (() => {
         <div class="gm-step">${L('ព័ត៌មានរោងចក្រ', 'Plant')}</div>
         <div class="form-row" style="grid-template-columns:1fr 2fr">
           <div class="form-group"><label class="form-label">${L('លេខកូដរោងចក្រ', 'Plant code')} <span class="req">*</span></label><input class="form-input" id="pm-code" value="${UI.esc(r.code || GenReport.METER_CODE[r.name] || '')}" placeholder="${L('ឧ. ', 'e.g. ')}PST-350"></div>
-          <div class="form-group"><label class="form-label">${L('ឈ្មោះរោងចក្រ (ដូចរបាយការណ៍ប្រចាំខែ)', 'Plant name (as in the monthly report)')} <span class="req">*</span></label><input class="form-input" id="pm-name" value="${UI.esc(r.name)}" placeholder="${L('ឧ. ', 'e.g. ')}Schneitec Jupiter (PST-350MW)"></div>
+          <div class="form-group"><label class="form-label">${L('ឈ្មោះរោងចក្រ', 'Plant name')} <span class="req">*</span></label><input class="form-input" id="pm-name" value="${UI.esc(r.name)}" placeholder="${L('ឧ. ', 'e.g. ')}Schneitec Jupiter (PST-350MW)"></div>
         </div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('ប្រភព', 'Source')} <span class="req">*</span></label><select class="form-input" id="pm-src">${opt(GenReport.SRCS, r.src)}</select></div>
@@ -315,7 +315,7 @@ const GenerationScreen = (() => {
           <div class="form-group"><label class="form-label">${L('ខេត្ត', 'Province')} ${id ? '' : '<span class="req">*</span>'}</label><select class="form-input" id="pm-prov"><option value="">—</option>${opt(GenReport.PROVINCES, r.prov)}</select></div>
         </div>
         <div class="form-group"><label class="form-label">${L('ក្រុមហ៊ុន (សាខា) ក្នុង OMMD', 'Company (branch) in OMMD')} ${id ? '' : '<span class="req">*</span>'} ${UI.sampleBadge()}</label><select class="form-input" id="pm-site"><option value="">—</option>${opt(GenReport.OMMD_SITES, r.site)}</select></div>
-        <div class="form-group"><label class="form-label">${L('ឈ្មោះម្ចាស់រោងចក្រ', 'Plant owner name')} <span class="req">*</span></label><input class="form-input" id="pm-owner" value="${UI.esc(r.owner || (id && r.src === 'EDC' ? 'EDC' : ''))}" placeholder="${L('ឧ. ', 'e.g. ')}Schneitec Co., Ltd."><div class="form-hint">${L('ក្រុមហ៊ុន IPP ឬអ្នកលក់ថាមពលនាំចូល (ឧ. EVN, EDL); រោងចក្រ EDC៖ EDC', 'IPP company or import seller (e.g. EVN, EDL); EDC plants: EDC')}</div></div>
+        <div class="form-group"><label class="form-label">${L('ឈ្មោះម្ចាស់រោងចក្រ', 'Plant owner name')} <span class="req">*</span></label><input class="form-input" id="pm-owner" value="${UI.esc(r.owner || (id && r.src === 'EDC' ? 'EDC' : ''))}" placeholder="${L('ឧ. ', 'e.g. ')}Schneitec Co., Ltd."></div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('អានុភាពដំឡើង (MW)', 'Installed capacity (MW)')} <span class="req">*</span></label><input class="form-input" id="pm-mw" inputmode="decimal" value="${r.mw === undefined ? '' : r.mw}" placeholder="${L('ឧ. ', 'e.g. ')}350"></div>
           <div class="form-group"><label class="form-label">${L('តង់ស្យុងភ្ជាប់', 'Connection voltage')} <span class="req">*</span></label><select class="form-input" id="pm-kv"><option value="">—</option>${GenReport.KVS.map(k => `<option value="${k}"${String(r.kv) === k ? ' selected' : ''}>${k} kV</option>`).join('')}</select></div>
@@ -323,7 +323,7 @@ const GenerationScreen = (() => {
         </div>
         <div class="form-row">
           <div class="form-group" id="pm-sub-g"><label class="form-label">${L('អនុស្ថានីយ៍ និងខ្សែបណ្តាញដែលបញ្ជូនភ្លើងទៅ', 'Substation and line it feeds')} <span class="req">*</span></label><input class="form-input" id="pm-sub" value="${UI.esc(r.sub || '')}" placeholder="${L('ឧ. GS05 · ខ្សែ 272', 'e.g. GS05 · line 272')}"></div>
-          <div class="form-group" id="pm-f1-g"><label class="form-label">${L('ត្រង់ស្វូ F1 (A(DS) ចូល)', 'Transformer F1 (where A(DS) enters)')} <span class="req">*</span></label><input class="form-input" id="pm-f1" value="${UI.esc(r.f1 || '')}" placeholder="${L('ឧ. ', 'e.g. ')}P210"></div>
+          <div class="form-group" id="pm-f1-g"><label class="form-label">${L('ត្រង់ស្វូ F1', 'Transformer F1')} <span class="req">*</span></label><input class="form-input" id="pm-f1" value="${UI.esc(r.f1 || '')}" placeholder="${L('ឧ. ', 'e.g. ')}P210"></div>
           <div class="form-group"><label class="form-label">Commercial Operations Date (COD)</label><input class="form-input" id="pm-cod" type="date" value="${r.cod || ''}"></div>
         </div>
         <div class="form-row">
