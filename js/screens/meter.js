@@ -76,6 +76,7 @@ i18n.add({
 });
 
 i18n.add({
+  mv_grid:       { en: 'Enter readings (Enter → next)', km: 'បញ្ចូលអំណាន (Enter → បន្ទាប់)' },
   mv_l12:        { en: 'Levels 1–2 (plants, GS)',       km: 'កម្រិត ១–២ (រោងចក្រ GS)' },
   mv_chk:        { en: 'EDC CHECK (cabins)',            km: 'EDC CHECK (កាប៊ីន)' },
   ck_title:      { en: 'EDC CHECK meters not on HES',   km: 'នាឡិកាស្ទង់ EDC CHECK មិនទាន់ភ្ជាប់ HES' },
@@ -95,7 +96,7 @@ i18n.add({
 
 const MeterScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
-  let _dept = 'all', _wait = false, _mv = 'l12';
+  let _dept = 'all', _wait = false, _mv = 'grid';
 
   function mount(params, path) {
     const $c = document.getElementById('content');
@@ -143,9 +144,178 @@ const MeterScreen = (() => {
     };
   }
 
+  /* ═══ 2a. Enter readings: many meters in one table (Enter = next) ═══
+     Oone enters one customer per screen and moves with ← →. Here all meters of a department
+     or a location are in one table: type, press Enter, the cursor goes to the next meter.
+     Previous reading is filled in; energy and the Main/Backup gap show while typing;
+     paste a column from Excel; values are kept as a draft until "Save all". */
+  let _gm = null, _gDept = null, _gNode = '', _gWait = false;
+  function _grid() {
+    const M = DataService.MONTHS;
+    if (!_gm || !M.includes(_gm)) _gm = M[M.length - 1];
+    const ED = entryDepts();
+    if (!_gDept || !ED.includes(_gDept)) _gDept = ED[0] || 'gen';
+    const m = _gm, all = SetupData.manualRows(m);
+    const inDept = all.filter(r => r.dept === _gDept);
+    const nodes = [...new Set(inDept.map(r => r.node))];
+    if (_gNode && !nodes.includes(_gNode)) _gNode = '';
+    const list = inDept.filter(r => (!_gNode || r.node === _gNode) && (!_gWait || r.waiting));
+    const draft = Storage.get('mn_draft_' + m) || {};
+    const me = (AuthService.getUser() || {}).name || '';
+    const end = monthEndOf(m);
+    const can = ED.length > 0;
+    const row = (r, i) => {
+      const d = draft[r.key];
+      const v = d !== undefined ? d : (r.cur === null ? '' : r.cur);
+      return `<tr data-k="${r.key}" class="${r.waiting ? 'mg-wait' : ''}">
+        <td class="mg-n">${i + 1}</td>
+        <td><strong>${UI.esc(r.node)}</strong></td>
+        <td>${UI.esc(r.point)}</td>
+        <td class="ta-r num">${UI.num(r.prev, 2)}</td>
+        <td class="mg-in"><input class="mg-input${d !== undefined ? ' mg-draft' : ''}" data-i="${i}" inputmode="decimal" autocomplete="off" value="${v === '' ? '' : v}" placeholder="${r.waiting ? L('វាយអំណាន', 'type reading') : ''}"${can ? '' : ' disabled'}></td>
+        <td class="ta-r num">×${UI.num(r.mult)}</td>
+        <td class="ta-r num mg-e">—</td>
+        <td class="mg-c"></td>
+      </tr>`;
+    };
+    const tbl = `<div class="table-wrap mg-wrap"><table class="data-table mg-table">
+      <thead><tr><th>#</th><th>${L('ទីតាំង', 'Location')}</th><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th class="ta-r">${L('អំណានខែមុន', 'Last month')}</th>
+        <th>${L('អំណានខែនេះ', 'This month')} <span class="req">*</span></th><th class="ta-r">${L('មេគុណ', 'Multiplier')}</th><th class="ta-r">${L('ថាមពល (kWh)', 'Energy (kWh)')}</th><th>${L('ពិនិត្យ', 'Check')}</th></tr></thead>
+      <tbody>${list.map(row).join('') || `<tr><td colspan="8" class="muted-sm" style="padding:14px">${L('គ្មាននាឡិកាស្ទង់ត្រូវនឹងការច្រោះ', 'No meter matches the filter')}</td></tr>`}</tbody></table></div>`;
+    const sel = (id, opts, v) => `<select class="filter-select" id="${id}">${opts.map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+    return {
+      html: `<div class="filter-bar"><div class="filter-controls">${mvSeg()}
+          ${sel('mg-month', M.slice().reverse().map(x => [x, UI.monthLabel(x)]), m)}
+          ${sel('mg-dept', ED.map(d => [d, UI.deptLabel(d)]), _gDept)}
+          ${sel('mg-node', [['', L('ទីតាំងទាំងអស់', 'All locations')]].concat(nodes.map(n => [n, n])), _gNode)}
+          <label class="chk-inline"><input type="checkbox" id="mg-wait" ${_gWait ? 'checked' : ''}> ${i18n.t('mn_waiting')}</label></div></div>` +
+        UI.card({ title: L('បញ្ចូលអំណាន', 'Enter readings') + ' · ' + UI.monthLabel(m) + ` <span class="badge badge-neutral" id="mg-prog"></span>`,
+          sub: L('វាយអំណាន ហើយចុច Enter ដើម្បីទៅនាឡិកាស្ទង់បន្ទាប់ · Shift+Enter ត្រឡប់ក្រោយ · Paste ពី Excel បាន · Ctrl+S រក្សាទុកទាំងអស់', 'Type the reading and press Enter for the next meter · Shift+Enter goes back · paste from Excel · Ctrl+S saves all'),
+          right: `<div class="mg-tools"><button class="btn btn-ghost btn-sm" id="mg-next">${L('ទៅដែលមិនទាន់បញ្ចូល', 'Next not entered')} <kbd>Alt ↓</kbd></button>
+            <button class="btn btn-ghost btn-sm" id="mg-clear">${L('លុបសេចក្តីព្រាង', 'Clear draft')}</button>
+            <button class="btn btn-primary btn-sm" id="mg-save" data-need="enter:${_gDept}">${L('រក្សាទុកទាំងអស់', 'Save all')} <kbd>Ctrl S</kbd></button></div>`,
+          body: `<div class="mg-head">
+              <div class="form-group"><label class="form-label">${i18n.t('mn_reader')} <span class="req">*</span></label><input class="form-input" id="mg-reader" value="${UI.esc(me)}"></div>
+              <div class="form-group"><label class="form-label">${i18n.t('mn_when')}</label><input class="form-input" id="mg-date" type="datetime-local" value="${end}T23:59"></div>
+              <div class="form-group mg-reason-g" hidden><label class="form-label">${L('មូលហេតុកែអំណានដែលបានបញ្ចូលរួច', 'Reason for changing readings already entered')} <span class="req">*</span></label><input class="form-input" id="mg-reason"></div>
+            </div>` + tbl +
+            `<div class="mg-legend"><span class="mg-dot mg-ok"></span>${L('ត្រឹមត្រូវ', 'OK')} <span class="mg-dot mg-warn"></span>${L('Main/Backup ខុសលើសកម្រិត', 'Main/Backup gap over the limit')} <span class="mg-dot mg-err"></span>${L('ត្រូវកែ (តូចជាងខែមុន ឬធំពេក)', 'Fix it (below last month or too high)')} <span class="mg-dot mg-dr"></span>${L('សេចក្តីព្រាង មិនទាន់រក្សាទុក', 'Draft, not saved')}</div>` }),
+      bind($c) {
+        bindMv($c);
+        const go = () => Router.reload();
+        $c.querySelector('#mg-month').onchange = e => { _gm = e.target.value; go(); };
+        $c.querySelector('#mg-dept').onchange = e => { _gDept = e.target.value; _gNode = ''; go(); };
+        $c.querySelector('#mg-node').onchange = e => { _gNode = e.target.value; go(); };
+        $c.querySelector('#mg-wait').onchange = e => { _gWait = e.target.checked; go(); };
+        const ins = [...$c.querySelectorAll('.mg-input')];
+        const byKey = k => all.find(x => x.key === k);
+        const t = SetupData.thresholds().find(x => x.key === _gDept + '_mb') || { pct: 0.4, kwh: 0 };
+        /* value of a meter: what is typed in this table, else what is saved */
+        const valOf = r => { const el = $c.querySelector(`tr[data-k="${CSS.escape(r.key)}"] .mg-input`); if (el) { const s = el.value.replace(/,/g, '').trim(); return s === '' ? null : +s; } return r.cur; };
+        const energy = r => { const v = valOf(r); return v === null || isNaN(v) || v < r.prev || v - r.prev > r.step * 3 ? null : (v - r.prev) * r.mult; };
+        function check(el) {
+          const tr = el.closest('tr'), r = byKey(tr.dataset.k), s = el.value.replace(/,/g, '').trim();
+          const $e = tr.querySelector('.mg-e'), $k = tr.querySelector('.mg-c');
+          tr.classList.remove('mg-row-err', 'mg-row-warn', 'mg-row-ok');
+          if (s === '') { $e.textContent = '—'; $k.innerHTML = r.waiting ? `<span class="muted-sm">${i18n.t('st_missing')}</span>` : ''; return 'empty'; }
+          const v = +s;
+          let err = '';
+          if (isNaN(v)) err = L('មិនមែនជាលេខ', 'Not a number');
+          else if (!/^\d+(\.\d{1,2})?$/.test(s)) err = L('ទសភាគយ៉ាងច្រើន ២ ខ្ទង់', 'At most 2 decimals');
+          else if (v < r.prev) err = L('តូចជាងខែមុន', 'Below last month');
+          else if (v - r.prev > r.step * 3) err = L('ធំជាងធម្មតា ៣ ដង', 'Over 3× the usual');
+          if (err) { tr.classList.add('mg-row-err'); $e.textContent = '—'; $k.innerHTML = `<span class="mg-msg mg-err-t">${err}</span>`; return 'err'; }
+          const e = (v - r.prev) * r.mult;
+          $e.textContent = UI.num(e);
+          const mate = all.find(x => x.pair === r.pair && x.key !== r.key);
+          const me2 = mate ? energy(mate) : null;
+          if (!mate) { tr.classList.add('mg-row-ok'); $k.innerHTML = `<span class="mg-msg mg-ok-t">✓</span>`; return 'ok'; }
+          if (me2 === null) { tr.classList.add('mg-row-ok'); $k.innerHTML = `<span class="mg-msg muted-sm">${L('រង់ចាំ', 'waiting for')} ${UI.esc(mate.point)}</span>`; return 'ok'; }
+          const main = r.role === 'Main' ? e : me2, bk = r.role === 'Main' ? me2 : e;
+          const diff = main ? (main - bk) / main * 100 : 0, gap = Math.abs(main - bk);
+          const over = Math.abs(diff) > t.pct && gap > t.kwh;
+          tr.classList.add(over ? 'mg-row-warn' : 'mg-row-ok');
+          $k.innerHTML = `<span class="mg-msg ${over ? 'mg-warn-t' : 'mg-ok-t'}">${over ? '⚠ ' : '✓ '}M/B ${UI.num(diff, 2)}%</span>`;
+          return over ? 'warn' : 'ok';
+        }
+        function prog() {
+          const n = ins.filter(x => x.value.trim() !== '').length;
+          $c.querySelector('#mg-prog').textContent = L('បញ្ចូល ', 'entered ') + n + ' / ' + ins.length;
+          const ch = ins.some(x => { const r = byKey(x.closest('tr').dataset.k); return !r.waiting && x.value.trim() !== '' && +x.value.replace(/,/g, '') !== r.cur; });
+          $c.querySelector('.mg-reason-g').hidden = !ch;
+        }
+        const keepDraft = el => {
+          const k = el.closest('tr').dataset.k, r = byKey(k), d = Storage.get('mn_draft_' + m) || {}, s = el.value.trim();
+          if (s === '' && r.cur === null || s !== '' && +s.replace(/,/g, '') === r.cur) delete d[k]; else d[k] = s;
+          el.classList.toggle('mg-draft', k in d);
+          Storage.set('mn_draft_' + m, d);
+        };
+        const recheckPair = el => { const r = byKey(el.closest('tr').dataset.k); ins.forEach(x => { const o = byKey(x.closest('tr').dataset.k); if (o.pair === r.pair) check(x); }); };
+        const focusAt = i => { const el = ins[Math.max(0, Math.min(ins.length - 1, i))]; if (el) { el.focus(); el.select(); el.closest('tr').scrollIntoView({ block: 'nearest' }); } };
+        const nextEmpty = from => { for (let j = 1; j <= ins.length; j++) { const el = ins[(from + j) % ins.length]; if (el.value.trim() === '') return focusAt(ins.indexOf(el)); } Toast.show(L('បានបញ្ចូលគ្រប់នាឡិកាស្ទង់', 'Every meter is entered'), 'success'); };
+        ins.forEach((el, i) => {
+          check(el);
+          el.addEventListener('focus', () => { el.select(); el.closest('tr').classList.add('mg-cur'); });
+          el.addEventListener('blur', () => el.closest('tr').classList.remove('mg-cur'));
+          el.addEventListener('input', () => { keepDraft(el); recheckPair(el); prog(); });
+          el.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === 'ArrowDown' && !e.altKey) { e.preventDefault(); focusAt(e.shiftKey ? i - 1 : i + 1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); focusAt(i - 1); }
+            else if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); nextEmpty(i); }
+            else if (e.key === 'Escape') { const r = byKey(el.closest('tr').dataset.k); el.value = r.cur === null ? '' : r.cur; keepDraft(el); recheckPair(el); prog(); }
+          });
+          /* a column copied from Excel fills this meter and the ones below */
+          el.addEventListener('paste', e => {
+            const txt = (e.clipboardData || window.clipboardData).getData('text');
+            const vals = txt.split(/\r?\n/).map(s => s.split('\t')[0].trim()).filter((s, j, a) => s !== '' || j < a.length - 1);
+            if (vals.length < 2) return;
+            e.preventDefault();
+            vals.forEach((s, j) => { const x = ins[i + j]; if (x) { x.value = s.replace(/[^\d.,]/g, ''); keepDraft(x); } });
+            ins.forEach(check); prog(); focusAt(i + vals.length);
+            Toast.show(L('បាន Paste ', 'Pasted ') + Math.min(vals.length, ins.length - i) + L(' អំណាន', ' readings'), 'info');
+          });
+        });
+        prog();
+        $c.querySelector('#mg-next').onclick = () => nextEmpty(Math.max(-1, ins.indexOf(document.activeElement)));
+        $c.querySelector('#mg-clear').onclick = () => { Storage.set('mn_draft_' + m, {}); go(); };
+        const save = () => {
+          const reader = $c.querySelector('#mg-reader').value.trim(), reason = $c.querySelector('#mg-reason').value.trim();
+          const todo = ins.filter(x => { const r = byKey(x.closest('tr').dataset.k), s = x.value.trim(); return s !== '' && +s.replace(/,/g, '') !== r.cur; });
+          if (!todo.length) { Toast.show(L('គ្មានអំណានថ្មីត្រូវរក្សាទុក', 'No new reading to save'), 'info'); return; }
+          const bad = todo.filter(x => check(x) === 'err');
+          if (bad.length) { focusAt(ins.indexOf(bad[0])); Toast.show(L('មាន ', '') + bad.length + L(' អំណានត្រូវកែ (ពណ៌ក្រហម)', ' readings to fix (in red)'), 'warning', 4000); return; }
+          if (!reader) { const f = $c.querySelector('#mg-reader'); f.classList.add('is-invalid'); f.focus(); return; }
+          const fixes = todo.filter(x => !byKey(x.closest('tr').dataset.k).waiting);
+          if (fixes.length && !reason) { const f = $c.querySelector('#mg-reason'); f.classList.add('is-invalid'); f.focus(); return; }
+          let date = $c.querySelector('#mg-date').value.replace('T', ' ');
+          if (date === end + ' 23:59') date = end + ' 24:00';
+          const d = Storage.get('mn_draft_' + m) || {};
+          const pairs = new Set();
+          todo.forEach(x => {
+            const r = byKey(x.closest('tr').dataset.k), v = +x.value.replace(/,/g, '');
+            SetupData.saveManual(m, r.key, v, date, me || reader, r.waiting, { reader, mult: r.mult, src: 'hand' });
+            DataService.logAudit(i18n.t('au_manual'), r.node + ' · ' + r.point + ' · ' + m, UI.num(v, 2) + ' × ' + UI.num(r.mult) + ' · ' + L('ស្រង់ដោយ', 'read by') + ' ' + reader + (r.waiting ? '' : ' · ' + reason), r.dept);
+            delete d[r.key]; pairs.add(r.pair);
+          });
+          Storage.set('mn_draft_' + m, d);
+          const res = [...pairs].map(p => SetupData.manualCheck(m, all.find(r => r.pair === p).key));
+          res.forEach(c => { if (c && (c.state === 'ok' || c.state === 'raise')) DataService.logAudit(i18n.t('mn_check'), c.node + ' · ' + c.name + ' · ' + m, UI.num(c.diff, 2) + '% · ' + UI.num(c.gap) + ' kWh · ' + i18n.t(c.state === 'raise' ? 'mn_chk_raise' : 'mn_chk_ok'), c.r.dept); });
+          Toast.show(L('បានរក្សាទុក ', 'Saved ') + todo.length + L(' អំណាន', ' readings'), 'success');
+          Sidebar.render(); TopBar.render(); go();
+          _checkResult(res);
+        };
+        const sb = $c.querySelector('#mg-save'); if (sb) sb.onclick = save;
+        $c.querySelector('.mg-table').closest('.card').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
+        const first = ins.find(x => x.value.trim() === '') || ins[0];
+        if (first && can) setTimeout(() => focusAt(ins.indexOf(first)), 50);
+      },
+    };
+  }
+  const monthEndOf = m => m + '-' + String(new Date(+m.slice(0, 4), +m.slice(5), 0).getDate()).padStart(2, '0');
+
   /* ═══ 2. Manual entry (offline meters, levels 1–2) ═══ */
-  function _manual() { return _mv === 'chk' ? _check() : _mv === 'cal' ? _calendar() : _manualL12(); }
-  const mvSeg = () => `<div class="view-switcher">${[['l12', 'mv_l12'], ['chk', 'mv_chk'], ['cal', 'mv_cal']].map(([k, l]) => `<button class="view-btn${_mv === k ? ' active' : ''}" data-mv="${k}">${i18n.t(l)}</button>`).join('')}</div>`;
+  function _manual() { return _mv === 'grid' ? _grid() : _mv === 'chk' ? _check() : _mv === 'cal' ? _calendar() : _manualL12(); }
+  const mvSeg = () => `<div class="view-switcher">${[['grid', 'mv_grid'], ['l12', 'mv_l12'], ['chk', 'mv_chk'], ['cal', 'mv_cal']].map(([k, l]) => `<button class="view-btn${_mv === k ? ' active' : ''}" data-mv="${k}">${i18n.t(l)}</button>`).join('')}</div>`;
   const bindMv = $c => $c.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { _mv = b.dataset.mv; Router.reload(); });
   /* departments whose offline readings this user may enter (enter:gen / enter:trn, admin) */
   const entryDepts = () => ['gen', 'trn'].filter(d => Access.can('enter', d));
