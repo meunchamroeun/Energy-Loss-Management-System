@@ -147,7 +147,7 @@ const GenerationScreen = (() => {
       const st = _statusAt(r.name, _monthEnd(m));
       return { cls: GenReport.entered(r, m) ? 'row-hl' : '', cells: [
         `<span class="badge badge-neutral">${r.src}</span>`, UI.esc(r.type),
-        `<a class="link" data-plant="${r.id}">${UI.esc(r.name)}</a>`,
+        `<a class="link" data-plant="${r.id}">${UI.esc(r.name)}</a>${r.code ? ` <span class="muted-sm">${UI.esc(r.code)}${r.mw ? ' · ' + r.mw + ' MW' : ''}${r.kv ? ' · ' + r.kv + ' kV' : ''}</span>` : ''}`,
         r.plan ? UI.kwh(r.plan) : '—',
         v === null ? `<span class="muted-sm">${L('មិនទាន់មាន', 'Not yet')}</span>` : v === 0 ? '-' : `<span class="${v < 0 ? 'err-txt' : ''}">${UI.kwh(v)}</span>`,
         UI.kwh(y), r.plan ? UI.num(y / r.plan * 100, 2) + '%' : '—',
@@ -224,14 +224,30 @@ const GenerationScreen = (() => {
       <div class="modal-header"><div class="modal-title">${id ? L('កែរោងចក្រ', 'Edit plant') + ' · ' + UI.esc(r.name) : i18n.t('src_add')}</div></div>
       <div class="modal-body">
         <div class="gm-step">${L('១. ព័ត៌មានរោងចក្រ', '1. Plant')}</div>
-        <div class="form-row">
-          <div class="form-group"><label class="form-label">${L('ប្រភព', 'Source')} *</label><select class="form-input" id="pm-src">${opt(GenReport.SRCS, r.src)}</select></div>
-          <div class="form-group"><label class="form-label">${L('ប្រភេទ', 'Type')} *</label><select class="form-input" id="pm-type">${opt(GenReport.TYPES, r.type)}</select></div>
+        <div class="form-row" style="grid-template-columns:1fr 2fr">
+          <div class="form-group"><label class="form-label">${L('លេខកូដរោងចក្រ', 'Plant code')} *</label><input class="form-input" id="pm-code" value="${UI.esc(r.code || GenReport.METER_CODE[r.name] || '')}" placeholder="PST-350"></div>
+          <div class="form-group"><label class="form-label">${L('ឈ្មោះរោងចក្រ (ដូចរបាយការណ៍ប្រចាំខែ)', 'Plant name (as in the monthly report)')} *</label><input class="form-input" id="pm-name" value="${UI.esc(r.name)}" placeholder="Schneitec Jupiter (PST-350MW)"></div>
+        </div>
+        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+          <div class="form-group"><label class="form-label">${L('ប្រភព (ម្ចាស់)', 'Source (owner)')} *</label><select class="form-input" id="pm-src">${opt(GenReport.SRCS, r.src)}</select></div>
+          <div class="form-group"><label class="form-label">${L('ប្រភេទប្រភព', 'Source type')} *</label><select class="form-input" id="pm-type">${opt(GenReport.TYPES, r.type)}</select></div>
+          <div class="form-group"><label class="form-label">${L('ខេត្ត', 'Province')}</label><select class="form-input" id="pm-prov"><option value="">—</option>${opt(GenReport.PROVINCES, r.prov)}</select></div>
+        </div>
+        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+          <div class="form-group"><label class="form-label">${L('អានុភាពដំឡើង (MW)', 'Installed capacity (MW)')} *</label><input class="form-input" id="pm-mw" inputmode="decimal" value="${r.mw === undefined ? '' : r.mw}" placeholder="350"></div>
+          <div class="form-group"><label class="form-label">${L('តង់ស្យុងភ្ជាប់', 'Connection voltage')} *</label><select class="form-input" id="pm-kv"><option value="">—</option>${GenReport.KVS.map(k => `<option value="${k}"${String(r.kv) === k ? ' selected' : ''}>${k} kV</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label">${L('ផ្គត់ផ្គង់ផ្ទាល់ 22 ឬ 35 kV', 'Direct supply 22 or 35 kV')} *</label><select class="form-input" id="pm-direct"><option value="no"${r.direct !== 'yes' ? ' selected' : ''}>${L('ទេ', 'No')}</option><option value="yes"${r.direct === 'yes' ? ' selected' : ''}>${L('បាទ (A(DS))', 'Yes (A(DS))')}</option></select></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label">${L('ឈ្មោះរោងចក្រ', 'Plant name')} *</label><input class="form-input" id="pm-name" value="${UI.esc(r.name)}" placeholder="Schneitec Jupiter (PST-350MW)"></div>
+          <div class="form-group" id="pm-sub-g"><label class="form-label">${L('អនុស្ថានីយ៍ និងខ្សែបណ្តាញដែលបញ្ជូនភ្លើងទៅ', 'Substation and line it feeds')} *</label><input class="form-input" id="pm-sub" value="${UI.esc(r.sub || '')}" placeholder="GS05 · ${L('ខ្សែ', 'line')} 272"></div>
+          <div class="form-group" id="pm-f1-g"><label class="form-label">${L('ត្រង់ស្វូ F1 (A(DS) ចូល)', 'Transformer F1 (where A(DS) enters)')} *</label><input class="form-input" id="pm-f1" value="${UI.esc(r.f1 || '')}" placeholder="P210"></div>
+          <div class="form-group"><label class="form-label">Commercial Operations Date (COD)</label><input class="form-input" id="pm-cod" type="date" value="${r.cod || ''}"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">${L('លេខ Power Purchase Agreement (PPA)', 'Power Purchase Agreement (PPA) number')} <span id="pm-ppa-req">${r.src === 'IPPs' && !id ? '*' : ''}</span></label><input class="form-input" id="pm-ppa" value="${UI.esc(r.ppa || '')}" placeholder="PPA-2024-017"></div>
           <div class="form-group"><label class="form-label">${L('ផែនការ ២០២៦ (kWh)', 'Plan 2026 (kWh)')} *</label><input class="form-input" id="pm-plan" inputmode="numeric" value="${r.plan === '' ? '' : r.plan}"></div>
         </div>
+        <div class="form-group"><label class="form-label">${L('កំណត់សម្គាល់', 'Note')}</label><input class="form-input" id="pm-note" value="${UI.esc(r.note || '')}"></div>
         <div class="gm-step">${L('២. នាឡិកាស្ទង់របស់រោងចក្រ', '2. Meters of the plant')} ${id ? '' : '*'}</div>
         <div class="muted-sm" style="margin-bottom:6px">${L('ជ្រើសនាឡិកាស្ទង់ដែលមានរួច ឬបង្កើតថ្មី រួចកំណត់ចំណុចវាស់ និង Main/Backup។ ចំណុចវាស់នីមួយៗមាន Main មួយ។', 'Pick an existing meter or create a new one, then set the metering point and Main/Backup. Each metering point has one Main.')}</div>
         <div id="pm-map"></div>
@@ -245,6 +261,9 @@ const GenerationScreen = (() => {
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     const $map = bd.querySelector('#pm-map');
+    const syncDirect = () => { const d = bd.querySelector('#pm-direct').value === 'yes'; bd.querySelector('#pm-sub-g').style.display = d ? 'none' : ''; bd.querySelector('#pm-f1-g').style.display = d ? '' : 'none'; };
+    bd.querySelector('#pm-direct').onchange = syncDirect; syncDirect();
+    bd.querySelector('#pm-src').onchange = () => { bd.querySelector('#pm-ppa-req').textContent = bd.querySelector('#pm-src').value === 'IPPs' && !id ? '*' : ''; };
     const free = () => GenMeter.list().filter(m => !m.plantId || m.plantId === id || rows.some(x => x.meterId === m.id));
     function render() {
       const $e = bd.querySelector('#pm-err'); if ($e) $e.innerHTML = '';
@@ -274,7 +293,9 @@ const GenerationScreen = (() => {
     bd.querySelector('[data-map-new]').onclick = () => _gmModal(null, { onDone: mid => { rows.push({ meterId: mid, point: 'line_out', role: nextRole('line_out') }); render(); } });
     bd.querySelector('[data-x]').onclick = () => bd.remove();
     bd.querySelector('[data-ok]').onclick = () => {
-      const x = { src: bd.querySelector('#pm-src').value, type: bd.querySelector('#pm-type').value, name: bd.querySelector('#pm-name').value, plan: bd.querySelector('#pm-plan').value };
+      const v = k => bd.querySelector('#pm-' + k).value;
+      const x = { code: v('code'), src: v('src'), type: v('type'), name: v('name'), prov: v('prov'), mw: v('mw'), kv: v('kv'), direct: v('direct'),
+        sub: v('direct') === 'yes' ? '' : v('sub'), f1: v('direct') === 'yes' ? v('f1') : '', cod: v('cod'), ppa: v('ppa'), plan: v('plan'), note: v('note') };
       const e = GenReport.check(x, id || null).concat(GenMeter.checkMap(rows, !id));
       if (e.length) { bd.querySelector('#pm-err').innerHTML = _msg(e, 'err'); return; }
       const e2 = id ? GenReport.edit(id, x) : GenReport.add(x);
