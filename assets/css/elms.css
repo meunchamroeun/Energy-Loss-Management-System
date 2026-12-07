@@ -691,7 +691,7 @@ select.ss-native { display: none !important; }
 .pr-table .rg-row .is-ro { display: flex; align-items: center; }
 
 /* units such as kWh / kVarh keep their case in table headers */
-th .unit, .table th .unit { text-transform: none; }
+.unit, th .unit, .table th .unit { text-transform: none; }
 
 /* ═══ Dashboard v2 · calm layout, motion on transform/opacity only ═══ */
 :root { --dur-fast:150ms; --dur-base:300ms; --dur-slow:600ms; --ease-enter:cubic-bezier(0,0,.38,.9);

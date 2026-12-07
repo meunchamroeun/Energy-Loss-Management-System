@@ -472,8 +472,34 @@ const UI = (() => {
     unmount() {},
   };
 
+  /* units keep their case everywhere (kWh, kVarh, GWh, kV, USD …), also inside headers and labels styled in capitals */
+  const UNIT_RE = /(^|[^A-Za-z])(kVarh|kVar|kWh|MWh|GWh|kVA|kW|MW|kV|USD|KHR)(?![A-Za-z])/g;
+  function fixUnits(root) {
+    if (!root) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => {
+      const el = n.parentElement;
+      if (!el || el.closest('.unit, .unit-wrap, script, style, textarea, input, option, svg')) return NodeFilter.FILTER_REJECT;
+      UNIT_RE.lastIndex = 0; if (!UNIT_RE.test(n.nodeValue)) return NodeFilter.FILTER_REJECT;
+      return getComputedStyle(el).textTransform === 'uppercase' ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; } });
+    const hits = []; while (w.nextNode()) hits.push(w.currentNode);
+    hits.forEach(n => {
+      const f = document.createElement('span'); f.className = 'unit-wrap'; let last = 0, m; const t = n.nodeValue; UNIT_RE.lastIndex = 0;   /* one span, so a flex parent keeps one item */
+      while ((m = UNIT_RE.exec(t))) {
+        const at = m.index + m[1].length;
+        f.append(t.slice(last, at)); const sp = document.createElement('span'); sp.className = 'unit'; sp.textContent = m[2]; f.append(sp); last = at + m[2].length;
+      }
+      f.append(t.slice(last)); n.replaceWith(f);
+    });
+  }
+  (function watchUnits() {
+    let q = null;
+    const run = () => { q = null; fixUnits(document.getElementById('content')); document.querySelectorAll('.modal, .modal-overlay, .drawer, [role="dialog"]').forEach(fixUnits); };
+    const start = () => new MutationObserver(() => { if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  })();
+
   return {
-    L, esc, khDigits, monthLabel, num, kwh, gwh, pct, lossPct, noData,
+    L, esc, fixUnits, khDigits, monthLabel, num, kwh, gwh, pct, lossPct, noData,
     icon, dot, checkLine, formModal, status, statusLegend, sampleBadge, studyBadge, srcBadge, confirmBadge, who, deptLabel, deptChip,
     monthSelect, bindMonthSelect, pageHeader, filterBar, titleFor, bindPage, drawRings, kpi, rankRows, attention, detailModal, isYtd, ytdLabel, activePreset, card, table, prompt, NextStepScreen,
   };
