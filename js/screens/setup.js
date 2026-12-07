@@ -411,7 +411,7 @@ const SetupScreen = (() => {
         ${base && !id ? `<div class="fx-hint">${UI.icon('clock')} ${L('ការកែចូលជាធរមានចាប់ពីថ្ងៃដែលជ្រើស។ ខែមុនថ្ងៃនោះនៅប្រើរូបមន្តចាស់ (' + base.ver + ') ដូច្នេះ A ដែលបានប្រគល់រួចមិនប្តូរ។', 'The change takes effect from the chosen date. Months before it keep the old formula (' + base.ver + '), so A already handed over does not change.')}</div>` : ''}
         <div class="form-row" style="grid-template-columns:1fr 2fr">
           <div class="form-group"><label class="form-label">${base && !id ? L('ចាប់ពីថ្ងៃ', 'Takes effect from') : i18n.t('valid_from')} <span class="req">*</span></label><input class="form-input" id="fe-from" type="date" value="${id ? base.from : nextMonth}"></div>
-          <div class="form-group"><label class="form-label">${i18n.t('agreement_ref')} <span class="req">*</span></label><input class="form-input" id="fe-ref" value="${id ? UI.esc(base.ref) : ''}" placeholder="${L('ឧ. កំណត់ហេតុអង្គប្រជុំ EDC–IPP ថ្ងៃ…', 'e.g. MoM EDC–IPP of …')}"></div>
+          <div class="form-group"><label class="form-label">${i18n.t('agreement_ref')} <span class="req">*</span></label><input class="form-input" id="fe-ref" value="${id ? UI.esc(base.ref) : ''}"></div>
         </div>
         <div class="form-group"><label class="form-label">${i18n.t('reason')} <span class="req">*</span></label><input class="form-input" id="fe-reason" value="${id ? UI.esc(base.reason) : ''}"></div>
         <div class="gm-step">${L('ធាតុនៃរូបមន្ត', 'Terms of the formula')} <span class="req">*</span></div>
@@ -429,7 +429,7 @@ const SetupScreen = (() => {
       $('#fe-terms').innerHTML = `<div class="fe-grid fe-head"><span>${L('សញ្ញា', 'Sign')} <span class="req">*</span></span><span>${L('ឈ្មោះធាតុ', 'Term name')} <span class="req">*</span></span><span>${L('នាឡិកាស្ទង់', 'Meter')} <span class="req">*</span></span><span>Register <span class="req">*</span></span><span>${L('ពិពណ៌នា', 'Description')}</span><span></span></div>` +
         terms.map((y, i) => `<div class="fe-grid">
           <select class="form-input fe-f" data-i="${i}" data-k="sign"><option value="+"${y.sign === '+' ? ' selected' : ''}>+ ${L('បូក', 'add')}</option><option value="-"${y.sign === '-' ? ' selected' : ''}>− ${L('ដក', 'subtract')}</option></select>
-          <input class="form-input fe-f" data-i="${i}" data-k="name" value="${UI.esc(y.name)}" placeholder="${L('ឧ. Export', 'e.g. Export')}">
+          <input class="form-input fe-f" data-i="${i}" data-k="name" value="${UI.esc(y.name)}">
           <select class="form-input fe-f" data-i="${i}" data-k="meter">${mOpts(y.meter)}</select>
           <select class="form-input fe-f" data-i="${i}" data-k="reg">${GenFormula.REGS.map(r => `<option value="${r.id}"${r.id === y.reg ? ' selected' : ''}>${L(r.km, r.en)}</option>`).join('')}</select>
           <input class="form-input fe-f" data-i="${i}" data-k="note" value="${UI.esc(y.note || '')}">
