@@ -580,3 +580,8 @@ select.ss-native { display: none !important; }
 .mf-saved { font-size: 0.82rem; color: #2f9e44; margin: 4px 0; }
 .mf-keys { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.76rem; color: var(--c-muted); margin-top: 6px; }
 .mf-keys kbd { font: 10px/1 var(--font-mono, monospace); padding: 2px 4px; border: 1px solid var(--c-border, #ccc); border-radius: 4px; background: var(--c-surface-2, #f6f6f6); }
+/* Upload dialog: file columns (folded) and template download */
+.up-cols { margin: 2px 0 8px; font-size: 0.84rem; }
+.up-cols summary { cursor: pointer; color: var(--c-primary); }
+.up-cols-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 8px 0 4px; color: var(--c-muted); }
+.up-cols-list code { color: var(--c-text, inherit); }

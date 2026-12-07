@@ -559,8 +559,6 @@ const MeterScreen = (() => {
     const rows = U.map(u => ({ cls: u.done ? '' : 'row-agg', cells: [`<strong>${L(u.unit.km, u.unit.en)}</strong>`, `<span class="cyc cyc-${u.cycle}" title="${i18n.t('up_' + u.cycle.toLowerCase())}">${u.cycle === 'R1' ? '24:00' : '20 → 19'}</span>`, `<span class="nw">${u.start.slice(5)} → ${u.end.slice(5)}</span>`,
       u.done ? `<span class="muted-sm nw">${UI.esc(u.file)}</span>` : '—', u.done ? UI.num(u.rows) : UI.noData(), u.done ? (u.unmatched ? `<span class="badge badge-warning">${UI.num(u.unmatched)}</span>` : '0') : '—',
       u.done ? `<span class="muted-sm nw">${u.at}</span>` : '—', u.done ? UI.status('measured').replace(i18n.t('st_measured'), i18n.t('up_done')) : `<span class="badge badge-neutral">${i18n.t('up_waiting')}</span>`] }));
-    const cols = [['customer_code', L('កូដអតិថិជន Oone Billing', 'Oone Billing customer code')], ['meter_no', L('លេខនាឡិកាស្ទង់', 'Meter number')], ['cycle_start', i18n.t('up_start')], ['cycle_end', i18n.t('up_end')],
-      ['kwh', L('ថាមពលប្រើប្រាស់ kWh', 'Consumption kWh')], ['account_status', L('ស្ថានភាពគណនី', 'Account status')]];
     return {
       actions: `<button class="btn btn-primary btn-sm" id="up-new" data-need="enter:bill">${UI.icon('upload')} ${i18n.t('up_new')}</button>`,
       html: `<div class="kpi-grid">
@@ -570,16 +568,24 @@ const MeterScreen = (() => {
           ${UI.kpi({ label: i18n.t('up_r1'), value: U.filter(u => u.cycle === 'R1').length, sub: L('អង្គភាព · រយៈពេលដូច EDC CHECK', 'units · same period as EDC CHECK') })}
         </div>` +
         `<div>
-          ${UI.card({ cls: 'mb-md', title: i18n.t('pg_meter_upload') + ' · ' + UI.monthLabel(m), sub: L('ឯកសារមួយក្នុងមួយអង្គភាព ក្នុងមួយខែ · Upload ម្តងទៀតជំនួសឯកសារមុន', 'One file per unit per month · a new upload replaces the earlier file'),
+          ${UI.card({ title: i18n.t('pg_meter_upload') + ' · ' + UI.monthLabel(m), sub: L('ឯកសារមួយក្នុងមួយអង្គភាព ក្នុងមួយខែ · Upload ម្តងទៀតជំនួសឯកសារមុន', 'One file per unit per month · a new upload replaces the earlier file'),
             body: UI.table([{ label: i18n.t('up_unit') }, { label: i18n.t('up_cycle') }, { label: L('រយៈពេល', 'Period') }, { label: L('ឯកសារ', 'File') }, { label: i18n.t('up_rows'), align: 'r' }, { label: i18n.t('up_unmatched'), align: 'r' }, { label: i18n.t('up_at') }, { label: i18n.t('status') }], rows) })}
-          ${UI.card({ title: i18n.t('up_cols'), sub: L('Excel ឬ CSV · មួយជួរក្នុងមួយអតិថិជន', 'Excel or CSV · one row per customer'),
-            body: `<table class="data-table"><tbody>${cols.map(c => `<tr><td><code>${c[0]}</code></td><td>${c[1]}</td></tr>`).join('')}</tbody></table>
-              <div class="note-line">${L('ថ្ងៃចាប់ផ្តើម និងបញ្ចប់វដ្ត ត្រូវមានគ្រប់ជួរ ដើម្បីពិនិត្យរយៈពេលដូចគ្នាជាមួយ EDC CHECK។', 'Cycle start and end dates are needed on every row to check the same period as EDC CHECK.')}</div>` })}
         </div>`,
       bind($c) {
         $c.querySelector('#up-new').onclick = () => openUpload(m);
       },
     };
+  }
+  /* columns the consumption file needs: shown in the Upload dialog, with a template to download */
+  const UP_COLS = () => [['customer_code', L('កូដអតិថិជន Oone Billing', 'Oone Billing customer code')], ['meter_no', L('លេខនាឡិកាស្ទង់', 'Meter number')], ['cycle_start', i18n.t('up_start')], ['cycle_end', i18n.t('up_end')],
+    ['kwh', L('ថាមពលប្រើប្រាស់ kWh', 'Consumption kWh')], ['account_status', L('ស្ថានភាពគណនី', 'Account status')]];
+  function _colsHelp() {
+    const cols = UP_COLS();
+    const csv = '\ufeff' + cols.map(c => c[0]).join(',') + '\n' + 'C0001234,46100231,2026-09-01,2026-09-30,152.40,active\n';
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    return `<details class="up-cols"><summary>${i18n.t('up_cols')} · ${L('មួយជួរក្នុងមួយអតិថិជន', 'one row per customer')}</summary>
+      <div class="up-cols-list">${cols.map(c => `<span><code>${c[0]}</code> ${c[1]}</span>`).join('')}</div></details>
+      <a class="btn btn-ghost btn-sm" href="${url}" download="consumption-template.csv">${UI.icon('download')} ${L('ទាញយកឯកសារគំរូ (CSV)', 'Download template (CSV)')}</a>`;
   }
   /* Upload consumption: also opened from Billing Data › Upload */
   function openUpload(m) {
@@ -592,6 +598,7 @@ const MeterScreen = (() => {
       fields: [
         { id: 'unit', label: i18n.t('up_unit'), type: 'select', options: pick.map(u => [u.ab, L(u.unit.km, u.unit.en) + (u.done ? ' · ' + i18n.t('up_done') : '')]), value: first.ab },
         { id: 'file', label: i18n.t('up_file'), type: 'file', accept: '.xlsx,.xls,.csv' },
+        { id: 'cols', label: '', type: 'static', value: _colsHelp() },
         { id: 'start', label: i18n.t('up_start'), type: 'date', half: true, value: first.start },
         { id: 'end', label: i18n.t('up_end'), type: 'date', half: true, value: first.end },
       ],
