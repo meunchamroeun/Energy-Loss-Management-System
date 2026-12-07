@@ -76,7 +76,7 @@ i18n.add({
 });
 
 i18n.add({
-  mv_l12:        { en: 'Levels 1–2 (plants, GS)',       km: 'កម្រិត ១–២ (រោងចក្រ GS)' },
+  mv_l12:        { en: 'Plants and GS',                 km: 'រោងចក្រ និង GS' },
   mv_chk:        { en: 'EDC CHECK (cabins)',            km: 'EDC CHECK (កាប៊ីន)' },
   ck_title:      { en: 'EDC CHECK meters not on HES',   km: 'នាឡិកាស្ទង់ EDC CHECK មិនទាន់ភ្ជាប់ HES' },
   ck_sub:        { en: 'Read by hand or with a Handheld at month end 24:00 · energy = (reading − previous) × multiplier', km: 'ស្រង់ដោយដៃ ឬ Handheld នៅចុងខែ ២៤:០០ · ថាមពល = (អំណាន − អំណានមុន) × មេគុណ' },
@@ -166,7 +166,7 @@ const MeterScreen = (() => {
         <button class="btn btn-ghost btn-sm" id="mn-imp">${UI.icon('upload')} ${i18n.t('mn_import')}</button></div>` : '';
     return {
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: L('នាឡិកាស្ទង់ Offline', 'Offline meters'), value: all.length, sub: L('ផលិតកម្ម និងបញ្ជូន · កម្រិត ១–២', 'Generation and Transmission · levels 1–2') })}
+          ${UI.kpi({ label: L('នាឡិកាស្ទង់ Offline', 'Offline meters'), value: all.length, sub: L('ផលិតកម្ម និងបញ្ជូន', 'Generation and Transmission') })}
           ${UI.kpi({ label: L('បានបញ្ចូល', 'Entered'), value: all.length - wait, sub: UI.monthLabel(m) })}
           ${UI.kpi({ label: L('កំពុងរង់ចាំ', 'Waiting'), value: wait, sub: wait ? L('ខែមិនទាន់គណនាបានពេញ', 'the month cannot be completed yet') : L('អំណានគ្រប់', 'all readings in'), tone: wait ? 'warn' : '' })}
           ${UI.kpi({ label: L('ពេលស្រង់', 'Reading time'), value: '24:00', sub: L('ចុងខែ · ថ្ងៃស្រង់លេខ ២ ថ្ងៃ', 'month end · 2 reading days') })}
@@ -565,7 +565,7 @@ const MeterScreen = (() => {
     return {
       actions: `<button class="btn btn-primary btn-sm" id="up-new" data-need="enter:bill">${UI.icon('upload')} ${i18n.t('up_new')}</button>`,
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: i18n.t('up_units') + ' · ' + UI.monthLabel(m), value: done.length + ' / ' + U.length, sub: done.length < U.length ? L('Loss L3–L5 គណនាក្រោយគ្រប់អង្គភាព Upload', 'L3–L5 loss is calculated when all units are uploaded') : L('គ្រប់អង្គភាព', 'all units'), tone: done.length < U.length ? 'warn' : '' })}
+          ${UI.kpi({ label: i18n.t('up_units') + ' · ' + UI.monthLabel(m), value: done.length + ' / ' + U.length, sub: done.length < U.length ? L('Loss ចែកចាយគណនាក្រោយគ្រប់អង្គភាព Upload', 'Distribution loss is calculated when all units are uploaded') : L('គ្រប់អង្គភាព', 'all units'), tone: done.length < U.length ? 'warn' : '' })}
           ${UI.kpi({ label: L('ជួរអតិថិជន', 'Customer rows'), value: done.length ? UI.num(done.reduce((s, u) => s + u.rows, 0)) : UI.noData(), sub: L('ក្នុងឯកសារដែលបាន Upload', 'in uploaded files') })}
           ${UI.kpi({ label: i18n.t('up_unmatched'), value: done.length ? UI.num(done.reduce((s, u) => s + u.unmatched, 0)) : UI.noData(), sub: L('មើល ទិន្នន័យ Billing › ការភ្ជាប់កូដអតិថិជន', 'see Billing data › Customer code links') })}
           ${UI.kpi({ label: i18n.t('up_r1'), value: U.filter(u => u.cycle === 'R1').length, sub: L('អង្គភាព · រយៈពេលដូច EDC CHECK', 'units · same period as EDC CHECK') })}

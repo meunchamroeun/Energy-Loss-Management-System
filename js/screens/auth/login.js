@@ -16,7 +16,7 @@ i18n.add({
   qr_manager:  { en: 'Every menu and right',                km: 'គ្រប់ Menu និងគ្រប់សិទ្ធិ' },
   qr_operator: { en: 'Transmission, energy balance, meter data, thresholds', km: 'បញ្ជូន តុល្យភាពថាមពល ទិន្នន័យនាឡិកាស្ទង់ កម្រិតជូនដំណឹង' },
   qr_analyst:  { en: 'Same menus as operator, view only',   km: 'Menu ដូច operator តែមើលប៉ុណ្ណោះ' },
-  qr_generation:   { en: 'Plants, Main/Backup, energy out A, monthly confirmation', km: 'រោងចក្រ Main/Backup ថាមពលចេញ A ការបញ្ជាក់ប្រចាំខែ' },
+  qr_generation:   { en: 'Plants, Main/Backup, energy out, monthly confirmation', km: 'រោងចក្រ Main/Backup ថាមពលចេញ ការបញ្ជាក់ប្រចាំខែ' },
   qr_viewer:   { en: 'Alerts and trend, Siem Reap only',    km: 'ការជូនដំណឹង និងនិន្នាការ តែខេត្តសៀមរាប' },
 });
 

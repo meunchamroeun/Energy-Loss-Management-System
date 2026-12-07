@@ -100,7 +100,7 @@ const DataService = (() => {
       A, aTrn, direct, B, CD, E,
       l1: { kwh: l1, pct: l1 / aTrn * 100, status: m === '2026-10' ? 'partial' : 'measured' }, /* Oct: line 172 reading missing */
       l2: { kwh: l2, pct: l2 / B * 100,    status: 'measured' },
-      trn: { kwh: trnLoss, pct: trnLoss / aTrn * 100, src: m === '2026-10' ? 'study' : 'sample' },
+      trn: { kwh: trnLoss, pct: trnLoss / aTrn * 100, status: m === '2026-10' ? 'partial' : 'measured', src: m === '2026-10' ? 'study' : 'sample' },
       dst: {
         inKwh: dIn, kwh: dLoss, pct: dPct, sold,
         status: dPct === null ? 'missing' : 'measured',

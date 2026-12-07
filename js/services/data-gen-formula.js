@@ -94,7 +94,7 @@ const GenFormula = (() => {
     const e = check(pid, x, null); if (e.length) return e;
     const f = Object.assign({ id: 'F' + Date.now().toString(36), pid, by: who(), at: stamp() }, clean(x));
     save(all().concat(f));
-    DataService.logAudit(L('កំណែរូបមន្តថ្មី', 'New formula version'), pname(pid), 'E = ' + expr(f.terms) + ' · ' + L('ចាប់ពី', 'from') + ' ' + f.from + ' · ' + f.ref + ' · ' + f.reason, 'gen');
+    DataService.logAudit(L('កំណែរូបមន្តថ្មី', 'New formula version'), pname(pid), L('ថាមពលចេញ', 'Energy out') + ' = ' + expr(f.terms) + ' · ' + L('ចាប់ពី', 'from') + ' ' + f.from + ' · ' + f.ref + ' · ' + f.reason, 'gen');
     return [];
   }
   function edit(id, x) {
@@ -104,14 +104,14 @@ const GenFormula = (() => {
     const v = all(), i = v.findIndex(f => f.id === id);
     v[i] = Object.assign({}, v[i], clean(x), { by: who(), at: stamp() });
     save(v);
-    DataService.logAudit(L('កែកំណែរូបមន្ត', 'Edit formula version'), pname(old.pid) + ' ' + old.ver, 'E = ' + expr(old.terms) + ' (' + old.from + ') → E = ' + expr(v[i].terms) + ' (' + v[i].from + ') · ' + v[i].reason, 'gen');
+    DataService.logAudit(L('កែកំណែរូបមន្ត', 'Edit formula version'), pname(old.pid) + ' ' + old.ver, L('ថាមពលចេញ', 'Energy out') + ' = ' + expr(old.terms) + ' (' + old.from + ') → ' + expr(v[i].terms) + ' (' + v[i].from + ') · ' + v[i].reason, 'gen');
     return [];
   }
   function remove(id, reason) {
     const old = find(id); if (!old) return [L('រកមិនឃើញ', 'Not found')];
     if (state(old) !== 'future') return [L('កំណែដែលចូលជាធរមានរួច មិនអាចលុបបាន', 'A version already in force cannot be deleted')];
     save(all().filter(f => f.id !== id));
-    DataService.logAudit(L('លុបកំណែរូបមន្ត', 'Delete formula version'), pname(old.pid) + ' ' + old.ver, 'E = ' + expr(old.terms) + ' (' + old.from + ') · ' + reason, 'gen');
+    DataService.logAudit(L('លុបកំណែរូបមន្ត', 'Delete formula version'), pname(old.pid) + ' ' + old.ver, L('ថាមពលចេញ', 'Energy out') + ' = ' + expr(old.terms) + ' (' + old.from + ') · ' + reason, 'gen');
     return [];
   }
   /* what changed against the version before it */

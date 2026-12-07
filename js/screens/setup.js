@@ -11,7 +11,7 @@ i18n.add({
   lv_plant_gs:    { en: 'Plant → GS (line)',           km: 'រោងចក្រ → GS (ខ្សែ)' },
   lv_plant_fd:    { en: 'Plant → 22 kV feeder (direct supply)', km: 'រោងចក្រ → Feeder 22 kV (ផ្គត់ផ្គង់ផ្ទាល់)' },
   lv_gs_gs:       { en: 'GS → GS (line)',              km: 'GS → GS (ខ្សែ)' },
-  lv_gs_cd:       { en: 'GS → large customer C, D',    km: 'GS → អតិថិជនធំ C, D' },
+  lv_gs_cd:       { en: 'GS → large customers',        km: 'GS → អតិថិជនធំ' },
   lv_gs_fd:       { en: 'GS → 22 kV feeder',           km: 'GS → Feeder 22 kV' },
   lv_fd_cab:      { en: 'Feeder → cabin',              km: 'Feeder → កាប៊ីន' },
   lv_cab_cust:    { en: 'Cabin → customers',           km: 'កាប៊ីន → អតិថិជន' },
@@ -82,8 +82,8 @@ i18n.add({
   us_changerole:  { en: 'Change role',                 km: 'ប្តូរតួនាទី' },
   us_hq:          { en: 'Head office',                 km: 'ទីស្នាក់ការកណ្តាល' },
   us_rule:        { en: 'Click a mark to change a right; it applies at once. Enter, Confirm and Edit thresholds need View. The OMMD administrator has every right. Each change is recorded in the audit log.', km: 'ចុចលើសញ្ញា ដើម្បីប្តូរសិទ្ធិ ហើយអនុវត្តភ្លាម។ បញ្ចូល បញ្ជាក់ និងកែកម្រិតជូនដំណឹង ត្រូវមានសិទ្ធិមើលជាមុន។ អ្នកគ្រប់គ្រង OMMD មានសិទ្ធិទាំងអស់។ ការប្តូរនីមួយៗកត់ត្រាក្នុង Audit log។' },
-  sc_gen:         { en: 'Plants, Main/Backup, test period and COD, formulas, energy out A', km: 'រោងចក្រ Main/Backup រយៈពេលសាកល្បង និង COD រូបមន្ត ថាមពលចេញ A' },
-  sc_trn:         { en: 'Substations, line/transformer/busbar loss, network changes, B and E', km: 'អនុស្ថានីយ៍ Loss ខ្សែ/ត្រង់ស្វូ/busbar ការប្រែប្រួលបណ្តាញ B និង E' },
+  sc_gen:         { en: 'Plants, Main/Backup, test period and COD, formulas, energy out', km: 'រោងចក្រ Main/Backup រយៈពេលសាកល្បង និង COD រូបមន្ត ថាមពលចេញ' },
+  sc_trn:         { en: 'Substations, line/transformer/busbar loss, network changes, energy at substations', km: 'អនុស្ថានីយ៍ Loss ខ្សែ/ត្រង់ស្វូ/busbar ការប្រែប្រួលបណ្តាញ ថាមពលនៅអនុស្ថានីយ៍' },
   sc_dst:         { en: 'Feeders, cabins, EDC CHECK, cabin loss, alerts to provinces', km: 'Feeder កាប៊ីន EDC CHECK Loss កាប៊ីន ការជូនដំណឹងទៅខេត្ត' },
   sc_prov:        { en: 'Own province only: cabin alerts and loss against the plan', km: 'តែខេត្តខ្លួន៖ ការជូនដំណឹងកាប៊ីន និង Loss ធៀបផែនការ' },
   sc_loss:        { en: 'All departments, read only; follows up alerts', km: 'គ្រប់នាយកដ្ឋាន មើលតែប៉ុណ្ណោះ តាមដានការជូនដំណឹង' },
@@ -232,7 +232,7 @@ const SetupScreen = (() => {
       const rows = P.gen.map(g => ({ cells: [UI.monthLabel(g.m), g.gwh === null ? `<span class="muted-sm">${i18n.t('pa_no_plan')}</span>` : `<strong>${UI.num(g.gwh, 1)}</strong>`,
         DataService.MONTHS.includes(g.m) ? UI.gwh(DataService.balance(g.m).aTrn, 1) : '—', edGen ? btn('gen', g.m) : ''] }));
       body = UI.card({ title: L('ផែនការថាមពលចេញប្រចាំខែ ២០២៦', 'Monthly energy-out plan 2026'), sub: L(`GWh · បានកំណត់ ${genSet} ក្នុង ១២ ខែ · បង្ហាញជាខ្សែផែនការលើក្រាហ្វ ផែនការធៀបជាក់ស្តែង`, `GWh · ${genSet} of 12 months set · drawn as the plan line on the plan vs actual chart`), right: edGen ? '' : ro,
-        body: UI.table([{ label: i18n.t('month') }, { label: L('ផែនការ (GWh)', 'Plan (GWh)'), align: 'r' }, { label: L('ជាក់ស្តែង A ប្រគល់ទៅកម្រិត ១ (GWh)', 'Actual A handed to level 1 (GWh)'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
+        body: UI.table([{ label: i18n.t('month') }, { label: L('ផែនការ (GWh)', 'Plan (GWh)'), align: 'r' }, { label: L('ជាក់ស្តែង ប្រគល់ទៅប្រព័ន្ធបញ្ជូន (GWh)', 'Actual handed to Transmission (GWh)'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
     }
     const log = P.log.filter(x => x.kind === _plView);
     const nm = (k, key) => k === 'gen' ? UI.monthLabel(key) : key === 'EDC' ? L('សរុប EDC', 'EDC total') : (P.provinces.find(x => x.ab === key) ? L(P.provinces.find(x => x.ab === key).km, P.provinces.find(x => x.ab === key).en) : key);
@@ -309,7 +309,7 @@ const SetupScreen = (() => {
     if (!_formulaPlant) {
       const rowsF = plants.filter(p => _fxMiss ? !has(p.id) : has(p.id)).map(p => {
         const c = GenFormula.current(p.id), vs = GenFormula.versions(p.id), nx = vs.find(f => GenFormula.state(f) === 'future');
-        return { attrs: `data-fx-open="${p.id}"`, cls: 'row-click', cells: [`<strong>${UI.esc(p.name)}</strong>`, c ? `<code class="expr" title="${UI.esc('E = ' + GenFormula.expr(c.terms))}">E = ${GenFormula.expr(c.terms)}</code>` : `<span class="muted-sm">${L('មិនទាន់មាន', 'None yet')}</span>`,
+        return { attrs: `data-fx-open="${p.id}"`, cls: 'row-click', cells: [`<strong>${UI.esc(p.name)}</strong>`, c ? `<code class="expr" title="${UI.esc(GenFormula.expr(c.terms))}">${L('ថាមពលចេញ', 'Energy out')} = ${GenFormula.expr(c.terms)}</code>` : `<span class="muted-sm">${L('មិនទាន់មាន', 'None yet')}</span>`,
           c ? c.ver + ' · ' + c.from : '—', vs.length || '—', nx ? `<span class="badge badge-info">${nx.ver} · ${nx.from}</span>` : '—'] };
       });
       return {
@@ -332,7 +332,7 @@ const SetupScreen = (() => {
     const hero = cur ? `<div class="card fx-hero mb-md">
         <div class="fx-hero-main">
           <div class="fx-hero-top"><span class="badge badge-success">${L('ប្រើបច្ចុប្បន្ន', 'In force')} · ${cur.ver}</span><span class="muted-sm">${L('ចាប់ពី', 'from')} ${cur.from} · ${UI.esc(cur.ref)}</span></div>
-          <code class="fx-hero-expr">E = ${GenFormula.expr(cur.terms)}</code>
+          <code class="fx-hero-expr">${L('ថាមពលចេញ', 'Energy out')} = ${GenFormula.expr(cur.terms)}</code>
         </div>
         ${canEdit ? `<button class="btn btn-primary" data-fx-fix="${cur.id}">${UI.icon('wrench')} ${L('កែរូបមន្ត', 'Edit formula')}</button>` : ''}
       </div>` : '';
@@ -342,7 +342,7 @@ const SetupScreen = (() => {
       return `<span class="fx-acts"><button class="btn btn-ghost btn-sm" data-fx-see="${v.id}">${L('មើល', 'View')}</button>${canEdit && st === 'current' ? `<button class="btn btn-ghost btn-sm" data-fx-fix="${v.id}">${L('កែ', 'Edit')}</button>` : ''}${canEdit && st === 'future' ? `<button class="btn btn-ghost btn-sm" data-fx-edit="${v.id}">${L('កែ', 'Edit')}</button><button class="btn btn-ghost btn-sm" data-fx-del="${v.id}" title="${L('លុប', 'Delete')}">✕</button>` : ''}</span>`;
     };
     const verRows = vers.slice().reverse().map(v => ({ cls: v.id === _fxSel ? 'row-hl' : '', cells: [
-      `<strong>${v.ver}</strong>`, `<code class="expr" title="${UI.esc('E = ' + GenFormula.expr(v.terms))}">E = ${GenFormula.expr(v.terms)}</code>`, v.from,
+      `<strong>${v.ver}</strong>`, `<code class="expr" title="${UI.esc(GenFormula.expr(v.terms))}">${L('ថាមពលចេញ', 'Energy out')} = ${GenFormula.expr(v.terms)}</code>`, v.from,
       `<span title="${UI.esc((v.reason || '') + (v.by ? ' · ' + v.by : ''))}">${UI.esc(v.ref)}</span>` + (v.sample ? ' ' + UI.sampleBadge() : ''),
       `<span class="badge ${ST[GenFormula.state(v)][0]}">${ST[GenFormula.state(v)][1]}</span>`, _fxDiff(v), act(v),
     ] }));
@@ -366,7 +366,7 @@ const SetupScreen = (() => {
         $c.querySelectorAll('[data-fx-edit]').forEach(x => x.onclick = () => _fxEditor(x.dataset.fxEdit, GenFormula.find(x.dataset.fxEdit)));
         $c.querySelectorAll('[data-fx-del]').forEach(x => x.onclick = () => {
           const f = GenFormula.find(x.dataset.fxDel);
-          UI.formModal({ title: L('លុបកំណែ', 'Delete version') + ' ' + f.ver + ' · ' + UI.esc(P.name), intro: 'E = ' + GenFormula.expr(f.terms) + ' · ' + L('ពី', 'from') + ' ' + f.from,
+          UI.formModal({ title: L('លុបកំណែ', 'Delete version') + ' ' + f.ver + ' · ' + UI.esc(P.name), intro: L('ថាមពលចេញ', 'Energy out') + ' = ' + GenFormula.expr(f.terms) + ' · ' + L('ពី', 'from') + ' ' + f.from,
             fields: [{ id: 'reason', label: i18n.t('reason') + ' *', type: 'textarea' }], confirmText: L('លុប', 'Delete'),
             validate: v => v.reason ? '' : L('ត្រូវបញ្ចូលមូលហេតុ', 'Reason is required'),
             onSave: v => { const e = GenFormula.remove(f.id, v.reason); Toast.show(e.length ? e[0] : L('បានលុប', 'Deleted'), e.length ? 'warning' : 'success'); _fxSel = null; Router.reload(); } });
@@ -455,7 +455,7 @@ const SetupScreen = (() => {
     });
     const prev = () => {
       const probs = GenFormula.check(_formulaPlant, { from: '9999-12-31', ref: '-', reason: '-', terms }, id).filter(m => !/9999|ថ្ងៃ|date/i.test(m));
-      $('#fe-prev').innerHTML = `${L('មើលជាមុន', 'Preview')}: <code class="expr big">E = ${UI.esc(GenFormula.expr(terms)) || '—'}</code> ` +
+      $('#fe-prev').innerHTML = `${L('មើលជាមុន', 'Preview')}: <code class="expr big">${L('ថាមពលចេញ', 'Energy out')} = ${UI.esc(GenFormula.expr(terms)) || '—'}</code> ` +
         (probs.length ? `<span class="fx-bad" title="${UI.esc(probs.join(' · '))}">✗ ${L('មិនទាន់ត្រឹមត្រូវ', 'Not valid yet')} (${probs.length})</span>` : `<span class="fx-ok">✓ ${L('រូបមន្តត្រឹមត្រូវ', 'Valid formula')}</span>`);
     };
     bd.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { terms.push({ name: '', sign: b.dataset.add, meter: '', reg: b.dataset.add === '+' ? '2.8.0' : '1.8.0', note: '' }); render(); const ins = bd.querySelectorAll('[data-k="name"]'); ins[ins.length - 1].focus(); });
@@ -487,8 +487,8 @@ const SetupScreen = (() => {
       bind($c) {
         const b = $c.querySelector('#fx-trn-new');
         if (b) b.onclick = () => {
-          DataService.logAudit(L('កំណែរូបមន្តថ្មី', 'New formula version'), L('រូបមន្ត Loss បញ្ជូន', 'Transmission loss formulas'), L('រង់ចាំការអនុម័ត', 'waiting for approval'), 'trn');
-          Toast.show(L('កំណែថ្មីត្រូវការការអនុម័ត មុនចូលជាធរមាន · បានកត់ក្នុង Audit log', 'A new version needs approval before it takes effect · written to the audit log'), 'info', 4000);
+          DataService.logAudit(L('កំណែរូបមន្តថ្មី', 'New formula version'), L('រូបមន្ត Loss បញ្ជូន', 'Transmission loss formulas'), L('បានបង្កើតកំណែថ្មី', 'new version created'), 'trn');
+          Toast.show(L('បានបង្កើតកំណែថ្មី · ចូលជាធរមានតាមថ្ងៃដែលកំណត់ · បានកត់ក្នុង Audit log', 'New version created · takes effect from its date · written to the audit log'), 'success', 4000);
         };
       },
     };

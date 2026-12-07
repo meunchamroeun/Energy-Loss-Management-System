@@ -8,7 +8,7 @@
 
 i18n.add({
   dst_title:      { en: 'Distribution',                          km: 'ចែកចាយ' },
-  dst_sub:        { en: 'Loss levels 3–5: feeder → cabin / transformer → customers, with the data status. Alerts go to the provinces, ranked by kWh.', km: 'Loss កម្រិត ៣–៥៖ Feeder → កាប៊ីន / ត្រង់ស្វូ → អតិថិជន ជាមួយស្ថានភាពទិន្នន័យ។ ការជូនដំណឹងផ្ញើទៅខេត្ត តម្រៀបតាម kWh។' },
+  dst_sub:        { en: 'Distribution loss: feeder → cabin / transformer → customers, with the data status. Alerts go to the provinces, ranked by kWh.', km: 'Loss ចែកចាយ៖ Feeder → កាប៊ីន / ត្រង់ស្វូ → អតិថិជន ជាមួយស្ថានភាពទិន្នន័យ។ ការជូនដំណឹងផ្ញើទៅខេត្ត តម្រៀបតាម kWh។' },
   dst_sub_trend:  { en: 'Loss by province against the 2026 plan, with the monthly trend', km: 'Loss តាមខេត្ត ធៀបផែនការ ២០២៦ ជាមួយនិន្នាការប្រចាំខែ' },
   hi_btn:         { en: 'Import history',                       km: 'នាំចូលប្រវត្តិ' },
   hi_title:       { en: 'Loss history files',                   km: 'ឯកសារប្រវត្តិ Loss' },
@@ -34,9 +34,9 @@ i18n.add({
   op_after:       { en: 'after cabin #{{n}}',                    km: 'បន្ទាប់ពីកាប៊ីនទី {{n}}' },
   op_move:        { en: 'Record Open point move',                km: 'កត់ត្រាការប្តូរ Open point' },
   op_pos:         { en: 'New position (cabin #)',                km: 'ទីតាំងថ្មី (កាប៊ីនទី)' },
-  e_from_trn:     { en: 'E from Transmission',                   km: 'E ពីនាយកដ្ឋានបញ្ជូន' },
+  e_from_trn:     { en: 'Feeder energy from Transmission',       km: 'ថាមពល Feeder ពីនាយកដ្ឋានបញ្ជូន' },
   cabin_out:      { en: 'Cabin meters',                          km: 'នាឡិកាស្ទង់កាប៊ីន' },
-  l3_pair:        { en: 'L3 loss of the pair',                   km: 'Loss L3 នៃគូ' },
+  l3_pair:        { en: 'Feeder loss of the pair',               km: 'Loss Feeder នៃគូ' },
   check_total:    { en: 'EDC CHECK (kWh)',                       km: 'EDC CHECK (kWh)' },
   sale_kwh:       { en: 'Consumption (kWh)',                     km: 'ថាមពលប្រើប្រាស់ (kWh)' },
   diff_kwh:       { en: 'Difference (kWh)',                      km: 'ភាពខុសគ្នា (kWh)' },
@@ -132,7 +132,7 @@ const DistributionScreen = (() => {
           right: `<select class="filter-select" id="d-feeder">${feeders.map(f => `<option ${f === _feederSel ? 'selected' : ''}>${f}</option>`).join('')}</select>`,
           body: `<div class="net-tree">
               <div class="net-node net-gs">${gs}</div><div class="net-arrow">→</div>
-              <div class="net-node net-fd">${_feederSel}<small>${UI.gwh((TrnData.feederE(m).find(f => f.key === _feederSel) || {}).kwh, 2)} GWh · E</small></div><div class="net-arrow">→</div>
+              <div class="net-node net-fd">${_feederSel}<small>${UI.gwh((TrnData.feederE(m).find(f => f.key === _feederSel) || {}).kwh, 2)} GWh</small></div><div class="net-arrow">→</div>
               <div class="net-cabins">${onF.map(c => `<span class="net-cab ty-${c.type}" title="${c.dp} · ${i18n.t('ty_' + c.type)} · ${c.kva} kVA">${c.dp}</span>`).join('')}</div>
             </div>
             <div class="st-legend" style="justify-content:flex-start;margin-top:8px">${['mv', 'lv', 'check', 'none'].map(tyChip).join('')}</div>
@@ -178,13 +178,13 @@ const DistributionScreen = (() => {
 
     return {
       actions: `<button class="btn btn-primary btn-sm" id="op-add" data-need="enter:dst">${UI.icon('plus')} ${i18n.t('op_move')}</button>`,
-      html: UI.card({ title: L('Loss L3 តាមគូ Feeder', 'L3 loss by feeder pair') + ' · ' + UI.monthLabel(m),
-          sub: L('E = F1 + F2 + TL + NTL · គណនាជាគូ ព្រោះ Open point ផ្លាស់បន្ទុករវាង Feeder · MWh', 'E = F1 + F2 + TL + NTL · computed per pair because the Open point moves load between feeders · MWh'),
+      html: UI.card({ title: L('Loss Feeder តាមគូ Feeder', 'Feeder loss by feeder pair') + ' · ' + UI.monthLabel(m),
+          sub: L('គណនាជាគូ ព្រោះ Open point ផ្លាស់បន្ទុករវាង Feeder · MWh', 'Computed per pair because the Open point moves load between feeders · MWh'),
           right: UI.sampleBadge(),
-          body: UI.table([{ label: i18n.t('pair') }, { label: i18n.t('set') }, { label: 'Feeder' }, { label: 'E (A)', align: 'r' }, { label: 'E (B)', align: 'r' },
+          body: UI.table([{ label: i18n.t('pair') }, { label: i18n.t('set') }, { label: 'Feeder' }, { label: L('Feeder ទី១', 'Feeder 1'), align: 'r' }, { label: L('Feeder ទី២', 'Feeder 2'), align: 'r' },
             { label: i18n.t('e_from_trn'), align: 'r' }, { label: i18n.t('cabin_out'), align: 'r' }, { label: i18n.t('l3_pair'), align: 'r' }, { label: i18n.t('status') }], pairRows) +
-            `<div class="note-line">${L('សំណុំ ២ មិនទាន់ភ្ជាប់ HES ដូច្នេះ L3 «បាត់ទិន្នន័យ»។', 'Set 2 is not on HES yet, so L3 is Missing.')}</div>`, cls: 'mb-md' }) +
-        UI.card({ title: `${p.id} · ${p.a} ${UI.icon('arrow-left-right', { cls: 'ic-inline' })} ${p.b}`, sub: L('ពណ៌ខៀវ = ផ្គត់ផ្គង់ពី Feeder A · ពណ៌បៃតង = Feeder B · ស្ថានភាពនៅចុងខែ', 'Blue = supplied from feeder A · green = feeder B · state at month end'),
+            `<div class="note-line">${L('សំណុំ ២ មិនទាន់ភ្ជាប់ HES ដូច្នេះ Loss Feeder «បាត់ទិន្នន័យ»។', 'Set 2 is not on HES yet, so its feeder loss is Missing.')}</div>`, cls: 'mb-md' }) +
+        UI.card({ title: `${p.id} · ${p.a} ${UI.icon('arrow-left-right', { cls: 'ic-inline' })} ${p.b}`, sub: L(`ពណ៌ខៀវ = ផ្គត់ផ្គង់ពី ${p.a} · ពណ៌បៃតង = ${p.b} · ស្ថានភាពនៅចុងខែ`, `Blue = supplied from ${p.a} · green = ${p.b} · state at month end`),
           right: `<select class="filter-select" id="op-pair">${d.pairs.map(r => `<option ${r.id === _pair ? 'selected' : ''}>${r.id}</option>`).join('')}</select>`,
           body: `<div class="pr-wrap"><svg viewBox="0 0 ${W} ${H}" class="pr-svg">${g}</svg></div>` +
             UI.table([{ label: 'ID' }, { label: i18n.t('ch_date') }, { label: i18n.t('open_point') }, { label: i18n.t('reason') }],
@@ -279,11 +279,11 @@ const DistributionScreen = (() => {
       html: `<div class="kpi-grid">
           ${UI.kpi({ label: L('កាប៊ីន EDC CHECK សាកល្បង', 'Pilot EDC CHECK cabins'), value: cs.length, sub: L('សំណុំ ១–៣', 'Sets 1–3'), badge: UI.studyBadge('') })}
           ${UI.kpi({ label: i18n.t('same_period'), value: same, sub: i18n.t('r1'), badge: UI.sampleBadge() })}
-          ${UI.kpi({ label: i18n.t('rs_period'), value: cs.length - same, sub: L('មិនគណនា L4/L5 ទេ', 'L4/L5 not calculated'), badge: UI.sampleBadge(), tone: 'warn' })}
+          ${UI.kpi({ label: i18n.t('rs_period'), value: cs.length - same, sub: L('មិនគណនា Loss កាប៊ីនទេ', 'cabin loss not calculated'), badge: UI.sampleBadge(), tone: 'warn' })}
           ${UI.kpi({ label: L('Billing ខែនេះ', 'Billing this month'), value: d.billingUploaded ? UI.icon('check', { cls: 'ic-kpi ok' }) : UI.icon('minus', { cls: 'ic-kpi' }), sub: d.billingUploaded ? L('បាន Upload ចូល OMMD', 'uploaded to OMMD') : i18n.t('rs_billing'), badge: UI.status(d.billingUploaded ? 'measured' : 'missing') })}
         </div>` +
         UI.card({ title: i18n.t('pg_dst_period') + ' · ' + UI.monthLabel(m),
-          sub: L('Loss កម្រិត ៤–៥ គណនាតែពេលទិន្នន័យ EDC CHECK និង Billing ស្ថិតក្នុងរយៈពេលដូចគ្នា។ រយៈពេលទាំងពីរបង្ហាញនៅជិតលទ្ធផល។', 'Loss levels 4–5 are calculated only when EDC CHECK and billing data cover the same period. Both periods are shown next to the result.'),
+          sub: L('Loss កាប៊ីនគណនាតែពេលទិន្នន័យ EDC CHECK និង Billing ស្ថិតក្នុងរយៈពេលដូចគ្នា។ រយៈពេលទាំងពីរបង្ហាញនៅជិតលទ្ធផល។', 'Cabin loss is calculated only when EDC CHECK and billing data cover the same period. Both periods are shown next to the result.'),
           right: UI.sampleBadge(),
           body: UI.table([{ label: i18n.t('cabin') }, { label: 'Feeder' }, { label: i18n.t('check_period') }, { label: i18n.t('bill_period') }, { label: 'Billing' },
             { label: i18n.t('same_period') }, { label: 'EDC CHECK' }, { label: L('លទ្ធផល', 'Result') }], rows) +
@@ -385,8 +385,8 @@ const DistributionScreen = (() => {
         if (tr) {
           const ms = DataService.MONTHS, bs = ms.map(DataService.balance);
           Chart.line(tr, [
-            { label: i18n.t('trn_series') + ' (L1+L2)', color: 'var(--c-chart-1)', data: bs.map(b => +b.trn.pct.toFixed(2)) },
-            { label: i18n.t('dst_series') + ' (L3–L5)', color: 'var(--c-chart-2)', data: bs.map(b => b.dst.pct), flags: bs.map(b => b.dst.negative) },
+            { label: i18n.t('trn_series'), color: 'var(--c-chart-1)', data: bs.map(b => +b.trn.pct.toFixed(2)) },
+            { label: i18n.t('dst_series'), color: 'var(--c-chart-2)', data: bs.map(b => b.dst.pct), flags: bs.map(b => b.dst.negative) },
           ], ms.map(x => UI.monthLabel(x, true)), { unit: '%', refLines: [{ value: SetupData.plans().edc, color: 'var(--c-success)', label: L('ផែនការចែកចាយ ', 'Distribution plan ') + SetupData.plans().edc.toFixed(2) + '%' }] });
         }
         Chart.bar($c.querySelector('#pv-chart'), [

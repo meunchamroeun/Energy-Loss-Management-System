@@ -171,7 +171,7 @@ const NetworkScreen = (() => {
         <div class="hier-node-stats">
           <span class="hier-stat-pill">${g.feeders.length} ${g.feeders.length === 1 ? i18n.t('nt_feeder1') : i18n.t('nt_feeders')}</span>
           <span class="hier-stat-pill">${cabs} ${i18n.t('nt_cabins')}</span>
-          <span class="hier-stat-pill">E ${UI.gwh(kwh, 2)} GWh</span>
+          <span class="hier-stat-pill">${i18n.L("ចេញតាម Feeder", "Out on feeders")} ${UI.gwh(kwh, 2)} GWh</span>
         </div>
       </div>
       <div class="hier-children ${open ? '' : 'hier-hidden'}">${g.feeders.map(_feederBlock).join('')}</div>
@@ -188,9 +188,9 @@ const NetworkScreen = (() => {
         <span class="hier-sub-icon" style="color:var(--c-primary);">${ICO.feeder}</span>
         <div class="hier-sub-info"><span class="hier-sub-id">${f.pilot ? 'EDC CHECK · ' + i18n.t('set') + ' ' + f.pilot.replace(/\D/g, '') : L('ក្រៅសាកល្បង', 'outside the pilot')}</span>
           <span class="hier-sub-name">${f.key}</span>
-          <span class="hier-sub-kv">22 kV · E ${UI.gwh(f.kwh, 2)} GWh</span></div>
+          <span class="hier-sub-kv">22 kV · ${UI.gwh(f.kwh, 2)} GWh</span></div>
         <div class="hier-node-stats">
-          ${p ? `<span class="hier-stat-pill" style="color:${col};border-color:${col}30;">L3 ${pctTxt(p.pct)} · ${i18n.t('nt_pair', { p: p.id })}</span>` : ''}
+          ${p ? `<span class="hier-stat-pill" style="color:${col};border-color:${col}30;">Loss ${pctTxt(p.pct)} · ${i18n.t('nt_pair', { p: p.id })}</span>` : ''}
           <span class="hier-stat-pill">${f.cabins.length} ${i18n.t('nt_cabins')}</span>
           <span class="hier-stat-pill">${nCust} ${i18n.t('mt_customers')}</span>
           ${UI.status(f.status || 'missing')}

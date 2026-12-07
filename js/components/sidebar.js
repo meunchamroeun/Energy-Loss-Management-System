@@ -52,7 +52,7 @@ i18n.add({
   pg_setup_tariffs: { en: 'Tariff tables',       km: 'តារាងតម្លៃ' },
   sg_gen_confirm: { en: 'Monthly confirmation',  km: 'ការបញ្ជាក់ប្រចាំខែ' },
   pg_gen_confirm: { en: 'Monthly confirmation',  km: 'ការបញ្ជាក់ប្រចាំខែ' },
-  sg_trn_loss:    { en: 'L1 + L2 loss',          km: 'Loss L1 + L2' },
+  sg_trn_loss:    { en: 'Transmission loss',     km: 'Loss បញ្ជូន' },
   sg_trn_src:     { en: 'Sources',               km: 'ប្រភព' },
   sg_trn_change:  { en: 'Changes',               km: 'ការផ្លាស់ប្តូរ' },
   sg_trn_cutoff:  { en: 'Cut-off',               km: 'ថ្ងៃកត់' },

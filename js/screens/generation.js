@@ -20,7 +20,7 @@ i18n.add({
   rd_aligned:    { en: 'aligned to month end',        km: 'ស្របនឹងចុងខែ' },
   rd_off:        { en: '{{n}} day(s) before month end', km: 'មុនចុងខែ {{n}} ថ្ងៃ' },
   mc_title:      { en: 'Monthly confirmation by plant', km: 'ការបញ្ជាក់ប្រចាំខែ តាមរោងចក្រ' },
-  mc_sub:        { en: 'Energy out A, data status and open Main/Backup alerts', km: 'ថាមពលចេញ A ស្ថានភាពទិន្នន័យ និងការជូនដំណឹង Main/Backup' },
+  mc_sub:        { en: 'Energy out, data status and open Main/Backup alerts', km: 'ថាមពលចេញ ស្ថានភាពទិន្នន័យ និងការជូនដំណឹង Main/Backup' },
   mc_btn:        { en: 'Confirm month',               km: 'បញ្ជាក់ខែ' },
   mc_open_mb:    { en: 'Open Main/Backup',            km: 'Main/Backup នៅបើក' },
   mc_by:         { en: 'Confirmed by',                km: 'បញ្ជាក់ដោយ' },
@@ -63,7 +63,7 @@ i18n.add({
   st_history:    { en: 'Status history',              km: 'ប្រវត្តិស្ថានភាព' },
   rollover:      { en: 'Rollover at',                 km: 'វិលខួបនៅ' },
   registers:     { en: 'Registers',                   km: 'Register' },
-  gs_b:          { en: 'B at GS',                     km: 'B នៅ GS' },
+  gs_b:          { en: 'Received at GS',              km: 'ទទួលនៅ GS' },
   gwf_title:      { en: 'Monthly work flow',           km: 'លំហូរការងារប្រចាំខែ' },
   gwf_1:          { en: 'Data in',                     km: 'ទិន្នន័យចូល' },
   gwf_1s:         { en: 'HES or manual entry in OMMD', km: 'HES ឬបញ្ចូលដោយដៃក្នុង OMMD' },
@@ -71,12 +71,12 @@ i18n.add({
   gwf_2s:         { en: 'Value status · Main/Backup',  km: 'ស្ថានភាពតម្លៃ · Main/Backup' },
   gwf_3:          { en: 'Calculation',                 km: 'ការគណនា' },
   gwf_3s:         { en: 'Gross, auxiliary, net · test and wheeling out', km: 'សរុប ប្រើក្នុង សុទ្ធ · ដកតេស្ត និង wheeling' },
-  gwf_4:          { en: 'A beside B',                  km: 'A ក្បែរ B' },
+  gwf_4:          { en: 'Compare with GS',             km: 'ប្រៀបធៀបនឹង GS' },
   gwf_4s:         { en: 'Energy out beside energy received at GS', km: 'ថាមពលចេញ ក្បែរថាមពលទទួលនៅ GS' },
   gwf_5:          { en: 'Confirm', km: 'បញ្ជាក់' },
   gwf_5s:         { en: 'Generation Dept',             km: 'នាយកដ្ឋានផលិតកម្ម' },
-  gwf_6:          { en: 'Hand over A to L1',           km: 'ប្រគល់ A ទៅ L1' },
-  gwf_6s:         { en: 'Received by level L1',        km: 'កម្រិត L1 ទទួល' },
+  gwf_6:          { en: 'Hand over to Transmission',   km: 'ប្រគល់ទៅប្រព័ន្ធបញ្ជូន' },
+  gwf_6s:         { en: 'Received by Transmission',    km: 'ប្រព័ន្ធបញ្ជូនទទួល' },
   gwf_waiting:    { en: '{{n}} reading(s) waiting',    km: 'រង់ចាំអំណាន {{n}}' },
   gwf_open:       { en: '{{n}} open alert(s)',         km: 'ការជូនដំណឹងនៅបើក {{n}}' },
   gwf_est:        { en: '{{n}} estimated',             km: 'ប៉ាន់ស្មាន {{n}}' },
@@ -88,7 +88,7 @@ i18n.add({
   lk_request:    { en: 'Reopen', km: 'បើកខែវិញ' },
   lk_request_msg:{ en: 'Reason for reopening this month. It is written to the audit log.', km: 'មូលហេតុនៃការបើកខែនេះវិញ។ កត់ក្នុង Audit log។' },
   lk_reject:     { en: 'Reject',                      km: 'បដិសេធ' },
-  lk_reopened:   { en: 'Month reopened · confirm and hand over A again', km: 'ខែបានបើកវិញ · ត្រូវបញ្ជាក់ និងប្រគល់ A ម្តងទៀត' },
+  lk_reopened:   { en: 'Month reopened · confirm and hand over again', km: 'ខែបានបើកវិញ · ត្រូវបញ្ជាក់ និងប្រគល់ម្តងទៀត' },
   lk_reason:     { en: 'Reason',                      km: 'មូលហេតុ' },
   pa_note:       { en: 'No monthly energy-out plan is set yet, so only the actual is drawn. Enter the plan in System Configuration › Plans to draw the plan line.', km: 'មិនទាន់កំណត់ផែនការថាមពលចេញប្រចាំខែ ដូច្នេះបង្ហាញតែជាក់ស្តែង។ បញ្ចូលផែនការនៅ ការកំណត់ប្រព័ន្ធ › ផែនការ ដើម្បីបង្ហាញខ្សែផែនការ។' },
 });
@@ -870,10 +870,10 @@ const GenerationScreen = (() => {
       r.test ? UI.kwh(r.test) : '—', r.preCod ? UI.kwh(r.preCod) : '—',
       r.billable === null ? '—' : UI.kwh(r.billable),
       _gsCell(r, m),
-      r.direct ? `<span class="badge badge-info">${i18n.t('direct_supply')}</span>` : 'A → L1',
+      r.direct ? `<span class="badge badge-info">${i18n.t('direct_supply')}</span>` : L('ទៅប្រព័ន្ធបញ្ជូន', 'to Transmission'),
       UI.status(r.status),
     ] })).concat(_newPlants().map(r => ({ cells: [`<strong>${UI.esc(r.name)}</strong>`, UI.esc(r.type), r.kv ? r.kv + ' kV' : '—', UI.noData(), '—', '—', '—', '—',
-      r.direct === 'yes' ? `<span class="badge badge-info">${i18n.t('direct_supply')}</span>` : 'A → L1', _newPlantState(r)] })));
+      r.direct === 'yes' ? `<span class="badge badge-info">${i18n.t('direct_supply')}</span>` : L('ទៅប្រព័ន្ធបញ្ជូន', 'to Transmission'), _newPlantState(r)] })));
 
     const ms = DataService.MONTHS;
     const bs = ms.map(DataService.balance);
@@ -887,7 +887,7 @@ const GenerationScreen = (() => {
       html: `<div class="kpi-grid">
           ${UI.kpi({ label: i18n.t('out_physical'), value: UI.gwh(sum('phys')) + ' <small>GWh</small>', sub: UI.monthLabel(m), badge: UI.sampleBadge() })}
           ${UI.kpi({ label: i18n.t('out_a') + ' (230/115 kV)', value: UI.gwh(b.aTrn) + ' <small>GWh</small>', sub: L('ភ្ជាប់នាឡិកាស្ទង់រោងចក្រ → នាឡិកាស្ទង់ខ្សែ GS', 'plant meter → GS line meter'), badge: m === '2026-10' ? UI.studyBadge('6.A.1') : UI.sampleBadge() })}
-          ${UI.kpi({ label: i18n.t('direct_supply'), value: UI.gwh(b.direct) + ' <small>GWh</small>', sub: L('ជួរដាច់ដោយឡែកក្នុង L1', 'separate line in L1'), badge: UI.sampleBadge() })}
+          ${UI.kpi({ label: i18n.t('direct_supply'), value: UI.gwh(b.direct) + ' <small>GWh</small>', sub: L('ជួរដាច់ដោយឡែក', 'separate line'), badge: UI.sampleBadge() })}
           ${UI.kpi({ label: i18n.t('pg_bal_confirm'), value: cf.state === 'confirmed' ? UI.icon('check', { cls: 'ic-kpi ok' }) : UI.icon('clock', { cls: 'ic-kpi' }), sub: cf.state === 'confirmed' ? cf.date : i18n.t('cf_pending'),
               badge: (openMB ? `<span class="badge badge-error">${openMB} Main/Backup</span> ` : '') + (estimated ? `<span class="badge badge-warning">${estimated} ${i18n.t('st_estimated')}</span>` : ''), tone: cf.state === 'confirmed' ? '' : 'warn' })}
         </div>` +
@@ -911,7 +911,7 @@ const GenerationScreen = (() => {
         $c.querySelector('#eo-csv').onclick = () => ExportService.csv('ELMS_energy_out_A_' + m, [
           'Plant', 'Type', 'Voltage', 'Physical kWh', 'Test kWh', 'Pre-COD kWh', 'Billable kWh', 'Hand-over', 'Data status', 'Source',
         ], rows.map(r => [r.agg || r.code, r.type ? i18n.t(r.type) : '', r.kv, r.phys === null ? '' : Math.round(r.phys), Math.round(r.test || 0), Math.round(r.preCod || 0),
-          r.billable === null ? '' : Math.round(r.billable), r.direct ? 'Direct supply' : 'A to L1', r.status, 'sample']));
+          r.billable === null ? '' : Math.round(r.billable), r.direct ? 'Direct supply' : 'To Transmission', r.status, 'sample']));
 
         const $cf = $c.querySelector('#eo-confirm');
         if ($cf) $cf.onclick = () => _confirmMonth(m);

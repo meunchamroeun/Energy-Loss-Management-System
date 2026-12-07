@@ -162,15 +162,15 @@ const SetupData = (() => {
     ['2026-11-18 09:12', 'Sophea · EDC‑ICT', 'au_upload', 'Phnom Penh · 2026-10', 'au_d_rows', 'dst'],
     ['2026-11-17 16:40', 'Dara', 'au_manual', 'GS39 · Transformer 4', 'au_d_reading', 'trn'],
     ['2026-11-17 10:05', 'Vanna', 'au_ack', 'HPLSS2 · M2/B2', 'au_d_ack', 'gen'],
-    ['2026-11-12 14:22', 'System', 'au_recalc', '2026-10 · L1–L2', 'au_d_recalc', 'trn'],
-    ['2026-11-06 08:51', 'Vanna', 'au_confirm', '2026-10 · A', 'au_d_pending', 'gen'],
-    ['2026-10-18 15:30', 'Sokha', 'au_confirm', '2026-09 · L3–L5', 'au_d_ok', 'dst'],
+    ['2026-11-12 14:22', 'System', 'au_recalc', ['2026-10 · Loss បញ្ជូន', '2026-10 · Transmission loss'], 'au_d_recalc', 'trn'],
+    ['2026-11-06 08:51', 'Vanna', 'au_confirm', ['2026-10 · ថាមពលចេញ', '2026-10 · Energy out'], 'au_d_pending', 'gen'],
+    ['2026-10-18 15:30', 'Sokha', 'au_confirm', ['2026-09 · Loss ចែកចាយ', '2026-09 · Distribution loss'], 'au_d_ok', 'dst'],
     ['2026-10-14 11:02', 'Dara', 'au_meter', 'GS10 · Feeder 5', 'au_d_replace', 'trn'],
-    ['2026-10-12 17:45', 'Dara', 'au_confirm', '2026-09 · B, E', 'au_d_ok', 'trn'],
-    ['2026-10-06 09:20', 'Vanna', 'au_confirm', '2026-09 · A', 'au_d_ok', 'gen'],
+    ['2026-10-12 17:45', 'Dara', 'au_confirm', ['2026-09 · ថាមពលទទួល និងចេញនៅអនុស្ថានីយ៍', '2026-09 · Energy in and out at substations'], 'au_d_ok', 'trn'],
+    ['2026-10-06 09:20', 'Vanna', 'au_confirm', ['2026-09 · ថាមពលចេញ', '2026-09 · Energy out'], 'au_d_ok', 'gen'],
     ['2026-09-02 10:10', 'Sophea · EDC‑ICT', 'au_thresh', 'dst_cab', 'au_d_thresh', 'dst'],
     ['2026-08-03 13:15', 'Sophea · EDC‑ICT', 'au_mult', 'P415', 'au_d_mult', 'dst'],
-  ].map(r => ({ at: r[0], user: r[1], what: r[2], target: r[3], detail: r[4], dept: r[5], seed: true }));
+  ].map(r => ({ at: r[0], user: r[1], what: r[2], get target() { return Array.isArray(r[3]) ? i18n.L(r[3][0], r[3][1]) : r[3]; }, detail: r[4], dept: r[5], seed: true }));
   function audit() {
     const mine = (Storage.get('audit') || []).map(a => Object.assign({ dept: '' }, a));
     return mine.concat(AUDIT_BASE);

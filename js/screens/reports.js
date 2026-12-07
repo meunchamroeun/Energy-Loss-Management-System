@@ -16,7 +16,7 @@ i18n.add({
   rp_gen_rank:   { en: 'Plants by energy out',       km: 'រោងចក្រតាមថាមពលចេញ' },
   rp_dst_prov:   { en: 'Loss by province against the 2026 plan', km: 'Loss តាមខេត្ត ធៀបផែនការ ២០២៦' },
   rp_dst_cab:    { en: 'Top cabins by loss kWh',         km: 'កាប៊ីន Loss kWh ខ្ពស់បំផុត' },
-  rp_all_title:  { en: 'Five-level summary · A → B → E → customers', km: 'សង្ខេប ៥ កម្រិត · A → B → E → អតិថិជន' },
+  rp_all_title:  { en: 'Five-level summary · plant to customer', km: 'សង្ខេប ៥ កម្រិត · ពីរោងចក្រដល់អតិថិជន' },
   rp_all_sub:    { en: 'Same figures as the Dashboard',  km: 'តួលេខដូច Dashboard' },
   rp_phys_inj:   { en: 'Physical injection',             km: 'ថាមពលចាក់ចូលបណ្តាញ' },
   rp_sold:       { en: 'Sold to customers',              km: 'លក់ឱ្យអតិថិជន' },
@@ -67,7 +67,7 @@ const ReportsScreen = (() => {
       html: `<div class="kpi-grid">
           ${UI.kpi({ icon: 'zap', label: i18n.t('rp_phys_inj'), value: UI.gwh(b.A) + ' <small>GWh</small>', sub: UI.monthLabel(m) })}
           ${UI.kpi({ icon: 'activity', label: i18n.t('out_a') + ' (230/115 kV)', value: UI.gwh(b.aTrn) + ' <small>GWh</small>', sub: L('ទៅបណ្តាញបញ្ជូន', 'into transmission') })}
-          ${UI.kpi({ icon: 'split', label: i18n.t('direct_supply'), value: UI.gwh(b.direct) + ' <small>GWh</small>', sub: L('ជួរដាច់ដោយឡែកក្នុងកម្រិត ១', 'separate line in level 1') })}
+          ${UI.kpi({ icon: 'split', label: i18n.t('direct_supply'), value: UI.gwh(b.direct) + ' <small>GWh</small>', sub: L('ជួរដាច់ដោយឡែក', 'separate line') })}
           ${UI.kpi({ icon: 'check-circle', label: i18n.t('pg_gen_confirm'), value: cf.state === 'confirmed' ? i18n.t('cf_confirmed') : i18n.t('cf_pending'), sub: cf.state === 'confirmed' ? UI.who(cf.by) + ' · ' + cf.date : UI.monthLabel(m), tone: cf.state === 'confirmed' ? 'ok' : 'warn' })}
         </div>` +
         row(rankCard(UI.icon('zap') + ' ' + i18n.t('rp_gen_rank'), 'GWh · ' + UI.monthLabel(m) + ' · ' + L('១០ ខ្ពស់បំផុត', 'top 10'), rank), att(items)) +
@@ -93,8 +93,8 @@ const ReportsScreen = (() => {
     const items = TrnData.alerts(m).map(a => ({ id: UI.esc(a.where), val: a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', sub: i18n.L(a.type_km, a.type_en), sev: a.type_en === 'Negative loss' ? 'error' : 'warning' }));
     const rd = TrnData.readings(m), ok = rd.filter(r => r.complete).length;
     body.html = `<div class="kpi-grid">
-        ${UI.kpi({ icon: 'activity', label: 'L1', value: UI.num(b.l1.pct, 2) + '%', sub: UI.gwh(b.l1.kwh, 2) + ' GWh', badge: UI.status(b.l1.status) })}
-        ${UI.kpi({ icon: 'activity', label: 'L2', value: UI.num(b.l2.pct, 2) + '%', sub: UI.gwh(b.l2.kwh, 2) + ' GWh', badge: UI.status(b.l2.status) })}
+        ${UI.kpi({ icon: 'activity', label: i18n.t('nm_l1'), value: UI.num(b.l1.pct, 2) + '%', sub: UI.gwh(b.l1.kwh, 2) + ' GWh', badge: UI.status(b.l1.status) })}
+        ${UI.kpi({ icon: 'activity', label: i18n.t('nm_l2'), value: UI.num(b.l2.pct, 2) + '%', sub: UI.gwh(b.l2.kwh, 2) + ' GWh', badge: UI.status(b.l2.status) })}
         ${UI.kpi({ icon: 'layers', label: L('Loss បញ្ជូន', 'Transmission loss'), value: UI.num(b.trn.pct, 2) + '%', sub: UI.gwh(b.trn.kwh, 2) + ' GWh' })}
         ${UI.kpi({ icon: 'check-circle', label: L('GS អំណានគ្រប់', 'GS with all readings'), value: `${ok}/${rd.length}`, sub: L('ថ្ងៃកត់ ២៤:០០', 'cut-off 24:00'), tone: ok === rd.length ? 'ok' : 'warn' })}
       </div>` +
@@ -117,7 +117,7 @@ const ReportsScreen = (() => {
     return {
       actions: `<button class="btn btn-ghost btn-sm" id="rd-csv">${i18n.t('export_csv')}</button>`,
       html: `<div class="kpi-grid">
-          ${UI.kpi({ icon: 'activity', label: 'L3–L5 · ' + UI.monthLabel(m), value: b.dst.pct === null ? UI.noData() : UI.num(b.dst.pct, 2) + '%', sub: L('ផែនការ 5.60%', 'plan 5.60%'), badge: UI.status(b.dst.status) })}
+          ${UI.kpi({ icon: 'activity', label: i18n.t('dash_kpi_dst') + ' · ' + UI.monthLabel(m), value: b.dst.pct === null ? UI.noData() : UI.num(b.dst.pct, 2) + '%', sub: L('ផែនការ 5.60%', 'plan 5.60%'), badge: UI.status(b.dst.status) })}
           ${UI.kpi({ icon: 'trend-down', label: L('ខេត្តលើសផែនការ', 'Provinces above plan'), value: `${over}/${P.length}`, sub: i18n.t('ytd_2026'), tone: over ? 'warn' : 'ok' })}
           ${UI.kpi({ icon: 'alert-triangle', label: L('ខេត្តមានខែអវិជ្ជមាន', 'Provinces with negative months'), value: P.filter(p => p.neg).length, sub: L('មិនចូលនិន្នាការ', 'held out of the trend') })}
           ${UI.kpi({ icon: 'gauge', label: i18n.t('alert_threshold'), value: `${T.pct}% · ${UI.num(T.kwh)} kWh`, sub: L('% និង kWh រួមគ្នា', '% and kWh together') })}
@@ -140,10 +140,10 @@ const ReportsScreen = (() => {
     const b = DataService.balance(m);
     return {
       html: `<div class="kpi-grid">
-          ${UI.kpi({ icon: 'zap', label: 'A · ' + i18n.t('out_a'), value: UI.gwh(b.A) + ' <small>GWh</small>', sub: UI.monthLabel(m) })}
-          ${UI.kpi({ icon: 'activity', label: 'L1', value: UI.num(b.l1.pct, 2) + '%', sub: UI.gwh(b.l1.kwh, 2) + ' GWh', badge: UI.status(b.l1.status) })}
-          ${UI.kpi({ icon: 'activity', label: 'L2', value: UI.num(b.l2.pct, 2) + '%', sub: UI.gwh(b.l2.kwh, 2) + ' GWh', badge: UI.status(b.l2.status) })}
-          ${UI.kpi({ icon: 'layers', label: 'L3–L5', value: b.dst.pct === null ? UI.noData() : UI.num(b.dst.pct, 2) + '%', sub: b.dst.sold === null ? i18n.t('dash_dst_missing') : i18n.t('rp_sold') + ' ' + UI.gwh(b.dst.sold, 1) + ' GWh', badge: UI.status(b.dst.status) })}
+          ${UI.kpi({ icon: 'zap', label: i18n.t('nm_a'), value: UI.gwh(b.A) + ' <small>GWh</small>', sub: UI.monthLabel(m) })}
+          ${UI.kpi({ icon: 'activity', label: i18n.t('nm_l1'), value: UI.num(b.l1.pct, 2) + '%', sub: UI.gwh(b.l1.kwh, 2) + ' GWh', badge: UI.status(b.l1.status) })}
+          ${UI.kpi({ icon: 'activity', label: i18n.t('nm_l2'), value: UI.num(b.l2.pct, 2) + '%', sub: UI.gwh(b.l2.kwh, 2) + ' GWh', badge: UI.status(b.l2.status) })}
+          ${UI.kpi({ icon: 'layers', label: i18n.t('dash_kpi_dst'), value: b.dst.pct === null ? UI.noData() : UI.num(b.dst.pct, 2) + '%', sub: b.dst.sold === null ? i18n.t('dash_dst_missing') : i18n.t('rp_sold') + ' ' + UI.gwh(b.dst.sold, 1) + ' GWh', badge: UI.status(b.dst.status) })}
         </div>` +
         UI.card({ title: UI.icon('layers') + ' ' + i18n.t('rp_all_title'), sub: i18n.t('rp_all_sub') + ' · ' + UI.monthLabel(m), right: UI.statusLegend(), body: DashboardScreen.flowHTML(b), cls: 'mb-md' }) +
         UI.card({ title: i18n.t('dash_levels'), sub: UI.monthLabel(m), body: DashboardScreen.levelsTable(b), cls: 'mb-md' }),
