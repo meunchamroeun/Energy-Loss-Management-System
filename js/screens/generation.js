@@ -334,8 +334,6 @@ const GenerationScreen = (() => {
         <div class="form-group"><label class="form-label">${L('ផែនការប្រចាំឆ្នាំ ២០២៦ (kWh)', 'Annual plan 2026 (kWh)')} <span class="req">*</span></label><input class="form-input" id="pm-plan" inputmode="numeric" value="${r.plan === '' ? '' : r.plan}"><div class="form-hint" id="pm-plan-flag"></div></div>
         ${id ? `<div class="form-group" id="pm-why-g" style="display:none"><label class="form-label">${L('មូលហេតុកែប្រែផែនការ', 'Reason for changing the plan')} <span class="req">*</span></label><input class="form-input" id="pm-planWhy"></div>` : ''}
         <div class="form-group"><label class="form-label">${L('កំណត់សម្គាល់', 'Note')}</label><input class="form-input" id="pm-note" value="${UI.esc(r.note || '')}"></div>
-        <div class="rg-top gm-step"><span>${L('លេខកូដស្រង់អំណាន និងតារាងតម្លៃ', 'Reading codes and tariffs')} <span id="pm-tf-req">${r.src === 'IPPs' && !id ? '<span class="req">*</span>' : ''}</span></span><span class="rg-acts"><a class="link" data-pt-add>${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម', 'Add')}</a><a class="link" data-pt-del>${UI.icon('x', { cls: 'ic-inline' })} ${L('លុប', 'Delete')}</a></span></div>
-        <div class="rg-table pt-table" id="pm-tf"></div>
         <div class="gm-step">${L('រូបមន្តថាមពលចេញ', 'Energy-out formula')} ${id ? '' : '<span class="req">*</span>'}</div>
         <div class="form-row" style="grid-template-columns:1fr 1fr">
           <div class="form-group"><label class="form-label">${L('រូបមន្ត', 'Formula')} ${id ? '' : '<span class="req">*</span>'}</label><select class="form-input" id="pm-fx"><option value="">—</option>${GenFormula.lib().map(f => `<option value="${f.id}"${f.id === GenFormula.useOf(id) ? ' selected' : ''}>${UI.esc(f.name)}</option>`).join('')}</select></div>
@@ -347,6 +345,8 @@ const GenerationScreen = (() => {
           <button class="btn btn-ghost btn-sm" data-map-add>${UI.icon('plus')} ${L('ភ្ជាប់នាឡិកាស្ទង់ដែលមាន', 'Map an existing meter')}</button>
           <button class="btn btn-ghost btn-sm" data-map-new>${UI.icon('plus')} ${L('បង្កើតនាឡិកាស្ទង់ថ្មី', 'Create a new meter')}</button>
         </div>
+        <div class="rg-top gm-step"><span>${L('លេខកូដស្រង់អំណាន និងតារាងតម្លៃ', 'Reading codes and tariffs')} <span id="pm-tf-req">${r.src === 'IPPs' && !id ? '<span class="req">*</span>' : ''}</span></span><span class="rg-acts"><a class="link" data-pt-add>${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម', 'Add')}</a><a class="link" data-pt-del>${UI.icon('x', { cls: 'ic-inline' })} ${L('លុប', 'Delete')}</a></span></div>
+        <div class="rg-table pt-table" id="pm-tf"></div>
         <div id="pm-err"></div>
         <div class="muted-sm">${L('សញ្ញា', 'Fields with')} <span class="req">*</span> ${L('ពណ៌ក្រហម = ត្រូវបំពេញ', 'in red are required')}</div>
         

@@ -670,7 +670,8 @@ select.ss-native { display: none !important; }
 .rg-empty { padding: 14px 12px; font-size: 0.82rem; color: var(--c-muted); border-top: 1px solid var(--c-border); }
 .tr-table .rg-row { grid-template-columns: 1fr 1fr 1fr; }
 .tr-table .rg-row .form-input { text-align: left; }
-.pt-table { margin-bottom: 16px; }
+.pt-table { margin-bottom: 16px; max-height: 248px; overflow-y: auto; }
+.pt-table .rg-row.rg-h { position: sticky; top: 0; z-index: 1; }
 .pt-table .rg-row { grid-template-columns: 1.2fr 1.2fr 1fr; }
 .pt-table .rg-row .is-ro { display: flex; align-items: center; font-size: 0.85rem; }
 .gm-step.rg-top .rg-acts { font-weight: 400; }
