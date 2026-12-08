@@ -615,21 +615,26 @@ const SetupScreen = (() => {
     const rows = R.map(r => { const u = GenConf.regUsed(r.code); return [`<strong>${UI.esc(r.unit)}</strong>`, `<code>${UI.esc(r.code)}</code>`, UI.esc(r.note || ''),
       u.length ? `<span class="muted-sm">${u.join(', ')}</span>` : '—',
       ed ? `<span class="fx-acts"><button class="btn btn-ghost btn-sm" data-rg-ed="${UI.esc(r.code)}">${L('កែប្រែ', 'Edit')}</button><button class="btn btn-ghost btn-sm" data-rg-rm="${UI.esc(r.code)}" title="${L('លុប', 'Delete')}">✕</button></span>` : '']; });
-    const form = r => UI.formModal({
-      title: r ? L('កែប្រែ', 'Edit') + ' · ' + UI.esc(r.code) : L('បន្ថែម', 'Add'),
-      fields: [
-        { id: 'unit', label: L('ផ្ទាក់នាឡិកា', 'Meter register') + ' *', type: 'select', half: true, options: GenConf.UNITS.map(u => [u, u]), value: r ? r.unit : 'kWh' },
-        { id: 'code', label: L('លេខកូដ', 'Code') + ' *', half: true, value: r ? r.code : '' },
-        { id: 'note', label: L('ចំណាំ/សម្គាល់', 'Note'), value: r ? r.note : '' },
-      ],
-      validate: v => GenConf.regCheck(v, r ? r.code : null).join(' · '),
-      onSave: v => { GenConf.regSave(v, r ? r.code : null); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload(); },
-    });
+    /* same three fields as the Oone meter form; a code already in use keeps its code, only its register and note change */
+    const form = r => {
+      const used = r ? GenConf.regUsed(r.code) : [];
+      return UI.formModal({
+        title: r ? L('កែប្រែលេខកូដស្រង់អំណាន', 'Edit reading code') + ' · ' + UI.esc(r.code) : L('បន្ថែមលេខកូដស្រង់អំណាន', 'Add reading code'),
+        fields: [
+          { id: 'unit', label: L('ផ្ទាក់នាឡិកា', 'Meter register') + ' *', type: 'select', half: true, options: GenConf.UNITS.map(u => [u, u]), value: r ? r.unit : 'kWh' },
+          used.length ? { id: 'codeRo', label: L('លេខកូដ', 'Code'), type: 'static', half: true, value: `<div class="form-input is-ro">${UI.esc(r.code)}</div>` }
+            : { id: 'code', label: L('លេខកូដ', 'Code') + ' *', half: true, value: r ? r.code : '' },
+          { id: 'note', label: L('ចំណាំ/សម្គាល់', 'Note'), type: 'textarea', value: r ? r.note : '' },
+        ].concat(used.length ? [{ id: 'usedRo', label: L('ប្រើក្នុង', 'Used in'), type: 'static', value: used.join(', ') + ` · <span class="muted-sm">${L('លេខកូដកែប្រែមិនបាន ព្រោះកំពុងប្រើ', 'the code cannot change while it is in use')}</span>` }] : []),
+        validate: v => GenConf.regCheck(Object.assign({ code: r ? r.code : '' }, v), r ? r.code : null).join(' · '),
+        onSave: v => { GenConf.regSave(Object.assign({ code: r ? r.code : '' }, v), r ? r.code : null); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload(); },
+      });
+    };
     return {
       month: false,
-      actions: ed ? `<button class="btn btn-primary btn-sm" id="rg-add">${UI.icon('plus')} ${L('បន្ថែម', 'Add')}</button>` : '',
+      actions: ed ? `<button class="btn btn-primary btn-sm" id="rg-add">${UI.icon('plus')} ${L('បន្ថែមលេខកូដ', 'Add code')}</button>` : '',
       html: UI.card({ title: L('លេខកូដស្រង់អំណាន', 'Reading codes') + ` <span class="badge badge-neutral">${R.length}</span>`,
-        sub: L('ដូចក្នុងប្រព័ន្ធ Billing៖ ផ្ទាក់នាឡិកា kWh ឬ kVar និងលេខកូដ ដែលនាឡិកាស្ទង់ រូបមន្ត និងតារាងតម្លៃប្រើ', 'As in the billing system: meter register kWh or kVar, and the code used by meters, formulas and tariff tables'),
+        sub: L('ដូចក្នុងប្រព័ន្ធ Billing។ នាឡិកាស្ទង់ រូបមន្ត និងតារាងតម្លៃ ជ្រើសលេខកូដពីបញ្ជីនេះ។', 'As in the billing system. Meters, formulas and tariff tables pick their code from this list.'),
         body: UI.table([{ label: L('ផ្ទាក់នាឡិកា', 'Meter register') }, { label: L('លេខកូដ', 'Code') }, { label: L('ចំណាំ/សម្គាល់', 'Note') }, { label: L('ប្រើក្នុង', 'Used in') }, { label: '' }], rows) }),
       bind($c) {
         const a = $c.querySelector('#rg-add'); if (a) a.onclick = () => form(null);
