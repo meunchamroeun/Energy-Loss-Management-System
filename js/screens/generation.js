@@ -314,7 +314,7 @@ const GenerationScreen = (() => {
         <div class="gm-step">${L('ព័ត៌មានរោងចក្រ', 'Plant')}</div>
         <div class="form-row" style="grid-template-columns:1fr 2fr">
           <div class="form-group"><label class="form-label">${L('លេខកូដរោងចក្រ', 'Plant code')} <span class="req">*</span></label><input class="form-input" id="pm-code" value="${UI.esc(r.code || GenReport.METER_CODE[r.name] || '')}"></div>
-          <div class="form-group"><label class="form-label">${L('ឈ្មោះ', 'Name')} <span class="req">*</span></label><input class="form-input" id="pm-name" value="${UI.esc(r.name)}"></div>
+          <div class="form-group"><label class="form-label">${L('ឈ្មោះរោងចក្រ', 'Plant name')} <span class="req">*</span></label><input class="form-input" id="pm-name" value="${UI.esc(r.name)}"></div>
         </div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('ប្រភេទ', 'Kind')} <span class="req">*</span></label><select class="form-input" id="pm-kind"><option value="">—</option>${[['plant', L('រោងចក្រ', 'Plant')], ['import', L('ប្រភពនាំចូល', 'Import source')]].map(([v, t]) => `<option value="${v}"${id && v === GenReport.kindOf(r) ? ' selected' : ''}>${t}</option>`).join('')}</select></div>

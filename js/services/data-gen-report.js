@@ -127,8 +127,8 @@ const GenReport = (() => {
   function check(x, id) {
     const e = [];
     const name = (x.name || '').trim();
-    if (!name) e.push(i18n.L('ត្រូវបញ្ចូលឈ្មោះ', 'Name is required'));
-    else if (rows().some(r => r.id !== id && r.name.trim().toLowerCase() === name.toLowerCase())) e.push(i18n.L('ឈ្មោះនេះមានរួចហើយ', 'This name is already used'));
+    if (!name) e.push(i18n.L('ត្រូវបញ្ចូលឈ្មោះរោងចក្រ', 'Plant name is required'));
+    else if (rows().some(r => r.id !== id && r.name.trim().toLowerCase() === name.toLowerCase())) e.push(i18n.L('ឈ្មោះរោងចក្រនេះមានរួចហើយ', 'This plant name is already used'));
     if (x.own === undefined && !SRCS.includes(x.src)) e.push(i18n.L('ត្រូវជ្រើសប្រភព (EDC ឬ IPPs)', 'Choose the source (EDC or IPPs)'));
     if (!TYPES.includes(x.type)) e.push(i18n.L('ត្រូវជ្រើសប្រភេទប្រភព', 'Choose the source type'));
     if (x.own !== undefined) {
