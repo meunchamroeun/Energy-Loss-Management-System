@@ -18,7 +18,8 @@ const GenConf = (() => {
   const DIRS = [{ id: 'import', km: 'នាំចូល', en: 'Import' }, { id: 'export', km: 'នាំចេញ', en: 'Export' }];
   const CURR = ['USD', 'KHR'];
   const CALC = [{ id: 'flat', km: 'អត្រាថេរ', en: 'Fixed rate' }, { id: 'step', km: 'អត្រាប្រែប្រួល', en: 'Variable rate' }];
-  const USE = [{ id: 'ipp', km: 'ទិញពី IPP', en: 'Bought from an IPP' }, { id: 'import', km: 'នាំចូល', en: 'Import' }, { id: 'edc', km: 'រោងចក្រ EDC', en: 'EDC plant' }];
+  /* «ថ្នាក់អតិថិជន» in the Oone tariff form; for Generation: who EDC buys from */
+  const USE = [{ id: 'ipp', km: 'IPP', en: 'IPP' }, { id: 'import', km: 'នាំចូល', en: 'Import' }, { id: 'edc', km: 'រោងចក្រ EDC', en: 'EDC plant' }];
 
   const REG_SEED = [
     { code: '1.8.0', unit: 'kWh', note: 'Import' },
@@ -27,13 +28,13 @@ const GenConf = (() => {
     { code: '4.8.0', unit: 'kVar', note: 'Export' },
   ];
   /* Oone tariff: header + detail grouped by effective period; each row = energy up to (blank = no limit), rate, note */
-  const P = (from, rate) => [{ from, to: '', rows: [{ upto: '', rate, note: '' }] }];
+  const P = (from, rate, acct) => [{ from, to: '', rows: [{ upto: '', rate, acct: acct || '', note: '' }] }];
   const TAR_SEED = [
-    { code: 'IPP-HYD', name: 'IPP វារីអគ្គិសនី', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.075) },
-    { code: 'IPP-SOL', name: 'IPP ពន្លឺព្រះអាទិត្យ', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.0388) },
-    { code: 'IPP-COAL', name: 'IPP ធ្យូងថ្ម', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.082) },
-    { code: 'IMP-VN', name: 'នាំចូល វៀតណាម', use: 'import', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.0795) },
-    { code: 'KVARH', name: 'ថាមពលប្រតិកម្ម', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kVar', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.005) },
+    { code: 'IPP-HYD', name: 'IPP វារីអគ្គិសនី', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.075, 'PUR-HYD') },
+    { code: 'IPP-SOL', name: 'IPP ពន្លឺព្រះអាទិត្យ', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.0388, 'PUR-SOL') },
+    { code: 'IPP-COAL', name: 'IPP ធ្យូងថ្ម', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.082, 'PUR-COAL') },
+    { code: 'IMP-VN', name: 'នាំចូល វៀតណាម', use: 'import', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.0795, 'PUR-IMP') },
+    { code: 'KVARH', name: 'ថាមពលប្រតិកម្ម', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kVar', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.005, 'PUR-KVAR') },
   ];
 
   const today = () => new Date().toISOString().slice(0, 10);
@@ -123,7 +124,7 @@ const GenConf = (() => {
     const all = tariffs();
     const rec = { code: String(x.code).trim(), name: String(x.name).trim(), use: x.use, company: String(x.company).trim(), currency: x.currency, unit: x.unit, calc: x.calc,
       show: { from: (x.show || {}).from || '', to: (x.show || {}).to || '' }, note: String(x.note || '').trim(),
-      periods: x.periods.map(p => ({ from: p.from, to: p.to || '', rows: p.rows.map((r, i) => ({ upto: i === p.rows.length - 1 ? '' : +r.upto, rate: +r.rate, note: String(r.note || '').trim() })) })).sort((a, b) => a.from.localeCompare(b.from)) };
+      periods: x.periods.map(p => ({ from: p.from, to: p.to || '', rows: p.rows.map((r, i) => ({ upto: i === p.rows.length - 1 ? '' : +r.upto, rate: +r.rate, acct: String(r.acct || '').trim(), note: String(r.note || '').trim() })) })).sort((a, b) => a.from.localeCompare(b.from)) };
     const i = old ? all.findIndex(t => t.code === old) : -1;
     const before = i >= 0 ? all[i] : null;
     if (i >= 0) all[i] = rec; else all.push(rec);

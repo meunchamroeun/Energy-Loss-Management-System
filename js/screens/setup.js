@@ -641,26 +641,37 @@ const SetupScreen = (() => {
   }
 
   /* ═══ Tariff tables (Oone style: header + dated rate rows) ═══ */
+  /* list as in Oone «តារាងតម្លៃ»: search and filters, then company · code · name · customer class · calculation · currency · note */
+  let _tfCo = '', _tfUse = '', _tfCur = '';
   function _tariffs() {
-    const T = GenConf.tariffs();
+    const all = GenConf.tariffs();
     const ed = Access.isAdmin() || (Access.role() || {}).role === 'role_gen';
     const nm = (list, id) => { const x = list.find(y => y.id === id); return x ? L(x.km, x.en) : id; };
-    const rows = T.map(t => { const r = GenConf.rateNow(t), u = GenConf.tarUsed(t.code);
-      return [`<span title="${UI.esc(t.company)}">${UI.esc(String(t.company).split(' ')[0])}</span>`, `<strong>${UI.esc(t.code)}</strong>`, `<span title="${UI.esc(t.note || '')}">${UI.esc(t.name)}</span>`, nm(GenConf.USE, t.use), nm(GenConf.CALC, t.calc), t.currency, t.unit,
-        r ? `<span title="${L('ប្រសិទ្ធភាពចាប់ពី', 'Effective from')} ${r.from}"><strong>${r.rate}</strong>${r.steps > 1 ? '…' : ''}</span>` : '—',
-        u.length ? `<span title="${UI.esc(u.join(', '))}">${u.length}</span>` : '—',
-        ed ? `<span class="fx-acts"><button class="btn btn-ghost btn-sm" data-tf-ed="${UI.esc(t.code)}">${L('កែប្រែ', 'Edit')}</button><button class="btn btn-ghost btn-sm" data-tf-rm="${UI.esc(t.code)}" title="${L('លុប', 'Delete')}">✕</button></span>` : '']; });
+    const q = _q.toLowerCase();
+    const T = all.filter(t => (!_tfCo || t.company === _tfCo) && (!_tfUse || t.use === _tfUse) && (!_tfCur || t.currency === _tfCur) && (!q || (t.code + ' ' + t.name + ' ' + (t.note || '')).toLowerCase().includes(q)));
+    const cos = [...new Set(all.map(t => t.company))];
+    const rows = T.map(t => ({ attrs: `data-tf-ed="${UI.esc(t.code)}" style="cursor:pointer"`, cells: [UI.esc(t.company), `<strong>${UI.esc(t.code)}</strong>`, UI.esc(t.name), nm(GenConf.USE, t.use), nm(GenConf.CALC, t.calc), t.currency, `<span class="muted-sm">${UI.esc(t.note || '')}</span>`,
+      ed ? `<button class="btn btn-ghost btn-sm" data-tf-rm="${UI.esc(t.code)}" title="${L('លុប', 'Delete')}">✕</button>` : ''] }));
+    const opt = (v, cur, label) => `<option value="${UI.esc(v)}"${v === cur ? ' selected' : ''}>${UI.esc(label)}</option>`;
     return {
       month: false,
       actions: ed ? `<button class="btn btn-primary btn-sm" id="tf-add">${UI.icon('plus')} ${L('បន្ថែម', 'Add')}</button>` : '',
-      html: UI.card({ title: L('តារាងតម្លៃ', 'Tariff tables') + ` <span class="badge badge-neutral">${T.length}</span>`,
-        body: UI.table([{ label: L('ក្រុមហ៊ុន', 'Company') }, { label: L('លេខកូដ', 'Code') }, { label: L('ឈ្មោះ', 'Name') }, { label: L('ប្រើសម្រាប់', 'Used for') }, { label: L('ការគណនា', 'Calculation') }, { label: L('រូបិយប័ណ្ណ', 'Currency') },
-          { label: L('ផ្ទាក់នាឡិកា', 'Meter unit') }, { label: L('អត្រាបច្ចុប្បន្ន', 'Current rate') }, { label: L('រោងចក្រ', 'Plants'), align: 'r' }, { label: '', align: 'r' }], rows, { cls: 'fx-vtable' }) }),
+      html: `<div class="filter-bar"><div class="filter-controls">
+          <select class="filter-select" id="tf-fco">${opt('', _tfCo, L('ក្រុមហ៊ុន ទាំងអស់', 'All companies'))}${cos.map(c => opt(c, _tfCo, c)).join('')}</select>
+          <select class="filter-select" id="tf-fuse">${opt('', _tfUse, L('ថ្នាក់អតិថិជន ទាំងអស់', 'All customer classes'))}${GenConf.USE.map(u => opt(u.id, _tfUse, L(u.km, u.en))).join('')}</select>
+          <select class="filter-select" id="tf-fcur">${opt('', _tfCur, L('រូបិយប័ណ្ណ ទាំងអស់', 'All currencies'))}${GenConf.CURR.map(c => opt(c, _tfCur, c)).join('')}</select>
+        </div></div>` +
+        UI.card({ title: L('តារាងតម្លៃ', 'Tariff tables') + ` <span class="badge badge-neutral">${T.length}</span>`, sub: L('ដូចក្នុងប្រព័ន្ធ Billing · ចុចលើជួរ ដើម្បីបើក', 'As in the billing system · click a row to open it'),
+          body: UI.table([{ label: L('ក្រុមហ៊ុន', 'Company') }, { label: L('លេខកូដ', 'Code') }, { label: L('ឈ្មោះ', 'Name') }, { label: L('ថ្នាក់អតិថិជន', 'Customer class') }, { label: L('ការគណនា', 'Calculation') }, { label: L('រូបិយប័ណ្ណ', 'Currency') }, { label: L('ចំណាំ/សម្គាល់', 'Note') }, { label: '' }], rows, { empty: L('រកមិនឃើញ', 'Nothing found') }) }),
       bind($c) {
         const a = $c.querySelector('#tf-add'); if (a) a.onclick = () => _tariffEditor(null);
-        $c.querySelectorAll('[data-tf-ed]').forEach(b => b.onclick = () => _tariffEditor(GenConf.tariff(b.dataset.tfEd)));
-        $c.querySelectorAll('[data-tf-rm]').forEach(b => b.onclick = () => Modal.confirm({ title: L('លុបតារាងតម្លៃ', 'Delete tariff') + ' ' + b.dataset.tfRm, message: L('លុបតារាងតម្លៃនេះ?', 'Delete this tariff?'), confirmText: L('លុប', 'Delete'),
-          onConfirm: () => { const e = GenConf.tarRemove(b.dataset.tfRm); Toast.show(e.length ? e[0] : L('បានលុប', 'Deleted'), e.length ? 'warning' : 'success'); Router.reload(); } }));
+        const re = () => Router.reload();
+        $c.querySelector('#tf-fco').onchange = e => { _tfCo = e.target.value; re(); };
+        $c.querySelector('#tf-fuse').onchange = e => { _tfUse = e.target.value; re(); };
+        $c.querySelector('#tf-fcur').onchange = e => { _tfCur = e.target.value; re(); };
+        $c.querySelectorAll('tr[data-tf-ed]').forEach(r => r.onclick = () => _tariffEditor(GenConf.tariff(r.dataset.tfEd)));
+        $c.querySelectorAll('[data-tf-rm]').forEach(b => b.onclick = e => { e.stopPropagation(); Modal.confirm({ title: L('លុបតារាងតម្លៃ', 'Delete tariff') + ' ' + b.dataset.tfRm, message: L('លុបតារាងតម្លៃនេះ?', 'Delete this tariff?'), confirmText: L('លុប', 'Delete'), danger: true,
+          onConfirm: () => { const er = GenConf.tarRemove(b.dataset.tfRm); Toast.show(er.length ? er[0] : L('បានលុប', 'Deleted'), er.length ? 'warning' : 'success'); Router.reload(); } }); });
       },
     };
   }
@@ -679,7 +690,7 @@ const SetupScreen = (() => {
         <div id="tf-err"></div>
         <div class="tf-grid">
           <div class="form-group"><label class="form-label">${L('ក្រុមហ៊ុន', 'Company')} <span class="req">*</span></label><select class="form-input" id="tf-company">${GenReport.OMMD_SITES.map(x => `<option${t && t.company === x ? ' selected' : ''}>${UI.esc(x)}</option>`).join('')}</select></div>
-          <div class="form-group"><label class="form-label">${L('ប្រើសម្រាប់', 'Used for')} <span class="req">*</span></label><select class="form-input" id="tf-use">${o(GenConf.USE, t ? t.use : 'ipp')}</select></div>
+          <div class="form-group"><label class="form-label">${L('ថ្នាក់អតិថិជន', 'Customer class')} <span class="req">*</span></label><select class="form-input" id="tf-use">${o(GenConf.USE, t ? t.use : 'ipp')}</select></div>
           <div class="form-group"><label class="form-label">${L('លេខកូដ', 'Code')} <span class="req">*</span></label><input class="form-input" id="tf-code" value="${t ? UI.esc(t.code) : ''}"></div>
           <div class="form-group"><label class="form-label">${L('រូបិយប័ណ្ណ', 'Currency')} <span class="req">*</span></label><select class="form-input" id="tf-cur">${s(GenConf.CURR, t ? t.currency : 'USD')}</select></div>
           <div class="form-group"><label class="form-label">${L('ឈ្មោះ', 'Name')} <span class="req">*</span></label><input class="form-input" id="tf-name" value="${t ? UI.esc(t.name) : ''}"></div>
@@ -694,15 +705,21 @@ const SetupScreen = (() => {
         <div class="rg-table pd-table" id="tf-periods"></div>
         <div class="muted-sm" style="margin-top:8px">${L('សញ្ញា', 'Fields with')} <span class="req">*</span> ${L('ពណ៌ក្រហម = ត្រូវបំពេញ', 'in red are required')}</div>
       </div>
-      <div class="modal-footer"><button class="btn btn-ghost" data-x>${L('បិទ', 'Close')}</button><button class="btn btn-primary" data-ok>${L('រក្សាទុក', 'Save')}</button></div></div>`;
+      <div class="modal-footer">${t ? `<button class="btn btn-ghost" data-hist style="margin-right:auto">${UI.icon('clock')} ${L('ប្រវត្តិកែប្រែ', 'Change history')}</button>` : ''}<button class="btn btn-ghost" data-x>${L('បិទ', 'Close')}</button><button class="btn btn-primary" data-ok>${L('រក្សាទុក', 'Save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     const $ = q => bd.querySelector(q);
+    if (t) $('[data-hist]').onclick = () => {
+      const h = SetupData.audit().filter(a => String(a.target || '').split(' · ')[0] === t.code || String(a.target || '').indexOf(t.code + ' ·') === 0);
+      UI.detailModal({ id: L('ប្រវត្តិកែប្រែ', 'Change history'), sub: UI.esc(t.code + ' · ' + t.name),
+        sections: [{ title: L('ការកែប្រែ', 'Changes'), html: h.length ? UI.table([{ label: i18n.t('au_time') }, { label: i18n.t('au_user') }, { label: i18n.t('au_action') }, { label: i18n.t('au_detail') }],
+          h.map(a => [`<span class="muted-sm" style="white-space:nowrap">${a.at}</span>`, UI.esc(a.user), `<strong>${UI.esc(a.what)}</strong>`, `<span class="muted-sm">${UI.esc(a.detail || '')}</span>`])) : `<div class="muted">${L('មិនទាន់មានការកែប្រែ', 'No change yet')}</div>` }] });
+    };
     const fmt = d => d ? d.split('-').reverse().join('/') : L('មិនកំណត់', 'no end');
     const render = () => {
       const cur = $('#tf-cur').value, unit = $('#tf-unit').value;
-      $('#tf-periods').innerHTML = `<div class="rg-row rg-h"><span>${L('ថ្ងៃប្រសិទ្ធភាពនៃតារាងតម្លៃ', 'Effective period')}</span><span>${L('ថាមពល', 'Energy')} (${unit})</span><span>${L('អត្រា', 'Rate')} (${cur}/${unit})</span><span>${L('ចំណាំ/សម្គាល់', 'Note')}</span></div>` +
+      $('#tf-periods').innerHTML = `<div class="rg-row rg-h"><span>${L('ថ្ងៃប្រសិទ្ធភាពនៃតារាងតម្លៃ', 'Effective period')}</span><span>${L('ថាមពល', 'Energy')} (${unit})</span><span>${L('អត្រា', 'Rate')} (${cur}/${unit})</span><span>${L('គណនី', 'Account')}</span><span>${L('ចំណាំ/សម្គាល់', 'Note')}</span></div>` +
         (periods.length ? periods.map((p, i) => `<div class="pd-group${i === sel ? ' sel' : ''}" data-pd="${i}"><div class="pd-head">⊟ ${L('ចាប់ពី', 'From')} ${fmt(p.from)} ${L('ដល់', 'until')} ${fmt(p.to)}</div>` +
-          p.rows.map((r, j) => `<div class="rg-row pd-row"><span></span><span>${j === p.rows.length - 1 ? L('មិនកំណត់', 'No limit') : UI.num(+r.upto, 0)}</span><span>${r.rate}</span><span class="muted-sm">${UI.esc(r.note || '')}</span></div>`).join('') + '</div>').join('')
+          p.rows.map((r, j) => `<div class="rg-row pd-row"><span></span><span>${j === p.rows.length - 1 ? L('មិនកំណត់', 'No limit') : UI.num(+r.upto, 0)}</span><span>${r.rate}</span><span>${UI.esc(r.acct || '')}</span><span class="muted-sm">${UI.esc(r.note || '')}</span></div>`).join('') + '</div>').join('')
         : `<div class="rg-empty">${L('ចុច «បន្ថែម» ដើម្បីបន្ថែមរយៈពេល និងអត្រា', 'Click “Add” to add a period and its rates')}</div>`);
       bd.querySelectorAll('[data-pd]').forEach(el => { el.onclick = () => { sel = +el.dataset.pd; render(); }; el.ondblclick = () => { sel = +el.dataset.pd; periodDlg(sel); }; });
     };
@@ -710,7 +727,7 @@ const SetupScreen = (() => {
     const periodDlg = idx => {
       const calc = $('#tf-calc').value, cur = $('#tf-cur').value, unit = $('#tf-unit').value;
       const last = periods.length ? periods[periods.length - 1] : null;
-      let p = idx >= 0 ? JSON.parse(JSON.stringify(periods[idx])) : { from: '', to: '', rows: (last ? JSON.parse(JSON.stringify(last.rows)) : [{ upto: '', rate: '', note: '' }]) };
+      let p = idx >= 0 ? JSON.parse(JSON.stringify(periods[idx])) : { from: '', to: '', rows: (last ? JSON.parse(JSON.stringify(last.rows)) : [{ upto: '', rate: '', acct: '', note: '' }]) };
       let rsel = -1;
       const d = document.createElement('div');
       d.className = 'modal-backdrop';
@@ -733,17 +750,18 @@ const SetupScreen = (() => {
       document.getElementById('modal-container').appendChild(d);
       const q = x => d.querySelector(x);
       const rrender = () => {
-        q('#pd-rows').innerHTML = `<div class="rg-row rg-h"><span>${L('ថាមពល (ដល់)', 'Energy (up to)')} ${unit}</span><span>${L('អត្រា', 'Rate')} * (${cur}/${unit})</span><span>${L('ចំណាំ/សម្គាល់', 'Note')}</span></div>` +
+        q('#pd-rows').innerHTML = `<div class="rg-row rg-h"><span>${L('ថាមពល (ដល់)', 'Energy (up to)')} ${unit}</span><span>${L('អត្រា', 'Rate')} * (${cur}/${unit})</span><span>${L('គណនី', 'Account')}</span><span>${L('ចំណាំ/សម្គាល់', 'Note')}</span></div>` +
           p.rows.map((r, j) => { const lastRow = j === p.rows.length - 1;
             return `<div class="rg-row${j === rsel ? ' sel' : ''}" data-pr="${j}">
               ${lastRow ? `<div class="form-input is-ro">${L('មិនកំណត់', 'No limit')}</div>` : `<input class="form-input pr-f" data-j="${j}" data-k="upto" inputmode="numeric" value="${r.upto}">`}
               <input class="form-input pr-f" data-j="${j}" data-k="rate" inputmode="decimal" value="${r.rate}">
+              <input class="form-input pr-f" data-j="${j}" data-k="acct" value="${UI.esc(r.acct || '')}">
               <input class="form-input pr-f" data-j="${j}" data-k="note" value="${UI.esc(r.note || '')}"></div>`; }).join('');
         d.querySelectorAll('.pr-f').forEach(el => el.addEventListener('input', () => { p.rows[+el.dataset.j][el.dataset.k] = el.value; }));
         d.querySelectorAll('[data-pr]').forEach(el => el.addEventListener('mousedown', () => { rsel = +el.dataset.pr; d.querySelectorAll('[data-pr]').forEach(x => x.classList.toggle('sel', +x.dataset.pr === rsel)); }));
       };
       if (calc === 'step') {
-        q('[data-pr-add]').onclick = () => { p.rows.splice(p.rows.length - 1, 0, { upto: '', rate: '', note: '' }); rsel = p.rows.length - 2; rrender(); };
+        q('[data-pr-add]').onclick = () => { p.rows.splice(p.rows.length - 1, 0, { upto: '', rate: '', acct: p.rows[p.rows.length - 1].acct || '', note: '' }); rsel = p.rows.length - 2; rrender(); };
         q('[data-pr-del]').onclick = () => { if (rsel < 0 || p.rows.length < 2) { Toast.show(L('ចុចលើជួរដែលចង់លុបសិន', 'Click the row to delete first'), 'info'); return; } p.rows.splice(rsel, 1); rsel = -1; rrender(); };
       } else p.rows = p.rows.slice(-1);
       rrender();

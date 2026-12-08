@@ -679,13 +679,13 @@ select.ss-native { display: none !important; }
 .modal.tf-modal { max-width: 980px; }
 .tf-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
 .tf-dt { color: var(--c-primary); font-weight: 700; }
-.pd-table .rg-row, .pd-table .rg-h { grid-template-columns: 1.6fr 1fr 1fr 1.4fr; }
+.pd-table .rg-row, .pd-table .rg-h { grid-template-columns: 1.6fr 1fr 1fr 1fr 1.4fr; }
 .pd-table .rg-row > span { padding: 8px 12px; }
 .pd-group { cursor: pointer; border-top: 1px solid var(--c-border); }
 .pd-head { padding: 8px 12px; font-weight: 600; font-size: 0.85rem; }
 .pd-group.sel .pd-head, .pd-group.sel .pd-row { background: var(--c-primary-lt, #dbe7f8); }
 .pd-row { border-top: 1px dashed var(--c-border) !important; font-size: 0.85rem; }
-.pr-table .rg-row { grid-template-columns: 1fr 1fr 1.6fr; }
+.pr-table .rg-row { grid-template-columns: 1fr 1fr 1fr 1.6fr; }
 .pr-table .rg-row .is-ro { display: flex; align-items: center; }
 
 /* units such as kWh / kVarh keep their case in table headers */
