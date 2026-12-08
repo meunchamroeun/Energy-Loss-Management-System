@@ -1,8 +1,9 @@
 'use strict';
 /* ═══════════════════════════════════════════════════════════
    GenConf — Generation settings kept in System Configuration:
-   · Registers (meter reading codes): unit kWh or kVarh, OBIS code,
-     direction. Used by the meter form, the formulas and the tariffs.
+   · Registers, as in the Oone billing meter form («លេខកូដស្រង់អំណាន»):
+     meter register (ផ្ទាក់នាឡិកា: kWh or kVar), code, note.
+     Used by the meter form, the formulas and the tariffs.
    · Tariff tables: code, name, company, currency, unit, how it is
      calculated, and dated rate rows (from date, from energy, rate),
      modelled on the Oone billing tariff form. A plant links one
@@ -13,17 +14,17 @@
 const GenConf = (() => {
   const L = (km, en) => i18n.L(km, en);
   const RK = 'genconf_regs', TK = 'genconf_tariffs';
-  const UNITS = ['kWh', 'kVarh'];
+  const UNITS = ['kWh', 'kVar'];   /* the two values of «ផ្ទាក់នាឡិកា» in Oone */
   const DIRS = [{ id: 'import', km: 'នាំចូល', en: 'Import' }, { id: 'export', km: 'នាំចេញ', en: 'Export' }];
   const CURR = ['USD', 'KHR'];
   const CALC = [{ id: 'flat', km: 'អត្រាថេរ', en: 'Fixed rate' }, { id: 'step', km: 'អត្រាប្រែប្រួល', en: 'Variable rate' }];
   const USE = [{ id: 'ipp', km: 'ទិញពី IPP', en: 'Bought from an IPP' }, { id: 'import', km: 'នាំចូល', en: 'Import' }, { id: 'edc', km: 'រោងចក្រ EDC', en: 'EDC plant' }];
 
   const REG_SEED = [
-    { code: '1.8.0', name: 'Import', unit: 'kWh', dir: 'import', obis: '1.8.0 [+A]', note: '' },
-    { code: '2.8.0', name: 'Export', unit: 'kWh', dir: 'export', obis: '2.8.0 [-A]', note: '' },
-    { code: '3.8.0', name: 'Import', unit: 'kVarh', dir: 'import', obis: '3.8.0 [+R]', note: '' },
-    { code: '4.8.0', name: 'Export', unit: 'kVarh', dir: 'export', obis: '4.8.0 [-R]', note: '' },
+    { code: '1.8.0', unit: 'kWh', note: 'Import' },
+    { code: '2.8.0', unit: 'kWh', note: 'Export' },
+    { code: '3.8.0', unit: 'kVar', note: 'Import' },
+    { code: '4.8.0', unit: 'kVar', note: 'Export' },
   ];
   /* Oone tariff: header + detail grouped by effective period; each row = energy up to (blank = no limit), rate, note */
   const P = (from, rate) => [{ from, to: '', rows: [{ upto: '', rate, note: '' }] }];
@@ -32,16 +33,17 @@ const GenConf = (() => {
     { code: 'IPP-SOL', name: 'IPP ពន្លឺព្រះអាទិត្យ', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.0388) },
     { code: 'IPP-COAL', name: 'IPP ធ្យូងថ្ម', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.082) },
     { code: 'IMP-VN', name: 'នាំចូល វៀតណាម', use: 'import', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.0795) },
-    { code: 'KVARH', name: 'ថាមពលប្រតិកម្ម', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kVarh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.005) },
+    { code: 'KVARH', name: 'ថាមពលប្រតិកម្ម', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kVar', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.005) },
   ];
 
   const today = () => new Date().toISOString().slice(0, 10);
   const get = (k, seed) => { const v = Storage.get(k); if (v && (k !== TK || v.every(t => t.periods))) return v; const s = seed.map(x => JSON.parse(JSON.stringify(x))); Storage.set(k, s); return s; };
 
   /* ── Registers ── */
-  const regs = () => get(RK, REG_SEED);
+  /* older saved lists: kVarh → kVar, name and direction folded into the note */
+  const regs = () => get(RK, REG_SEED).map(r => ({ code: r.code, unit: r.unit === 'kVarh' ? 'kVar' : r.unit, note: r.note || r.name || '' }));
   const reg = code => regs().find(r => r.code === code) || null;
-  const regLabel = code => { const r = reg(code); return r ? `${r.name} ${r.unit} (${r.code})` : code; };
+  const regLabel = code => { const r = reg(code); return r ? `${r.unit} · ${r.code}${r.note ? ' · ' + r.note : ''}` : code; };
   function regUsed(code) {
     const u = [];
     if (typeof GenMeter !== 'undefined' && GenMeter.list().some(m => (m.regs || []).includes(code))) u.push(L('នាឡិកាស្ទង់', 'meters'));
@@ -52,21 +54,18 @@ const GenConf = (() => {
   function regCheck(x, old) {
     const e = [], c = String(x.code || '').trim();
     if (!c) e.push(L('ត្រូវបញ្ចូលលេខកូដ Register', 'Register code is required'));
-    else if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(c)) e.push(L('លេខកូដ Register ជាទម្រង់ OBIS ឧ. 1.8.0', 'The register code is an OBIS code such as 1.8.0'));
     else if (regs().some(r => r.code === c && r.code !== old)) e.push(L('លេខកូដនេះមានរួចហើយ', 'This code already exists'));
     if (old && c !== old && regUsed(old).length) e.push(L('កែប្រែលេខកូដមិនបាន៖ កំពុងប្រើក្នុង ', 'The code cannot change: used in ') + regUsed(old).join(', '));
-    if (!String(x.name || '').trim()) e.push(L('ត្រូវបញ្ចូលឈ្មោះ', 'Name is required'));
-    if (!UNITS.includes(x.unit)) e.push(L('ត្រូវជ្រើសឯកតា', 'Choose the unit'));
-    if (!DIRS.some(d => d.id === x.dir)) e.push(L('ត្រូវជ្រើសទិស', 'Choose the direction'));
+    if (!UNITS.includes(x.unit)) e.push(L('ត្រូវជ្រើសផ្ទាក់នាឡិកា', 'Choose the meter register'));
     return e;
   }
   function regSave(x, old) {
     const e = regCheck(x, old); if (e.length) return e;
-    const all = regs(), rec = { code: String(x.code).trim(), name: String(x.name).trim(), unit: x.unit, dir: x.dir, obis: String(x.obis || '').trim(), note: String(x.note || '').trim() };
+    const all = regs(), rec = { code: String(x.code).trim(), unit: x.unit, note: String(x.note || '').trim() };
     const i = old ? all.findIndex(r => r.code === old) : -1;
     if (i >= 0) all[i] = rec; else all.push(rec);
     Storage.set(RK, all);
-    DataService.logAudit(old ? L('កែប្រែ Register', 'Edit register') : L('បន្ថែម Register', 'Add register'), rec.code, rec.name + ' · ' + rec.unit, 'gen');
+    DataService.logAudit(old ? L('កែប្រែ Register', 'Edit register') : L('បន្ថែម Register', 'Add register'), rec.code, rec.unit + (rec.note ? ' · ' + rec.note : ''), 'gen');
     return [];
   }
   function regRemove(code) {
@@ -78,7 +77,7 @@ const GenConf = (() => {
   }
 
   /* ── Tariffs ── */
-  const tariffs = () => get(TK, TAR_SEED);
+  const tariffs = () => get(TK, TAR_SEED).map(t => t.unit === 'kVarh' ? Object.assign({}, t, { unit: 'kVar' }) : t);
   const tariff = code => tariffs().find(t => t.code === code) || null;
   const period = (t, d) => { d = d || today(); return (t.periods || []).filter(p => p.from <= d && (!p.to || p.to >= d)).sort((a, b) => b.from.localeCompare(a.from))[0] || null; };
   /* first rate of the period in force (the only one for a fixed rate) */

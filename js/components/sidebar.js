@@ -48,7 +48,7 @@ i18n.add({
   sg_gen_out:     { en: 'Energy out',        km: 'ថាមពលចេញ' },
   pg_setup_plans: { en: 'Plans',                 km: 'ផែនការ' },
   pg_setup_formulas: { en: 'Formulas',           km: 'រូបមន្ត' },
-  pg_setup_regs:  { en: 'Registers',             km: 'Register' },
+  pg_setup_regs:  { en: 'Reading codes',         km: 'លេខកូដស្រង់អំណាន' },
   pg_setup_tariffs: { en: 'Tariff tables',       km: 'តារាងតម្លៃ' },
   sg_gen_confirm: { en: 'Monthly confirmation',  km: 'ការបញ្ជាក់ប្រចាំខែ' },
   pg_gen_confirm: { en: 'Monthly confirmation',  km: 'ការបញ្ជាក់ប្រចាំខែ' },

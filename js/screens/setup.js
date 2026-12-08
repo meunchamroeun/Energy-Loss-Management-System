@@ -150,7 +150,7 @@ const SetupScreen = (() => {
     { route: '/setup/meters',     icon: 'gauge',     label: 'pg_setup_meters',     desc: ['ចំណុចវាស់ មេគុណ និងប្រភេទ HES / Offline', 'Metering points, multipliers and HES / Offline type'] },
     { route: '/setup/formulas',   icon: 'function',  label: 'pg_setup_formulas',   desc: ['រូបមន្តថាមពល និង Loss តាមរោងចក្រ និងអនុស្ថានីយ មានកំណែ និងថ្ងៃចាប់ផ្តើម', 'Energy and loss formulas by plant and substation, with versions and start dates'] },
     { route: '/setup/plans',      icon: 'trend-down', label: 'pg_setup_plans',     desc: ['ផែនការ Loss តាមខេត្ត និងផែនការថាមពលចេញប្រចាំខែ ឆ្នាំ ២០២៦', 'Loss plan by province and the monthly energy-out plan for 2026'] },
-    { route: '/setup/registers',  icon: 'gauge',     label: 'pg_setup_regs',       desc: ['Register អំណាន kWh និង kVarh', 'Reading registers, kWh and kVarh'] },
+    { route: '/setup/registers',  icon: 'gauge',     label: 'pg_setup_regs',       desc: ['ផ្ទាក់នាឡិកា kWh ឬ kVar និងលេខកូដ ដូចក្នុងប្រព័ន្ធ Billing', 'Meter register kWh or kVar and its code, as in the billing system'] },
     { route: '/setup/tariffs',    icon: 'clipboard', label: 'pg_setup_tariffs',    desc: ['តារាងតម្លៃ និងតម្លៃតាមថ្ងៃ', 'Tariff tables and rates by date'] },
     { route: '/setup/thresholds', icon: 'sliders',   label: 'pg_setup_thresh', desc: ['កម្រិតជូនដំណឹង % និង kWh តាមកម្រិត', 'Alert limits in % and kWh by level'] },
     { route: '/setup/users',      icon: 'users',     label: 'pg_setup_users',      desc: ['សិទ្ធិ មើល បញ្ចូល បញ្ជាក់ និងកែប្រែកម្រិត តាមតួនាទី', 'View, enter, confirm and threshold rights by role'] },
@@ -608,35 +608,33 @@ const SetupScreen = (() => {
     };
   }
 
-  /* ═══ Registers (kWh / kVarh) ═══════════════════════ */
+  /* ═══ Registers — as in the Oone billing meter form («លេខកូដស្រង់អំណាន»): meter register (kWh / kVar), code, note ═══ */
   function _regs() {
     const R = GenConf.regs();
     const ed = Access.isAdmin() || (Access.role() || {}).role === 'role_gen';
-    const dir = d => { const x = GenConf.DIRS.find(y => y.id === d); return x ? L(x.km, x.en) : d; };
-    const rows = R.map(r => { const u = GenConf.regUsed(r.code); return [`<strong>${r.code}</strong>`, UI.esc(r.name), r.unit, dir(r.dir), `<code>${UI.esc(r.obis || '')}</code>`, `<span class="muted-sm">${UI.esc(r.note || '')}</span>`,
-      u.length ? u.join(', ') : '—', ed ? `<span class="fx-acts"><button class="btn btn-ghost btn-sm" data-rg-ed="${r.code}">${L('កែប្រែ', 'Edit')}</button><button class="btn btn-ghost btn-sm" data-rg-rm="${r.code}" title="${L('លុប', 'Delete')}">✕</button></span>` : '']; });
+    const rows = R.map(r => { const u = GenConf.regUsed(r.code); return [`<strong>${UI.esc(r.unit)}</strong>`, `<code>${UI.esc(r.code)}</code>`, UI.esc(r.note || ''),
+      u.length ? `<span class="muted-sm">${u.join(', ')}</span>` : '—',
+      ed ? `<span class="fx-acts"><button class="btn btn-ghost btn-sm" data-rg-ed="${UI.esc(r.code)}">${L('កែប្រែ', 'Edit')}</button><button class="btn btn-ghost btn-sm" data-rg-rm="${UI.esc(r.code)}" title="${L('លុប', 'Delete')}">✕</button></span>` : '']; });
     const form = r => UI.formModal({
-      title: r ? L('កែប្រែ Register', 'Edit register') + ' · ' + r.code : L('បន្ថែម Register', 'Add register'),
+      title: r ? L('កែប្រែ', 'Edit') + ' · ' + UI.esc(r.code) : L('បន្ថែម', 'Add'),
       fields: [
-        { id: 'code', label: L('លេខកូដ (OBIS)', 'Code (OBIS)') + ' *', half: true, value: r ? r.code : '' },
-        { id: 'name', label: L('ឈ្មោះ', 'Name') + ' *', half: true, value: r ? r.name : '' },
-        { id: 'unit', label: L('ផ្ទាក់នាឡិកា', 'Meter unit') + ' *', type: 'select', half: true, options: GenConf.UNITS.map(u => [u, u]), value: r ? r.unit : 'kWh' },
-        { id: 'dir', label: L('ទិស', 'Direction') + ' *', type: 'select', half: true, options: GenConf.DIRS.map(d => [d.id, L(d.km, d.en)]), value: r ? r.dir : 'import' },
-        { id: 'obis', label: L('ឈ្មោះក្នុង OMMD', 'Name in OMMD'), half: true, value: r ? r.obis : '' },
-        { id: 'note', label: L('ចំណាំ', 'Note'), half: true, value: r ? r.note : '' },
+        { id: 'unit', label: L('ផ្ទាក់នាឡិកា', 'Meter register') + ' *', type: 'select', half: true, options: GenConf.UNITS.map(u => [u, u]), value: r ? r.unit : 'kWh' },
+        { id: 'code', label: L('លេខកូដ', 'Code') + ' *', half: true, value: r ? r.code : '' },
+        { id: 'note', label: L('ចំណាំ/សម្គាល់', 'Note'), value: r ? r.note : '' },
       ],
       validate: v => GenConf.regCheck(v, r ? r.code : null).join(' · '),
       onSave: v => { GenConf.regSave(v, r ? r.code : null); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload(); },
     });
     return {
       month: false,
-      actions: ed ? `<button class="btn btn-primary btn-sm" id="rg-add">${UI.icon('plus')} ${L('បន្ថែម Register', 'Add register')}</button>` : '',
-      html: UI.card({ title: L('Register', 'Registers') + ` <span class="badge badge-neutral">${R.length}</span>`,
-        body: UI.table([{ label: L('លេខកូដ', 'Code') }, { label: L('ឈ្មោះ', 'Name') }, { label: L('ផ្ទាក់នាឡិកា', 'Meter unit') }, { label: L('ទិស', 'Direction') }, { label: 'OMMD' }, { label: L('ចំណាំ', 'Note') }, { label: L('កំពុងប្រើក្នុង', 'Used in') }, { label: '', align: 'r' }], rows, { cls: 'fx-vtable' }) }),
+      actions: ed ? `<button class="btn btn-primary btn-sm" id="rg-add">${UI.icon('plus')} ${L('បន្ថែម', 'Add')}</button>` : '',
+      html: UI.card({ title: L('លេខកូដស្រង់អំណាន', 'Reading codes') + ` <span class="badge badge-neutral">${R.length}</span>`,
+        sub: L('ដូចក្នុងប្រព័ន្ធ Billing៖ ផ្ទាក់នាឡិកា kWh ឬ kVar និងលេខកូដ ដែលនាឡិកាស្ទង់ រូបមន្ត និងតារាងតម្លៃប្រើ', 'As in the billing system: meter register kWh or kVar, and the code used by meters, formulas and tariff tables'),
+        body: UI.table([{ label: L('ផ្ទាក់នាឡិកា', 'Meter register') }, { label: L('លេខកូដ', 'Code') }, { label: L('ចំណាំ/សម្គាល់', 'Note') }, { label: L('ប្រើក្នុង', 'Used in') }, { label: '' }], rows) }),
       bind($c) {
         const a = $c.querySelector('#rg-add'); if (a) a.onclick = () => form(null);
         $c.querySelectorAll('[data-rg-ed]').forEach(b => b.onclick = () => form(GenConf.reg(b.dataset.rgEd)));
-        $c.querySelectorAll('[data-rg-rm]').forEach(b => b.onclick = () => Modal.confirm({ title: L('លុប Register', 'Delete register') + ' ' + b.dataset.rgRm, message: L('លុប Register នេះ?', 'Delete this register?'), confirmText: L('លុប', 'Delete'),
+        $c.querySelectorAll('[data-rg-rm]').forEach(b => b.onclick = () => Modal.confirm({ title: L('លុប', 'Delete') + ' ' + b.dataset.rgRm, message: L('លុបលេខកូដស្រង់អំណាននេះ?', 'Delete this reading code?'), confirmText: L('លុប', 'Delete'), danger: true,
           onConfirm: () => { const e = GenConf.regRemove(b.dataset.rgRm); Toast.show(e.length ? e[0] : L('បានលុប', 'Deleted'), e.length ? 'warning' : 'success'); Router.reload(); } }));
       },
     };
