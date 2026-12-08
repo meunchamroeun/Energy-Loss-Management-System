@@ -955,3 +955,9 @@ input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] 
 .pr-edit td:first-child, .pr-edit th:first-child { padding-left: 14px; width: 90px; }
 .pr-edit .form-input { height: 36px; min-width: 90px; }
 .pr-edit .ta-r { text-align: right; }
+/* Main vs Backup: compare two meters of one plant */
+.cmp-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.cmp-res { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: center; margin-top: 12px; padding: 12px 14px; border: 1px solid #a6d8bd; background: #f3fbf6; border-radius: 10px; }
+.cmp-res.cmp-over { border-color: #f3b4a8; background: #fef4f2; }
+.cmp-res strong { font-size: 1.05rem; }
+@media (max-width: 900px) { .cmp-bar, .cmp-res { grid-template-columns: 1fr 1fr; } }

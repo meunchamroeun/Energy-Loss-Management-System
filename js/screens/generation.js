@@ -96,6 +96,7 @@ i18n.add({
 const GenerationScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
   let _mbFilter = 'alerts';
+  let _cmp = { pid: '', main: '', backup: '', reg: '' };   /* Main vs Backup: compare two meters of one plant */
 
   function _tabs() { return Sidebar.groupItems('gen'); }
 
@@ -706,6 +707,43 @@ const GenerationScreen = (() => {
   }
 
   /* ═══ 2. Main vs Backup ════════════════════════════════ */
+  /* Compare: pick a plant, see its mapped meters, pick the Main and the Backup meter and a reading code */
+  function _cmpCard(m) {
+    const plants = GenReport.rows().filter(r => GenMeter.byPlant(r.id).length);
+    if (_cmp.pid && !plants.some(r => r.id === _cmp.pid)) _cmp = { pid: '', main: '', backup: '', reg: '' };
+    const ms = _cmp.pid ? GenMeter.byPlant(_cmp.pid) : [];
+    const mn = GenMeter.find(_cmp.main), bk = GenMeter.find(_cmp.backup);
+    const regs = mn && bk ? (mn.regs || []).filter(c => (bk.regs || []).includes(c)) : [];
+    if (_cmp.reg && !regs.includes(_cmp.reg)) _cmp.reg = '';
+    const opt = (v, list) => '<option value="">—</option>' + list.map(([k, t]) => `<option value="${UI.esc(k)}"${k === v ? ' selected' : ''}>${t}</option>`).join('');
+    const mOpt = (v, other) => opt(v, ms.filter(x => x.id !== other).map(x => [x.id, `${UI.esc(x.serial)} · ${x.role || '—'}`]));
+    const list = ms.length ? UI.table([{ label: L('នាឡិកាស្ទង់', 'Meter') }, { label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: L('លេខកូដស្រង់អំណាន', 'Reading codes') }, { label: L('ទិន្នន័យ', 'Data') }],
+      ms.map(x => [`<strong>${UI.esc(x.serial)}</strong> <span class="muted-sm">${UI.esc(x.brand || '')}</span>`, x.point ? GenMeter.pointName(x.point) : '—', x.role || '—', (x.regs || []).map(c => GenConf.regLabel(c)).join(', ') || '—', x.data === 'HES' ? 'HES' : x.data === 'manual' ? L('ដោយដៃ', 'Manual') : '—'])) : '';
+    let res = '';
+    if (mn && bk && _cmp.reg) {
+      /* sample energy of the month per meter (prototype): the plant's month figure, the Backup a little off */
+      const r = GenReport.find(_cmp.pid), base = Math.abs(GenReport.value(r, m) || 1250000);
+      const h = str => { let x = 0; for (const c of str) x = (x * 31 + c.charCodeAt(0)) % 100000; return x / 100000; };
+      const main = Math.round(base * (_cmp.reg === '2.8.0' ? 1 : 0.03)), diff = (h(mn.serial + bk.serial + _cmp.reg + m) - 0.5) * 1.2;
+      const backup = Math.round(main * (1 - diff / 100)), gap = Math.abs(main - backup), over = Math.abs(diff) > 0.4;
+      res = `<div class="cmp-res${over ? ' cmp-over' : ''}">
+        <div><div class="muted-sm">Main · ${UI.esc(mn.serial)}</div><strong>${UI.kwh(main)}</strong></div>
+        <div><div class="muted-sm">Backup · ${UI.esc(bk.serial)}</div><strong>${UI.kwh(backup)}</strong></div>
+        <div><div class="muted-sm">${i18n.t('diff_pct')}</div><strong class="${over ? 'err-txt' : ''}">${UI.num(diff, 2)}%</strong></div>
+        <div><div class="muted-sm">${L('គម្លាត kWh', 'Gap kWh')}</div><strong>${UI.kwh(gap)}</strong></div>
+        <div>${over ? `<span class="badge badge-error">${L('លើស 0.4%', 'Over 0.4%')}</span>` : `<span class="badge badge-success">${L('ក្នុងកម្រិត 0.4%', 'Within 0.4%')}</span>`}</div>
+      </div>`;
+    }
+    return UI.card({ title: L('ប្រៀបធៀប Main និង Backup', 'Compare Main and Backup'), right: `<span class="muted-sm">${UI.monthLabel(m)}</span> ${UI.sampleBadge()}`, cls: 'mb-md',
+      body: `<div class="cmp-bar">
+          <div class="form-group"><label class="form-label">${L('រោងចក្រ', 'Plant')}</label><select class="form-input" id="cmp-plant">${opt(_cmp.pid, plants.map(r => [r.id, UI.esc(r.name)]))}</select></div>
+          <div class="form-group"><label class="form-label">Main</label><select class="form-input" id="cmp-main"${ms.length ? '' : ' disabled'}>${mOpt(_cmp.main, _cmp.backup)}</select></div>
+          <div class="form-group"><label class="form-label">Backup</label><select class="form-input" id="cmp-backup"${ms.length ? '' : ' disabled'}>${mOpt(_cmp.backup, _cmp.main)}</select></div>
+          <div class="form-group"><label class="form-label">${L('លេខកូដស្រង់អំណាន', 'Reading code')}</label><select class="form-input" id="cmp-reg"${regs.length ? '' : ' disabled'}>${opt(_cmp.reg, regs.map(c => [c, UI.esc(GenConf.regLabel(c))]))}</select></div>
+        </div>
+        ${_cmp.pid ? `<div class="muted-sm" style="margin:4px 0 8px">${L('នាឡិកាស្ទង់ដែលភ្ជាប់នឹងរោងចក្រនេះ', 'Meters mapped to this plant')}</div>${list}` : `<div class="muted-sm">${L('ជ្រើសរោងចក្រ ដើម្បីមើលនាឡិកាស្ទង់ដែលភ្ជាប់ ហើយជ្រើស Main និង Backup ដើម្បីប្រៀបធៀប', 'Choose a plant to see its mapped meters, then choose the Main and the Backup to compare')}</div>`}
+        ${res}` });
+  }
   function _mainBackup() {
     const m = DataService.getMonth();
     const all = DataService.mainBackup(m);
@@ -735,7 +773,7 @@ const GenerationScreen = (() => {
 
     return {
       actions: `<button class="btn btn-primary btn-sm" id="mb-swap" data-need="enter:gen">${UI.icon('arrow-left-right')} ${L('ប្តូរ Main ↔ Backup', 'Swap Main ↔ Backup')}</button>`,
-      html: `<div class="kpi-grid">
+      html: _cmpCard(m) + `<div class="kpi-grid">
           ${UI.kpi({ label: i18n.t('alert_threshold'), value: '0.4%', sub: L('Main ធៀប Backup តាម register', 'Main vs Backup per register'), badge: UI.studyBadge('5.A') })}
           ${UI.kpi({ label: i18n.t('mb_state_open'), value: open, sub: UI.monthLabel(m), tone: open ? 'warn' : '', badge: UI.sampleBadge() })}
           ${UI.kpi({ label: i18n.t('mb_state_ack'), value: ack, sub: L('មានមូលហេតុកត់ត្រា', 'reason recorded'), badge: UI.sampleBadge() })}
@@ -760,6 +798,10 @@ const GenerationScreen = (() => {
             swRows, { empty: L('មិនទាន់មានការប្តូរ', 'No swap yet') }) }),
       bind($c) {
         const sb = $c.querySelector('#mb-swap'); if (sb) sb.onclick = () => _swapModal('');
+        [['#cmp-plant', 'pid'], ['#cmp-main', 'main'], ['#cmp-backup', 'backup'], ['#cmp-reg', 'reg']].forEach(([q, k]) => { const el = $c.querySelector(q); if (el) el.onchange = () => {
+          _cmp[k] = el.value;
+          if (k === 'pid') { const ms = GenMeter.byPlant(el.value); _cmp.main = ''; _cmp.backup = ''; _cmp.reg = ''; }
+          Router.reload(); }; });
         $c.querySelectorAll('[data-swx]').forEach(b => b.onclick = () => Modal.confirm({ title: L('លុបការប្តូរ Main ↔ Backup', 'Cancel the swap'), message: L('ការប្តូរនេះមិនទាន់ចូលជាធរមាន។ លុបវាចេញ?', 'This swap has not started yet. Cancel it?'), confirmText: L('លុប', 'Cancel swap'),
           onConfirm: () => { const e = GenMeter.cancelSwap(b.dataset.swx); Toast.show(e.length ? e[0] : L('បានលុប', 'Cancelled'), e.length ? 'warning' : 'success'); Router.reload(); } }));
         $c.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { _mbFilter = b.dataset.f; Router.reload(); });
