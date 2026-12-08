@@ -888,3 +888,6 @@ html[data-motion="off"] .gf-p:not(.leak) { opacity: .8; }
 /* meter form: multiplier / reading digits / decimals in one line, as in billing */
 .gm-mdd { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .gm-mdd .form-input { text-align: right; }
+/* tariff form: fields needed before «Add» in Tariff details, as in Oone */
+.tf-modal .is-invalid, .tf-modal .is-invalid + .ss-box { border-color: #e03131 !important; }
+.tf-need { margin-top: 4px; display: inline-block; background: #e03131; color: #fff; font-size: 0.78rem; padding: 2px 8px; border-radius: 4px; }

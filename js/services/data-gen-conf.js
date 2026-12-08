@@ -17,7 +17,7 @@ const GenConf = (() => {
   const UNITS = ['kWh', 'kVar'];   /* the two values of «ផ្ទាក់នាឡិកា» in Oone */
   const DIRS = [{ id: 'import', km: 'នាំចូល', en: 'Import' }, { id: 'export', km: 'នាំចេញ', en: 'Export' }];
   const CURR = ['USD', 'KHR'];
-  const CALC = [{ id: 'flat', km: 'អត្រាថេរ', en: 'Fixed rate' }, { id: 'step', km: 'អត្រាប្រែប្រួល', en: 'Variable rate' }];
+  const CALC = [{ id: 'flat', km: 'អត្រាថេរ', en: 'Fixed rate' }, { id: 'step', km: 'អត្រាប្រែប្រួល', en: 'Variable rate' }, { id: 'prog', km: 'អត្រាប្រែប្រួលកើន', en: 'Progressive rate' }];
   /* «ថ្នាក់អតិថិជន» in the Oone tariff form; for Generation: who EDC buys from */
   const USE = [{ id: 'ipp', km: 'IPP', en: 'IPP' }, { id: 'import', km: 'នាំចូល', en: 'Import' }, { id: 'edc', km: 'រោងចក្រ EDC', en: 'EDC plant' }];
 
@@ -112,6 +112,7 @@ const GenConf = (() => {
     if (!rows.length) e.push(n + L('ត្រូវមានអត្រាយ៉ាងតិចមួយជួរ', 'at least one rate row is needed'));
     if (calc === 'flat' && rows.length > 1) e.push(n + L('អត្រាថេរ៖ មានតែមួយជួរ', 'fixed rate: one row only'));
     rows.forEach((r, i) => {
+      if (!String(r.acct || '').trim()) e.push(n + L('ជួរ ' + (i + 1) + '៖ ត្រូវបញ្ចូលគណនី', 'row ' + (i + 1) + ': the account is required'));
       if (String(r.rate).trim() === '' || isNaN(+r.rate) || +r.rate < 0) e.push(n + L('ជួរ ' + (i + 1) + '៖ អត្រាត្រូវជាលេខមិនអវិជ្ជមាន', 'row ' + (i + 1) + ': the rate must be a number, not negative'));
       const last = i === rows.length - 1;
       if (!last && (String(r.upto).trim() === '' || isNaN(+r.upto) || +r.upto <= 0)) e.push(n + L('ជួរ ' + (i + 1) + '៖ ថាមពល (ដល់) ត្រូវជាលេខ; តែជួរចុងក្រោយទេ ដែល «មិនកំណត់»', 'row ' + (i + 1) + ': energy (up to) must be a number; only the last row is “no limit”'));
