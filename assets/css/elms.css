@@ -961,3 +961,7 @@ input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] 
 .cmp-res.cmp-over { border-color: #f3b4a8; background: #fef4f2; }
 .cmp-res strong { font-size: 1.05rem; }
 @media (max-width: 900px) { .cmp-bar, .cmp-res { grid-template-columns: 1fr 1fr; } }
+.cmp-chip { display: flex; align-items: center; gap: 6px; min-height: 41px; padding: 0 10px; border: 1px solid var(--c-border-2, #d0d5dd); border-radius: 8px; background: var(--c-surface-2, #f9fafb); white-space: nowrap; overflow: hidden; }
+.cmp-chip.cmp-empty { color: var(--c-text-3, #98a2b3); border-style: dashed; background: transparent; font-size: 0.85rem; }
+.cmp-x { margin-left: auto; border: 0; background: transparent; color: #c4320a; cursor: pointer; font-size: 0.9rem; }
+.cmp-go { display: flex; gap: 8px; } .cmp-go .form-input { flex: 1; min-width: 0; }
