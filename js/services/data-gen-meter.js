@@ -209,7 +209,7 @@ const GenMeter = (() => {
     if (!x.from) e.push(L('ត្រូវបញ្ចូលថ្ងៃចាប់ផ្តើម', 'Start date is required'));
     else {
       const mo = x.from.slice(0, 7);
-      if (DataService.MONTHS.includes(mo) && DataService.confirmation(mo).gen.state === 'confirmed') e.push(L('ថ្ងៃនេះស្ថិតក្នុងខែដែលបានបញ្ជាក់រួច៖ បើកខែវិញសិន ឬជ្រើសថ្ងៃក្រោយ', 'This date is in a confirmed month: reopen it first or pick a later date'));
+      if (DataService.MONTHS.includes(mo) && DataService.confirmation(mo).gen.state === 'confirmed') e.push(L('ថ្ងៃនេះស្ថិតក្នុងខែដែលថាមពលចេញបានបញ្ជាក់រួច៖ ចុច «កែប្រែក្រោយបញ្ជាក់» សិន ឬជ្រើសថ្ងៃក្រោយ', 'This date is in a month whose energy out is confirmed: use “Change after confirming” first or pick a later date'));
       if (swaps().some(w => w.pid === x.pid && w.point === x.point && !w.applied)) e.push(L('ចំណុចវាស់នេះមានការប្តូរដែលនឹងអនុវត្តរួចហើយ៖ លុបវាសិន', 'This point already has a swap waiting: cancel it first'));
     }
     if (!String(x.reason || '').trim()) e.push(L('ត្រូវបញ្ចូលមូលហេតុ', 'Reason is required'));

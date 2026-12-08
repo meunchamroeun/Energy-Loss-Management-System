@@ -213,7 +213,7 @@ const GenReport = (() => {
   function checkValue(r, m, raw) {
     const errors = [], warnings = [];
     const s = String(raw).replace(/,/g, '').trim();
-    if (locked(m)) errors.push(i18n.L('ខែនេះបានបញ្ជាក់រួច។ បើកខែវិញនៅ «ការបញ្ជាក់ប្រចាំខែ» ដើម្បីកែប្រែ។', 'This month is confirmed. Reopen it in Monthly confirmation to edit.'));
+    if (locked(m)) errors.push(i18n.L('ថាមពលចេញខែនេះបានបញ្ជាក់រួច។ ចុច «កែប្រែក្រោយបញ្ជាក់» នៅ «ការបញ្ជាក់ប្រចាំខែ» ដើម្បីកែប្រែ។', 'Energy out for this month is confirmed. Use “Change after confirming” in Monthly confirmation to edit.'));
     if (s === '' || isNaN(+s)) errors.push(i18n.L('តម្លៃត្រូវជាលេខ kWh', 'The value must be a kWh number'));
     else if (!/^-?\d+(\.\d{1,2})?$/.test(s)) errors.push(i18n.L('ទសភាគយ៉ាងច្រើន ២ ខ្ទង់', 'At most 2 decimal places'));
     if (!errors.length) {

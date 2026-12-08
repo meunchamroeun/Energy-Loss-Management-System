@@ -143,12 +143,12 @@ const KnowledgeScreen = (() => {
       const T = DataService.GEN_TOTALS;
       const mb = SetupData.thresholds().find(t => t.key === 'gen_mb');
       const offline = DataService.PLANTS.filter(x => x.offline).map(x => x.code).join(', ');
-      return tip(L('នាយកដ្ឋានផលិតកម្មមិនគណនា Loss ទេ។ វាប្រគល់ថាមពលចេញ A ទៅកម្រិត ១ ហើយបញ្ជាក់ខែ។', 'The Generation Dept does not calculate loss. It hands over energy out A to level 1 and confirms the month.')) +
+      return tip(L('នាយកដ្ឋានផលិតកម្មមិនគណនា Loss ទេ។ វាបញ្ជាក់ថាមពលចេញ A ហើយប្រគល់ទៅកម្រិត ១។', 'The Generation Dept does not calculate loss. It confirms energy out A and hands it to level 1.')) +
         h3(i18n.t('sg_gen_plants')) + p(L(`រោងចក្រ និងនាឡិកាស្ទង់ ${n0(T.meters)}៖ គូ Main និង Backup មេគុណ (CT × VT) និង Rollover ពេល Register ត្រឡប់ទៅ 0។`, `Plants and their ${n0(T.meters)} meters: Main and Backup pairs, the multiplier (CT × VT) and rollover when a register returns to 0.`)) +
         h3(i18n.t('sg_gen_mb')) + p(L(`Main និង Backup ត្រូវវាស់ដូចគ្នា។ ពេលខុសគ្នាលើស ${mb.pct}% និង ${n0(mb.kwh)} kWh ប្រព័ន្ធលើកការជូនដំណឹង ហើយខែមិនអាចបញ្ជាក់បាន រហូតដោះស្រាយ។`, `Main and Backup must measure the same. When they differ by more than ${mb.pct}% and ${n0(mb.kwh)} kWh an alert is raised, and the month cannot be confirmed until it is cleared.`)) +
         h3(i18n.t('sg_gen_test')) + p(L('ថាមពលពេលតេស្ត និងមុនថ្ងៃ COD ត្រូវដកចេញពីថាមពលចេញ A។', 'Energy during tests and before the COD date is taken out of energy out A.')) +
         h3(i18n.t('sg_gen_out')) + p(L('ថាមពលចេញតាមរូបមន្តរោងចក្រ (Export − Import − Auxiliary − Wheeling)។ «ពិនិត្យនៅ GS» ធៀបថាមពលចេញ និងថាមពលទទួលនៅចំណុចភ្ជាប់ GS។ ថ្ងៃអំណានរោងចក្របង្ហាញក្បែរថ្ងៃកត់ចុងខែ។', 'Energy out by the plant formula (Export − Import − Auxiliary − Wheeling). "Check at GS" compares energy out with the energy received at the GS connection point. Each plant\'s reading date shows next to the month-end cut-off.')) +
-        h3(i18n.t('sg_gen_confirm')) + p(L('មួយជួរក្នុងមួយរោងចក្រ៖ ថាមពលចេញ ស្ថានភាព និង Main/Backup ដែលនៅបើក។ «បញ្ជាក់ខែ» កត់ឈ្មោះ និងថ្ងៃ ហើយប្រគល់ទៅប្រព័ន្ធបញ្ជូន។', 'One row per plant: energy out, status and open Main/Backup alerts. "Confirm month" records who and when, and hands the energy to Transmission.')) +
+        h3(i18n.t('sg_gen_confirm')) + p(L('មួយជួរក្នុងមួយរោងចក្រ៖ ថាមពលចេញ ស្ថានភាព និង Main/Backup ដែលនៅបើក។ «បញ្ជាក់ថាមពលចេញ» កត់ឈ្មោះ និងថ្ងៃ ហើយប្រគល់ទៅប្រព័ន្ធបញ្ជូន។', 'One row per plant: energy out, status and open Main/Backup alerts. "Confirm energy out" records who and when, and hands the energy to Transmission.')) +
         h3(L('រោងចក្រគ្មានបណ្តាញ', 'Plants with no network')) + p(L(`រោងចក្រដែលនាឡិកាស្ទង់មិនភ្ជាប់ HES (${offline}) បញ្ចូលអំណាននៅ ទិន្នន័យនាឡិកាស្ទង់ › បញ្ចូលដោយដៃ។`, `Plants whose meters are not on HES (${offline}) are entered in Meter Data › Manual.`))
     },
 
@@ -233,7 +233,7 @@ const KnowledgeScreen = (() => {
       return h3(L('ស្ថានភាពទិន្នន័យ', 'Data status')) +
         `<div class="kb-color-guide">
           ${sw('', 'var(--c-success)', i18n.t('st_measured'), L('វាស់ដោយនាឡិកាស្ទង់ តាម HES។', 'Measured by a meter on HES.'))}
-          ${sw('', 'var(--c-warning)', i18n.t('st_estimated'), L('ប៉ាន់ស្មានដោយប្រព័ន្ធ ត្រូវពិនិត្យមុនបញ្ជាក់ខែ។', 'Estimated by the system; checked before the month is confirmed.'))}
+          ${sw('', 'var(--c-warning)', i18n.t('st_estimated'), L('ប៉ាន់ស្មានដោយប្រព័ន្ធ ត្រូវពិនិត្យមុនបញ្ជាក់ថាមពលចេញ។', 'Estimated by the system; checked before energy out is confirmed.'))}
           ${sw('', 'var(--c-info)', i18n.t('st_manual'), L('បញ្ចូលដោយដៃ ឬ Handheld មានឈ្មោះ និងពេល។', 'Entered by hand or Handheld, with who and when.'))}
           ${sw('', 'var(--c-error)', i18n.t('st_missing'), L('គ្មានទិន្នន័យ · មិនបង្ហាញជា 0។', 'No data · never shown as 0.'))}
           ${sw('', 'var(--c-chart-4, #8B5CF6)', i18n.t('st_partial'), L('ទិន្នន័យខ្វះមួយផ្នែក · តួលេខអាចប្រែប្រួល។', 'Part of the data is missing · the figure may change.'))}
@@ -365,12 +365,12 @@ const KnowledgeScreen = (() => {
         steps([
           `<strong>${L('ទិន្នន័យនាឡិកាស្ទង់ចូល', 'Meter data comes in')}</strong> — ${L(`នាឡិកាស្ទង់ភ្ជាប់ HES ផ្ញើទិន្នន័យដោយស្វ័យប្រវត្តិ។ នាឡិកាស្ទង់ Offline បញ្ចូលអំណាននៅចុងខែ ម៉ោង ២៤:០០។ បើគ្មានអំណានលើស ${miss.days} ថ្ងៃ ប្រព័ន្ធលើកការជូនដំណឹង។`, `Meters on HES send their data automatically. Offline meters are read at month end, 24:00. With no reading after ${miss.days} days an alert is raised.`)} ${go('/meter/manual')}`,
           `<strong>${L('បញ្ចូលថាមពលបញ្ចេញសុទ្ធ', 'Enter net energy dispatched')}</strong> — ${L('មួយតម្លៃ kWh ក្នុងមួយរោងចក្រ ក្នុងមួយខែ។ ប្រព័ន្ធព្រមាន បើតម្លៃខុសពីខែមុន ឬផែនការច្រើន។', 'One kWh value per plant per month. The system warns when a value is far from last month or the plan.')} ${go('/gen/report')}`,
-          `<strong>${L('ពិនិត្យ Main/Backup', 'Check Main/Backup')}</strong> — ${L(`ខុសគ្នាលើស ${mb.pct}% និង ${n0(mb.kwh)} kWh លើកការជូនដំណឹង។ ដោះស្រាយ ហើយបិទការជូនដំណឹង មុនបញ្ជាក់ខែ។`, `A difference above ${mb.pct}% and ${n0(mb.kwh)} kWh raises an alert. Clear it and close the alert before confirming the month.`)} ${go('/gen/main-backup')}`,
+          `<strong>${L('ពិនិត្យ Main/Backup', 'Check Main/Backup')}</strong> — ${L(`ខុសគ្នាលើស ${mb.pct}% និង ${n0(mb.kwh)} kWh លើកការជូនដំណឹង។ ដោះស្រាយ ហើយបិទការជូនដំណឹង មុនបញ្ជាក់ថាមពលចេញ។`, `A difference above ${mb.pct}% and ${n0(mb.kwh)} kWh raises an alert. Clear it and close the alert before confirming energy out.`)} ${go('/gen/main-backup')}`,
           `<strong>${L('ពិនិត្យស្ថានភាពតាមថ្ងៃ', 'Check status by date')}</strong> — ${L('រោងចក្រកំពុងតេស្ត ឬមុនថ្ងៃ COD៖ ថាមពលនៃថ្ងៃទាំងនោះត្រូវដកចេញពីថាមពលចេញ។', 'A plant in testing or before its COD: the energy of those days is taken out of energy out.')} ${go('/gen/test-cod')}`,
           `<strong>${L('ពិនិត្យថាមពលចេញ', 'Check energy out')}</strong> — ${L('ថាមពលចេញតាមរូបមន្តរោងចក្រ និង «ពិនិត្យនៅ GS» ធៀបថាមពលទទួលនៅចំណុចភ្ជាប់ GS (កម្រិត 0.4%)។', 'Energy out by the plant formula, and "Check at GS" against the energy received at the GS connection point (0.4% limit).')} ${go('/gen/energy-out')}`,
-          `<strong>${L('បញ្ជាក់ខែ', 'Confirm the month')}</strong> — ${L('ពិនិត្យជួររោងចក្រនីមួយៗ ហើយចុច «បញ្ជាក់ខែ»។ ប្រព័ន្ធកត់ឈ្មោះ និងពេល ហើយប្រគល់ថាមពលចេញទៅនាយកដ្ឋានបញ្ជូន។', 'Review each plant row and click "Confirm month". The system records who and when, and hands energy out to the Transmission Dept.')} ${go('/gen/confirm')}`,
+          `<strong>${L('បញ្ជាក់ថាមពលចេញ', 'Confirm energy out')}</strong> — ${L('ពិនិត្យជួររោងចក្រនីមួយៗ ហើយចុច «បញ្ជាក់ថាមពលចេញ»។ ប្រព័ន្ធកត់ឈ្មោះ និងពេល ហើយប្រគល់ថាមពលចេញទៅនាយកដ្ឋានបញ្ជូន។', 'Review each plant row and click "Confirm energy out". The system records who and when, and hands energy out to the Transmission Dept.')} ${go('/gen/confirm')}`,
         ]) +
-        tip(L('ក្រោយបញ្ជាក់ បើត្រូវកែប្រែតម្លៃ ត្រូវបើកខែវិញ ដោយបញ្ចូលមូលហេតុ។ ការកែប្រែទាំងអស់កត់ក្នុង Audit log។', 'After confirmation, changing a value needs the month reopened with a reason. Every change is written to the audit log.'));
+        tip(L('ក្រោយបញ្ជាក់ បើត្រូវកែប្រែតម្លៃ ចុច «កែប្រែក្រោយបញ្ជាក់» ហើយបញ្ចូលមូលហេតុ។ ការកែប្រែទាំងអស់កត់ក្នុង Audit log។', 'After confirmation, changing a value needs "Change after confirming" with a reason. Every change is written to the audit log.'));
     },
 
     g_pages() {
@@ -398,7 +398,7 @@ const KnowledgeScreen = (() => {
           L('ពិនិត្យរោងចក្រដែល «ពិនិត្យនៅ GS» លើស 0.4% ឬទិន្នន័យបាត់ មុនបញ្ជាក់។', 'Check plants where "Check at GS" is above 0.4% or data is missing, before confirming.')) +
         pcard('/gen/confirm', i18n.t('pg_gen_confirm'),
           L('មួយជួរក្នុងមួយរោងចក្រ៖ ថាមពលចេញ ស្ថានភាពទិន្នន័យ និងការជូនដំណឹង Main/Backup ដែលនៅបើក។', 'One row per plant: energy out, data status and open Main/Backup alerts.'),
-          L('ចុច «បញ្ជាក់ខែ» ពេលគ្មានការជូនដំណឹងនៅបើក។ ថាមពលចេញប្រគល់ទៅនាយកដ្ឋានបញ្ជូន។', 'Click "Confirm month" when no alert is open. Energy out is handed to the Transmission Dept.'));
+          L('ចុច «បញ្ជាក់ថាមពលចេញ» ពេលគ្មានការជូនដំណឹងនៅបើក។ ថាមពលចេញប្រគល់ទៅនាយកដ្ឋានបញ្ជូន។', 'Click "Confirm energy out" when no alert is open. Energy out is handed to the Transmission Dept.'));
     },
 
     g_formulas() {
@@ -445,7 +445,7 @@ const KnowledgeScreen = (() => {
         `<div class="kb-color-guide">
           ${sw('var(--c-success)', i18n.t('st_measured'), L('វាស់ដោយនាឡិកាស្ទង់ តាម HES។', 'Measured by a meter on HES.'))}
           ${sw('var(--c-info)', i18n.t('st_manual'), L('បញ្ចូលដោយដៃ ឬ Handheld មានឈ្មោះ និងពេល។', 'Entered by hand or Handheld, with who and when.'))}
-          ${sw('var(--c-warning)', i18n.t('st_estimated'), L('ប៉ាន់ស្មាន ត្រូវពិនិត្យមុនបញ្ជាក់ខែ។', 'Estimated; checked before the month is confirmed.'))}
+          ${sw('var(--c-warning)', i18n.t('st_estimated'), L('ប៉ាន់ស្មាន ត្រូវពិនិត្យមុនបញ្ជាក់ថាមពលចេញ។', 'Estimated; checked before energy out is confirmed.'))}
           ${sw('var(--c-error)', i18n.t('st_missing'), L('គ្មានទិន្នន័យ · មិនបង្ហាញជា 0។', 'No data · never shown as 0.'))}
         </div>` +
         h3(L('ស្ថានភាពរោងចក្រ', 'Plant status')) +
@@ -504,7 +504,7 @@ const KnowledgeScreen = (() => {
     g_faq() {
       const mb = thr('gen_mb'), miss = thr('gen_miss');
       const Q = [
-        [L('ហេតុអ្វីបញ្ជាក់ខែមិនបាន?', 'Why can I not confirm the month?'), L('ការជូនដំណឹង Main/Backup នៅបើក ឬរោងចក្រខ្វះតម្លៃ។ មើលជួរក្នុង ការបញ្ជាក់ប្រចាំខែ ហើយបិទការជូនដំណឹងសិន។', 'A Main/Backup alert is still open, or a plant has no value. Look at the rows in Monthly confirmation and close the alert first.')],
+        [L('ហេតុអ្វីបញ្ជាក់ថាមពលចេញមិនបាន?', 'Why can I not confirm energy out?'), L('ការជូនដំណឹង Main/Backup នៅបើក ឬរោងចក្រខ្វះតម្លៃ។ មើលជួរក្នុង ការបញ្ជាក់ប្រចាំខែ ហើយបិទការជូនដំណឹងសិន។', 'A Main/Backup alert is still open, or a plant has no value. Look at the rows in Monthly confirmation and close the alert first.')],
         [L('Main និង Backup ខុសគ្នាច្រើន ត្រូវធ្វើអ្វី?', 'Main and Backup differ a lot. What do I do?'), L(`ពិនិត្យមេគុណ (CT × VT) Register វិលខួប និងថ្ងៃអំណាន។ បើនាឡិកាស្ទង់ Main ខូច ប្តូរ Main ↔ Backup ក្នុង នាឡិកាស្ទង់រោងចក្រ ចាប់ពីថ្ងៃខូច។ កម្រិតបច្ចុប្បន្ន ${mb.pct}% និង ${n0(mb.kwh)} kWh។`, `Check the multiplier (CT × VT), register rollover and reading date. If the Main meter is faulty, swap Main ↔ Backup in Plant meters from the day it failed. The current limit is ${mb.pct}% and ${n0(mb.kwh)} kWh.`)],
         [L('រោងចក្រថ្មីកំពុងតេស្ត ត្រូវបញ្ចូលយ៉ាងដូចម្តេច?', 'A new plant is testing. How do I enter it?'), L('បង្កើតរោងចក្រ ហើយក្នុង ស្ថានភាពតាមថ្ងៃ កំណត់ «តេស្ត» និងថ្ងៃ COD។ ថាមពលមុន COD ដកចេញពីថាមពលចេញដោយស្វ័យប្រវត្តិ។', 'Create the plant, then in Status by date set "Testing" and the COD date. Energy before COD is taken out of energy out automatically.')],
         [L('នាឡិកាស្ទង់មិនភ្ជាប់ HES ត្រូវធ្វើអ្វី?', 'A meter is not on HES. What do I do?'), L(`បញ្ចូលអំណាននៅ ទិន្នន័យនាឡិកាស្ទង់ › បញ្ចូលដោយដៃ នៅចុងខែ ២៤:០០ ឬនាំចូលឯកសារ Handheld។ បើគ្មានអំណានលើស ${miss.days} ថ្ងៃ ការជូនដំណឹងត្រូវផ្ញើ។`, `Enter the reading in Meter Data › Manual at month end 24:00, or import a Handheld file. With no reading after ${miss.days} days an alert is sent.`)],

@@ -21,7 +21,7 @@ i18n.add({
   rd_off:        { en: '{{n}} day(s) before month end', km: 'មុនចុងខែ {{n}} ថ្ងៃ' },
   mc_title:      { en: 'Monthly confirmation by plant', km: 'ការបញ្ជាក់ប្រចាំខែ តាមរោងចក្រ' },
   mc_sub:        { en: 'Energy out, data status and open Main/Backup alerts', km: 'ថាមពលចេញ ស្ថានភាពទិន្នន័យ និងការជូនដំណឹង Main/Backup' },
-  mc_btn:        { en: 'Confirm month',               km: 'បញ្ជាក់ខែ' },
+  mc_btn:        { en: 'Confirm energy out',          km: 'បញ្ជាក់ថាមពលចេញ' },
   mc_open_mb:    { en: 'Open Main/Backup',            km: 'Main/Backup នៅបើក' },
   mc_by:         { en: 'Confirmed by',                km: 'បញ្ជាក់ដោយ' },
   mc_at:         { en: 'Confirmed on',                km: 'កាលបរិច្ឆេទបញ្ជាក់' },
@@ -84,11 +84,11 @@ i18n.add({
   gwf_done:       { en: 'Done',                        km: 'រួចរាល់' },
   gwf_todo:       { en: 'Waiting',                     km: 'រង់ចាំ' },
   gwf_note:       { en: 'Every step keeps who, when and why (System Configuration › Audit log).', km: 'គ្រប់ជំហានរក្សាទុក អ្នកណា ពេលណា និងហេតុអ្វី (ការកំណត់ប្រព័ន្ធ › Audit log)។' },
-  lk_locked:     { en: 'Month confirmed · values cannot be changed', km: 'ខែបានបញ្ជាក់ · មិនអាចកែប្រែតម្លៃបាន' },
-  lk_request:    { en: 'Reopen', km: 'បើកខែវិញ' },
-  lk_request_msg:{ en: 'Reason for reopening this month. It is written to the audit log.', km: 'មូលហេតុនៃការបើកខែនេះវិញ។ កត់ក្នុង Audit log។' },
+  lk_locked:     { en: 'Confirmed and handed over · values cannot be changed', km: 'បានបញ្ជាក់ និងប្រគល់ · មិនអាចកែប្រែតម្លៃបាន' },
+  lk_request:    { en: 'Change after confirming', km: 'កែប្រែក្រោយបញ្ជាក់' },
+  lk_request_msg:{ en: 'Reason for changing values after confirming. It is written to the audit log.', km: 'មូលហេតុនៃការកែប្រែក្រោយបញ្ជាក់។ កត់ក្នុង Audit log។' },
   lk_reject:     { en: 'Reject',                      km: 'បដិសេធ' },
-  lk_reopened:   { en: 'Month reopened · confirm and hand over again', km: 'ខែបានបើកវិញ · ត្រូវបញ្ជាក់ និងប្រគល់ម្តងទៀត' },
+  lk_reopened:   { en: 'Open for changes · confirm and hand over again', km: 'អាចកែប្រែបាន · ត្រូវបញ្ជាក់ និងប្រគល់ម្តងទៀត' },
   lk_reason:     { en: 'Reason',                      km: 'មូលហេតុ' },
   pa_note:       { en: 'No monthly energy-out plan is set yet, so only the actual is drawn. Enter the plan in System Configuration › Plans to draw the plan line.', km: 'មិនទាន់កំណត់ផែនការថាមពលចេញប្រចាំខែ ដូច្នេះបង្ហាញតែជាក់ស្តែង។ បញ្ចូលផែនការនៅ ការកំណត់ប្រព័ន្ធ › ផែនការ ដើម្បីបង្ហាញខ្សែផែនការ។' },
 });
@@ -616,7 +616,7 @@ const GenerationScreen = (() => {
     const cell = (r, x) => {
       const v = GenReport.value(r, x), e = GenReport.entered(r, x), lk = GenReport.locked(x);
       const txt = v === null ? '<span class="muted-sm">—</span>' : v === 0 ? '-' : `<span class="${v < 0 ? 'err-txt' : ''}">${UI.kwh(v)}</span>`;
-      return `<a class="gr-cell${e ? ' gr-entered' : ''}${x === m ? ' gr-cur' : ''}" data-cell="${r.id}|${x}" title="${lk ? L('ខែបានបញ្ជាក់', 'Confirmed month') : L('ចុចដើម្បីបញ្ចូល', 'Click to enter')}">${txt}</a>`;
+      return `<a class="gr-cell${e ? ' gr-entered' : ''}${x === m ? ' gr-cur' : ''}" data-cell="${r.id}|${x}" title="${lk ? L('ថាមពលចេញបានបញ្ជាក់', 'Energy out confirmed') : L('ចុចដើម្បីបញ្ចូល', 'Click to enter')}">${txt}</a>`;
     };
     const body = rr.map(r => ({ cells: [`<span class="badge badge-neutral">${r.src}</span>`, UI.esc(r.type), `<strong>${UI.esc(r.name)}</strong>`, r.plan ? UI.kwh(r.plan) : '—']
       .concat(ms.map(x => cell(r, x))).concat([`<strong>${UI.kwh(GenReport.ytd(r, ms[ms.length - 1]))}</strong>`]) }));
@@ -648,7 +648,7 @@ const GenerationScreen = (() => {
     bd.innerHTML = `<div class="modal">
       <div class="modal-header"><div class="modal-title">${UI.esc(r.name)} · ${UI.monthLabel(m)}</div></div>
       <div class="modal-body">
-        <div class="muted-sm" style="margin-bottom:8px">${r.src} · ${UI.esc(r.type)} · ${L('តម្លៃបច្ចុប្បន្ន', 'Current value')}: <strong>${v === null ? '—' : UI.kwh(v) + ' kWh'}</strong>${GenReport.locked(m) ? ' · ' + UI.icon('lock', { cls: 'ic-inline' }) + ' ' + L('ខែបានបញ្ជាក់', 'Confirmed month') : ''}</div>
+        <div class="muted-sm" style="margin-bottom:8px">${r.src} · ${UI.esc(r.type)} · ${L('តម្លៃបច្ចុប្បន្ន', 'Current value')}: <strong>${v === null ? '—' : UI.kwh(v) + ' kWh'}</strong>${GenReport.locked(m) ? ' · ' + UI.icon('lock', { cls: 'ic-inline' }) + ' ' + L('ថាមពលចេញបានបញ្ជាក់', 'Energy out confirmed') : ''}</div>
         <div class="form-group"><label class="form-label">${L('ថាមពលបញ្ចេញសុទ្ធ (kWh)', 'Net energy dispatched (kWh)')}</label><input class="form-input" id="vm-v" inputmode="decimal" value="${v === null ? '' : v}"></div>
         <div id="vm-msg"></div>
       </div>
@@ -1036,10 +1036,10 @@ const GenerationScreen = (() => {
     const right = done
       ? `<span class="badge badge-success">${UI.icon('check')} ${i18n.t('cf_confirmed_by', { who: UI.who(cf.by), date: cf.date })}</span>`
       : `<button class="btn btn-primary btn-sm" id="mc-confirm" data-need="confirm:gen"${openAll ? ` disabled title="${UI.esc(L('ដោះស្រាយការជូនដំណឹង Main/Backup សិន', 'Clear the Main/Backup alerts first'))}"` : ''}>${i18n.t('mc_btn')}</button>`;
-    /* next to "Confirm month": what still stops it, or that it is ready */
+    /* next to "Confirm energy out": what still stops it, or that it is ready */
     const gate = done ? '' : openAll
-      ? `<div class="cf-gate cf-gate-warn mb-md">${UI.icon('alert-triangle')}<div><strong>${L('មិនទាន់អាចបញ្ជាក់ខែបាន', 'The month cannot be confirmed yet')}</strong><span>${L(`Main/Backup ${openAll} នៅបើក · ដោះស្រាយ ហើយបិទការជូនដំណឹងសិន`, `${openAll} Main/Backup alert${openAll > 1 ? 's' : ''} open · clear and close ${openAll > 1 ? 'them' : 'it'} first`)}</span></div><button type="button" class="btn btn-sm cf-gate-btn" data-mb-open>${L('ពិនិត្យ', 'Review')} ${UI.icon('arrow-right', { cls: 'ic-inline' })}</button></div>`
-      : `<div class="cf-gate cf-gate-ok mb-md">${UI.icon('check-circle')}<div><strong>${L('រួចរាល់ · អាចបញ្ជាក់ខែបាន', 'Ready · the month can be confirmed')}</strong><span>${L('គ្មានការជូនដំណឹង Main/Backup នៅបើក', 'No Main/Backup alert open')}</span></div></div>`;
+      ? `<div class="cf-gate cf-gate-warn mb-md">${UI.icon('alert-triangle')}<div><strong>${L('មិនទាន់អាចបញ្ជាក់ថាមពលចេញបាន', 'Energy out cannot be confirmed yet')}</strong><span>${L(`Main/Backup ${openAll} នៅបើក · ដោះស្រាយ ហើយបិទការជូនដំណឹងសិន`, `${openAll} Main/Backup alert${openAll > 1 ? 's' : ''} open · clear and close ${openAll > 1 ? 'them' : 'it'} first`)}</span></div><button type="button" class="btn btn-sm cf-gate-btn" data-mb-open>${L('ពិនិត្យ', 'Review')} ${UI.icon('arrow-right', { cls: 'ic-inline' })}</button></div>`
+      : `<div class="cf-gate cf-gate-ok mb-md">${UI.icon('check-circle')}<div><strong>${L('រួចរាល់ · អាចបញ្ជាក់ថាមពលចេញបាន', 'Ready · energy out can be confirmed')}</strong><span>${L('គ្មានការជូនដំណឹង Main/Backup នៅបើក', 'No Main/Backup alert open')}</span></div></div>`;
     const lock = !done ? (cf.reopened ? `<div class="lock-line mb-md">${UI.icon('alert-triangle', { cls: 'ic-inline warn' })} ${i18n.t('lk_reopened')}</div>` : '')
       : `<div class="lock-line mb-md">${UI.icon('check-circle')} ${i18n.t('lk_locked')} <button class="btn btn-ghost btn-sm" id="lk-req" data-need="confirm:gen">${i18n.t('lk_request')}</button></div>`;
     const trs = rows.map(r => [
@@ -1112,7 +1112,7 @@ const GenerationScreen = (() => {
       const e = [];
       if (!from) e.push(L('ត្រូវបញ្ចូលថ្ងៃ', 'A date is required'));
       else {
-        if (DataService.MONTHS.includes(from.slice(0, 7)) && GenReport.locked(from.slice(0, 7))) e.push(L('ថ្ងៃនេះស្ថិតក្នុងខែដែលបានបញ្ជាក់រួច', 'This date is in a confirmed month'));
+        if (DataService.MONTHS.includes(from.slice(0, 7)) && GenReport.locked(from.slice(0, 7))) e.push(L('ថ្ងៃនេះស្ថិតក្នុងខែដែលថាមពលចេញបានបញ្ជាក់រួច', 'This date is in a month whose energy out is confirmed'));
         if (_periods(name).some(p => p.from === from)) e.push(L('មានស្ថានភាពនៅថ្ងៃនេះរួចហើយ', 'A status already starts on this date'));
         const prev = _periods(name).filter(p => p.from < from).pop();
         if (prev && prev.st === st) e.push(L('ស្ថានភាពដូចគ្នានឹងស្ថានភាពមុន', 'Same status as the one before'));
