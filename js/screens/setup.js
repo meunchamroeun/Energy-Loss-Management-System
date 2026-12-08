@@ -710,8 +710,8 @@ const SetupScreen = (() => {
         ${t && periods.length ? `<div class="form-hint tf-lockhint">${UI.icon('lock', { cls: 'ic-inline' })} ${L('រូបិយប័ណ្ណ និងផ្ទាក់នាឡិកា កែមិនបាន ព្រោះមានលម្អិតតារាងតម្លៃរួច', 'Currency and meter unit are fixed because the tariff already has details')}</div>` : ''}
         <div class="tf-sec">${L('ពេលអាចជ្រើសក្នុងទម្រង់រោងចក្រ', 'When it can be chosen in the plant form')}</div>
         <div class="tf-row2">
-          <div class="form-group"><label class="form-label">${L('បង្ហាញចាប់ពី', 'Show from')}</label><input class="form-input" id="tf-sfrom" type="date" value="${sh.from || ''}"><div class="form-hint">${L('ទុកទទេ = មិនកំណត់', 'Empty = not set')}</div></div>
-          <div class="form-group"><label class="form-label">${L('បង្ហាញដល់', 'Show until')}</label><input class="form-input" id="tf-sto" type="date" value="${sh.to || ''}"><div class="form-hint">${L('ទុកទទេ = មិនកំណត់', 'Empty = not set')}</div></div>
+          <div class="form-group"><label class="form-label">${L('បង្ហាញចាប់ពី', 'Show from')}</label><input class="form-input" id="tf-sfrom" type="date" value="${sh.from || ''}"></div>
+          <div class="form-group"><label class="form-label">${L('បង្ហាញដល់', 'Show until')}</label><input class="form-input" id="tf-sto" type="date" value="${sh.to || ''}"></div>
         </div>
         <div class="form-group"><label class="form-label">${L('ចំណាំ/សម្គាល់', 'Note')}</label><textarea class="form-input" id="tf-note" rows="2">${t ? UI.esc(t.note || '') : ''}</textarea></div>
         <div class="tf-sec tf-sec-bar"><span>${L('លម្អិតតារាងតម្លៃ', 'Tariff details')} <span class="req">*</span></span><button type="button" class="btn btn-ghost btn-sm" data-pd-add>${UI.icon('plus')} ${L('បន្ថែមរយៈពេល', 'Add period')}</button></div>
@@ -760,7 +760,7 @@ const SetupScreen = (() => {
           <div class="pd-sum"><strong>${UI.esc($('#tf-code').value || '—')}</strong> · ${UI.esc($('#tf-name').value || '—')}<span class="pd-chip">${L(GenConf.CALC.find(c => c.id === calc).km, GenConf.CALC.find(c => c.id === calc).en)}</span><span class="pd-chip">${cur}/${unit}</span></div>
           <div class="tf-row2">
             <div class="form-group"><label class="form-label">${L('ប្រសិទ្ធភាពចាប់ពី', 'Effective from')} <span class="req">*</span></label><input class="form-input" id="pd-from" type="date" value="${p.from}"></div>
-            <div class="form-group"><label class="form-label">${L('ប្រសិទ្ធភាពដល់', 'Effective until')}</label><input class="form-input" id="pd-to" type="date" value="${p.to}"><div class="form-hint">${L('ទុកទទេ = មិនកំណត់', 'Empty = no end')}</div></div>
+            <div class="form-group"><label class="form-label">${L('ប្រសិទ្ធភាពដល់', 'Effective until')}</label><input class="form-input" id="pd-to" type="date" value="${p.to}"></div>
           </div>
           <div class="tf-sec tf-sec-bar"><span>${L('អត្រា', 'Rates')} <span class="req">*</span></span>${calc === 'step' || calc === 'prog' ? `<button type="button" class="btn btn-ghost btn-sm" data-pr-add>${UI.icon('plus')} ${L('បន្ថែមកម្រិតថាមពល', 'Add energy step')}</button>` : ''}</div>
           <div id="pd-rows"></div>
