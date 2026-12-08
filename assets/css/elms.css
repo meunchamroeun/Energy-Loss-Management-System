@@ -999,3 +999,10 @@ input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] 
 .tp-rows { width: 100%; }
 .tp-rows td:nth-child(1) .form-input { min-width: 200px; }
 .tp-rows td:last-child { width: 52px; }
+/* Generation tabs: a row opens its details */
+.gen-rows table tbody tr { cursor: pointer; }
+.gen-rows table tbody tr:hover > td { background: var(--c-surface-2, #f5f7fb); }
+.dt-kv { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.dt-kv th { text-align: left; font-weight: 500; color: var(--c-text-2, #475467); width: 38%; padding: 8px 10px; border-bottom: 1px solid var(--c-border, #eaecf0); vertical-align: top; }
+.dt-kv td { padding: 8px 10px; border-bottom: 1px solid var(--c-border, #eaecf0); }
+.dt-kv tr:last-child th, .dt-kv tr:last-child td { border-bottom: 0; }

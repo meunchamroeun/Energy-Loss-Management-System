@@ -115,6 +115,26 @@ const GenerationScreen = (() => {
     UI.bindPage($c);
     if (body.bind) body.bind($c);
     $c.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => Router.go(el.dataset.go)));
+    _rowDetails($c);
+  }
+  /* Every row of every table in the Generation tabs opens its details (buttons, links and fields in the row keep their own action) */
+  function _rowDetails($c) {
+    $c.classList.add('gen-rows');
+    if ($c._rowDetails) return;
+    $c._rowDetails = true;
+    $c.addEventListener('click', e => {
+      if (!$c.classList.contains('gen-rows') || !location.hash.startsWith('#/gen/')) return;
+      const tr = e.target.closest('table tbody tr');
+      if (!tr || !$c.contains(tr) || e.target.closest('button, a, select, input, textarea, label, [data-go], [data-plant], .ss-box')) return;
+      const table = tr.closest('table'), heads = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
+      const cells = [...tr.children];
+      if (!cells.length || tr.querySelector('.empty-cell') || (cells.length === 1 && cells[0].colSpan > 1)) return;
+      const clean = td => { const c = td.cloneNode(true); c.querySelectorAll('button, select, input').forEach(x => x.remove()); return c.innerHTML.trim(); };
+      const card = tr.closest('.card'), title = card && card.querySelector('.card-title') ? card.querySelector('.card-title').textContent.trim() : document.title;
+      const rows = cells.map((td, i) => [heads[i] || '', clean(td)]).filter(([h, v]) => v && v !== '—' && (h || v));
+      UI.detailModal({ id: UI.esc(cells[0].textContent.trim() || title), sub: UI.esc(title),
+        sections: [{ title: L('ព័ត៌មានលម្អិត', 'Details'), html: `<table class="dt-kv">${rows.map(([h, v]) => `<tr><th>${UI.esc(h)}</th><td>${v}</td></tr>`).join('')}</table>` }] });
+    });
   }
 
   /* ═══ 1. Plants & meters ═══════════════════════════════ */
