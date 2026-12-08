@@ -415,7 +415,7 @@ const GenerationScreen = (() => {
       const ok = a !== '' && b !== '' && !isNaN(+a) && !isNaN(+b); m.classList.toggle('disabled', !ok); m.style.pointerEvents = ok ? '' : 'none'; m.style.opacity = ok ? '' : '.5';
       if (ok) m.href = 'https://www.google.com/maps?q=' + (+a) + ',' + (+b); else m.removeAttribute('href'); };
     ['#pm-lat', '#pm-lng'].forEach(k => bd.querySelector(k).addEventListener('input', mapSync)); mapSync();
-    const fxSync = () => { const c = GenFormula.fxCurrent(bd.querySelector('#pm-fx').value); bd.querySelector('#pm-fx-expr').textContent = c ? L('ថាមពលចេញ', 'Energy out') + ' = ' + GenFormula.expr(c.terms) + ' · ' + c.ver + ' · ' + L('ពី', 'from') + ' ' + c.from : '—'; };
+    const fxSync = () => { const c = GenFormula.fxCurrent(bd.querySelector('#pm-fx').value); const ex = bd.querySelector('#pm-fx-expr'); ex.textContent = c ? L('ថាមពលចេញ', 'Energy out') + ' = ' + GenFormula.expr(c.terms) + ' · ' + c.ver + ' · ' + L('ពី', 'from') + ' ' + c.from : '—'; ex.title = ex.textContent; };
     bd.querySelector('#pm-fx').addEventListener('change', fxSync); fxSync();
     bd.querySelector('[data-ok]').onclick = () => {
       const v = k => bd.querySelector('#pm-' + k).value;

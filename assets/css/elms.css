@@ -842,3 +842,8 @@ html[data-motion="off"] .gf-p:not(.leak) { opacity: .8; }
 @media (max-width: 1280px) { .settings-page-content .dashboard-grid-2 { grid-template-columns: minmax(0, 1fr); } }
 .settings-subnav-icon svg { width: 16px; height: 16px; }
 @media (max-width: 960px) { .settings-page-layout { flex-direction: column; } .settings-page-subnav { width: 100%; position: static; } }
+
+/* every one-line field in a form is the same height: inputs, selects and shown values */
+.form-group > .form-input:not(textarea), .form-group > .ss-box, .form-group > select.form-input { height: 41px; box-sizing: border-box; }
+.form-group > .form-input.is-ro { display: flex; align-items: center; padding-top: 0; padding-bottom: 0; line-height: 1.4; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.form-group > .form-input.is-ro > * { overflow: hidden; text-overflow: ellipsis; }
