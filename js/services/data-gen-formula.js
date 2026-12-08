@@ -1,19 +1,20 @@
 'use strict';
 /* ═══════════════════════════════════════════════════════════
-   GenFormula — energy-out formula of each plant (Generation Department).
-   Study: each plant has its own formula for energy out
-   (Export − Import − Auxiliary − Wheeling); a formula is kept per plant with
-   the date it starts (versions); every change is logged; energy can be negative.
+   GenFormula — energy-out formulas of the Generation Department.
+   Formulas are set up once in System Configuration › Formulas (a list of
+   formulas, each with versions and start dates). A plant chooses the formula
+   it uses in the plant form; one formula can be used by many plants.
+   Terms: name, sign (+ / −), metering point and register (e.g. 2.8.0).
    Real example from the Generation Department documents: Minutes of Meeting
-   EDC – HPLSS2 (Lower Sesan 2, "LS.II" in the monthly report), 13 Oct 2021:
-     E = A⁺ + B⁺ + C⁺ − A⁻ − B⁻ − C⁻, applicable from the September 2021 invoice;
-   the earlier method agreed on 21 Jul 2020 did not include C⁻ (import from GS-Ratanakiri).
-   ELMS has no approval step: a version takes effect on its start date.
+   EDC – HPLSS2 (Lower Sesan 2, "LS.II"), 13 Oct 2021:
+     Energy out = A⁺ + B⁺ + C⁺ − A⁻ − B⁻ − C⁻, from the September 2021 invoice;
+   the method agreed on 21 Jul 2020 did not include C⁻ (import from GS-Ratanakiri).
+   No approval step: a version takes effect on its start date; every change is logged.
    Prototype: kept in this browser (localStorage).
    ═══════════════════════════════════════════════════════════ */
 const GenFormula = (() => {
   const L = (km, en) => i18n.L(km, en);
-  const KEY = 'genfx_list';
+  const KEY = 'genfx_lib', USE = 'genfx_use';
   const TODAY = () => new Date().toISOString().slice(0, 10);
   const REGS = [
     { id: '2.8.0', km: 'Export (2.8.0)', en: 'Export (2.8.0)' },
@@ -21,105 +22,151 @@ const GenFormula = (() => {
     { id: '3.8.0', km: 'Import varh (3.8.0)', en: 'Import varh (3.8.0)' },
     { id: '4.8.0', km: 'Export varh (4.8.0)', en: 'Export varh (4.8.0)' },
   ];
-  const t = (name, sign, meter, reg, note) => ({ name, sign, meter, reg, note: note || '' });
-  const SEED = [
-    { pid: 'P20', from: '2020-07-21', ref: 'MoM EDC–HPLSS2 21-07-2020', reason: 'Method agreed with HPLSS2', by: 'Generation Dept',
-      terms: [t('A⁺', '+', 'IP GS-Stung Treng', '2.8.0', 'Export HPLSS2 → GS-Stung Treng'), t('B⁺', '+', 'IP HPLSS2 · Line 35 kV', '2.8.0', 'Export by line 35 kV'),
-        t('C⁺', '+', 'IP HPLSS2 · GS-Ratanakiri', '2.8.0', 'Export HPLSS2 → GS-Ratanakiri'), t('A⁻', '-', 'IP GS-Stung Treng', '1.8.0', 'Import GS-Stung Treng → HPLSS2'),
-        t('B⁻', '-', 'IP HPLSS2 · Line 35 kV', '1.8.0', 'Import by line 35 kV')] },
-    { pid: 'P20', from: '2021-09-01', ref: 'MoM EDC–HPLSS2 13-10-2021', reason: 'Add import from GS-Ratanakiri (C⁻), from the September 2021 invoice', by: 'Generation Dept',
-      terms: [t('A⁺', '+', 'IP GS-Stung Treng', '2.8.0', 'Export HPLSS2 → GS-Stung Treng'), t('B⁺', '+', 'IP HPLSS2 · Line 35 kV', '2.8.0', 'Export by line 35 kV'),
-        t('C⁺', '+', 'IP HPLSS2 · GS-Ratanakiri', '2.8.0', 'Export HPLSS2 → GS-Ratanakiri'), t('A⁻', '-', 'IP GS-Stung Treng', '1.8.0', 'Import GS-Stung Treng → HPLSS2'),
-        t('B⁻', '-', 'IP HPLSS2 · Line 35 kV', '1.8.0', 'Import by line 35 kV'), t('C⁻', '-', 'IP HPLSS2 · GS-Ratanakiri', '1.8.0', 'Import GS-Ratanakiri → HPLSS2')] },
-    { pid: 'P18', from: '2015-01-15', ref: 'PPA', reason: 'Sample', by: 'Generation Dept', sample: true,
-      terms: [t('Export', '+', 'LSCR-M1', '2.8.0'), t('Import', '-', 'LSCR-M1', '1.8.0'), t('Auxiliary', '-', 'LSCR-AUX', '1.8.0')] },
-    { pid: 'P27', from: '2016-07-01', ref: 'PPA', reason: 'Sample', by: 'Generation Dept', sample: true,
-      terms: [t('Export', '+', 'CEL2-M1', '2.8.0'), t('Import', '-', 'CEL2-M1', '1.8.0'), t('Auxiliary', '-', 'CEL2-AUX', '1.8.0')] },
-    { pid: 'P43', from: '2026-06-15', ref: 'PPA', reason: 'Sample', by: 'Generation Dept', sample: true,
-      terms: [t('Export', '+', 'TSG-M1', '2.8.0'), t('Import', '-', 'TSG-M1', '1.8.0')] },
+  /* metering points a term can read from; a plant's meter at that point gives the value */
+  const POINTS = [
+    { id: 'Main', km: 'នាឡិកាស្ទង់ Main', en: 'Main meter' },
+    { id: 'Auxiliary', km: 'នាឡិកាស្ទង់ប្រើក្នុងរោងចក្រ', en: 'Auxiliary meter' },
+    { id: 'Wheeling', km: 'នាឡិកាស្ទង់ Wheeling', en: 'Wheeling meter' },
+    { id: 'IP GS-Stung Treng', km: 'IP GS-Stung Treng', en: 'IP GS-Stung Treng' },
+    { id: 'IP Line 35 kV', km: 'IP ខ្សែ 35 kV', en: 'IP Line 35 kV' },
+    { id: 'IP GS-Ratanakiri', km: 'IP GS-Ratanakiri', en: 'IP GS-Ratanakiri' },
   ];
-  function all() {
+  const pointLabel = id => { const p = POINTS.find(x => x.id === id); return p ? L(p.km, p.en) : (id || '—'); };
+  const t = (name, sign, meter, reg) => ({ name, sign, meter, reg });
+  const SEED = [
+    { id: 'FX-01', name: 'Export − Import − Auxiliary', versions: [
+      { from: '2015-01-01', ref: 'PPA', reason: 'Sample', terms: [t('Export', '+', 'Main', '2.8.0'), t('Import', '-', 'Main', '1.8.0'), t('Auxiliary', '-', 'Auxiliary', '1.8.0')] }], sample: true },
+    { id: 'FX-02', name: 'Export − Import', versions: [
+      { from: '2015-01-01', ref: 'PPA', reason: 'Sample', terms: [t('Export', '+', 'Main', '2.8.0'), t('Import', '-', 'Main', '1.8.0')] }], sample: true },
+    { id: 'FX-03', name: 'Export − Import − Auxiliary − Wheeling', versions: [
+      { from: '2018-12-20', ref: 'PPA 2013', reason: 'Sample', terms: [t('Export', '+', 'Main', '2.8.0'), t('Import', '-', 'Main', '1.8.0'), t('Auxiliary', '-', 'Auxiliary', '1.8.0')] },
+      { from: '2021-10-13', ref: 'PPA amendment 2021', reason: 'Sample · wheeling added', terms: [t('Export', '+', 'Main', '2.8.0'), t('Import', '-', 'Main', '1.8.0'), t('Auxiliary', '-', 'Auxiliary', '1.8.0'), t('Wheeling', '-', 'Wheeling', '2.8.0')] }], sample: true },
+    { id: 'FX-04', name: 'LS.II · A⁺ + B⁺ + C⁺ − A⁻ − B⁻ − C⁻', versions: [
+      { from: '2020-07-21', ref: 'MoM EDC–HPLSS2 21-07-2020', reason: 'Method agreed with HPLSS2',
+        terms: [t('A⁺', '+', 'IP GS-Stung Treng', '2.8.0'), t('B⁺', '+', 'IP Line 35 kV', '2.8.0'), t('C⁺', '+', 'IP GS-Ratanakiri', '2.8.0'), t('A⁻', '-', 'IP GS-Stung Treng', '1.8.0'), t('B⁻', '-', 'IP Line 35 kV', '1.8.0')] },
+      { from: '2021-09-01', ref: 'MoM EDC–HPLSS2 13-10-2021', reason: 'Add import from GS-Ratanakiri (C⁻), from the September 2021 invoice',
+        terms: [t('A⁺', '+', 'IP GS-Stung Treng', '2.8.0'), t('B⁺', '+', 'IP Line 35 kV', '2.8.0'), t('C⁺', '+', 'IP GS-Ratanakiri', '2.8.0'), t('A⁻', '-', 'IP GS-Stung Treng', '1.8.0'), t('B⁻', '-', 'IP Line 35 kV', '1.8.0'), t('C⁻', '-', 'IP GS-Ratanakiri', '1.8.0')] }] },
+  ];
+  const SEED_USE = { P18: 'FX-01', P27: 'FX-01', P43: 'FX-02', P20: 'FX-04' };
+
+  function lib() {
     let v = Storage.get(KEY);
-    if (!v) { v = SEED.map((s, i) => Object.assign({ id: 'F' + (i + 1), at: s.from + ' 08:00' }, s)); Storage.set(KEY, v); }
+    if (!v) {
+      v = SEED.map(f => Object.assign({}, f, { versions: f.versions.map((x, i) => Object.assign({ id: f.id + '-v' + (i + 1), by: 'Generation Dept', at: x.from + ' 08:00' }, x)) }));
+      Storage.set(KEY, v);
+    }
     return v;
   }
-  const save = v => Storage.set(KEY, v);
-  const versions = pid => all().filter(f => f.pid === pid).sort((a, b) => a.from.localeCompare(b.from)).map((f, i) => Object.assign({}, f, { ver: 'v' + (i + 1) }));
-  /* version in force on a date (default: today) */
-  const current = (pid, d) => { d = d || TODAY(); const vs = versions(pid).filter(f => f.from <= d); return vs[vs.length - 1] || null; };
-  function state(f) {
-    const c = current(f.pid);
-    return f.from > TODAY() ? 'future' : c && c.id === f.id ? 'current' : 'old';
-  }
-  const find = id => { const f = all().find(x => x.id === id); return f ? versions(f.pid).find(x => x.id === id) : null; };
+  const saveLib = v => Storage.set(KEY, v);
+  const uses = () => Storage.get(USE) || Object.assign({}, SEED_USE);
+  const saveUse = u => Storage.set(USE, u);
+
+  const get = fxId => lib().find(f => f.id === fxId) || null;
+  const fxVersions = fxId => { const f = get(fxId); return f ? f.versions.slice().sort((a, b) => a.from.localeCompare(b.from)).map((x, i) => Object.assign({}, x, { ver: 'v' + (i + 1), fx: fxId })) : []; };
+  const fxCurrent = (fxId, d) => { d = d || TODAY(); const vs = fxVersions(fxId).filter(x => x.from <= d); return vs[vs.length - 1] || null; };
+  const state = v => { const c = fxCurrent(v.fx); return v.from > TODAY() ? 'future' : c && c.id === v.id ? 'current' : 'old'; };
+  const usedBy = fxId => Object.keys(uses()).filter(pid => uses()[pid] === fxId);
+  const useOf = pid => uses()[pid] || '';
+
+  /* per plant (for the pages that ask about a plant) */
+  const versions = pid => useOf(pid) ? fxVersions(useOf(pid)) : [];
+  const current = (pid, d) => useOf(pid) ? fxCurrent(useOf(pid), d) : null;
+
   const expr = terms => terms.map((x, i) => (i === 0 ? (x.sign === '-' ? '− ' : '') : (x.sign === '-' ? ' − ' : ' + ')) + (x.name || '?')).join('');
   const calc = (terms, vals) => terms.reduce((s, x, i) => s + (x.sign === '-' ? -1 : 1) * (+vals[i] || 0), 0);
+  const who = () => (AuthService.getUser() || {}).name || '—';
+  const stamp = () => new Date().toISOString().replace('T', ' ').slice(0, 16);
+  const EQ = () => L('ថាមពលចេញ', 'Energy out') + ' = ';
 
-  function check(pid, x, id) {
+  function checkTerms(T) {
     const e = [];
-    const vs = versions(pid).filter(f => f.id !== id);
-    if (!x.from || !/^\d{4}-\d{2}-\d{2}$/.test(x.from)) e.push(L('ត្រូវបញ្ចូលថ្ងៃចូលជាធរមាន', 'Start date is required'));
-    else {
-      if (vs.some(f => f.from === x.from)) e.push(L('មានកំណែមួយទៀតចាប់ផ្តើមថ្ងៃដដែលរួចហើយ', 'Another version already starts on that date'));
-      const c = current(pid);
-      if (!id && c && x.from <= c.from) e.push(L('ថ្ងៃចូលជាធរមានត្រូវក្រោយកំណែបច្ចុប្បន្ន (' + c.from + ')', 'The start date must be after the current version (' + c.from + ')'));
-      if (id && x.from <= TODAY()) e.push(L('កែបានតែកំណែដែលមិនទាន់ចូលជាធរមាន៖ ថ្ងៃត្រូវក្រោយថ្ងៃនេះ', 'Only a version not yet in force can be edited: the date must be after today'));
-    }
-    if (!String(x.ref || '').trim()) e.push(L('ត្រូវបញ្ចូលឯកសារយោង (កិច្ចសន្យា ឬកំណត់ហេតុអង្គប្រជុំ)', 'Reference is required (agreement or minutes of meeting)'));
-    if (!String(x.reason || '').trim()) e.push(L('ត្រូវបញ្ចូលមូលហេតុ', 'Reason is required'));
-    const T = x.terms || [];
     if (!T.length) e.push(L('ត្រូវមានធាតុយ៉ាងតិចមួយ', 'At least one term is needed'));
-    if (T.length && !T.some(y => y.sign === '+')) e.push(L('ត្រូវមានធាតុ «+» យ៉ាងតិចមួយ (ថាមពលចេញ)', 'At least one “+” term is needed (energy out)'));
+    if (T.length && !T.some(y => y.sign === '+')) e.push(L('ត្រូវមានធាតុ «+» យ៉ាងតិចមួយ', 'At least one “+” term is needed'));
     T.forEach((y, i) => {
       const n = '#' + (i + 1);
       if (!String(y.name || '').trim()) e.push(L('ធាតុ ' + n + '៖ ត្រូវមានឈ្មោះ', 'Term ' + n + ': a name is needed'));
-      if (!String(y.meter || '').trim()) e.push(L('ធាតុ ' + n + '៖ ត្រូវមាននាឡិកាស្ទង់ (ប្រភពទិន្នន័យ)', 'Term ' + n + ': a meter (data source) is needed'));
-      if (!GenConf.reg(y.reg)) e.push(L('ធាតុ ' + n + '៖ ត្រូវជ្រើស Register', 'Term ' + n + ': choose a register'));
+      if (!String(y.meter || '').trim()) e.push(L('ធាតុ ' + n + '៖ ត្រូវជ្រើសចំណុចវាស់', 'Term ' + n + ': choose the metering point'));
+      if (!y.reg) e.push(L('ធាតុ ' + n + '៖ ត្រូវជ្រើស Register', 'Term ' + n + ': choose a register'));
     });
-    const sig = terms => terms.map(y => y.sign + String(y.name || '').trim() + '@' + String(y.meter || '').trim() + '|' + y.reg).join(';');
-    const prevV = vs.filter(f => !x.from || f.from < x.from).pop();
-    if (T.length && prevV && sig(prevV.terms) === sig(T)) e.push(L('ធាតុដូចកំណែមុន (' + prevV.from + ') ទាំងស្រុង៖ កែធាតុយ៉ាងតិចមួយ', 'The terms are the same as the previous version (' + prevV.from + '): change at least one term'));
     const names = T.map(y => String(y.name || '').trim()).filter(Boolean);
     if (new Set(names).size !== names.length) e.push(L('ឈ្មោះធាតុមិនអាចស្ទួន', 'Term names must be unique'));
-    const ch = T.map(y => String(y.meter || '').trim() + '|' + y.reg);
-    if (new Set(ch).size !== ch.length) e.push(L('នាឡិកាស្ទង់ និង Register ដូចគ្នាប្រើពីរដង', 'The same meter and register is used twice'));
+    const ch = T.map(y => y.meter + '|' + y.reg);
+    if (new Set(ch).size !== ch.length) e.push(L('ចំណុចវាស់ និង Register ដូចគ្នាប្រើពីរដង', 'The same metering point and register is used twice'));
     return e;
   }
-  const clean = x => ({ from: x.from, ref: String(x.ref).trim(), reason: String(x.reason).trim(),
-    terms: x.terms.map(y => ({ name: String(y.name).trim(), sign: y.sign === '-' ? '-' : '+', meter: String(y.meter).trim(), reg: y.reg, note: String(y.note || '').trim() })) });
-  const who = () => (AuthService.getUser() || {}).name || '—';
-  const stamp = () => new Date().toISOString().replace('T', ' ').slice(0, 16);
-  const pname = pid => { const p = GenReport.find(pid); return p ? p.name : pid; };
-  function add(pid, x) {
-    const e = check(pid, x, null); if (e.length) return e;
-    const f = Object.assign({ id: 'F' + Date.now().toString(36), pid, by: who(), at: stamp() }, clean(x));
-    save(all().concat(f));
-    DataService.logAudit(L('កំណែរូបមន្តថ្មី', 'New formula version'), pname(pid), L('ថាមពលចេញ', 'Energy out') + ' = ' + expr(f.terms) + ' · ' + L('ចាប់ពី', 'from') + ' ' + f.from + ' · ' + f.ref + ' · ' + f.reason, 'gen');
+  function checkVersion(fxId, x, vid) {
+    const e = [];
+    const vs = fxVersions(fxId).filter(v => v.id !== vid);
+    if (!x.from || !/^\d{4}-\d{2}-\d{2}$/.test(x.from)) e.push(L('ត្រូវបញ្ចូលថ្ងៃចូលជាធរមាន', 'Start date is required'));
+    else if (vs.some(v => v.from === x.from)) e.push(L('មានកំណែមួយទៀតចាប់ផ្តើមថ្ងៃដដែលរួចហើយ', 'Another version already starts on that date'));
+    if (!String(x.ref || '').trim()) e.push(L('ត្រូវបញ្ចូលឯកសារយោង', 'Reference is required'));
+    if (!String(x.reason || '').trim()) e.push(L('ត្រូវបញ្ចូលមូលហេតុ', 'Reason is required'));
+    return e.concat(checkTerms(x.terms || []));
+  }
+  const cleanTerms = T => T.map(y => ({ name: String(y.name).trim(), sign: y.sign === '-' ? '-' : '+', meter: y.meter, reg: y.reg }));
+  const cleanVer = x => ({ from: x.from, ref: String(x.ref).trim(), reason: String(x.reason).trim(), terms: cleanTerms(x.terms) });
+
+  /* new formula with its first version */
+  function addFormula(x) {
+    const e = [];
+    const name = String(x.name || '').trim();
+    if (!name) e.push(L('ត្រូវបញ្ចូលឈ្មោះរូបមន្ត', 'Formula name is required'));
+    else if (lib().some(f => f.name.toLowerCase() === name.toLowerCase())) e.push(L('ឈ្មោះរូបមន្តនេះមានរួចហើយ', 'This formula name already exists'));
+    const e2 = e.concat(checkVersion(null, x, null)); if (e2.length) return { errors: e2 };
+    const v = lib(), n = v.reduce((m, f) => Math.max(m, +String(f.id).replace(/\D/g, '') || 0), 0) + 1;
+    const id = 'FX-' + String(n).padStart(2, '0');
+    v.push({ id, name, versions: [Object.assign({ id: id + '-v1', by: who(), at: stamp() }, cleanVer(x))] });
+    saveLib(v);
+    DataService.logAudit(L('បង្កើតរូបមន្ត', 'New formula'), name, EQ() + expr(x.terms) + ' · ' + L('ចាប់ពី', 'from') + ' ' + x.from, 'gen');
+    return { errors: [], id };
+  }
+  function addVersion(fxId, x) {
+    const e = checkVersion(fxId, x, null);
+    const c = fxCurrent(fxId);
+    if (!e.length && c && x.from <= c.from) e.push(L('ថ្ងៃចូលជាធរមានត្រូវក្រោយកំណែបច្ចុប្បន្ន (' + c.from + ')', 'The start date must be after the version in force (' + c.from + ')'));
+    if (e.length) return e;
+    const v = lib(), f = v.find(y => y.id === fxId);
+    f.versions.push(Object.assign({ id: fxId + '-v' + Date.now().toString(36), by: who(), at: stamp() }, cleanVer(x)));
+    saveLib(v);
+    DataService.logAudit(L('កំណែរូបមន្តថ្មី', 'New formula version'), f.name, EQ() + expr(x.terms) + ' · ' + L('ចាប់ពី', 'from') + ' ' + x.from + ' · ' + x.reason, 'gen');
     return [];
   }
-  function edit(id, x) {
-    const old = find(id); if (!old) return [L('រកមិនឃើញ', 'Not found')];
-    if (state(old) !== 'future') return [L('កំណែដែលចូលជាធរមានរួច មិនអាចកែបាន៖ បង្កើតកំណែថ្មី', 'A version already in force cannot be edited: create a new version')];
-    const e = check(old.pid, x, id); if (e.length) return e;
-    const v = all(), i = v.findIndex(f => f.id === id);
-    v[i] = Object.assign({}, v[i], clean(x), { by: who(), at: stamp() });
-    save(v);
-    DataService.logAudit(L('កែកំណែរូបមន្ត', 'Edit formula version'), pname(old.pid) + ' ' + old.ver, L('ថាមពលចេញ', 'Energy out') + ' = ' + expr(old.terms) + ' (' + old.from + ') → ' + expr(v[i].terms) + ' (' + v[i].from + ') · ' + v[i].reason, 'gen');
+  /* change a version that has not started yet (a version in force is changed by adding a new version) */
+  function editVersion(fxId, vid, x) {
+    const old = fxVersions(fxId).find(v => v.id === vid); if (!old) return [L('រកមិនឃើញ', 'Not found')];
+    if (state(old) !== 'future') return [L('កំណែនេះចូលជាធរមានរួចហើយ៖ ការកែប្រែត្រូវរក្សាទុកជាកំណែថ្មី', 'This version is already in force: save the change as a new version')];
+    const e = checkVersion(fxId, x, vid);
+    if (!e.length && x.from <= TODAY()) e.push(L('ថ្ងៃចូលជាធរមានត្រូវក្រោយថ្ងៃនេះ', 'The start date must be after today'));
+    if (e.length) return e;
+    const v = lib(), f = v.find(y => y.id === fxId), i = f.versions.findIndex(y => y.id === vid);
+    f.versions[i] = Object.assign({}, f.versions[i], cleanVer(x), { by: who(), at: stamp() });
+    saveLib(v);
+    DataService.logAudit(L('កែប្រែកំណែរូបមន្ត', 'Formula version changed'), f.name + ' ' + old.ver, EQ() + expr(old.terms) + ' → ' + expr(x.terms), 'gen');
     return [];
   }
-  function remove(id, reason) {
-    const old = find(id); if (!old) return [L('រកមិនឃើញ', 'Not found')];
-    if (state(old) !== 'future') return [L('កំណែដែលចូលជាធរមានរួច មិនអាចលុបបាន', 'A version already in force cannot be deleted')];
-    save(all().filter(f => f.id !== id));
-    DataService.logAudit(L('លុបកំណែរូបមន្ត', 'Delete formula version'), pname(old.pid) + ' ' + old.ver, L('ថាមពលចេញ', 'Energy out') + ' = ' + expr(old.terms) + ' (' + old.from + ') · ' + reason, 'gen');
+  function rename(fxId, name) {
+    name = String(name || '').trim();
+    if (!name) return [L('ត្រូវបញ្ចូលឈ្មោះរូបមន្ត', 'Formula name is required')];
+    if (lib().some(f => f.id !== fxId && f.name.toLowerCase() === name.toLowerCase())) return [L('ឈ្មោះរូបមន្តនេះមានរួចហើយ', 'This formula name already exists')];
+    const v = lib(), f = v.find(y => y.id === fxId), old = f.name; if (old === name) return [];
+    f.name = name; saveLib(v);
+    DataService.logAudit(L('កែប្រែឈ្មោះរូបមន្ត', 'Formula renamed'), old, old + ' → ' + name, 'gen');
     return [];
   }
-  /* what changed against the version before it */
-  function diff(pid, id) {
-    const vs = versions(pid), i = vs.findIndex(f => f.id === id);
+  /* plant form: the formula a plant uses */
+  function setUse(pid, fxId, pname) {
+    const u = uses(), old = u[pid] || '';
+    if (old === (fxId || '')) return;
+    if (fxId) u[pid] = fxId; else delete u[pid];
+    saveUse(u);
+    DataService.logAudit(L('ជ្រើសរូបមន្តរោងចក្រ', 'Plant formula chosen'), pname || pid, (old ? (get(old) || {}).name + ' → ' : '') + ((get(fxId) || {}).name || '—'), 'gen');
+  }
+  function diff(fxId, vid) {
+    const vs = fxVersions(fxId), i = vs.findIndex(v => v.id === vid);
     if (i <= 0) return null;
     const k = y => y.sign + y.name + '@' + y.meter + '|' + y.reg, a = vs[i - 1].terms.map(k), b = vs[i].terms.map(k);
     return { add: vs[i].terms.filter(y => !a.includes(k(y))), del: vs[i - 1].terms.filter(y => !b.includes(k(y))) };
   }
-  return { diff, REGS, versions, current, state, find, expr, calc, check, add, edit, remove, TODAY };
+  return { REGS, POINTS, pointLabel, TODAY, lib, get, fxVersions, fxCurrent, state, usedBy, useOf, versions, current, expr, calc,
+    addFormula, addVersion, editVersion, rename, setUse, diff, checkTerms };
 })();

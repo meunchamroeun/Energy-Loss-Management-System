@@ -8,7 +8,7 @@
    ═══════════════════════════════════════════════════════════ */
 
 i18n.add({
-  bl_sub:        { en: 'Monthly customer consumption in OMMD and the links between customer, meter and cabin. Bills are not changed here.', km: 'ថាមពលប្រើប្រាស់ប្រចាំខែរបស់អតិថិជនក្នុង OMMD និងការភ្ជាប់ អតិថិជន នាឡិកាស្ទង់ និងកាប៊ីន។ វិក្កយបត្រមិនត្រូវកែនៅទីនេះទេ។' },
+  bl_sub:        { en: 'Monthly customer consumption in OMMD and the links between customer, meter and cabin. Bills are not changed here.', km: 'ថាមពលប្រើប្រាស់ប្រចាំខែរបស់អតិថិជនក្នុង OMMD និងការភ្ជាប់ អតិថិជន នាឡិកាស្ទង់ និងកាប៊ីន។ វិក្កយបត្រមិនត្រូវកែប្រែនៅទីនេះទេ។' },
   bl_matrix:     { en: 'Upload status by unit and month', km: 'ស្ថានភាព Upload តាមអង្គភាព និងខែ' },
   bl_cycles:     { en: 'Billing cycles and the EDC CHECK period', km: 'វដ្ត Billing និងរយៈពេល EDC CHECK' },
   bl_auto:       { en: 'Automatic billing at a set time', km: 'Billing ស្វ័យប្រវត្តិ តាមពេលកំណត់' },
@@ -32,7 +32,7 @@ i18n.add({
   lk_fix:        { en: 'Link',                         km: 'ភ្ជាប់' },
   lk_fixed:      { en: 'Link saved',                   km: 'បានរក្សាទុកការភ្ជាប់' },
   lk_effect:     { en: 'A customer without a cabin is left out of cabin loss until it is linked.', km: 'អតិថិជនគ្មានកាប៊ីន មិនចូលក្នុង Loss កាប៊ីនទេ រហូតដល់ភ្ជាប់រួច។' },
-  lk_problems:   { en: 'To fix',                       km: 'ត្រូវកែ' },
+  lk_problems:   { en: 'To fix',                       km: 'ត្រូវកែប្រែ' },
 });
 
 const BillingScreen = (() => {
@@ -126,7 +126,7 @@ const BillingScreen = (() => {
           <select class="filter-select" id="lk-cab"><option value="all">${i18n.t('cabin')}: ${i18n.t('all')}</option>${cabins.map(c => `<option ${_cab === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>` +
         UI.card({ title: i18n.t('pg_bill_links') + ` · OMMD ${UI.icon('arrow-left-right', { cls: 'ic-inline' })} Oone Billing`, sub: i18n.t('lk_effect'),
           body: UI.table([{ label: i18n.t('lk_code') }, { label: i18n.t('lk_cls') }, { label: i18n.t('mp_meter') }, { label: i18n.t('cabin') }, { label: 'Feeder' }, { label: i18n.t('lk_acct') }, { label: i18n.t('lk_state') }, { label: i18n.t('lk_since') }, { label: '' }], rows,
-            { empty: L('គ្មានកូដត្រូវកែ', 'No codes to fix') }) + ElmsPager.foot('lk', shown.length, list.length) }),
+            { empty: L('គ្មានកូដត្រូវកែប្រែ', 'No codes to fix') }) + ElmsPager.foot('lk', shown.length, list.length) }),
       bind($c) {
         $c.querySelector('#lk-st').onchange = e => { _st = e.target.value; ElmsPager.reset('lk'); Router.reload(); };
         $c.querySelector('#lk-cab').onchange = e => { _cab = e.target.value; ElmsPager.reset('lk'); Router.reload(); };

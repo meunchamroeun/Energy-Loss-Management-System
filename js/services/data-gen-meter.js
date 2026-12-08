@@ -157,13 +157,13 @@ const GenMeter = (() => {
     all[i] = Object.assign({}, old, clean(x));
     save(all);
     const ch = ['serial', 'brand', 'type', 'digits', 'dec', 'data', 'install', 'first'].filter(k => String(old[k]) !== String(all[i][k])).map(k => k + ': ' + old[k] + ' → ' + all[i][k]);
-    DataService.logAudit(L('កែនាឡិកាស្ទង់', 'Edit meter'), old.serial, ch.join(' · ') || '—');
+    DataService.logAudit(L('កែប្រែនាឡិកាស្ទង់', 'Edit meter'), old.serial, ch.join(' · ') || '—');
     return { errors: [], id };
   }
   function remove(id) {
     const m = find(id);
     if (!m) return [L('រកមិនឃើញនាឡិកាស្ទង់', 'Meter not found')];
-    if (m.plantId) return [L('លុបមិនបាន៖ នាឡិកាស្ទង់នេះភ្ជាប់នឹងរោងចក្រ។ ដកចេញពីរោងចក្រសិន (កែរោងចក្រ)។', 'Cannot delete: this meter is mapped to a plant. Remove it from the plant first (edit the plant).')];
+    if (m.plantId) return [L('លុបមិនបាន៖ នាឡិកាស្ទង់នេះភ្ជាប់នឹងរោងចក្រ។ ដកចេញពីរោងចក្រសិន (កែប្រែរោងចក្រ)។', 'Cannot delete: this meter is mapped to a plant. Remove it from the plant first (edit the plant).')];
     save(list().filter(x => x.id !== id));
     DataService.logAudit(L('លុបនាឡិកាស្ទង់', 'Delete meter'), m.serial, m.src);
     return [];

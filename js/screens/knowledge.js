@@ -120,7 +120,7 @@ const KnowledgeScreen = (() => {
         return [`<strong>${login}</strong><div class="muted-sm">${UI.esc(u.name)} · ${i18n.t(u.role)}${u.unit && u.unit !== 'HQ' ? ' · ' + u.unit : ''}</div>`,
           `<span class="muted-sm">${seen.join(', ')}</span>`, ms(enter), ms(conf)];
       }).filter(Boolean);
-      return p(L('សិទ្ធិមកពី ការកំណត់ › អ្នកប្រើ និងតួនាទី ហើយអនុវត្តភ្លាមលើម៉ឺនុយ និងប៊ូតុងកែ។', 'Rights come from Configuration › Users & roles and apply at once to the menus and the edit buttons.')) +
+      return p(L('សិទ្ធិមកពី ការកំណត់ › អ្នកប្រើ និងតួនាទី ហើយអនុវត្តភ្លាមលើម៉ឺនុយ និងប៊ូតុងកែប្រែ។', 'Rights come from Configuration › Users & roles and apply at once to the menus and the edit buttons.')) +
         table([L('គណនី', 'Account'), L('ម៉ឺនុយដែលឃើញ', 'Menus seen'), L('បញ្ចូលបាន', 'Can enter'), L('បញ្ជាក់បាន', 'Can confirm')], rows) +
         tip(L('ពាក្យសម្ងាត់សាកល្បង edc1234 សម្រាប់គ្រប់គណនី។ viewer ឃើញតែខេត្តរបស់ខ្លួន (សៀមរាប)។', 'The demo password is edc1234 for every account. viewer sees only its own province (Siem Reap).'));
     },
@@ -146,7 +146,7 @@ const KnowledgeScreen = (() => {
         h3(i18n.t('sg_gen_mb')) + p(L(`Main និង Backup ត្រូវវាស់ដូចគ្នា។ ពេលខុសគ្នាលើស ${mb.pct}% និង ${n0(mb.kwh)} kWh ប្រព័ន្ធលើកការជូនដំណឹង ហើយខែមិនអាចបញ្ជាក់បាន រហូតដោះស្រាយ។`, `Main and Backup must measure the same. When they differ by more than ${mb.pct}% and ${n0(mb.kwh)} kWh an alert is raised, and the month cannot be confirmed until it is cleared.`)) +
         h3(i18n.t('sg_gen_test')) + p(L('ថាមពលពេលតេស្ត និងមុនថ្ងៃ COD ត្រូវដកចេញពីថាមពលចេញ A។', 'Energy during tests and before the COD date is taken out of energy out A.')) +
         h3(i18n.t('sg_gen_out')) + p(L('ថាមពលចេញតាមរូបមន្តរោងចក្រ (Export − Import − Auxiliary − Wheeling)។ «ពិនិត្យនៅ GS» ធៀបថាមពលចេញ និងថាមពលទទួលនៅចំណុចភ្ជាប់ GS។ ថ្ងៃអំណានរោងចក្របង្ហាញក្បែរថ្ងៃកត់ចុងខែ។', 'Energy out by the plant formula (Export − Import − Auxiliary − Wheeling). "Check at GS" compares energy out with the energy received at the GS connection point. Each plant\'s reading date shows next to the month-end cut-off.')) +
-        h3(i18n.t('sg_gen_confirm')) + p(L('មួយជួរក្នុងមួយរោងចក្រ៖ ថាមពលចេញ A ស្ថានភាព និង Main/Backup ដែលនៅបើក។ «បញ្ជាក់ខែ» ចាក់សោខែ ហើយកត់ឈ្មោះ និងថ្ងៃ។', 'One row per plant: energy out A, status and open Main/Backup alerts. "Confirm month" locks the month and records who and when.')) +
+        h3(i18n.t('sg_gen_confirm')) + p(L('មួយជួរក្នុងមួយរោងចក្រ៖ ថាមពលចេញ ស្ថានភាព និង Main/Backup ដែលនៅបើក។ «បញ្ជាក់ខែ» កត់ឈ្មោះ និងថ្ងៃ ហើយប្រគល់ទៅប្រព័ន្ធបញ្ជូន។', 'One row per plant: energy out, status and open Main/Backup alerts. "Confirm month" records who and when, and hands the energy to Transmission.')) +
         h3(L('រោងចក្រគ្មានបណ្តាញ', 'Plants with no network')) + p(L(`រោងចក្រដែលនាឡិកាស្ទង់មិនភ្ជាប់ HES (${offline}) បញ្ចូលអំណាននៅ ទិន្នន័យនាឡិកាស្ទង់ › បញ្ចូលដោយដៃ។`, `Plants whose meters are not on HES (${offline}) are entered in Meter Data › Manual.`))
     },
 
@@ -258,17 +258,17 @@ const KnowledgeScreen = (() => {
     },
 
     settings() {
-      const c = (t, what, who) => `<div class="kb-plain-card"><strong>${t}</strong>${p(what)}<div class="muted-sm">${L('អ្នកកែ', 'Who can change it')}: ${who}</div></div>`;
+      const c = (t, what, who) => `<div class="kb-plain-card"><strong>${t}</strong>${p(what)}<div class="muted-sm">${L('អ្នកកែប្រែ', 'Who can change it')}: ${who}</div></div>`;
       const adm = L('អ្នកគ្រប់គ្រង', 'administrators');
-      return p(L('ការកែនីមួយៗមានកាលបរិច្ឆេទ មូលហេតុ និងកត់ក្នុង Audit log។', 'Every change has a date, a reason and an audit-log entry.')) +
+      return p(L('ការកែប្រែនីមួយៗមានកាលបរិច្ឆេទ មូលហេតុ និងកត់ក្នុង Audit log។', 'Every change has a date, a reason and an audit-log entry.')) +
         `<div class="kb-card-row kb-card-row-3">
           ${c(i18n.t('pg_setup_network'), L('ការភ្ជាប់ រោងចក្រ → GS → Feeder → កាប៊ីន → អតិថិជន ជាមួយថ្ងៃប្រែប្រួល។', 'Links plant → GS → feeder → cabin → customers, with the date of each change.'), 'EDC‑ICT · ' + adm)}
           ${c(i18n.t('pg_setup_meters'), L('ចំណុចវាស់ មេគុណ និងប្រភេទ HES / Offline។', 'Metering points, multipliers and HES / Offline type.'), 'EDC‑ICT · ' + adm)}
           ${c(i18n.t('pg_setup_formulas'), L('រូបមន្តថាមពល និង Loss មានកំណែ និងថ្ងៃចាប់ផ្តើម។', 'Energy and loss formulas with versions and start dates.'), dept('gen') + ', ' + dept('trn') + ', ' + i18n.t('role_loss') + ' · ' + adm)}
           ${c(i18n.t('pg_setup_plans'), L('ផែនការ Loss តាមខេត្ត និងផែនការថាមពលចេញប្រចាំខែ។', 'Loss plan by province and the monthly energy-out plan.'), dept('dst') + ', ' + dept('gen') + ' · ' + adm)}
           ${c(i18n.t('pg_setup_thresh'), L('កម្រិតជូនដំណឹង % និង kWh តាមកម្រិត និងអ្នកទទួល។', 'Alert limits in % and kWh by level, and who receives them.'), L('នាយកដ្ឋាននៃកម្រិតនីមួយៗ', 'the department of each level') + ' · ' + adm)}
-          ${c(i18n.t('pg_setup_users'), L('អ្នកប្រើ តួនាទី និងសិទ្ធិ មើល បញ្ចូល បញ្ជាក់ កែកម្រិត។', 'Users, roles and the rights to view, enter, confirm and edit thresholds.'), adm)}
-          ${c(i18n.t('pg_setup_audit'), L('អ្នកណាកែអ្វី និងពេលណា · មិនអាចកែបាន។', 'Who changed what, and when · cannot be edited.'), L('មើលប៉ុណ្ណោះ', 'read only'))}
+          ${c(i18n.t('pg_setup_users'), L('អ្នកប្រើ តួនាទី និងសិទ្ធិ មើល បញ្ចូល បញ្ជាក់ កែប្រែកម្រិត។', 'Users, roles and the rights to view, enter, confirm and edit thresholds.'), adm)}
+          ${c(i18n.t('pg_setup_audit'), L('អ្នកណាកែប្រែអ្វី និងពេលណា · មិនអាចកែប្រែបាន។', 'Who changed what, and when · cannot be edited.'), L('មើលប៉ុណ្ណោះ', 'read only'))}
         </div>`;
     },
 
@@ -314,9 +314,9 @@ const KnowledgeScreen = (() => {
         [L('ហេតុអ្វីផលិតកម្មមិនគណនា Loss?', 'Why does Generation not calculate loss?'), L('ផលិតកម្មប្រគល់ថាមពលចេញ A។ Loss ចាប់ផ្តើមពី A ទៅ B (កម្រិត ១)។', 'Generation hands over energy out A. Loss starts from A to B (level 1).')],
         [L('ហេតុអ្វីមានថ្ងៃអំណានពីរ?', 'Why are there two reading dates?'), L('ថ្ងៃទី ២៧ សម្រាប់ Billing អតិថិជនធំ និងចុងខែ ២៤:០០ សម្រាប់ Loss · ពី Load profile ដដែល។', 'Day 27 for billing large customers, and month end 24:00 for loss · from the same load profile.')],
         [L('ពេលនាឡិកាស្ទង់ Offline កើតអ្វី?', 'What happens when a meter is offline?'), L(`បុគ្គលិកបញ្ចូលអំណាននៅ ទិន្នន័យនាឡិកាស្ទង់ › បញ្ចូលដោយដៃ ឬនាំចូល Handheld។ បើគ្មានអំណានលើស ${th.find(t => t.key === 'gen_miss').days} ថ្ងៃ ការជូនដំណឹងត្រូវផ្ញើ។`, `Staff enter the reading in Meter Data › Manual or import a Handheld file. If there is no reading after ${th.find(t => t.key === 'gen_miss').days} days, an alert is sent.`)],
-        [L('អ្នកណាបញ្ជាក់ខែ ហើយកែក្រោយបានទេ?', 'Who confirms the month, and can it be changed afterwards?'), L('នាយកដ្ឋាននីមួយៗបញ្ជាក់ផ្នែករបស់ខ្លួន។ ក្រោយបញ្ជាក់ ខែត្រូវចាក់សោ · ការកែត្រូវស្នើសុំ មានមូលហេតុ និងកត់ក្នុង Audit log។', 'Each department confirms its own part. After confirmation the month is locked; a change needs a request with a reason and is written to the audit log.')],
+        [L('អ្នកណាបញ្ជាក់ខែ ហើយកែប្រែក្រោយបានទេ?', 'Who confirms the month, and can it be changed afterwards?'), L('នាយកដ្ឋាននីមួយៗបញ្ជាក់ផ្នែករបស់ខ្លួន។ ក្រោយបញ្ជាក់ បើត្រូវកែប្រែ អាចបើកខែវិញ ដោយបញ្ចូលមូលហេតុ ហើយកត់ក្នុង Audit log។', 'Each department confirms its own part. After confirmation, the month can be reopened with a reason to make a change; this is written to the audit log.')],
         [L('ការជូនដំណឹងមួយដំណើរការយ៉ាងដូចម្តេច?', 'How does an alert move from New to Closed?'), L('ថ្មី → បានទទួលស្គាល់ (មានមូលហេតុ) → បានផ្ញើទៅខេត្ត (ចែកចាយប៉ុណ្ណោះ) → បានចុះពិនិត្យ (ខេត្តកត់មូលហេតុ វិធានការ និងថ្ងៃ) → បានបិទ។ នាយកដ្ឋានទទួលបន្ទុក ទទួលស្គាល់ និងបិទ · ខេត្តកត់តែការចុះពិនិត្យនៃខេត្តខ្លួន។ គ្រប់ជំហាននៅក្នុង Audit log។', 'New → Acknowledged (with a reason) → Sent to province (Distribution only) → Inspected (the province records the cause, the action and the date) → Closed. The department in charge acknowledges and closes; a province records only the inspection of its own province. Every step is in the audit log.')],
-        [L('ប្តូរកម្រិតជូនដំណឹង ឬរូបមន្តយ៉ាងដូចម្តេច?', 'How do I change an alert threshold or a formula?'), L('ការកំណត់ › កម្រិតជូនដំណឹង ឬ › រូបមន្ត។ តួនាទីរបស់អ្នកត្រូវមានសិទ្ធិ ហើយការកែត្រូវមានមូលហេតុ។', 'Configuration › Thresholds or › Formulas. Your role needs the right, and each change needs a reason.')],
+        [L('ប្តូរកម្រិតជូនដំណឹង ឬរូបមន្តយ៉ាងដូចម្តេច?', 'How do I change an alert threshold or a formula?'), L('ការកំណត់ › កម្រិតជូនដំណឹង ឬ › រូបមន្ត។ តួនាទីរបស់អ្នកត្រូវមានសិទ្ធិ ហើយការកែប្រែត្រូវមានមូលហេតុ។', 'Configuration › Thresholds or › Formulas. Your role needs the right, and each change needs a reason.')],
         [L('ហេតុអ្វី GS ទទួលតិចជាងរោងចក្រផ្ញើ?', 'Why does the GS receive less than the plant sends?'), L('Loss ខ្សែរវាងរោងចក្រ និង GS និងភាពត្រឹមត្រូវនាឡិកាស្ទង់។ «ពិនិត្យនៅ GS» ក្នុង ថាមពលចេញ បង្ហាញភាពខុសគ្នា ធៀបកម្រិត 0.4%។', 'Line loss between the plant and the GS, and meter accuracy. "Check at GS" in Energy out shows the difference against the 0.4% limit.')],
       ];
       return `<div class="kb-faq-list">${Q.map(([q, a]) => `<div class="kb-faq-item"><div class="kb-faq-q">${QUESTION}<span>${q}</span></div><div class="kb-faq-a">${a}</div></div>`).join('')}</div>`;

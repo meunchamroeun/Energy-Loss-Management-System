@@ -45,7 +45,7 @@ const GenConf = (() => {
   function regUsed(code) {
     const u = [];
     if (typeof GenMeter !== 'undefined' && GenMeter.list().some(m => (m.regs || []).includes(code))) u.push(L('នាឡិកាស្ទង់', 'meters'));
-    if (typeof GenFormula !== 'undefined' && GenReport.rows().some(p => GenFormula.versions(p.id).some(f => f.terms.some(y => y.reg === code)))) u.push(L('រូបមន្ត', 'formulas'));
+    if (typeof GenFormula !== 'undefined' && GenFormula.lib().some(f => f.versions.some(v => v.terms.some(y => y.reg === code)))) u.push(L('រូបមន្ត', 'formulas'));
     if (typeof GenReport !== 'undefined' && GenReport.rows().some(p => (p.tariffs || []).some(t => t.reg === code))) u.push(L('តារាងតម្លៃរោងចក្រ', 'plant tariffs'));
     return u;
   }
@@ -54,7 +54,7 @@ const GenConf = (() => {
     if (!c) e.push(L('ត្រូវបញ្ចូលលេខកូដ Register', 'Register code is required'));
     else if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(c)) e.push(L('លេខកូដ Register ជាទម្រង់ OBIS ឧ. 1.8.0', 'The register code is an OBIS code such as 1.8.0'));
     else if (regs().some(r => r.code === c && r.code !== old)) e.push(L('លេខកូដនេះមានរួចហើយ', 'This code already exists'));
-    if (old && c !== old && regUsed(old).length) e.push(L('កែលេខកូដមិនបាន៖ កំពុងប្រើក្នុង ', 'The code cannot change: used in ') + regUsed(old).join(', '));
+    if (old && c !== old && regUsed(old).length) e.push(L('កែប្រែលេខកូដមិនបាន៖ កំពុងប្រើក្នុង ', 'The code cannot change: used in ') + regUsed(old).join(', '));
     if (!String(x.name || '').trim()) e.push(L('ត្រូវបញ្ចូលឈ្មោះ', 'Name is required'));
     if (!UNITS.includes(x.unit)) e.push(L('ត្រូវជ្រើសឯកតា', 'Choose the unit'));
     if (!DIRS.some(d => d.id === x.dir)) e.push(L('ត្រូវជ្រើសទិស', 'Choose the direction'));
@@ -66,7 +66,7 @@ const GenConf = (() => {
     const i = old ? all.findIndex(r => r.code === old) : -1;
     if (i >= 0) all[i] = rec; else all.push(rec);
     Storage.set(RK, all);
-    DataService.logAudit(old ? L('កែ Register', 'Edit register') : L('បន្ថែម Register', 'Add register'), rec.code, rec.name + ' · ' + rec.unit);
+    DataService.logAudit(old ? L('កែប្រែ Register', 'Edit register') : L('បន្ថែម Register', 'Add register'), rec.code, rec.name + ' · ' + rec.unit);
     return [];
   }
   function regRemove(code) {
@@ -89,7 +89,7 @@ const GenConf = (() => {
     if (!c) e.push(L('ត្រូវបញ្ចូលលេខកូដតារាងតម្លៃ', 'Tariff code is required'));
     else if (!/^[A-Za-z0-9\-]{2,15}$/.test(c)) e.push(L('លេខកូដមាន 2–15 តួ (អក្សរ លេខ ឬ -)', 'The code has 2–15 characters (letters, digits or -)'));
     else if (tariffs().some(t => t.code.toLowerCase() === c.toLowerCase() && t.code !== old)) e.push(L('លេខកូដនេះមានរួចហើយ', 'This code already exists'));
-    if (old && c !== old && tarUsed(old).length) e.push(L('កែលេខកូដមិនបាន៖ រោងចក្រកំពុងប្រើ', 'The code cannot change: plants use it'));
+    if (old && c !== old && tarUsed(old).length) e.push(L('កែប្រែលេខកូដមិនបាន៖ រោងចក្រកំពុងប្រើ', 'The code cannot change: plants use it'));
     if (!String(x.name || '').trim()) e.push(L('ត្រូវបញ្ចូលឈ្មោះ', 'Name is required'));
     if (!USE.some(u => u.id === x.use)) e.push(L('ត្រូវជ្រើសប្រើសម្រាប់', 'Choose what it is used for'));
     if (!String(x.company || '').trim()) e.push(L('ត្រូវជ្រើសក្រុមហ៊ុន', 'Choose the company'));
@@ -130,7 +130,7 @@ const GenConf = (() => {
     if (i >= 0) all[i] = rec; else all.push(rec);
     Storage.set(TK, all);
     const r = rateNow(rec);
-    DataService.logAudit(before ? L('កែតារាងតម្លៃ', 'Edit tariff') : L('បន្ថែមតារាងតម្លៃ', 'Add tariff'), rec.code, rec.name + (r ? ' · ' + r.rate + ' ' + rec.currency + '/' + rec.unit + ' ' + L('ពី', 'from') + ' ' + r.from : ''));
+    DataService.logAudit(before ? L('កែប្រែតារាងតម្លៃ', 'Edit tariff') : L('បន្ថែមតារាងតម្លៃ', 'Add tariff'), rec.code, rec.name + (r ? ' · ' + r.rate + ' ' + rec.currency + '/' + rec.unit + ' ' + L('ពី', 'from') + ' ' + r.from : ''));
     return [];
   }
   function tarRemove(code) {

@@ -192,14 +192,14 @@ const GenReport = (() => {
   function edit(id, x) {
     const e = check(x, id); if (e.length) return e;
     const old = find(id);
-    if (String(plan(x)) !== String(old.plan) && !String(x.planWhy || '').trim()) return [i18n.L('ត្រូវបញ្ចូលមូលហេតុកែផែនការ', 'Give the reason for changing the plan')];
+    if (String(plan(x)) !== String(old.plan) && !String(x.planWhy || '').trim()) return [i18n.L('ត្រូវបញ្ចូលមូលហេតុកែប្រែផែនការ', 'Give the reason for changing the plan')];
     const edits = st('edit') || {};
     edits[id] = Object.assign({ src: x.src, type: x.type, name: x.name.trim(), plan: plan(x) }, extra(x));
     put('edit', edits);
     const ch = ['code', 'owner', 'site', 'prov', 'lat', 'lng', 'name', 'src', 'type', 'mw', 'kv', 'direct', 'cod', 'ppa', 'plan'].filter(k => String(old[k] === undefined ? '' : old[k]) !== String(edits[id][k])).map(k => k + ': ' + (old[k] === undefined ? '' : old[k]) + ' → ' + edits[id][k]);
     const tf = l => (l || []).map(t => t.reg + '=' + t.tariff).join(', ');
     if (tf(old.tariffs) !== tf(edits[id].tariffs)) ch.push(i18n.L('តារាងតម្លៃ', 'tariffs') + ': ' + (tf(old.tariffs) || '—') + ' → ' + (tf(edits[id].tariffs) || '—'));
-    DataService.logAudit(i18n.L('កែរោងចក្រ', 'Edit plant'), old.name, (ch.join(' · ') || '—') + (String(x.planWhy || '').trim() ? ' · ' + i18n.L('មូលហេតុកែផែនការ៖ ', 'plan reason: ') + String(x.planWhy).trim() : ''));
+    DataService.logAudit(i18n.L('កែប្រែរោងចក្រ', 'Edit plant'), old.name, (ch.join(' · ') || '—') + (String(x.planWhy || '').trim() ? ' · ' + i18n.L('មូលហេតុកែប្រែផែនការ៖ ', 'plan reason: ') + String(x.planWhy).trim() : ''));
     return [];
   }
   function remove(id) {
@@ -214,7 +214,7 @@ const GenReport = (() => {
   function checkValue(r, m, raw) {
     const errors = [], warnings = [];
     const s = String(raw).replace(/,/g, '').trim();
-    if (locked(m)) errors.push(i18n.L('ខែនេះបានបញ្ជាក់រួច។ បើកខែវិញនៅ «ការបញ្ជាក់ប្រចាំខែ» ដើម្បីកែ។', 'This month is confirmed. Reopen it in Monthly confirmation to edit.'));
+    if (locked(m)) errors.push(i18n.L('ខែនេះបានបញ្ជាក់រួច។ បើកខែវិញនៅ «ការបញ្ជាក់ប្រចាំខែ» ដើម្បីកែប្រែ។', 'This month is confirmed. Reopen it in Monthly confirmation to edit.'));
     if (s === '' || isNaN(+s)) errors.push(i18n.L('តម្លៃត្រូវជាលេខ kWh', 'The value must be a kWh number'));
     else if (!/^-?\d+(\.\d{1,2})?$/.test(s)) errors.push(i18n.L('ទសភាគយ៉ាងច្រើន ២ ខ្ទង់', 'At most 2 decimal places'));
     if (!errors.length) {

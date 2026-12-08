@@ -22,7 +22,7 @@ i18n.add({
   mn_by:         { en: 'Entered by',                    km: 'បញ្ចូលដោយ' },
   mn_energy:     { en: 'Energy (kWh)',                  km: 'ថាមពល (kWh)' },
   mn_enter:      { en: 'Enter reading',                 km: 'បញ្ចូលអំណាន' },
-  mn_fix:        { en: 'Edit reading',                  km: 'កែអំណាន' },
+  mn_fix:        { en: 'Edit reading',                  km: 'កែប្រែអំណាន' },
   mn_new:        { en: 'Enter readings',                km: 'បញ្ចូលអំណាន' },
   mn_import:     { en: 'Import file',                   km: 'នាំចូលឯកសារ' },
   mn_imp_file:   { en: 'Excel / CSV of readings, or a file exported from the meter (CSV / DLMS)', km: 'Excel / CSV នៃអំណាន ឬឯកសារនាំចេញពីនាឡិកាស្ទង់ (CSV / DLMS)' },
@@ -305,7 +305,7 @@ const MeterScreen = (() => {
       if (!r.waiting && raw !== '' && v === r.cur && k === r.mult) return true;   /* unchanged: just move on */
       const err = isNaN(v) ? L('បញ្ចូលអំណាន', 'Enter the reading') : !/^\d+(\.\d{1,2})?$/.test(raw) ? L('ទសភាគយ៉ាងច្រើន ២ ខ្ទង់', 'At most 2 decimals') : v < r.prev ? i18n.t('mn_low') : (v - r.prev) > r.step * 3 ? i18n.t('mn_high')
         : !(k > 0) ? L('បញ្ចូលមេគុណ', 'Enter the multiplier') : !reader ? L('បញ្ចូលឈ្មោះបុគ្គលិកដែលស្រង់', 'Enter the staff member who read it')
-        : !r.waiting && !reason ? L('បញ្ចូលមូលហេតុនៃការកែ', 'Enter a reason for the correction') : '';
+        : !r.waiting && !reason ? L('បញ្ចូលមូលហេតុនៃការកែប្រែ', 'Enter a reason for the correction') : '';
       const $e = bd.querySelector('.form-err');
       if (err) {
         $e.textContent = err; $e.hidden = false;
@@ -505,7 +505,7 @@ const MeterScreen = (() => {
         if (isNaN(n)) return L('សូមបញ្ចូលអំណាន', 'Enter the reading');
         if (n < r.prev) return i18n.t('mn_low');
         if (n - r.prev > r.step * 3) return i18n.t('mn_high');
-        if (!r.waiting && !v.reason) return L('សូមបញ្ចូលមូលហេតុនៃការកែ', 'Enter a reason for the correction');
+        if (!r.waiting && !v.reason) return L('សូមបញ្ចូលមូលហេតុនៃការកែប្រែ', 'Enter a reason for the correction');
         return '';
       },
       onSave: v => {

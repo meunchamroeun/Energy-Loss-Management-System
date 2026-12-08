@@ -557,13 +557,11 @@ select.ss-native { display: none !important; }
 .nav-item-parent.active { background: transparent !important; box-shadow: none !important; }
 .nav-item-parent.active::before { display: none !important; }
 #sidebar.collapsed .nav-sub, #sidebar.collapsed .nav-caret { display: none !important; }
-/* one-line UI text: no wrapping; long text is cut with … and the full text shows on hover */
-.data-table th, .data-table td { white-space: nowrap; }
-.data-table td { max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
-.data-table td:has(select), .data-table td:has(input), .data-table td:has(.btn) { overflow: visible; max-width: none; }
-.kpi-card-category, .kpi-card-label, .kpi-card-delta, .card-subtitle, .card-title,
-.form-label, .nav-item-label, .nav-group-label, .view-btn, .btn, .badge, .modal-title, .filter-select, .date-preset {
+/* short controls stay on one line; tables, titles and notes wrap as in the sample shown to EDC */
+.nav-item-label, .nav-group-label, .btn, .badge, .modal-title, .filter-select, .date-preset {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.view-btn { white-space: nowrap; flex-shrink: 0; }
+.view-switcher { flex-wrap: wrap; }
 .kpi-card.has-ring .kpi-card-label, .kpi-card.has-ring .kpi-card-delta, .kpi-card.has-ring .kpi-card-category { padding-right: 64px; }
 .card-header > div:first-child { min-width: 0; flex: 1; }
 .form-label { display: block; }
