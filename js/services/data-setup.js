@@ -170,10 +170,36 @@ const SetupData = (() => {
     ['2026-10-06 09:20', 'Vanna', 'au_confirm', ['2026-09 · ថាមពលចេញ', '2026-09 · Energy out'], 'au_d_ok', 'gen'],
     ['2026-09-02 10:10', 'Sophea · EDC‑ICT', 'au_thresh', 'dst_cab', 'au_d_thresh', 'dst'],
     ['2026-08-03 13:15', 'Sophea · EDC‑ICT', 'au_mult', 'P415', 'au_d_mult', 'dst'],
-  ].map(r => ({ at: r[0], user: r[1], what: r[2], get target() { return Array.isArray(r[3]) ? i18n.L(r[3][0], r[3][1]) : r[3]; }, detail: r[4], dept: r[5], seed: true }));
+  ].map(r => ({ at: r[0], user: r[1], what: r[2], get target() { return Array.isArray(r[3]) ? i18n.L(r[3][0], r[3][1]) : r[3]; }, detail: r[4], dept: r[5], seed: true }))
+  /* Generation Dept: the kinds of change seen in the study, each with what it was before, what it became, the reason and the reference */
+  .concat([
+    { at: '2026-11-19 09:40', user: 'Vanna', what: ['បញ្ចូលអំណានដោយដៃ', 'Manual reading'], target: ['Kirirom III · M1 · 2026-10', 'Kirirom III · M1 · 2026-10'],
+      before: ['បាត់អំណាន ២ ថ្ងៃ (HES)', 'Missing 2 days (HES)'], after: ['Export 2.8.0 = 12,451,020 kWh', 'Export 2.8.0 = 12,451,020 kWh'], reason: ['HES មិនបានទាញអំណានថ្ងៃ ៣០–៣១', 'HES did not read on the 30th and 31st'], ref: ['សន្លឹកអំណានរោងចក្រ', 'Plant reading sheet'] },
+    { at: '2026-11-15 15:10', user: 'Vanna', what: ['ប្តូរ Main ↔ Backup', 'Main ↔ Backup swap'], target: ['HPLSS2 · M2/B2', 'HPLSS2 · M2/B2'],
+      before: ['Main = M2', 'Main = M2'], after: ['Main = B2 ចាប់ពី 2026-11-16', 'Main = B2 from 2026-11-16'], reason: ['កំពុងពិនិត្យ CT របស់ M2', 'CT of M2 under test'], ref: ['កំណត់ហេតុត្រួតពិនិត្យនាឡិកាស្ទង់', 'Meter test record'] },
+    { at: '2026-11-10 10:30', user: 'Chanthou', what: ['កែប្រែផែនការ', 'Plan changed'], target: ['LSCR · ផែនការ ២០២៦', 'LSCR · 2026 plan'],
+      before: ['1,250,000,000 kWh', '1,250,000,000 kWh'], after: ['1,180,000,000 kWh', '1,180,000,000 kWh'], reason: ['រដូវប្រាំង ទឹកតិច', 'Dry season, low water'], ref: ['BR‑12', 'BR‑12'] },
+    { at: '2026-11-07 11:15', user: 'Vanna', what: ['បើកខែវិញ', 'Month reopened'], target: ['2026-10 · ថាមពលចេញ', '2026-10 · Energy out'],
+      before: ['បានបញ្ជាក់ 2026-11-06', 'Confirmed 2026-11-06'], after: ['បើកវិញ ដើម្បីកែប្រែ', 'Reopened for a change'], reason: ['កែប្រែអំណាន Kirirom III', 'Correct the Kirirom III reading'], ref: [''] },
+    { at: '2026-11-03 08:45', user: 'System', what: ['គណនាថាមពលចេញ', 'Energy out calculated'], target: ['2026-10 · រោងចក្រ ៤៨', '2026-10 · 48 plants'],
+      before: ['—', '—'], after: ['1,764.0 GWh', '1,764.0 GWh'], reason: ['អំណាន OMMD ម៉ោង 24:00 ថ្ងៃចុងខែ', 'OMMD readings at 24:00 on the last day'], ref: ['OMMD'] },
+    { at: '2026-10-28 16:20', user: 'Vanna', what: ['កែប្រែតារាងតម្លៃ', 'Tariff changed'], target: ['IPP-HYD · LSCR', 'IPP-HYD · LSCR'],
+      before: ['0.0750 USD/kWh', '0.0750 USD/kWh'], after: ['0.0745 USD/kWh ចាប់ពី 2026-11-01', '0.0745 USD/kWh from 2026-11-01'], reason: ['វិសោធនកម្ម PPA', 'PPA amendment'], ref: ['PPA LSCR amendment 2026'] },
+    { at: '2026-10-20 09:00', user: 'Vanna', what: ['បង្កើតរោងចក្រ', 'New plant'], target: ['Prime Solar (Tai Seng) 5MW', 'Prime Solar (Tai Seng) 5MW'],
+      before: ['—', '—'], after: ['IPP · Solar · រូបមន្ត Export − Import · COD 2026-10-15', 'IPP · Solar · formula Export − Import · COD 2026-10-15'], reason: ['COD', 'COD'], ref: ['PPA Prime Solar'] },
+    { at: '2026-10-02 13:30', user: 'Vanna', what: ['បន្ថែម Register', 'Add register'], target: ['4.8.0', '4.8.0'],
+      before: ['—', '—'], after: ['Export varh · kVarh', 'Export varh · kVarh'], reason: ['IPP ថ្មីវាស់ kVarh', 'A new IPP measures kVarh'], ref: [''] },
+    { at: '2026-01-02 09:00', user: 'Sophea · EDC‑ICT', what: ['កែប្រែកម្រិតជូនដំណឹង', 'Alert threshold changed'], target: ['Main ធៀប Backup', 'Main vs Backup'],
+      before: ['0.5% · 10,000 kWh', '0.5% · 10,000 kWh'], after: ['0.4% · 10,000 kWh ចាប់ពី 2026-01-01', '0.4% · 10,000 kWh from 2026-01-01'], reason: ['តាមការស្នើរបស់នាយកដ្ឋានផលិតកម្ម', 'Requested by the Generation Dept'], ref: [''] },
+  ].map(r => {
+    const t = x => Array.isArray(x) ? (x.length > 1 ? i18n.L(x[0], x[1]) : x[0]) : x;
+    return { at: r.at, user: r.user, dept: 'gen', seed: true, rich: true,
+      get what() { return t(r.what); }, get target() { return t(r.target); }, get before() { return t(r.before); }, get after() { return t(r.after); },
+      get reason() { return t(r.reason); }, get ref() { return t(r.ref); }, get detail() { return t(r.before) + ' → ' + t(r.after) + (t(r.reason) ? ' · ' + t(r.reason) : ''); } };
+  }));
   function audit() {
     const mine = (Storage.get('audit') || []).map(a => Object.assign({ dept: '' }, a));
-    return mine.concat(AUDIT_BASE);
+    return mine.concat(AUDIT_BASE).sort((a, b) => String(b.at).localeCompare(String(a.at)));
   }
 
   /* ── 5. HES status (meter_type = Smart Meter HES / Offline) ── */

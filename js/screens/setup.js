@@ -873,11 +873,33 @@ const SetupScreen = (() => {
       html: `<div class="filter-bar"><div class="filter-controls">${_isGen() ? UI.deptChip('gen') : deptSel('au-dept', _auDept)}
           <select class="filter-select" id="au-act"><option value="all">${i18n.t('all_actions')}</option>${acts.map(a => `<option value="${UI.esc(a)}" ${_auAct === a ? 'selected' : ''}>${UI.esc(tr(a))}</option>`).join('')}</select></div></div>` +
         UI.card({ title: i18n.t('pg_setup_audit'), sub: L('ការបញ្ចូលដោយដៃ ការ Upload ការគណនាឡើងវិញ ការកែប្រែ និងការបញ្ជាក់ទាំងអស់ ត្រូវកត់ត្រា', 'Every manual entry, upload, recalculation, change and confirmation is recorded'),
-          body: UI.table([{ label: i18n.t('au_time') }, { label: i18n.t('au_user') }, { label: i18n.t('department') }, { label: i18n.t('au_action') }, { label: i18n.t('au_object') }, { label: i18n.t('au_detail') }],
-            shown.map(a => [`<span class="muted-sm">${a.at}</span>`, UI.esc(a.user), a.dept ? UI.deptChip(a.dept) : '—', `<strong>${UI.esc(tr(a.what))}</strong>`, UI.esc(a.target), `<span class="muted-sm">${UI.esc(a.seed ? tr(a.detail) : a.detail)}</span>`]))
+          body: UI.table([{ label: i18n.t('au_time') }, { label: i18n.t('au_user') }, { label: i18n.t('department') }, { label: i18n.t('au_action') }, { label: i18n.t('au_object') }, { label: i18n.t('au_detail') }, { label: '' }],
+            shown.map((a, i) => ({ attrs: `data-au="${i}" style="cursor:pointer"`, cells: [`<span class="muted-sm" style="white-space:nowrap">${a.at}</span>`, UI.esc(a.user), a.dept ? UI.deptChip(a.dept) : '—', `<strong>${UI.esc(tr(a.what))}</strong>`, UI.esc(a.target), `<span class="muted-sm">${UI.esc(a.seed ? tr(a.detail) : a.detail)}</span>`, `<button class="btn btn-ghost btn-sm" data-au="${i}">${L('លម្អិត', 'Details')} →</button>`] })))
             + ElmsPager.foot('au', shown.length, list.length) }),
       bind($c) {
         const ad = $c.querySelector('#au-dept'); if (ad) ad.onchange = e => { _auDept = e.target.value; Router.reload(); };
+        /* one entry: what it was before, what it became, the reason and the reference */
+        $c.querySelectorAll('[data-au]').forEach(el => el.addEventListener('click', e => {
+          e.stopPropagation();
+          const a = shown[+el.dataset.au]; if (!a) return;
+          const det = a.seed ? tr(a.detail) : a.detail;
+          let before = a.before, after = a.after, reason = a.reason, ref = a.ref;
+          if (!a.rich && det && det.indexOf(' → ') > 0) {   /* entries written as "before → after · reason" */
+            const k = det.indexOf(' → '), rest = det.slice(k + 3), d = rest.indexOf(' · ');
+            before = det.slice(0, k); after = d > 0 ? rest.slice(0, d) : rest; reason = reason || (d > 0 ? rest.slice(d + 3) : '');
+          }
+          const row = (l, v) => v ? `<tr><th style="width:34%;text-align:left;font-weight:600;padding:8px 0;color:var(--c-muted)">${l}</th><td style="padding:8px 0">${v}</td></tr>` : '';
+          UI.detailModal({ id: UI.esc(tr(a.what)), badge: a.dept ? UI.deptChip(a.dept) : '', sub: UI.esc(a.target),
+            kpis: [{ label: i18n.t('au_time'), value: UI.esc(a.at) }, { label: i18n.t('au_user'), value: UI.esc(a.user) }],
+            sections: [
+              before !== undefined && after !== undefined ? { title: L('ការប្រែប្រួល', 'Change'), html: `<div style="display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center">
+                  <div class="note-box" style="margin:0"><div class="muted-sm">${L('មុន', 'Before')}</div><strong>${UI.esc(before || '—')}</strong></div>
+                  <div style="font-size:1.2rem;color:var(--c-muted)">→</div>
+                  <div class="note-box" style="margin:0;border-color:var(--c-primary)"><div class="muted-sm">${L('ក្រោយ', 'After')}</div><strong>${UI.esc(after || '—')}</strong></div></div>` } : null,
+              { title: L('ព័ត៌មាន', 'Information'), html: `<table style="width:100%;border-collapse:collapse">
+                  ${row(i18n.t('au_object'), UI.esc(a.target))}${row(i18n.t('reason'), UI.esc(reason || ''))}${row(L('ឯកសារយោង', 'Reference'), UI.esc(ref || ''))}${a.rich ? '' : row(i18n.t('au_detail'), UI.esc(det || ''))}</table>` },
+            ].filter(Boolean) });
+        }));
         $c.querySelector('#au-act').onchange = e => { _auAct = e.target.value; Router.reload(); };
         $c.querySelector('#au-csv').onclick = () => ExportService.csv('ELMS_audit_log', ['Time', 'User', 'Department', 'Action', 'Object', 'Detail'],
           list.map(a => [a.at, a.user, a.dept, tr(a.what), a.target, a.seed ? tr(a.detail) : a.detail]));
