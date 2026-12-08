@@ -978,3 +978,4 @@ input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] 
 .sw-rows th:nth-child(5), .sw-rows td:nth-child(5) { width: 52px; }
 .sw-rows td { white-space: normal; }
 .sw-rows .form-input { min-width: 0; width: 100%; }
+.modal.cmp-modal { max-width: 1100px; width: calc(100vw - 48px); }

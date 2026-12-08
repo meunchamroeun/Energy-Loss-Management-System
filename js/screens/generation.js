@@ -764,8 +764,7 @@ const GenerationScreen = (() => {
           return [UI.esc(a.serial), UI.esc(c.serial), UI.esc(GenConf.regLabel(d.reg)), UI.kwh(f.main), UI.kwh(f.backup), `<span class="${f.over ? 'err-txt' : ''}">${UI.num(f.diff, 2)}%</span>`, UI.kwh(f.gap),
             f.over ? `<span class="badge badge-error">${L('លើស 0.4%', 'Over 0.4%')}</span>` : `<span class="badge badge-success">${L('ក្នុងកម្រិត 0.4%', 'Within 0.4%')}</span>`,
             `<button type="button" class="btn btn-ghost btn-sm" data-cmp-del="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button>`]; }).filter(Boolean)) : '';
-    return UI.card({ title: L('ប្រៀបធៀប Main និង Backup', 'Compare Main and Backup'), right: `<span class="muted-sm">${UI.monthLabel(m)}</span> ${UI.sampleBadge()}`, cls: 'mb-md',
-      body: `<div class="cmp-bar">
+    return `<div class="cmp-bar">
           <div class="form-group"><label class="form-label">${L('រោងចក្រ', 'Plant')} <span class="req">*</span></label><select class="form-input" id="cmp-plant"><option value="">—</option>${plants.map(r => `<option value="${r.id}"${r.id === _cmp.pid ? ' selected' : ''}>${UI.esc(r.name)}</option>`).join('')}</select></div>
           <div class="form-group"><label class="form-label">Main <span class="req">*</span></label>${_cmp.pid ? chip(mn, 'main') : '<span class="cmp-chip cmp-empty">—</span>'}</div>
           <div class="form-group"><label class="form-label">Backup <span class="req">*</span></label>${_cmp.pid ? chip(bk, 'backup') : '<span class="cmp-chip cmp-empty">—</span>'}</div>
@@ -773,7 +772,30 @@ const GenerationScreen = (() => {
             <button type="button" class="btn btn-primary btn-sm" id="cmp-run"${mn && bk && _cmp.reg ? '' : ' disabled'}>${L('ប្រៀបធៀប', 'Compare')}</button></div></div>
         </div>
         ${_cmp.pid ? `<div class="muted-sm" style="margin:10px 0 6px">${L('នាឡិកាស្ទង់ដែលភ្ជាប់នឹងរោងចក្រនេះ (មិនទាន់ជ្រើស)', 'Meters mapped to this plant (not picked yet)')}</div>${avail}` : `<div class="muted-sm" style="margin-top:8px">${L('ជ្រើសរោងចក្រ ដើម្បីមើលនាឡិកាស្ទង់ដែលភ្ជាប់ ហើយជ្រើស Main និង Backup ដើម្បីប្រៀបធៀប', 'Choose a plant to see its mapped meters, then pick the Main and the Backup to compare')}</div>`}
-        ${res ? `<div class="muted-sm" style="margin:14px 0 6px">${L('លទ្ធផលប្រៀបធៀប', 'Results')}</div>${res}` : ''}` });
+        ${res ? `<div class="muted-sm" style="margin:14px 0 6px">${L('លទ្ធផលប្រៀបធៀប', 'Results')}</div>${res}` : ''}`;
+  }
+  /* «Compare Main and Backup» opens as a popup */
+  function _cmpModal(m) {
+    _cmp = { pid: '', main: '', backup: '', reg: '', done: [] };
+    const bd = document.createElement('div');
+    bd.className = 'modal-backdrop';
+    bd.innerHTML = `<div class="modal modal-wide cmp-modal">
+      <div class="modal-header"><div class="modal-title">${L('ប្រៀបធៀប Main និង Backup', 'Compare Main and Backup')} · ${UI.monthLabel(m)}</div></div>
+      <div class="modal-body" id="cmp-body"></div>
+      <div class="modal-footer"><button class="btn btn-ghost" data-x>${L('បិទ', 'Close')}</button></div></div>`;
+    document.getElementById('modal-container').appendChild(bd);
+    const $b = bd.querySelector('#cmp-body');
+    const draw = () => {
+      $b.innerHTML = _cmpCard(m);
+      const cp = $b.querySelector('#cmp-plant'); if (cp) cp.onchange = () => { _cmp = { pid: cp.value, main: '', backup: '', reg: '', done: [] }; draw(); };
+      const cr = $b.querySelector('#cmp-reg'); if (cr) cr.onchange = () => { _cmp.reg = cr.value; draw(); };
+      $b.querySelectorAll('[data-cmp-pick]').forEach(b => b.onclick = () => { _cmp[b.dataset.cmpPick] = b.dataset.id; draw(); });
+      $b.querySelectorAll('[data-cmp-clear]').forEach(b => b.onclick = () => { _cmp[b.dataset.cmpClear] = ''; _cmp.reg = ''; draw(); });
+      $b.querySelectorAll('[data-cmp-del]').forEach(b => b.onclick = () => { _cmp.done.splice(+b.dataset.cmpDel, 1); draw(); });
+      const run = $b.querySelector('#cmp-run'); if (run) run.onclick = () => { _cmp.done.push({ main: _cmp.main, backup: _cmp.backup, reg: _cmp.reg }); _cmp.main = ''; _cmp.backup = ''; _cmp.reg = ''; draw(); };
+    };
+    draw();
+    bd.querySelector('[data-x]').onclick = () => bd.remove();
   }
   function _mainBackup() {
     const m = DataService.getMonth();
@@ -803,8 +825,8 @@ const GenerationScreen = (() => {
       x.applied ? '' : `<button class="btn btn-ghost btn-sm" data-swx="${x.id}" data-need="enter:gen" title="${L('លុប', 'Cancel')}">✕</button>`]);
 
     return {
-      actions: `<button class="btn btn-primary btn-sm" id="mb-swap" data-need="enter:gen">${UI.icon('arrow-left-right')} ${L('ប្តូរ Main ↔ Backup', 'Swap Main ↔ Backup')}</button>`,
-      html: _cmpCard(m) + `<div class="kpi-grid">
+      actions: `<button class="btn btn-ghost btn-sm" id="mb-cmp">${UI.icon('arrow-left-right')} ${L('ប្រៀបធៀប Main និង Backup', 'Compare Main and Backup')}</button> <button class="btn btn-primary btn-sm" id="mb-swap" data-need="enter:gen">${UI.icon('arrow-left-right')} ${L('ប្តូរ Main ↔ Backup', 'Swap Main ↔ Backup')}</button>`,
+      html: `<div class="kpi-grid">
           ${UI.kpi({ label: i18n.t('alert_threshold'), value: '0.4%', sub: L('Main ធៀប Backup តាម register', 'Main vs Backup per register'), badge: UI.studyBadge('5.A') })}
           ${UI.kpi({ label: i18n.t('mb_state_open'), value: open, sub: UI.monthLabel(m), tone: open ? 'warn' : '', badge: UI.sampleBadge() })}
           ${UI.kpi({ label: i18n.t('mb_state_ack'), value: ack, sub: L('មានមូលហេតុកត់ត្រា', 'reason recorded'), badge: UI.sampleBadge() })}
@@ -829,12 +851,7 @@ const GenerationScreen = (() => {
             swRows, { empty: L('មិនទាន់មានការប្តូរ', 'No swap yet') }) }),
       bind($c) {
         const sb = $c.querySelector('#mb-swap'); if (sb) sb.onclick = () => _swapModal('');
-        const cp = $c.querySelector('#cmp-plant'); if (cp) cp.onchange = () => { _cmp = { pid: cp.value, main: '', backup: '', reg: '', done: [] }; Router.reload(); };
-        const cr = $c.querySelector('#cmp-reg'); if (cr) cr.onchange = () => { _cmp.reg = cr.value; Router.reload(); };
-        $c.querySelectorAll('[data-cmp-pick]').forEach(b => b.onclick = () => { _cmp[b.dataset.cmpPick] = b.dataset.id; Router.reload(); });
-        $c.querySelectorAll('[data-cmp-clear]').forEach(b => b.onclick = () => { _cmp[b.dataset.cmpClear] = ''; _cmp.reg = ''; Router.reload(); });
-        $c.querySelectorAll('[data-cmp-del]').forEach(b => b.onclick = () => { _cmp.done.splice(+b.dataset.cmpDel, 1); Router.reload(); });
-        const run = $c.querySelector('#cmp-run'); if (run) run.onclick = () => { _cmp.done.push({ main: _cmp.main, backup: _cmp.backup, reg: _cmp.reg }); _cmp.main = ''; _cmp.backup = ''; _cmp.reg = ''; Router.reload(); };
+        const cb = $c.querySelector('#mb-cmp'); if (cb) cb.onclick = () => _cmpModal(m);
         $c.querySelectorAll('[data-swx]').forEach(b => b.onclick = () => Modal.confirm({ title: L('លុបការប្តូរ Main ↔ Backup', 'Cancel the swap'), message: L('ការប្តូរនេះមិនទាន់ចូលជាធរមាន។ លុបវាចេញ?', 'This swap has not started yet. Cancel it?'), confirmText: L('លុប', 'Cancel swap'),
           onConfirm: () => { const e = GenMeter.cancelSwap(b.dataset.swx); Toast.show(e.length ? e[0] : L('បានលុប', 'Cancelled'), e.length ? 'warning' : 'success'); Router.reload(); } }));
         $c.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { _mbFilter = b.dataset.f; Router.reload(); });
