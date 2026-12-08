@@ -288,7 +288,7 @@ const SetupScreen = (() => {
   let _fxSel = '';
   function _fxGen(newBtn) {
     const list = GenFormula.lib();
-    if (!list.some(f => f.id === _fxSel)) _fxSel = (list.find(f => GenFormula.usedBy(f.id).length) || list[0] || {}).id || '';
+    if (_fxSel && !list.some(f => f.id === _fxSel)) _fxSel = '';   /* default: all formulas */
     const F = GenFormula.get(_fxSel);
     const vers = F ? GenFormula.fxVersions(F.id) : [];
     const cur = F ? GenFormula.fxCurrent(F.id) : null;
@@ -306,9 +306,36 @@ const SetupScreen = (() => {
       `<strong>${UI.esc(y.name)}</strong>`, y.sign === '-' ? '−' : '+', UI.esc(GenFormula.pointLabel(y.meter)), `<code>${UI.esc(y.reg)}</code>`,
     ]) : [];
     const plantRows = plants.map(p => [`<strong>${UI.esc(p.name)}</strong>`, UI.esc(p.code || GenReport.METER_CODE[p.name] || '—'), UI.esc(p.src || ''), UI.esc(p.type || '')]);
-    const opts = list.map(f => `<option value="${f.id}"${f.id === _fxSel ? ' selected' : ''}>${UI.esc(f.name)} (${GenFormula.usedBy(f.id).length})</option>`).join('');
+    const opts = `<option value=""${!_fxSel ? ' selected' : ''}>${L('រូបមន្តទាំងអស់', 'All formulas')} (${list.length})</option>` + list.map(f => `<option value="${f.id}"${f.id === _fxSel ? ' selected' : ''}>${UI.esc(f.name)} (${GenFormula.usedBy(f.id).length})</option>`).join('');
+    const head = `<div class="formula-head">
+          <label class="month-select"><span>${i18n.t('formula')}</span>
+            <select class="filter-select" id="fx-pick" style="min-width:300px">${opts}</select></label>
+          ${canEdit ? `<div style="margin-left:auto;display:flex;gap:8px">
+            ${F ? `<button class="btn btn-ghost btn-sm" id="fx-rename">${L('កែប្រែឈ្មោះ', 'Rename')}</button>` : ''}
+            <button class="btn btn-ghost btn-sm" id="fx-create">${UI.icon('plus')} ${L('បង្កើតរូបមន្ត', 'Create formula')}</button></div>` : ''}
+        </div>`;
+    if (!F) {
+      /* all formulas: one row each; open a row to see its versions, terms and plants */
+      const rows = list.map(f => { const c = GenFormula.fxCurrent(f.id) || GenFormula.fxVersions(f.id).slice(-1)[0]; const vs = GenFormula.fxVersions(f.id); const n = GenFormula.usedBy(f.id);
+        return { attrs: `data-fx-open="${f.id}" style="cursor:pointer"`, cells: [
+          `<strong>${UI.esc(f.name)}</strong>`, c ? `<code class="expr">${UI.esc(GenFormula.expr(c.terms))}</code>` : '—',
+          c ? `<span style="white-space:nowrap">${c.ver} · ${c.from}</span>` : '—', vs.length,
+          n.length ? n.map(pid => UI.esc((GenReport.find(pid) || {}).name || pid)).join(', ') : `<span class="muted">${L('មិនទាន់មាន', 'None yet')}</span>`,
+          `<button class="btn btn-ghost btn-sm" data-fx-open="${f.id}">${L('មើល', 'View')} →</button>`,
+        ] }; });
+      return {
+        html: head + UI.card({ title: L('រូបមន្តទាំងអស់', 'All formulas'), sub: L('ចុចលើរូបមន្ត ដើម្បីមើលកំណែ ធាតុ និងរោងចក្រដែលប្រើ', 'Open a formula to see its versions, terms and the plants that use it'),
+          body: UI.table([{ label: i18n.t('formula') }, { label: i18n.t('formula_current') }, { label: L('កំណែ · ចាប់ពី', 'Version · from') }, { label: L('ចំនួនកំណែ', 'Versions'), align: 'r' }, { label: L('រោងចក្រដែលប្រើ', 'Plants using it') }, { label: '' }], rows, { empty: L('មិនទាន់មានរូបមន្ត', 'No formula yet') }) }),
+        bind($c) {
+          const pick = $c.querySelector('#fx-pick'); if (pick) pick.onchange = e => { _fxSel = e.target.value; Router.reload(); };
+          const cr = $c.querySelector('#fx-create'); if (cr) cr.onclick = () => _fxEditor({ mode: 'formula' });
+          $c.querySelectorAll('[data-fx-open]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); _fxSel = el.dataset.fxOpen; Router.reload(); }));
+        },
+      };
+    }
     return {
       html: `<div class="formula-head">
+          <button class="btn btn-ghost btn-sm" id="fx-all">${UI.icon('chevron-left')} ${L('រូបមន្តទាំងអស់', 'All formulas')}</button>
           <label class="month-select"><span>${i18n.t('formula')}</span>
             <select class="filter-select" id="fx-pick" style="min-width:300px">${opts}</select></label>
           ${show ? `<div class="formula-current">${i18n.t('formula_current')}: <code class="expr big">${L('ថាមពលចេញ', 'Energy out')} = ${UI.esc(GenFormula.expr(show.terms))}</code></div>` : ''}
@@ -326,6 +353,7 @@ const SetupScreen = (() => {
           body: UI.table([{ label: i18n.t('plant') }, { label: L('លេខកូដ', 'Code') }, { label: L('ប្រភព', 'Source') }, { label: L('ប្រភេទ', 'Type') }], plantRows, { empty: L('មិនទាន់មានរោងចក្រប្រើ', 'No plant uses it yet') }) })}
         </div>`,
       bind($c) {
+        const all = $c.querySelector('#fx-all'); if (all) all.onclick = () => { _fxSel = ''; Router.reload(); };
         const pick = $c.querySelector('#fx-pick'); if (pick) pick.onchange = e => { _fxSel = e.target.value; Router.reload(); };
         const cr = $c.querySelector('#fx-create'); if (cr) cr.onclick = () => _fxEditor({ mode: 'formula' });
         const nv = $c.querySelector('#fx-new'); if (nv) nv.onclick = () => _fxEditor({ mode: 'version', fx: F.id, base: show });

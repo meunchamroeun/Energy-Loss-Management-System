@@ -339,7 +339,7 @@ const UI = (() => {
     const unit = l => String(l).replace(/(^|[^\w<])(kWh|kVarh|kVar|GWh|MWh|MW|kV|USD|KHR)(?![\w"=])/g, '$1<span class="unit">$2</span>');   /* units keep their case */
     const th = columns.map(c => `<th class="${c.align === 'r' ? 'ta-r' : ''} ${c.cls || ''}"${_tip(c.label, 16)}>${unit(c.label)}</th>`).join('');
     const body = rows.length
-      ? rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${(r.cells || r).map((v, i) => `<td class="${columns[i] && columns[i].align === 'r' ? 'ta-r num' : ''}"${/<(select|input|button)/.test(String(v)) ? '' : _tip(v)}>${v === null || v === undefined ? '' : v}</td>`).join('')}</tr>`).join('')
+      ? rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}${r.attrs ? ' ' + r.attrs : ''}>${(r.cells || r).map((v, i) => `<td class="${columns[i] && columns[i].align === 'r' ? 'ta-r num' : ''}"${/<(select|input|button)/.test(String(v)) ? '' : _tip(v)}>${v === null || v === undefined ? '' : v}</td>`).join('')}</tr>`).join('')
       : `<tr><td colspan="${columns.length}" class="empty-cell">${empty || i18n.t('no_data')}</td></tr>`;
     const tf = foot ? `<tfoot><tr>${foot.map((v, i) => `<td class="${columns[i] && columns[i].align === 'r' ? 'ta-r num' : ''}">${v}</td>`).join('')}</tr></tfoot>` : '';
     return `<div class="table-wrap"><table class="data-table ${cls}"><thead><tr>${th}</tr></thead><tbody>${body}</tbody>${tf}</table></div>`;
