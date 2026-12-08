@@ -469,10 +469,9 @@ const GenerationScreen = (() => {
           <div class="form-group"><label class="form-label">${L('ប្រភេទឧបករណ៍', 'Device type')} <span class="req">*</span></label>${sel('gm-type', GenMeter.TYPES.map(t => [t, t === 'Mechanical' ? L('មេកានិច', 'Mechanical') : t]), m.type)}</div>
         </div>
         <div class="gm-step">${L('ការវាស់', 'Measuring')}</div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-row">
           <div class="form-group"><label class="form-label">${L('ខ្ទង់អំណាន', 'Reading digits')} <span class="req">*</span></label>${inp('gm-dig', m.digits, '6', ' inputmode="numeric"')}</div>
           <div class="form-group"><label class="form-label">${L('ខ្ទង់ទសភាគ', 'Decimals')} <span class="req">*</span></label>${inp('gm-dec', m.dec, '2', ' inputmode="numeric"')}</div>
-          <div class="form-group"><label class="form-label">${L('តម្លៃវិលខួប', 'Rollover value')}</label><div class="form-input is-ro" id="gm-roll">—</div></div>
         </div>
         <div class="form-group"><div class="rg-top"><label class="form-label">Register <span class="req">*</span></label><span class="rg-acts"><a class="link" data-rg-add>${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម', 'Add')}</a><a class="link" data-rg-del>${UI.icon('x', { cls: 'ic-inline' })} ${L('លុប', 'Delete')}</a></span></div>
           <div class="rg-table" id="gm-regs"></div></div>
@@ -493,7 +492,7 @@ const GenerationScreen = (() => {
     function syncSrc() { ['#gm-brand', '#gm-model', '#gm-type'].forEach(k => { $(k).disabled = fromOmmd; }); }
     function syncCalc() {
       const r = GenMeter.rollover($('#gm-dig').value, $('#gm-dec').value);
-      $('#gm-roll').textContent = r === null ? '—' : r.toLocaleString('en-US', { maximumFractionDigits: 3 });
+      return r;
     }
     /* registers: one row per register (unit, code, note), like the Oone reading code table; click a row, then Delete */
     let rg = (m.regs || []).map(c => ({ unit: (GenConf.reg(c) || {}).unit || 'kWh', code: c, note: (m.regNotes || {})[c] || '' })), rgSel = -1;

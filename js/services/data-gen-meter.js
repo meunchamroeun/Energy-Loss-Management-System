@@ -136,7 +136,7 @@ const GenMeter = (() => {
     if (!x.install) e.push(L('ត្រូវបញ្ចូលថ្ងៃដំឡើង', 'Install date is required'));
     else if (x.install > today()) e.push(L('ថ្ងៃដំឡើងមិនអាចលើសថ្ងៃនេះ', 'Install date cannot be after today'));
     if (!isNum(x.first) || num(x.first) < 0) e.push(L('អំណានដំបូងត្រូវជាលេខមិនអវិជ្ជមាន', 'First reading must be a number, not negative'));
-    else { const r = rollover(x.digits, x.dec); if (r !== null && num(x.first) > r) e.push(L('អំណានដំបូងលើសតម្លៃវិលខួប ' + r, 'First reading is above the rollover value ' + r)); }
+    else { const r = rollover(x.digits, x.dec); if (r !== null && num(x.first) > r) e.push(L('អំណានដំបូងលើសអំណានខ្ពស់បំផុត ' + r + ' តាមខ្ទង់អំណាន និងខ្ទង់ទសភាគ', 'First reading is above the highest reading ' + r + ' for these digits and decimals')); }
     return e;
   }
   function clean(x) {
