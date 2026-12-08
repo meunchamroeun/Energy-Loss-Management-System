@@ -460,7 +460,7 @@ const GenerationScreen = (() => {
           <div class="form-group"><label class="form-label">${L('ម៉ូដែល', 'Model')}</label>${inp('gm-model', m.model)}</div>
           <div class="form-group"><label class="form-label">${L('ប្រភេទឧបករណ៍', 'Device type')} <span class="req">*</span></label>${sel('gm-type', GenMeter.TYPES.map(t => [t, t === 'Mechanical' ? L('មេកានិច', 'Mechanical') : t]), m.type)}</div>
         </div>
-        <div class="gm-step">${L('ការវាស់', 'Measuring')}</div>
+        <div class="gm-step">${L('នាឡិកាស្ទង់', 'Meter')}</div>
         <div class="form-group"><label class="form-label">${L('មេគុណ/ខ្ទង់អំណាន/ខ្ទង់ទសភាគ', 'Multiplier / reading digits / decimals')} <span class="req">*</span></label>
           <div class="gm-mdd">${inp('gm-mult', m.mult !== undefined ? m.mult : (mid ? 1 : ''), '', ' inputmode="decimal" placeholder="1" title="' + L('មេគុណ', 'Multiplier') + '"')}${inp('gm-dig', m.digits, '', ' inputmode="numeric" placeholder="6" title="' + L('ខ្ទង់អំណាន', 'Reading digits') + '"')}${inp('gm-dec', m.dec, '', ' inputmode="numeric" placeholder="2" title="' + L('ខ្ទង់ទសភាគ', 'Decimals') + '"')}</div></div>
         <div class="form-group"><div class="rg-top"><label class="form-label">Register <span class="req">*</span></label><span class="rg-acts"><a class="link" data-rg-add>${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម', 'Add')}</a><a class="link" data-rg-del>${UI.icon('x', { cls: 'ic-inline' })} ${L('លុប', 'Delete')}</a></span></div>
