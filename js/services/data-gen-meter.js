@@ -43,6 +43,11 @@ const GenMeter = (() => {
     { serial: '7710044', brand: 'Mitsubishi', model: 'ME-96', type: 'IoT', company: 'EDC' },
     { serial: '7710045', brand: 'Mitsubishi', model: 'ME-96', type: 'IoT', company: 'EDC' },
   ];
+  /* more sample pairs (Main + Backup at the line out) for the plants in Main vs Backup */
+  const MB_PLANTS = [['P20', 'Landis+Gyr', 'E650'], ['P18', 'EDMI', 'Mk10E'], ['P19', 'EDMI', 'Mk10E'], ['P17', 'Landis+Gyr', 'E650'], ['P26', 'CEWE', 'Prometer 100'],
+    ['P27', 'CEWE', 'Prometer 100'], ['P28', 'Landis+Gyr', 'E650'], ['P30', 'EDMI', 'Mk10E'], ['P34', 'Landis+Gyr', 'E650']];
+  const MB_SEED = MB_PLANTS.flatMap(([pid, brand, model], i) => ['Main', 'Backup'].map((role, j) => ({ id: 'MB' + (i * 2 + j + 1), serial: String(33010101 + i * 10 + j), plantId: pid, point: 'line_out', role, brand, model })));
+  MB_SEED.forEach(x => OMMD.push({ serial: x.serial, brand: x.brand, model: x.model, type: 'SmartMeter', company: 'EDC' }));
 
   /* sample meters mapped to two plants, so Main/Backup and the swap can be shown (OMMD sample serials) */
   const SEED = [
@@ -76,6 +81,17 @@ const GenMeter = (() => {
         digits: 8, dec: 2, regs: ['2.8.0', '1.8.0'], regNotes: {}, data: 'HES', install: '2024-01-15', first: 0, seal: '', plantId: '', point: '', role: '' }));
       if (add.length) { v = v.concat(add); Storage.set(KEY, v); }
       Storage.set('genmeter_seed_ommd', 1);
+    }
+    /* the Main vs Backup sample pairs, once, also for a browser that already has saved meters */
+    if (!Storage.get('genmeter_seed_mb')) {
+      MB_SEED.forEach(x => {
+        if (v.some(m => m.plantId === x.plantId && m.point === x.point && m.role === x.role)) return;   /* the plant already has its own */
+        const had = v.find(m => m.serial === x.serial);
+        if (had) { if (!had.plantId) Object.assign(had, { plantId: x.plantId, point: x.point, role: x.role }); return; }
+        v.push(Object.assign({ src: 'OMMD', type: 'SmartMeter', digits: 8, dec: 2, mult: 1, regs: ['2.8.0', '1.8.0'], regNotes: {}, data: 'HES', install: '2024-01-15', first: 0, seal: '' }, x));
+      });
+      Storage.set(KEY, v);
+      Storage.set('genmeter_seed_mb', 1);
     }
     return v;
   };

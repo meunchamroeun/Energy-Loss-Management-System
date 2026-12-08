@@ -724,7 +724,10 @@ const GenerationScreen = (() => {
       /* sample energy of the month per meter (prototype): the plant's month figure, the Backup a little off */
       const r = GenReport.find(_cmp.pid), base = Math.abs(GenReport.value(r, m) || 1250000);
       const h = str => { let x = 0; for (const c of str) x = (x * 31 + c.charCodeAt(0)) % 100000; return x / 100000; };
-      const main = Math.round(base * (_cmp.reg === '2.8.0' ? 1 : 0.03)), diff = (h(mn.serial + bk.serial + _cmp.reg + m) - 0.5) * 1.2;
+      /* the same figures as the Main vs Backup list below when this plant and reading code are in it */
+      const code = GenReport.METER_CODE[r.name], row = code && DataService.mainBackup(m).find(x => x.plant === code && x.reg === _cmp.reg && x.main !== null);
+      const main = row ? Math.round(row.main) : Math.round(base * (_cmp.reg === '2.8.0' ? 1 : 0.03));
+      const diff = row ? row.diff : (h(mn.serial + bk.serial + _cmp.reg + m) - 0.5) * 1.2;
       const backup = Math.round(main * (1 - diff / 100)), gap = Math.abs(main - backup), over = Math.abs(diff) > 0.4;
       res = `<div class="cmp-res${over ? ' cmp-over' : ''}">
         <div><div class="muted-sm">Main · ${UI.esc(mn.serial)}</div><strong>${UI.kwh(main)}</strong></div>
