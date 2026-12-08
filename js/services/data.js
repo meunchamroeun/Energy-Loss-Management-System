@@ -284,15 +284,15 @@ const DataService = (() => {
 
   /* Formula versions (BR‑02, BR‑10). HPLSS2 example from the study. */
   const FORMULAS = [
-    { plant: 'HPLSS2', ver: 'v1', expr: 'Export − Import − Auxiliary', from: '2018-12-20', ref: 'PPA 2013', state: 'formula_old',
+    { plant: 'HPLSS2', ver: 'v1', expr: 'Export − Import − Auxiliary', from: '2018-12-20', ref: '—', state: 'formula_old',
       terms: [['Export', 'HPLSS2‑M1 · 2.8.0', 1], ['Import', 'HPLSS2‑M1 · 1.8.0', 1], ['Auxiliary', 'HPLSS2‑AUX · 1.8.0', 1]] },
-    { plant: 'HPLSS2', ver: 'v2', expr: 'Export − Import − Auxiliary − Wheeling', from: '2021-10-13', ref: 'PPA amendment 2021', state: 'formula_current',
+    { plant: 'HPLSS2', ver: 'v2', expr: 'Export − Import − Auxiliary − Wheeling', from: '2021-10-13', ref: 'Minutes 13 Oct 2021', state: 'formula_current',
       terms: [['Export', 'HPLSS2‑M1 · 2.8.0', 1], ['Import', 'HPLSS2‑M1 · 1.8.0', 1], ['Auxiliary', 'HPLSS2‑AUX · 1.8.0', 1], ['Wheeling', null, 0]] },
-    { plant: 'LSRC', ver: 'v1', expr: 'Export − Import − Auxiliary', from: '2015-01-15', ref: 'PPA 2010', state: 'formula_current',
+    { plant: 'LSRC', ver: 'v1', expr: 'Export − Import − Auxiliary', from: '2015-01-15', ref: '—', state: 'formula_current',
       terms: [['Export', 'LSRC‑M1 · 2.8.0', 1], ['Import', 'LSRC‑M1 · 1.8.0', 1], ['Auxiliary', 'LSRC‑AUX · 1.8.0', 1]] },
-    { plant: 'Tai Seng', ver: 'v1', expr: 'Export − Import', from: '2026-06-15', ref: 'PPA 2025', state: 'formula_current',
+    { plant: 'Tai Seng', ver: 'v1', expr: 'Export − Import', from: '2026-06-15', ref: '—', state: 'formula_current',
       terms: [['Export', 'TSG‑M1 · 2.8.0', 1], ['Import', 'TSG‑M1 · 1.8.0', 1]] },
-    { plant: 'CEL‑II', ver: 'v1', expr: 'Export − Import − Auxiliary', from: '2016-07-01', ref: 'PPA 2013', state: 'formula_current',
+    { plant: 'CEL‑II', ver: 'v1', expr: 'Export − Import − Auxiliary', from: '2016-07-01', ref: '—', state: 'formula_current',
       terms: [['Export', 'CEL2‑M1 · 2.8.0', 1], ['Import', 'CEL2‑M1 · 1.8.0', 1], ['Auxiliary', 'CEL2‑AUX · 1.8.0', 1]] },
   ];
 

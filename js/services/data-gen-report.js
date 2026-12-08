@@ -163,14 +163,13 @@ const GenReport = (() => {
     const tregs = tl.map(t => t.reg).filter(Boolean);
     if (new Set(tregs).size !== tregs.length) e.push(i18n.L('Register មួយមានតារាងតម្លៃតែមួយ', 'A register has one tariff only'));
     if (x.src === 'IPPs' && isNew && !tl.some(t => t.tariff)) e.push(i18n.L('IPP៖ ត្រូវភ្ជាប់តារាងតម្លៃយ៉ាងតិចមួយ', 'IPP: link at least one tariff'));
-    if (x.src === 'IPPs' && isNew && !String(x.ppa || '').trim()) e.push(i18n.L('IPP៖ ត្រូវបញ្ចូលលេខ Power Purchase Agreement (PPA)', 'IPP: Power Purchase Agreement (PPA) number is required'));
     const p = String(x.plan).replace(/,/g, '').trim();
     if (p === '' || isNaN(+p) || +p < 0 || !Number.isInteger(+p)) e.push(i18n.L('ផែនការ ២០២៦ ត្រូវជាចំនួនគត់ kWh មិនអវិជ្ជមាន', 'Plan 2026 must be a whole kWh number, not negative'));
     return e;
   }
   const plan = x => +String(x.plan).replace(/,/g, '').trim();
   const extra = x => ({ code: String(x.code || '').trim(), owner: String(x.owner || '').trim(), site: x.site || '', prov: x.prov || '', lat: String(x.lat || '').trim() === '' ? '' : +x.lat, lng: String(x.lng || '').trim() === '' ? '' : +x.lng, mw: String(x.mw || '').trim() === '' ? '' : +String(x.mw).replace(/,/g, ''), kv: String(x.kv || ''),
-    direct: x.direct === 'yes' ? 'yes' : 'no', cod: x.cod || '', ppa: String(x.ppa || '').trim(), note: String(x.note || '').trim(), tariffs: (x.tariffs || []).filter(t => t.reg || t.tariff).map(t => ({ reg: t.reg, tariff: t.tariff })) });
+    direct: x.direct === 'yes' ? 'yes' : 'no', cod: x.cod || '', note: String(x.note || '').trim(), tariffs: (x.tariffs || []).filter(t => t.reg || t.tariff).map(t => ({ reg: t.reg, tariff: t.tariff })) });
   function add(x) {
     const e = check(x, null); if (e.length) return e;
     const list = st('add') || [];
@@ -196,7 +195,7 @@ const GenReport = (() => {
     const edits = st('edit') || {};
     edits[id] = Object.assign({ src: x.src, type: x.type, name: x.name.trim(), plan: plan(x) }, extra(x));
     put('edit', edits);
-    const ch = ['code', 'owner', 'site', 'prov', 'lat', 'lng', 'name', 'src', 'type', 'mw', 'kv', 'direct', 'cod', 'ppa', 'plan'].filter(k => String(old[k] === undefined ? '' : old[k]) !== String(edits[id][k])).map(k => k + ': ' + (old[k] === undefined ? '' : old[k]) + ' → ' + edits[id][k]);
+    const ch = ['code', 'owner', 'site', 'prov', 'lat', 'lng', 'name', 'src', 'type', 'mw', 'kv', 'direct', 'cod', 'plan'].filter(k => String(old[k] === undefined ? '' : old[k]) !== String(edits[id][k])).map(k => k + ': ' + (old[k] === undefined ? '' : old[k]) + ' → ' + edits[id][k]);
     const tf = l => (l || []).map(t => t.reg + '=' + t.tariff).join(', ');
     if (tf(old.tariffs) !== tf(edits[id].tariffs)) ch.push(i18n.L('តារាងតម្លៃ', 'tariffs') + ': ' + (tf(old.tariffs) || '—') + ' → ' + (tf(edits[id].tariffs) || '—'));
     DataService.logAudit(i18n.L('កែប្រែរោងចក្រ', 'Edit plant'), old.name, (ch.join(' · ') || '—') + (String(x.planWhy || '').trim() ? ' · ' + i18n.L('មូលហេតុកែប្រែផែនការ៖ ', 'plan reason: ') + String(x.planWhy).trim() : ''));

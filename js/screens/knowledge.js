@@ -379,7 +379,7 @@ const KnowledgeScreen = (() => {
         h3(L('ទិន្នន័យមេ', 'Master data')) +
         pcard('/gen/plants', i18n.t('pg_gen_plants'),
           L('បញ្ជីរោងចក្រ EDC រោងចក្រ IPP និងប្រភពនាំចូល ជាមួយនាឡិកាស្ទង់ ផែនការឆ្នាំ តម្លៃខែ សរុបពីដើមឆ្នាំ អត្រាធៀបផែនការ និងស្ថានភាព។', 'The list of EDC plants, IPP plants and import sources, with meters, annual plan, month value, year to date, rate against plan and status.'),
-          L('បង្កើត ឬកែប្រែរោងចក្រ៖ លេខកូដ ឈ្មោះ ប្រភព ប្រភេទ ខេត្ត ក្រុមហ៊ុន អានុភាព (MW) តង់ស្យុងភ្ជាប់ ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV លេខកិច្ចសន្យាទិញលក់ថាមពល (PPA) ផែនការ Register និងតារាងតម្លៃ រូបមន្តថាមពលចេញ និងនាឡិកាស្ទង់ Main/Backup។ ការប្តូរផែនការត្រូវមានមូលហេតុ។', 'Create or edit a plant: code, name, source, type, province, company, capacity (MW), connection voltage, direct supply 22/35 kV, Power Purchase Agreement (PPA) number, plan, registers and tariffs, the energy-out formula and its Main/Backup meters. A plan change needs a reason.')) +
+          L('បង្កើត ឬកែប្រែរោងចក្រ៖ លេខកូដ ឈ្មោះ ប្រភព ប្រភេទ ខេត្ត ក្រុមហ៊ុន អានុភាព (MW) តង់ស្យុងភ្ជាប់ ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV ផែនការ Register និងតារាងតម្លៃ រូបមន្តថាមពលចេញ និងនាឡិកាស្ទង់ Main/Backup។ ការប្តូរផែនការត្រូវមានមូលហេតុ។', 'Create or edit a plant: code, name, source, type, province, company, capacity (MW), connection voltage, direct supply 22/35 kV, plan, registers and tariffs, the energy-out formula and its Main/Backup meters. A plan change needs a reason.')) +
         pcard('/gen/meters', i18n.t('pg_gen_meters'),
           L('នាឡិកាស្ទង់ទាំងអស់ ពី OMMD និងដែលបង្កើតក្នុង ELMS៖ លេខសេរី ម៉ាក ប្រភេទ រោងចក្រ ចំណុចវាស់ តួនាទី តម្លៃវិលខួប និងវិធីទទួលទិន្នន័យ។', 'All meters, from OMMD and created in ELMS: serial, brand, type, plant, metering point, role, rollover value and how data comes in.'),
           L('បង្កើតនាឡិកាស្ទង់ (ខ្ទង់អំណាន ខ្ទង់ទសភាគ Register ថ្ងៃដំឡើង អំណានដំបូង បិទសំណរដោយ) ភ្ជាប់វាទៅរោងចក្រ និងប្តូរ Main ↔ Backup ចាប់ពីថ្ងៃកំណត់។', 'Create a meter (reading digits, decimals, registers, install date, first reading, sealed by), map it to a plant and swap Main ↔ Backup from a set date.')) +
@@ -481,7 +481,6 @@ const KnowledgeScreen = (() => {
         [L('ថាមពលបញ្ចេញសុទ្ធ', 'Net energy dispatched'), L('ថាមពលដែលរោងចក្របញ្ចេញចូលប្រព័ន្ធបញ្ជូនជាតិក្នុងមួយខែ។', 'The energy a plant sends into the national grid in a month.')],
         [L('ថាមពលចេញ', 'Energy out'), L('ថាមពលតាមរូបមន្តរោងចក្រ ក្រោយដកថាមពលតេស្ត និងមុន COD។ ប្រគល់ទៅនាយកដ្ឋានបញ្ជូន។', 'Energy by the plant formula after test energy and energy before COD are taken out. Handed to the Transmission Dept.')],
         ['IPP', L('ក្រុមហ៊ុនផលិតថាមពលឯករាជ្យ (Independent Power Producer)៖ រោងចក្រឯកជនដែល EDC ទិញថាមពល។', 'Independent Power Producer: a private plant EDC buys energy from.')],
-        ['PPA', L('កិច្ចសន្យាទិញលក់ថាមពល (Power Purchase Agreement) រវាង EDC និង IPP។', 'Power Purchase Agreement between EDC and an IPP.')],
         ['COD', L('ថ្ងៃដំណើរការពាណិជ្ជកម្ម (Commercial Operation Date)។ ថាមពលមុនថ្ងៃនេះដកចេញ។', 'Commercial Operation Date. Energy before this date is taken out.')],
         ['BESS', L('ប្រព័ន្ធស្តុកថាមពលដោយថ្ម (Battery Energy Storage System)។', 'Battery Energy Storage System.')],
         [L('ថាមពលតេស្ត', 'Test energy'), L('ថាមពលពេលរោងចក្រតេស្ត ដកចេញពីថាមពលចេញ។', 'Energy while the plant is testing, taken out of energy out.')],

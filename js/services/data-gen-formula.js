@@ -35,12 +35,12 @@ const GenFormula = (() => {
   const t = (name, sign, meter, reg) => ({ name, sign, meter, reg });
   const SEED = [
     { id: 'FX-01', name: 'Export − Import − Auxiliary', versions: [
-      { from: '2015-01-01', ref: 'PPA', reason: 'Sample', terms: [t('Export', '+', 'Main', '2.8.0'), t('Import', '-', 'Main', '1.8.0'), t('Auxiliary', '-', 'Auxiliary', '1.8.0')] }], sample: true },
+      { from: '2015-01-01', ref: '—', reason: 'Sample', terms: [t('Export', '+', 'Main', '2.8.0'), t('Import', '-', 'Main', '1.8.0'), t('Auxiliary', '-', 'Auxiliary', '1.8.0')] }], sample: true },
     { id: 'FX-02', name: 'Export − Import', versions: [
-      { from: '2015-01-01', ref: 'PPA', reason: 'Sample', terms: [t('Export', '+', 'Main', '2.8.0'), t('Import', '-', 'Main', '1.8.0')] }], sample: true },
+      { from: '2015-01-01', ref: '—', reason: 'Sample', terms: [t('Export', '+', 'Main', '2.8.0'), t('Import', '-', 'Main', '1.8.0')] }], sample: true },
     { id: 'FX-03', name: 'Export − Import − Auxiliary − Wheeling', versions: [
-      { from: '2018-12-20', ref: 'PPA 2013', reason: 'Sample', terms: [t('Export', '+', 'Main', '2.8.0'), t('Import', '-', 'Main', '1.8.0'), t('Auxiliary', '-', 'Auxiliary', '1.8.0')] },
-      { from: '2021-10-13', ref: 'PPA amendment 2021', reason: 'Sample · wheeling added', terms: [t('Export', '+', 'Main', '2.8.0'), t('Import', '-', 'Main', '1.8.0'), t('Auxiliary', '-', 'Auxiliary', '1.8.0'), t('Wheeling', '-', 'Wheeling', '2.8.0')] }], sample: true },
+      { from: '2018-12-20', ref: '—', reason: 'Sample', terms: [t('Export', '+', 'Main', '2.8.0'), t('Import', '-', 'Main', '1.8.0'), t('Auxiliary', '-', 'Auxiliary', '1.8.0')] },
+      { from: '2021-10-13', ref: 'Minutes 13 Oct 2021', reason: 'Sample · wheeling added', terms: [t('Export', '+', 'Main', '2.8.0'), t('Import', '-', 'Main', '1.8.0'), t('Auxiliary', '-', 'Auxiliary', '1.8.0'), t('Wheeling', '-', 'Wheeling', '2.8.0')] }], sample: true },
     { id: 'FX-04', name: 'LS.II · A⁺ + B⁺ + C⁺ − A⁻ − B⁻ − C⁻', versions: [
       { from: '2020-07-21', ref: 'MoM EDC–HPLSS2 21-07-2020', reason: 'Method agreed with HPLSS2',
         terms: [t('A⁺', '+', 'IP GS-Stung Treng', '2.8.0'), t('B⁺', '+', 'IP Line 35 kV', '2.8.0'), t('C⁺', '+', 'IP GS-Ratanakiri', '2.8.0'), t('A⁻', '-', 'IP GS-Stung Treng', '1.8.0'), t('B⁻', '-', 'IP Line 35 kV', '1.8.0')] },
