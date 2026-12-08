@@ -34,6 +34,7 @@ i18n.add({
   nv_bill:        { en: 'Billing Data',          km: 'ទិន្នន័យ Billing' },
   nv_reports:     { en: 'Loss Reports',          km: 'របាយការណ៍ Loss' },
   nv_config:      { en: 'System Configuration',  km: 'ការកំណត់ប្រព័ន្ធ' },
+  nv_audit:       { en: 'Audit log',             km: 'Audit log' },
   pg_net_tree:    { en: 'Network tree',          km: 'មែកធាងបណ្តាញ' },
   pg_setup_hub:   { en: 'System configuration',  km: 'ការកំណត់ប្រព័ន្ធ' },
   sg_gen_plants:  { en: 'Plants',                km: 'រោងចក្រ' },
@@ -177,7 +178,8 @@ const Sidebar = (() => {
       { id: 'reports', label: 'nv_reports', icon: 'report', route: '/trn/report', routes: ['/trn/report'] },
     ]},
     { group: 'grp_config', items: [
-      { id: 'config', label: 'nv_config', icon: 'settings', route: '/setup', routes: ['/setup', '/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/registers', '/setup/tariffs', '/setup/thresholds', '/setup/users', '/setup/audit'] },
+      { id: 'config', label: 'nv_config', icon: 'settings', route: '/setup', routes: ['/setup', '/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/registers', '/setup/tariffs', '/setup/thresholds', '/setup/users'] },
+      { id: 'audit', label: 'nv_audit', icon: 'clipboard', route: '/setup/audit', routes: ['/setup/audit'] },
     ]},
     { group: 'grp_help', items: [
       { id: 'kb', label: 'nv_kb', icon: 'knowledge', route: '/knowledge', routes: ['/knowledge'] },

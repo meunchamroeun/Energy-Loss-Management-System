@@ -163,7 +163,7 @@ const UI = (() => {
     const p = pill || (top && top.pill ? top.pill(m) : '');
     const period = month ? ((isYtd() && ytd) ? ytdLabel(m) : monthLabel(m)) + ' · ' + i18n.t('cutoff_2400') : '';
     const subLine = [sub, period].filter(Boolean).join(' · ');
-    const back = path.indexOf('/setup/') === 0 ? `<button class="btn btn-ghost settings-back-btn" data-go="/setup">${icon('chevron-left')} ${i18n.t('back_config')}</button>` : '';
+    const back = path.indexOf('/setup/') === 0 && path !== '/setup/audit' ? `<button class="btn btn-ghost settings-back-btn" data-go="/setup">${icon('chevron-left')} ${i18n.t('back_config')}</button>` : '';
     return `
       <div class="page-header">
         ${back}

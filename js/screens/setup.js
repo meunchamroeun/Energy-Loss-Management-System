@@ -154,11 +154,10 @@ const SetupScreen = (() => {
     { route: '/setup/tariffs',    icon: 'clipboard', label: 'pg_setup_tariffs',    desc: ['តារាងតម្លៃ និងតម្លៃតាមថ្ងៃ', 'Tariff tables and rates by date'] },
     { route: '/setup/thresholds', icon: 'sliders',   label: 'pg_setup_thresh', desc: ['កម្រិតជូនដំណឹង % និង kWh តាមកម្រិត', 'Alert limits in % and kWh by level'] },
     { route: '/setup/users',      icon: 'users',     label: 'pg_setup_users',      desc: ['សិទ្ធិ មើល បញ្ចូល បញ្ជាក់ និងកែប្រែកម្រិត តាមតួនាទី', 'View, enter, confirm and threshold rights by role'] },
-    { route: '/setup/audit',      icon: 'clipboard', label: 'pg_setup_audit',      desc: ['អ្នកណាកែប្រែអ្វី និងពេលណា', 'Who changed what, and when'] },
   ];
   /* Generation Dept: settings in the order of its work; the audit log shows its own changes */
   const _isGen = () => !Access.isAdmin() && (Access.me() || {}).role === 'role_gen';
-  const GEN_ORDER = ['/setup/registers', '/setup/tariffs', '/setup/formulas', '/setup/thresholds', '/setup/audit'];
+  const GEN_ORDER = ['/setup/registers', '/setup/tariffs', '/setup/formulas', '/setup/thresholds'];
   const _hubList = () => { const l = HUB.filter(h => Access.canRoute(h.route)); return _isGen() ? GEN_ORDER.map(r => l.find(h => h.route === r)).filter(Boolean) : l; };
   function _hub($c) {
     const cards = _hubList().map(h => `
@@ -182,6 +181,8 @@ const SetupScreen = (() => {
     /* same layout as the sample shown to EDC: back button, title, list of settings on the left, the setting on the right */
     const nav = _hubList().map(h =>
       `<a class="settings-subnav-item${h.route === path ? ' active' : ''}" data-go="${h.route}"><span class="settings-subnav-icon">${UI.icon(h.icon)}</span><span>${i18n.t(h.label)}</span></a>`).join('');
+    /* Audit log has its own place in the sidebar: no settings list beside it */
+    if (path === '/setup/audit') { $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: '', actions: body.actions || '', month: false, bar: false }) + body.html; UI.bindPage($c); ElmsPager.bind($c); if (body.bind) body.bind($c); return; }
     $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: '', actions: body.actions || '', month: false, bar: false }) +
       `<div class="settings-page-layout">
         <div class="settings-page-subnav"><div class="settings-subnav-card">${nav}</div></div>
