@@ -1006,3 +1006,11 @@ input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] 
 .dt-kv th { text-align: left; font-weight: 500; color: var(--c-text-2, #475467); width: 38%; padding: 8px 10px; border-bottom: 1px solid var(--c-border, #eaecf0); vertical-align: top; }
 .dt-kv td { padding: 8px 10px; border-bottom: 1px solid var(--c-border, #eaecf0); }
 .dt-kv tr:last-child th, .dt-kv tr:last-child td { border-bottom: 0; }
+/* ── Long text stays on one line; the table scrolls sideways instead (all tables, also in popups) ── */
+.data-table th, .data-table td, .pc-table th, .pc-table td, .dt-kv th, .dt-kv td { white-space: nowrap; }
+.data-table td > div, .data-table td > span, .pc-table td > div { white-space: nowrap; }
+.sw-rows td { white-space: nowrap; }
+.table-wrap, #sw-list, #tp-meters .form-group, #pd-rows, #tf-periods .pc, #pm-map, .fl-modal-body, .modal-body .rg-table { overflow-x: auto; }
+.table-wrap { -webkit-overflow-scrolling: touch; }
+.sw-rows, .tp-rows { table-layout: auto; width: max-content; min-width: 100%; }
+.badge { white-space: nowrap; }
