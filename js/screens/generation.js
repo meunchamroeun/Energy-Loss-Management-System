@@ -580,7 +580,7 @@ const GenerationScreen = (() => {
       $('#sw-list').innerHTML = !pid ? `<div class="muted-sm">${L('ជ្រើសរោងចក្រ ដើម្បីមើលនាឡិកាស្ទង់ដែលភ្ជាប់ ហើយជ្រើស Backup ដែលក្លាយជា Main', 'Choose a plant to see its mapped meters, then pick the Backup that becomes Main')}</div>`
         : `<div class="muted-sm" style="margin:2px 0 6px">${L('នាឡិកាស្ទង់ដែលភ្ជាប់នឹងរោងចក្រនេះ (មិនទាន់ជ្រើស)', 'Meters mapped to this plant (not picked yet)')}</div>` + (!left.length ? `<div class="muted-sm">${L('នាឡិកាស្ទង់ទាំងអស់របស់រោងចក្រនេះ ត្រូវបានជ្រើសរួចហើយ', 'All meters of this plant are already picked')}</div>` : UI.table([{ label: L('នាឡិកាស្ទង់', 'Meter') }, { label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: '' }],
           left.map(m => [`<strong>${UI.esc(m.serial)}</strong> <span class="muted-sm">${UI.esc(m.brand || '')}</span>`, GenMeter.pointName(m.point), m.role || '—',
-            m.role === 'Backup' && !pick ? `<button type="button" class="btn btn-ghost btn-sm" data-sw-pick="${m.id}">${L('ជ្រើសជា Main ថ្មី', 'Set as new Main')}</button>` : ''])])));
+            m.role === 'Backup' && !pick ? `<button type="button" class="btn btn-ghost btn-sm" data-sw-pick="${m.id}">${L('ជ្រើសជា Main ថ្មី', 'Set as new Main')}</button>` : ''])));
       bd.querySelectorAll('[data-sw-pick]').forEach(b => b.onclick = () => { pick = b.dataset.swPick; draw(); });
       const c = bd.querySelector('[data-sw-clear]'); if (c) c.onclick = () => { pick = ''; draw(); };
     };
