@@ -834,3 +834,11 @@ html[data-motion="on"] .gf-ring { animation: gf-ring 2.4s ease-out infinite; ani
 html[data-motion="off"] .gf-p:not(.leak) { opacity: .8; }
 @media (prefers-reduced-motion: reduce) { .gf-card * { animation: none !important; } }
 @media (max-width: 900px) { .gf-legend span { display: none; } }
+
+/* settings in the sample layout: list on the left, the setting on the right */
+.settings-page-content { min-width: 0; }
+.settings-page-content .dashboard-grid-2 { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.settings-page-content .dashboard-grid-2 > * { min-width: 0; }
+@media (max-width: 1280px) { .settings-page-content .dashboard-grid-2 { grid-template-columns: minmax(0, 1fr); } }
+.settings-subnav-icon svg { width: 16px; height: 16px; }
+@media (max-width: 960px) { .settings-page-layout { flex-direction: column; } .settings-page-subnav { width: 100%; position: static; } }

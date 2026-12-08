@@ -175,10 +175,15 @@ const SetupScreen = (() => {
     if (path === '/setup') { _hub($c); return; }
     const page = { '/setup/network': _network, '/setup/meters': _meters, '/setup/formulas': _formulas, '/setup/plans': _plans, '/setup/registers': _regs, '/setup/tariffs': _tariffs, '/setup/thresholds': _thresh, '/setup/users': _users, '/setup/audit': _audit }[path] || _network;
     const body = page();
-    $c.innerHTML = UI.pageHeader({
-      title: UI.titleFor(path),
-      sub: Access.isAdmin() ? ({ '/setup/formulas': i18n.t('fx_sub'), '/setup/plans': i18n.t('pl_sub') }[path] || i18n.t('set_sub')) : '', tabs: Sidebar.groupItems('setup'), active: path, actions: body.actions || '', month: body.month !== false,
-    }) + body.html;
+    /* same layout as the sample shown to EDC: back button, title, list of settings on the left, the setting on the right */
+    const nav = HUB.filter(h => Access.canRoute(h.route)).map(h =>
+      `<a class="settings-subnav-item${h.route === path ? ' active' : ''}" data-go="${h.route}"><span class="settings-subnav-icon">${UI.icon(h.icon)}</span><span>${i18n.t(h.label)}</span></a>`).join('');
+    $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: '', actions: body.actions || '', month: false, bar: false }) +
+      `<div class="settings-page-layout">
+        <div class="settings-page-subnav"><div class="settings-subnav-card">${nav}</div></div>
+        <div class="settings-page-content">${body.html}</div>
+      </div>`;
+    $c.querySelectorAll('.settings-subnav-item[data-go]').forEach(el => el.addEventListener('click', () => Router.go(el.dataset.go)));
     UI.bindPage($c);
     ElmsPager.bind($c);
     if (body.bind) body.bind($c);
@@ -311,15 +316,15 @@ const SetupScreen = (() => {
             ${F ? `<button class="btn btn-ghost btn-sm" id="fx-rename">${L('កែប្រែឈ្មោះ', 'Rename')}</button>` : ''}
             <button class="btn btn-ghost btn-sm" id="fx-create">${UI.icon('plus')} ${L('បង្កើតរូបមន្ត', 'Create formula')}</button></div>` : ''}
         </div>` +
-        `<div class="dashboard-grid-2">
-          ${UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions'), sub: L('រូបមន្តមានថ្ងៃចូលជាធរមាន និងឯកសារយោង', 'Each version has a start date and an agreement reference'),
+        `<div class="mb-md">${UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions'), sub: L('រូបមន្តមានថ្ងៃចូលជាធរមាន និងឯកសារយោង', 'Each version has a start date and an agreement reference'),
             right: F ? newBtn('fx-new') : '',
-            body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: i18n.t('valid_from') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }, { label: '' }], verRows, { empty: L('មិនទាន់មានរូបមន្ត', 'No formula yet') }) })}
+            body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: i18n.t('valid_from') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }, { label: '' }], verRows, { empty: L('មិនទាន់មានរូបមន្ត', 'No formula yet') }) })}</div>` +
+        `<div class="dashboard-grid-2">
           ${UI.card({ title: L('ធាតុរូបមន្ត', 'Formula terms'), sub: show ? show.ver + ' · ' + L('ចំណុចវាស់ និង Register នៃធាតុនីមួយៗ', 'metering point and register of each term') : '',
             body: UI.table([{ label: L('ធាតុ', 'Term') }, { label: L('សញ្ញា', 'Sign') }, { label: L('ចំណុចវាស់', 'Metering point') }, { label: 'Register' }], termRows) })}
-        </div>` +
-        UI.card({ title: L('រោងចក្រដែលប្រើរូបមន្តនេះ', 'Plants using this formula'), sub: L('រោងចក្រជ្រើសរូបមន្តនៅពេលបង្កើត ឬកែប្រែរោងចក្រ', 'A plant chooses its formula when the plant is created or edited'), cls: 'mt-md',
-          body: UI.table([{ label: i18n.t('plant') }, { label: L('លេខកូដ', 'Code') }, { label: L('ប្រភព', 'Source') }, { label: L('ប្រភេទ', 'Type') }], plantRows, { empty: L('មិនទាន់មានរោងចក្រប្រើ', 'No plant uses it yet') }) }),
+          ${UI.card({ title: L('រោងចក្រដែលប្រើរូបមន្តនេះ', 'Plants using this formula'), sub: L('រោងចក្រជ្រើសរូបមន្តនៅពេលបង្កើត ឬកែប្រែរោងចក្រ', 'A plant chooses its formula when the plant is created or edited'),
+          body: UI.table([{ label: i18n.t('plant') }, { label: L('លេខកូដ', 'Code') }, { label: L('ប្រភព', 'Source') }, { label: L('ប្រភេទ', 'Type') }], plantRows, { empty: L('មិនទាន់មានរោងចក្រប្រើ', 'No plant uses it yet') }) })}
+        </div>`,
       bind($c) {
         const pick = $c.querySelector('#fx-pick'); if (pick) pick.onchange = e => { _fxSel = e.target.value; Router.reload(); };
         const cr = $c.querySelector('#fx-create'); if (cr) cr.onclick = () => _fxEditor({ mode: 'formula' });
