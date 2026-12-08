@@ -968,3 +968,13 @@ input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] 
 /* a button that cannot be used yet looks off */
 .btn:disabled, .btn[disabled] { opacity: .45; cursor: not-allowed; box-shadow: none; }
 .btn-primary:disabled, .btn-primary[disabled] { background: #98a2b3; border-color: #98a2b3; }
+.sw-step { font-weight: 600; margin: 6px 0 8px; }
+.sw-rows .form-input { min-width: 120px; }
+#sw-now .sw-now { margin-top: 8px; gap: 10px; flex-wrap: wrap; }
+.modal.sw-modal { max-width: 860px; width: calc(100vw - 48px); }
+.sw-rows { width: 100%; table-layout: fixed; }
+.sw-rows th:nth-child(1), .sw-rows td:nth-child(1) { width: 30%; }
+.sw-rows th:nth-child(4), .sw-rows td:nth-child(4) { width: 20%; }
+.sw-rows th:nth-child(5), .sw-rows td:nth-child(5) { width: 52px; }
+.sw-rows td { white-space: normal; }
+.sw-rows .form-input { min-width: 0; width: 100%; }

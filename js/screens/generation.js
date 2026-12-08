@@ -549,13 +549,14 @@ const GenerationScreen = (() => {
     const t = new Date().toISOString().slice(0, 10);
     const bd = document.createElement('div');
     bd.className = 'modal-backdrop';
-    bd.innerHTML = `<div class="modal sw-modal">
+    bd.innerHTML = `<div class="modal modal-wide sw-modal">
       <div class="modal-header"><div class="modal-title">${L('ប្តូរ Main ↔ Backup', 'Swap Main ↔ Backup')}</div></div>
       <div class="modal-body">
         <div id="sw-err"></div>
         <div class="form-group"><label class="form-label">${i18n.t('plant')} <span class="req">*</span></label><select class="form-input" id="sw-plant"><option value="">—</option>${plants.map(p => `<option value="${p.id}"${p.id === pid0 ? ' selected' : ''}>${UI.esc(p.name)}</option>`).join('')}</select></div>
-        <div class="form-row" id="sw-now"></div>
+        <div class="sw-step">${L('នាឡិកាស្ទង់ និងតួនាទីថ្មី', 'Meters and their new role')} <span class="req">*</span></div>
         <div id="sw-list"></div>
+        <div id="sw-now"></div>
         <div class="form-row">
           <div class="form-group"><label class="form-label">${L('ចាប់ពីថ្ងៃ', 'From')} <span class="req">*</span></label><input class="form-input" id="sw-from" type="date"></div>
           <div class="form-group"><label class="form-label">${i18n.t('reason')} <span class="req">*</span></label><input class="form-input" id="sw-reason"></div>
@@ -565,31 +566,49 @@ const GenerationScreen = (() => {
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     const $ = q => bd.querySelector(q);
-    /* pick the Backup that becomes Main from the plant's mapped meters; the picked meter leaves the list */
-    let pick = '';
+    /* 1 plant → 2 meter → 3 Main or Backup → 4 add more; a meter already in a row is not offered again */
+    let rows = [{ id: '', role: '' }];
     const draw = () => {
       const pid = $('#sw-plant').value, okPts = pid ? pts(pid).map(x => x.id) : [];
-      const ms = pid ? GenMeter.byPlant(pid).filter(m => okPts.includes(m.point)).sort((a, b) => (a.point + a.role).localeCompare(b.point + b.role)) : [];
-      const nm = GenMeter.find(pick), main = nm && ms.find(m => m.point === nm.point && m.role === 'Main');
-      /* same look as «Compare Main and Backup»: two slots, then the meters not picked yet */
-      const chip = (x, clear) => x ? `<span class="cmp-chip"><strong>${UI.esc(x.serial)}</strong> <span class="muted-sm">${UI.esc(x.brand || '')}</span>${clear ? `<button type="button" class="cmp-x" data-sw-clear title="${L('ដកចេញ', 'Remove')}">✕</button>` : ''}</span>`
-        : `<span class="cmp-chip cmp-empty">${pid ? (clear ? L('ជ្រើសពីបញ្ជីខាងក្រោម', 'Pick from the list below') : L('ជ្រើស Main ថ្មីសិន', 'Pick the new Main first')) : '—'}</span>`;
-      $('#sw-now').innerHTML = `<div class="form-group"><label class="form-label">Main ${L('បច្ចុប្បន្ន', 'now')} <span class="muted-sm">(${L('ក្លាយជា Backup', 'becomes Backup')})</span></label>${chip(main, false)}</div>
-        <div class="form-group"><label class="form-label">Main ${L('ថ្មី', 'new')} <span class="req">*</span></label>${chip(nm, true)}</div>`;
-      const left = ms.filter(m => m.id !== pick && !(main && m.id === main.id));
-      $('#sw-list').innerHTML = !pid ? `<div class="muted-sm">${L('ជ្រើសរោងចក្រ ដើម្បីមើលនាឡិកាស្ទង់ដែលភ្ជាប់ ហើយជ្រើស Backup ដែលក្លាយជា Main', 'Choose a plant to see its mapped meters, then pick the Backup that becomes Main')}</div>`
-        : `<div class="muted-sm" style="margin:2px 0 6px">${L('នាឡិកាស្ទង់ដែលភ្ជាប់នឹងរោងចក្រនេះ (មិនទាន់ជ្រើស)', 'Meters mapped to this plant (not picked yet)')}</div>` + (!left.length ? `<div class="muted-sm">${L('នាឡិកាស្ទង់ទាំងអស់របស់រោងចក្រនេះ ត្រូវបានជ្រើសរួចហើយ', 'All meters of this plant are already picked')}</div>` : UI.table([{ label: L('នាឡិកាស្ទង់', 'Meter') }, { label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: '' }],
-          left.map(m => [`<strong>${UI.esc(m.serial)}</strong> <span class="muted-sm">${UI.esc(m.brand || '')}</span>`, GenMeter.pointName(m.point), m.role || '—',
-            m.role === 'Backup' && !pick ? `<button type="button" class="btn btn-ghost btn-sm" data-sw-pick="${m.id}">${L('ជ្រើសជា Main ថ្មី', 'Set as new Main')}</button>` : ''])));
-      bd.querySelectorAll('[data-sw-pick]').forEach(b => b.onclick = () => { pick = b.dataset.swPick; draw(); });
-      const c = bd.querySelector('[data-sw-clear]'); if (c) c.onclick = () => { pick = ''; draw(); };
+      const ms = pid ? GenMeter.byPlant(pid).filter(m => okPts.includes(m.point)) : [];
+      if (!pid) { $('#sw-list').innerHTML = `<div class="muted-sm">${L('ជ្រើសរោងចក្រសិន', 'Choose the plant first')}</div>`; $('#sw-now').innerHTML = ''; return; }
+      const used = id => rows.some(r => r.id === id);
+      $('#sw-list').innerHTML = `<table class="pc-table pr-edit sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ចំណុចវាស់', 'Metering point')}</th><th>${L('តួនាទីបច្ចុប្បន្ន', 'Role now')}</th><th>${L('តួនាទីថ្មី', 'New role')}</th><th></th></tr></thead><tbody>` +
+        rows.map((r, i) => { const m = GenMeter.find(r.id);
+          return `<tr><td><select class="form-input" data-sw-m="${i}"><option value="">—</option>${ms.filter(x => x.id === r.id || !used(x.id)).map(x => `<option value="${x.id}"${x.id === r.id ? ' selected' : ''}>${UI.esc(x.serial)} · ${UI.esc(x.brand || '')}</option>`).join('')}</select></td>
+            <td class="muted-sm">${m ? GenMeter.pointName(m.point) : '—'}</td><td>${m ? m.role : '—'}</td>
+            <td><select class="form-input" data-sw-r="${i}"${m ? '' : ' disabled'}><option value="">—</option>${['Main', 'Backup'].map(o => `<option${o === r.role ? ' selected' : ''}>${o}</option>`).join('')}</select></td>
+            <td>${rows.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm pc-del" data-sw-del="${i}">✕</button>` : ''}</td></tr>`; }).join('') + '</tbody></table>' +
+        (ms.some(x => !used(x.id)) ? `<button type="button" class="btn btn-ghost btn-sm" data-sw-add style="margin-top:8px">${UI.icon('plus')} ${L('បន្ថែមនាឡិកាស្ទង់', 'Add a meter')}</button>` : `<div class="muted-sm" style="margin-top:8px">${L('នាឡិកាស្ទង់ទាំងអស់របស់រោងចក្រនេះ ត្រូវបានជ្រើសរួចហើយ', 'All meters of this plant are already picked')}</div>`);
+      /* result per metering point: Main now → Main new */
+      const pts2 = [...new Set(rows.map(r => (GenMeter.find(r.id) || {}).point).filter(Boolean))];
+      $('#sw-now').innerHTML = pts2.map(pt => { const cur = ms.find(x => x.point === pt && x.role === 'Main'), nw = rows.filter(r => r.role === 'Main' && (GenMeter.find(r.id) || {}).point === pt).map(r => GenMeter.find(r.id));
+        return `<div class="sw-now"><span class="muted-sm">${GenMeter.pointName(pt)}</span><span>Main ${L('បច្ចុប្បន្ន', 'now')}: <strong>${cur ? UI.esc(cur.serial) : '—'}</strong></span><span class="sw-arrow">${UI.icon('arrow-right', { cls: 'ic-inline' })}</span><span>Main ${L('ថ្មី', 'new')}: <strong>${nw.length ? nw.map(x => UI.esc(x.serial)).join(', ') : '—'}</strong></span></div>`; }).join('');
+      bd.querySelectorAll('[data-sw-m]').forEach(el => el.onchange = () => { rows[+el.dataset.swM] = { id: el.value, role: '' }; draw(); });
+      bd.querySelectorAll('[data-sw-r]').forEach(el => el.onchange = () => { rows[+el.dataset.swR].role = el.value; draw(); });
+      bd.querySelectorAll('[data-sw-del]').forEach(el => el.onclick = () => { rows.splice(+el.dataset.swDel, 1); draw(); });
+      const ad = bd.querySelector('[data-sw-add]'); if (ad) ad.onclick = () => { rows.push({ id: '', role: '' }); draw(); };
     };
-    $('#sw-plant').onchange = () => { pick = ''; draw(); }; draw();
+    $('#sw-plant').onchange = () => { rows = [{ id: '', role: '' }]; draw(); }; draw();
     $('[data-x]').onclick = () => bd.remove();
     $('[data-ok]').onclick = () => {
-      const pid = $('#sw-plant').value;
-      const x = { pid, point: (GenMeter.find(pick) || {}).point || '', newMainId: pick, from: $('#sw-from').value, reason: $('#sw-reason').value };
-      const e = GenMeter.swap(x, (GenReport.find(pid) || {}).name || pid);
+      const pid = $('#sw-plant').value, from = $('#sw-from').value, reason = $('#sw-reason').value, e = [];
+      if (!pid) e.push(L('ត្រូវជ្រើសរោងចក្រ', 'Choose the plant'));
+      if (rows.some(r => !r.id)) e.push(L('ជួរនីមួយៗត្រូវជ្រើសនាឡិកាស្ទង់', 'Each row needs a meter'));
+      if (rows.some(r => r.id && !r.role)) e.push(L('ជួរនីមួយៗត្រូវជ្រើសតួនាទីថ្មី (Main ឬ Backup)', 'Each row needs a new role (Main or Backup)'));
+      /* one new Main per metering point; a point whose Main changes gets a swap from the date */
+      const byPt = {};
+      rows.filter(r => r.id && r.role).forEach(r => { const m = GenMeter.find(r.id); (byPt[m.point] = byPt[m.point] || []).push({ m, role: r.role }); });
+      const changes = [];
+      Object.keys(byPt).forEach(pt => {
+        const mains = byPt[pt].filter(x => x.role === 'Main');
+        if (mains.length > 1) e.push(L('ចំណុចវាស់ «' + GenMeter.pointName(pt) + '» មាន Main ច្រើនជាងមួយ', 'Point “' + GenMeter.pointName(pt) + '” has more than one Main'));
+        else if (!mains.length) e.push(L('ចំណុចវាស់ «' + GenMeter.pointName(pt) + '» ត្រូវមាន Main ថ្មីមួយ', 'Point “' + GenMeter.pointName(pt) + '” needs one new Main'));
+        else if (mains[0].m.role !== 'Main') changes.push({ point: pt, newMainId: mains[0].m.id });
+      });
+      if (!e.length && !changes.length) e.push(L('គ្មានការផ្លាស់ប្តូរ៖ Main ថ្មី ដូច Main បច្ចុប្បន្ន', 'Nothing changes: the new Main is the Main now'));
+      if (!e.length) changes.forEach(c => { if (!e.length) e.push(...GenMeter.swap({ pid, point: c.point, newMainId: c.newMainId, from, reason }, (GenReport.find(pid) || {}).name || pid)); });
+      const x = { from };
       if (e.length) { $('#sw-err').innerHTML = _msg(e, 'err'); _markReq(bd); return; }
       bd.remove(); Toast.show(x.from <= t ? L('បានប្តូរ Main ↔ Backup', 'Main and Backup swapped') : L('បានរក្សាទុក · ចូលជាធរមានថ្ងៃ ', 'Saved · takes effect on ') + x.from, 'success'); Router.reload();
     };
