@@ -328,7 +328,7 @@ const GenerationScreen = (() => {
         </div>
         <div class="form-row">
           <div class="form-group"><label class="form-label">${L('តង់ស្យុងភ្ជាប់', 'Connection voltage')} <span class="req">*</span></label><select class="form-input" id="pm-kv"><option value="">—</option>${GenReport.KVS.map(k => `<option value="${k}"${String(r.kv) === k ? ' selected' : ''}>${k} kV</option>`).join('')}</select></div>
-          <div class="form-group"><label class="form-label">${L('ផ្គត់ផ្គង់ផ្ទាល់ 22 ឬ 35 kV', 'Direct supply 22 or 35 kV')} <span class="req">*</span></label><select class="form-input" id="pm-direct"><option value="no"${r.direct !== 'yes' ? ' selected' : ''}>${L('ទេ', 'No')}</option><option value="yes"${r.direct === 'yes' ? ' selected' : ''}>${L('បាទ', 'Yes')}</option></select></div>
+          <div class="form-group"><label class="form-label">${L('ផ្គត់ផ្គង់ផ្ទាល់ 22 ឬ 35 kV', 'Direct supply 22 or 35 kV')} <span class="req">*</span></label><select class="form-input" id="pm-direct"><option value="no"${r.direct !== 'yes' ? ' selected' : ''}>${L('គ្មាន', 'No')}</option><option value="yes"${r.direct === 'yes' ? ' selected' : ''}>${L('មាន', 'Yes')}</option></select></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label class="form-label">${L('ស្ថានភាព និងថ្ងៃចាប់ផ្តើម', 'Status and start date')}</label><div class="form-input is-ro">${(() => { const s0 = id && _statusAt(r.name, _today()); return s0 ? i18n.t(s0.st) + ' · ' + L('ពី', 'from') + ' ' + s0.from : L('មិនទាន់កំណត់', 'Not set'); })()}</div><div class="form-hint">${L('កំណត់នៅ ស្ថានភាពតាមថ្ងៃ', 'Set in Status by date')}</div></div>
