@@ -899,3 +899,28 @@ input.form-input[type="date"] {
 }
 input.form-input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; width: 28px; height: 100%; margin-right: -24px; }
 input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] { cursor: default; }
+/* ── Tariff form, look and work as the Oone billing form ── */
+.tf-oone .tf-grid { column-gap: 40px; }
+.tf-oone .tf-grid > .form-group, .tf-oone .modal-body > .form-group { display: grid; grid-template-columns: 160px minmax(0, 1fr); align-items: center; column-gap: 12px; margin-bottom: 8px; }
+.tf-oone .tf-grid > .form-group > .form-label, .tf-oone .modal-body > .form-group > .form-label { margin: 0; }
+.tf-oone .modal-body > .form-group { align-items: start; }
+.tf-oone .modal-body > .form-group > .form-label { padding-top: 10px; }
+.tf-oone .tf-need { grid-column: 2; justify-self: start; }
+.tf-opt-date { display: flex; align-items: center; gap: 8px; min-height: 41px; border: 1px solid var(--c-border-2, #d0d5dd); border-radius: 8px; padding: 0 10px; background: var(--c-surface, #fff); }
+.tf-opt-date input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--c-primary, #1e40af); }
+.tf-opt-date .form-input { border: 0; box-shadow: none; padding-left: 0; height: 39px; flex: 1; min-width: 0; background-color: transparent; }
+.tf-opt-date .tf-noset { color: var(--c-text-3, #98a2b3); flex: 1; }
+/* details as a tree: period line, then one line per energy step, no cell borders */
+.tf-oone .pd-table .rg-row, .tf-oone .pd-table .rg-h { grid-template-columns: 1.5fr 0.9fr 0.8fr 2.2fr 1fr; border-top: 0; }
+.tf-oone .pd-table .rg-h { border-bottom: 1px solid var(--c-border-2, #e4e7ec); }
+.tf-oone .pd-group { border-top: 0; }
+.tf-oone .pd-head { padding: 9px 12px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+.tf-oone .pd-head::before { content: ''; }
+.tf-oone .pd-row { border-top: 0 !important; position: relative; }
+.tf-oone .pd-row > .pd-from { padding-left: 72px !important; position: relative; }
+.tf-oone .pd-row > .pd-from::before { content: ''; position: absolute; left: 32px; top: 0; bottom: 50%; width: 26px; border-left: 1px dotted #98a2b3; border-bottom: 1px dotted #98a2b3; }
+.tf-oone .pd-row:not(:last-child) > .pd-from::after { content: ''; position: absolute; left: 32px; top: 50%; bottom: 0; border-left: 1px dotted #98a2b3; }
+.tf-oone .pd-group.sel .pd-head { background: #b4cdea; }
+.tf-oone .pd-group.sel .pd-row { background: transparent; }
+.tf-oone .pd-table { min-height: 220px; }
+.tf-oone .pd-table .rg-row > span { border: 0 !important; }
