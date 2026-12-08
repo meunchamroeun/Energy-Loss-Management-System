@@ -506,3 +506,13 @@ const UI = (() => {
     monthSelect, bindMonthSelect, pageHeader, filterBar, titleFor, bindPage, drawRings, kpi, rankRows, attention, detailModal, isYtd, ytdLabel, activePreset, card, table, prompt, NextStepScreen,
   };
 })();
+
+/* Date fields: a calendar to choose from in every browser (Safari shows none by itself).
+   Click the field or its calendar icon to open the picker; typing still works. */
+(() => {
+  document.addEventListener('click', e => {
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement) || el.type !== 'date' || el.disabled || el.readOnly) return;
+    try { if (typeof el.showPicker === 'function') el.showPicker(); } catch (_) { /* not allowed here: typing still works */ }
+  });
+})();
