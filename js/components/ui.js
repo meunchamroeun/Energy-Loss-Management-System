@@ -212,7 +212,6 @@ const UI = (() => {
     root.querySelectorAll('[data-seg]').forEach(b => b.addEventListener('click', () => Router.go(b.dataset.seg)));
     root.querySelectorAll('[data-kb]').forEach(b => b.addEventListener('click', () => Router.go('/knowledge', { s: b.dataset.kb })));
     root.querySelectorAll('.settings-back-btn[data-go]').forEach(b => b.addEventListener('click', () => Router.go(b.dataset.go)));
-    root.querySelectorAll('[data-att-go]').forEach(b => b.addEventListener('click', () => Router.go(b.dataset.attGo)));
     root.querySelectorAll('[data-mfilter]').forEach(sel => sel.addEventListener('change', () => {
       const top = ModuleTop.forRoute(path);
       if (top) ModuleTop.setFilter(top.id, sel.dataset.mfilter, sel.value);

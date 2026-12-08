@@ -714,7 +714,7 @@ const GenerationScreen = (() => {
   function _mainBackup() {
     const m = DataService.getMonth();
     const all = DataService.mainBackup(m);
-    const list = _mbFilter === 'alerts' ? all.filter(r => r.raise) : all;
+    const list = _mbFilter === 'open' ? all.filter(r => r.state === 'mb_state_open') : _mbFilter === 'alerts' ? all.filter(r => r.raise) : all;
     const open = all.filter(r => r.state === 'mb_state_open').length;
     const ack = all.filter(r => r.state === 'mb_state_ack').length;
     const small = all.filter(r => r.over && !r.raise).length;
@@ -749,13 +749,14 @@ const GenerationScreen = (() => {
         UI.card({
           title: i18n.t('pg_gen_mb'),
           right: `<div class="view-switcher">
+            <button class="view-btn${_mbFilter === 'open' ? ' active' : ''}" data-f="open">${i18n.t('mb_state_open')} (${open})</button>
             <button class="view-btn${_mbFilter === 'alerts' ? ' active' : ''}" data-f="alerts">${i18n.t('alerts')}</button>
             <button class="view-btn${_mbFilter === 'all' ? ' active' : ''}" data-f="all">${i18n.t('all')}</button></div>`,
           body: UI.table([
             { label: i18n.t('plant') }, { label: 'Main / Backup' }, { label: i18n.t('register') }, { label: i18n.t('source') },
             { label: i18n.t('main_kwh'), align: 'r' }, { label: i18n.t('backup_kwh'), align: 'r' }, { label: i18n.t('diff_pct'), align: 'r' },
             { label: L('គម្លាត kWh', 'Gap kWh'), align: 'r' }, { label: i18n.t('status') }, { label: '' },
-          ], rows, { empty: L('គ្មានការជូនដំណឹងខែនេះ', 'No alerts this month') }) +
+          ], rows, { empty: _mbFilter === 'open' ? `${UI.icon('check-circle', { cls: 'ic-inline' })} ${L('គ្មានការជូនដំណឹងនៅបើក', 'No alert open')}` : L('គ្មានការជូនដំណឹងខែនេះ', 'No alerts this month') }) +
           ``,
           cls: 'mb-md',
         }) +
@@ -1006,7 +1007,7 @@ const GenerationScreen = (() => {
   function _confirmMonth(m) {
     const openMB = DataService.mainBackup(m).filter(r => r.state === 'mb_state_open').length;
     const estimated = DataService.genEnergy(m).filter(r => r.status === 'estimated').length;
-    if (openMB) { Toast.show(i18n.t('gen_confirm_block'), 'warning', 4500); Router.go('/gen/main-backup'); return; }
+    if (openMB) { Toast.show(i18n.t('gen_confirm_block'), 'warning', 4500); _mbFilter = 'open'; Router.go('/gen/main-backup'); return; }
     Modal.confirm({
       title: i18n.t('mc_btn'), message: i18n.t('gen_confirm_q', { month: UI.monthLabel(m) }) +
         (estimated ? '<br><br>' + UI.icon('alert-triangle', { cls: 'ic-inline warn' }) + ' ' + L(estimated + ' តម្លៃប៉ាន់ស្មាន នឹងត្រូវបញ្ជាក់ជាមួយខែនេះ។', estimated + ' estimated value(s) are confirmed with this month.') : ''),
@@ -1034,7 +1035,11 @@ const GenerationScreen = (() => {
     const cnt = st => rows.filter(r => r.status === st).length;
     const right = done
       ? `<span class="badge badge-success">${UI.icon('check')} ${i18n.t('cf_confirmed_by', { who: UI.who(cf.by), date: cf.date })}</span>`
-      : `<button class="btn btn-primary btn-sm" id="mc-confirm" data-need="confirm:gen">${i18n.t('mc_btn')}</button>`;
+      : `<button class="btn btn-primary btn-sm" id="mc-confirm" data-need="confirm:gen"${openAll ? ` disabled title="${UI.esc(L('ដោះស្រាយការជូនដំណឹង Main/Backup សិន', 'Clear the Main/Backup alerts first'))}"` : ''}>${i18n.t('mc_btn')}</button>`;
+    /* next to "Confirm month": what still stops it, or that it is ready */
+    const gate = done ? '' : openAll
+      ? `<div class="cf-gate cf-gate-warn mb-md">${UI.icon('alert-triangle')}<div><strong>${L('មិនទាន់អាចបញ្ជាក់ខែបាន', 'The month cannot be confirmed yet')}</strong><span>${L(`Main/Backup ${openAll} នៅបើក · ដោះស្រាយ ហើយបិទការជូនដំណឹងសិន`, `${openAll} Main/Backup alert${openAll > 1 ? 's' : ''} open · clear and close ${openAll > 1 ? 'them' : 'it'} first`)}</span></div><button type="button" class="btn btn-sm cf-gate-btn" data-mb-open>${L('ពិនិត្យ', 'Review')} ${UI.icon('arrow-right', { cls: 'ic-inline' })}</button></div>`
+      : `<div class="cf-gate cf-gate-ok mb-md">${UI.icon('check-circle')}<div><strong>${L('រួចរាល់ · អាចបញ្ជាក់ខែបាន', 'Ready · the month can be confirmed')}</strong><span>${L('គ្មានការជូនដំណឹង Main/Backup នៅបើក', 'No Main/Backup alert open')}</span></div></div>`;
     const lock = !done ? (cf.reopened ? `<div class="lock-line mb-md">${UI.icon('alert-triangle', { cls: 'ic-inline warn' })} ${i18n.t('lk_reopened')}</div>` : '')
       : `<div class="lock-line mb-md">${UI.icon('check-circle')} ${i18n.t('lk_locked')} <button class="btn btn-ghost btn-sm" id="lk-req" data-need="confirm:gen">${i18n.t('lk_request')}</button></div>`;
     const trs = rows.map(r => [
@@ -1050,7 +1055,7 @@ const GenerationScreen = (() => {
           ${UI.kpi({ icon: 'check-circle', label: i18n.t('st_measured'), value: `${cnt('measured')}/${rows.length}`, sub: L('អំណានពី HES', 'read from HES'), tone: 'ok' })}
           ${UI.kpi({ icon: 'clipboard', label: i18n.t('st_manual') + ' · ' + i18n.t('st_estimated'), value: cnt('manual') + cnt('estimated'), sub: `${cnt('manual')} ${i18n.t('st_manual')} · ${cnt('estimated')} ${i18n.t('st_estimated')}`, tone: cnt('estimated') ? 'warn' : '' })}
           ${UI.kpi({ icon: 'alert-triangle', label: i18n.t('mc_open_mb'), value: openAll, sub: openAll ? L('ត្រូវដោះស្រាយមុនបញ្ជាក់', 'to clear before confirming') : L('អាចបញ្ជាក់បាន', 'ready to confirm'), tone: openAll ? 'warn' : 'ok' })}
-        </div>` +
+        </div>` + gate +
         UI.card({ title: i18n.t('mc_title') + ' · ' + UI.monthLabel(m), sub: i18n.t('mc_sub'), right,
           body: UI.table([{ label: i18n.t('plant') }, { label: i18n.t('plant_type') }, { label: i18n.t('out_a') + ' (kWh)', align: 'r' }, { label: i18n.t('status') },
             { label: i18n.t('mc_open_mb'), align: 'r' }, { label: i18n.t('mc_by') }, { label: i18n.t('mc_at') }], trs,
@@ -1058,6 +1063,7 @@ const GenerationScreen = (() => {
         planActualCard('mc-plan'),
       bind($c) {
         drawPlanActual($c.querySelector('#mc-plan'));
+        const mo = $c.querySelector('[data-mb-open]'); if (mo) mo.onclick = () => { _mbFilter = 'open'; Router.go('/gen/main-backup'); };
         const b = $c.querySelector('#mc-confirm');
         if (b) b.onclick = () => _confirmMonth(m);
         const rq = $c.querySelector('#lk-req');
