@@ -142,7 +142,7 @@ const GenReport = (() => {
     if (x.direct === 'yes') {
       if (!['22', '35'].includes(String(x.kv))) e.push(i18n.L('ផ្គត់ផ្គង់ផ្ទាល់មានតែ 22 ឬ 35 kV', 'Direct supply is only at 22 or 35 kV'));
     }
-    if (isNew && !x.prov) e.push(i18n.L('ត្រូវជ្រើសទីតាំង (ខេត្ត)', 'Choose the location (province)'));
+    if (isNew && !x.prov) e.push(i18n.L('ត្រូវជ្រើសទីតាំង', 'Choose the location'));
     const la = String(x.lat || '').trim(), lo = String(x.lng || '').trim();
     if ((la === '') !== (lo === '')) e.push(i18n.L('ទីតាំង៖ ត្រូវបញ្ចូលទាំងរយៈទទឹង និងរយៈបណ្តោយ', 'Location: enter both latitude and longitude'));
     else if (la !== '' && (isNaN(+la) || isNaN(+lo) || +la < 9.5 || +la > 15 || +lo < 102 || +lo > 108)) e.push(i18n.L('ទីតាំង៖ រយៈទទឹង 9.5–15 និងរយៈបណ្តោយ 102–108 (ក្នុងកម្ពុជា)', 'Location: latitude 9.5–15 and longitude 102–108 (in Cambodia)'));

@@ -315,7 +315,7 @@ const GenerationScreen = (() => {
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('ប្រភព', 'Source')} <span class="req">*</span></label><select class="form-input" id="pm-src">${opt(GenReport.SRCS, r.src)}</select></div>
           <div class="form-group"><label class="form-label">${L('ប្រភេទប្រភព', 'Source type')} <span class="req">*</span></label><select class="form-input" id="pm-type">${opt(GenReport.TYPES, r.type)}</select></div>
-          <div class="form-group"><label class="form-label">${L('ទីតាំង (ខេត្ត)', 'Location (province)')} ${id ? '' : '<span class="req">*</span>'}</label><select class="form-input" id="pm-prov"><option value="">—</option>${opt(GenReport.PROVINCES, r.prov)}</select></div>
+          <div class="form-group"><label class="form-label">${L('ទីតាំង', 'Location')} ${id ? '' : '<span class="req">*</span>'}</label><select class="form-input" id="pm-prov"><option value="">—</option>${opt(GenReport.PROVINCES, r.prov)}</select></div>
         </div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('រយៈទទឹង (Latitude)', 'Latitude')}</label><input class="form-input" id="pm-lat" inputmode="decimal" value="${r.lat === undefined ? '' : r.lat}"></div>
