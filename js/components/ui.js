@@ -149,8 +149,8 @@ const UI = (() => {
      The sub-pages of a sidebar item are a segmented control (view-btn) in the
      filter bar. ytd: the page can show January–month figures. */
   /* "?" next to the title: opens the matching Knowledge Base section */
-  const HELP = { dashboard: 'intro', gen: 'gen', trn: 'trn', feeder: 'dst', cabin: 'dst' };
-  const HELP_PATH = { '/setup/formulas': 'formulas', '/setup/thresholds': 'status', '/dst/alerts': 'status' };
+  const HELP = { dashboard: 'intro', gen: 'g_pages', trn: 'trn', feeder: 'dst', cabin: 'dst' };
+  const HELP_PATH = { '/setup/registers': 'g_setup', '/setup/tariffs': 'g_setup', '/setup/formulas': 'formulas', '/setup/thresholds': 'status', '/dst/alerts': 'status' };
   function helpBtn(path) {
     const it = typeof Sidebar !== 'undefined' ? Sidebar.navItemFor(path) : null;
     const s = HELP_PATH[path] || (it && HELP[it.id]);

@@ -3147,6 +3147,28 @@
 .kb-toc-icon svg { width: 16px; height: 16px; }
 .kb-toc-label { flex: 1; }
 
+/* department switch above the section list */
+.kb-dept { padding: 10px 12px 12px; border-bottom: 1px solid var(--c-border); }
+.kb-dept-label { font-size: 0.6875rem; color: var(--c-muted); margin-bottom: 6px; }
+.kb-dept-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.kb-dept-btn { padding: 6px 8px; border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface); color: var(--c-muted); font-size: 0.75rem; cursor: pointer; line-height: 1.4; }
+.kb-dept-btn:hover { color: var(--c-text); border-color: var(--c-primary); }
+.kb-dept-btn.active { background: var(--c-primary-lt); color: var(--c-primary); border-color: var(--c-primary); font-weight: 600; }
+
+/* department guide: page cards and figures */
+.kb-stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
+.kb-stat { border: 1px solid var(--c-border); border-radius: var(--r-md); padding: 12px 14px; background: var(--c-surface); }
+.kb-stat-v { font-size: 1.25rem; font-weight: 700; color: var(--c-text); }
+.kb-stat-t { font-size: 0.75rem; color: var(--c-muted); margin-top: 2px; }
+.kb-page-card { border: 1px solid var(--c-border); border-radius: var(--r-md); padding: 12px 14px; margin-bottom: 10px; background: var(--c-surface); }
+.kb-page-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.kb-page-head strong { font-size: 0.9375rem; }
+.kb-page-row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; font-size: 0.8125rem; padding: 4px 0; }
+.kb-page-row > span { color: var(--c-muted); font-weight: 600; }
+.kb-go { white-space: nowrap; }
+.kb-step .kb-go { margin-left: 4px; padding: 2px 8px; }
+@media (max-width: 900px) { .kb-stat-row { grid-template-columns: 1fr 1fr; } .kb-page-row { grid-template-columns: 1fr; gap: 2px; } }
+
 /* ── Content Panel ────────────────────────────────────── */
 .kb-content-panel {
   background: var(--c-surface);

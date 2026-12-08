@@ -59,6 +59,8 @@ const KnowledgeScreen = (() => {
   const formula = (t, eq, d, ex) => `<div class="kb-formula-block"><div class="kb-formula-title">${t}</div><div class="kb-formula-equation">${eq}</div>${d ? `<p class="kb-formula-desc">${d}</p>` : ''}${ex ? `<div class="kb-formula-example">${ex}</div>` : ''}</div>`;
   const where = (who, page) => `<div class="muted-sm" style="margin-top:4px;">${L('អ្នកធ្វើ', 'Who')}: <strong>${who}</strong> · ${L('ទំព័រ', 'Page')}: ${page}</div>`;
   const dept = d => UI.deptLabel(d);
+  /* in a department view, shared sections keep only that department's items */
+  const only = (tags, h) => (!_dept || _dept === 'all' || tags.split(' ').includes(_dept)) ? h : '';
   const page = (...k) => k.map(x => i18n.t(x)).join(' › ');
 
   /* ═══ Sections ═══════════════════════════════════════ */
@@ -200,33 +202,33 @@ const KnowledgeScreen = (() => {
       const t = BalanceScreen.tlntl(m).dst;
       const ex = s => `${L('គំរូគណនា', 'Example')} ${mL}: ${s}`;
       return p(L('រូបមន្តកំណត់ និងមានកំណែ នៅ ការកំណត់ › រូបមន្ត។ គំរូគណនាខាងក្រោមប្រើតួលេខខែដែលបានជ្រើស។', 'Formulas are set and versioned in System Configuration › Formulas. The examples below use the figures of the selected month.')) +
-        (r ? formula(L('ថាមពលពី Register', 'Energy from a register'), L('ថាមពល = (អំណានថ្មី − អំណានមុន) × មេគុណ', 'Energy = (new − previous) × multiplier'), L('សម្រាប់នាឡិកាស្ទង់បញ្ចូលដោយដៃ ឬ Handheld។', 'For meters entered by hand or by Handheld.'),
+        only('dst', r ? formula(L('ថាមពលពី Register', 'Energy from a register'), L('ថាមពល = (អំណានថ្មី − អំណានមុន) × មេគុណ', 'Energy = (new − previous) × multiplier'), L('សម្រាប់នាឡិកាស្ទង់បញ្ចូលដោយដៃ ឬ Handheld។', 'For meters entered by hand or by Handheld.'),
           ex(`${r.node} · (${n2(r.cur)} − ${n2(r.prev)}) × ${n0(r.mult)} = <strong>${n0(r.kwh)} kWh</strong>`)) : '') +
-        formula(L('ថាមពលចេញ A តាមរូបមន្តរោងចក្រ', 'Energy out A by plant formula'), `A = ${fx.expr} − ${L('តេស្ត', 'test')} − ${L('មុន COD', 'before COD')}`, L('រូបមន្តរោងចក្រនីមួយៗមានកំណែ និងថ្ងៃចាប់ផ្តើម។', 'Each plant formula has versions and start dates.'),
-          ex(`${g.code} · ${n0(g.phys)} − ${n0(g.test)} − ${n0(g.preCod)} = <strong>${n0(g.billable)} kWh</strong>`)) +
-        (mb ? formula(L('ភាពខុសគ្នា Main/Backup', 'Main/Backup difference'), L('ខុសគ្នា % = (Main − Backup) ÷ Main × 100', 'Difference % = (Main − Backup) ÷ Main × 100'), L(`លើស ${SetupData.thresholds().find(x => x.key === 'gen_mb').pct}% លើកការជូនដំណឹង។`, `Above ${SetupData.thresholds().find(x => x.key === 'gen_mb').pct}% raises an alert.`),
+        only('gen', formula(L('ថាមពលចេញ A តាមរូបមន្តរោងចក្រ', 'Energy out A by plant formula'), `A = ${fx.expr} − ${L('តេស្ត', 'test')} − ${L('មុន COD', 'before COD')}`, L('រូបមន្តរោងចក្រនីមួយៗមានកំណែ និងថ្ងៃចាប់ផ្តើម។', 'Each plant formula has versions and start dates.'),
+          ex(`${g.code} · ${n0(g.phys)} − ${n0(g.test)} − ${n0(g.preCod)} = <strong>${n0(g.billable)} kWh</strong>`))) +
+        only('gen', mb ? formula(L('ភាពខុសគ្នា Main/Backup', 'Main/Backup difference'), L('ខុសគ្នា % = (Main − Backup) ÷ Main × 100', 'Difference % = (Main − Backup) ÷ Main × 100'), L(`លើស ${SetupData.thresholds().find(x => x.key === 'gen_mb').pct}% លើកការជូនដំណឹង។`, `Above ${SetupData.thresholds().find(x => x.key === 'gen_mb').pct}% raises an alert.`),
           ex(`${mb.plant} ${mb.pair} · (${n0(mb.main)} − ${n0(mb.backup)}) ÷ ${n0(mb.main)} × 100 = <strong>${n2(mb.diff)}%</strong>`)) : '') +
-        formula('L1 %', 'L1 % = L1 ÷ A (230/115 kV) × 100', L('Loss ខ្សែបញ្ជូន ធៀបថាមពលចូលបណ្តាញបញ្ជូន។', 'Line loss against the energy into transmission.'),
-          ex(`${gwh(b.l1.kwh)} ÷ ${gwh(b.aTrn)} × 100 = <strong>${n2(b.l1.pct)}%</strong>`)) +
-        formula('L2', 'L2 = B − (C + D + E)', L('Loss ក្នុង GS៖ ថាមពលចូល GS ដកថាមពលចេញទៅអតិថិជនធំ C, D និង Feeder E។', 'Loss inside the GS: energy into the GS less the energy out to large customers C, D and feeders E.'),
-          ex(`${gwh(b.B)} − (${gwh(b.CD)} + ${gwh(b.E)}) = <strong>${gwh(b.l2.kwh)}</strong> · ${n2(b.l2.pct)}%`)) +
-        formula(L('Loss ខ្សែ', 'Line loss'), L('Loss ខ្សែ % = (ចុងផ្ញើ − ចុងទទួល) ÷ ចុងផ្ញើ × 100', 'Line loss % = (sending − receiving) ÷ sending × 100'), '',
-          ex(`Line ${ln.id} ${ln.from} → ${ln.to} · (${n0(ln.send)} − ${n0(ln.recv)}) ÷ ${n0(ln.send)} × 100 = <strong>${n2(ln.pct)}%</strong>`)) +
-        formula(L('Loss គូ Feeder', 'Feeder pair loss'), L('Loss % = (E_A + E_B − ថាមពលនៅកាប៊ីន) ÷ (E_A + E_B) × 100', 'Loss % = (E_A + E_B − energy at the cabins) ÷ (E_A + E_B) × 100'), L('គណនាតាមគូ ព្រោះ Open point ផ្លាស់ទីបាន។', 'Calculated by pair because the open point can move.'),
-          ex(`${pr.id} ${pr.a} / ${pr.b} · (${n0(pr.e)} − ${n0(pr.out)}) ÷ ${n0(pr.e)} × 100 = <strong>${n2(pr.pct)}%</strong>`)) +
-        (cb ? formula(L('Loss កាប៊ីន', 'Cabin loss'), L('Loss % = (EDC CHECK − លក់) ÷ EDC CHECK × 100', 'Loss % = (EDC CHECK − sales) ÷ EDC CHECK × 100'), L('តែពេលរយៈពេលដូចគ្នា។', 'Only when the periods match.'),
+        only('trn', formula('L1 %', 'L1 % = L1 ÷ A (230/115 kV) × 100', L('Loss ខ្សែបញ្ជូន ធៀបថាមពលចូលបណ្តាញបញ្ជូន។', 'Line loss against the energy into transmission.'),
+          ex(`${gwh(b.l1.kwh)} ÷ ${gwh(b.aTrn)} × 100 = <strong>${n2(b.l1.pct)}%</strong>`))) +
+        only('trn', formula('L2', 'L2 = B − (C + D + E)', L('Loss ក្នុង GS៖ ថាមពលចូល GS ដកថាមពលចេញទៅអតិថិជនធំ C, D និង Feeder E។', 'Loss inside the GS: energy into the GS less the energy out to large customers C, D and feeders E.'),
+          ex(`${gwh(b.B)} − (${gwh(b.CD)} + ${gwh(b.E)}) = <strong>${gwh(b.l2.kwh)}</strong> · ${n2(b.l2.pct)}%`))) +
+        only('trn', formula(L('Loss ខ្សែ', 'Line loss'), L('Loss ខ្សែ % = (ចុងផ្ញើ − ចុងទទួល) ÷ ចុងផ្ញើ × 100', 'Line loss % = (sending − receiving) ÷ sending × 100'), '',
+          ex(`Line ${ln.id} ${ln.from} → ${ln.to} · (${n0(ln.send)} − ${n0(ln.recv)}) ÷ ${n0(ln.send)} × 100 = <strong>${n2(ln.pct)}%</strong>`))) +
+        only('dst', formula(L('Loss គូ Feeder', 'Feeder pair loss'), L('Loss % = (E_A + E_B − ថាមពលនៅកាប៊ីន) ÷ (E_A + E_B) × 100', 'Loss % = (E_A + E_B − energy at the cabins) ÷ (E_A + E_B) × 100'), L('គណនាតាមគូ ព្រោះ Open point ផ្លាស់ទីបាន។', 'Calculated by pair because the open point can move.'),
+          ex(`${pr.id} ${pr.a} / ${pr.b} · (${n0(pr.e)} − ${n0(pr.out)}) ÷ ${n0(pr.e)} × 100 = <strong>${n2(pr.pct)}%</strong>`))) +
+        only('dst', cb ? formula(L('Loss កាប៊ីន', 'Cabin loss'), L('Loss % = (EDC CHECK − លក់) ÷ EDC CHECK × 100', 'Loss % = (EDC CHECK − sales) ÷ EDC CHECK × 100'), L('តែពេលរយៈពេលដូចគ្នា។', 'Only when the periods match.'),
           ex(`${cb.dp} · (${n0(cb.check)} − ${n0(cb.sale)}) ÷ ${n0(cb.check)} × 100 = <strong>${n2(cb.lossPct)}%</strong>`)) : '') +
-        (b.dst.kwh !== null ? formula(L('Loss សរុប', 'Total loss'), L('Loss សរុប = (L1 + L2 + L3–L5) ÷ (A + ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV)', 'Total loss = (L1 + L2 + L3–L5) ÷ (A + direct supply 22/35 kV)'),
+        only('', b.dst.kwh !== null ? formula(L('Loss សរុប', 'Total loss'), L('Loss សរុប = (L1 + L2 + L3–L5) ÷ (A + ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV)', 'Total loss = (L1 + L2 + L3–L5) ÷ (A + direct supply 22/35 kV)'),
           L('ចែកនឹងថាមពលចេញពីរោងចក្រទាំងអស់៖ A ប្រគល់ទៅកម្រិត ១ បូកផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV។', 'Divided by the energy out of all plants: A handed to level 1 plus direct supply 22/35 kV.'),
           ex(`(${UI.gwh(b.l1.kwh, 2)} + ${UI.gwh(b.l2.kwh, 2)} + ${UI.gwh(b.dst.kwh, 2)}) GWh ÷ (${UI.gwh(b.aTrn, 2)} + ${UI.gwh(b.direct, 2)}) GWh = <strong>${n2((b.trn.kwh + b.dst.kwh) / (b.aTrn + b.direct) * 100)}%</strong>`)) : '') +
-        (t.tl !== null ? formula(L('ការប៉ាន់ស្មាន TL / NTL', 'TL / NTL estimate'), L('NTL = Loss − TL (TL ប៉ាន់ស្មានពីទិន្នន័យខ្សែ និងត្រង់ស្វូ)', 'NTL = loss − TL (TL estimated from line and transformer data)'), L('ជាការប៉ាន់ស្មាន ស្ថានភាព «ប៉ាន់ស្មាន»។', 'An estimate, shown with the status "Estimated".'),
+        only('dst', t.tl !== null ? formula(L('ការប៉ាន់ស្មាន TL / NTL', 'TL / NTL estimate'), L('NTL = Loss − TL (TL ប៉ាន់ស្មានពីទិន្នន័យខ្សែ និងត្រង់ស្វូ)', 'NTL = loss − TL (TL estimated from line and transformer data)'), L('ជាការប៉ាន់ស្មាន ស្ថានភាព «ប៉ាន់ស្មាន»។', 'An estimate, shown with the status "Estimated".'),
           ex(`L3–L5 ${gwh(t.total)} − TL ${gwh(t.tl)} (${n2(t.tl / t.base * 100)}%) = <strong>NTL ${gwh(t.ntl)}</strong> (${n2(t.ntl / t.base * 100)}%)`)) : '');
     },
 
     status() {
       const th = SetupData.thresholds();
       const sw = (cls, color, t, d) => `<div class="kb-color-row"><div class="kb-color-swatch ${cls}" ${color ? `style="background:${color}"` : ''}></div><div><strong>${t}</strong>${p(d)}</div></div>`;
-      const rows = th.filter(t => t.pct !== undefined || t.days !== undefined || t.key.endsWith('neg')).map(t => [UI.deptLabel(t.dept), i18n.t(t.alert),
+      const rows = th.filter(t => (t.pct !== undefined || t.days !== undefined || t.key.endsWith('neg')) && only(t.dept, 1)).map(t => [UI.deptLabel(t.dept), i18n.t(t.alert),
         t.pct !== undefined ? `${t.pct}% · ${n0(t.kwh)} kWh` : t.days !== undefined ? L(`${t.days} ថ្ងៃ`, `${t.days} days`) : L('តម្លៃ < 0', 'value < 0'), i18n.t(t.to), t.since]);
       return h3(L('ស្ថានភាពទិន្នន័យ', 'Data status')) +
         `<div class="kb-color-guide">
@@ -323,10 +325,235 @@ const KnowledgeScreen = (() => {
     },
   };
 
+  /* ═══ Generation Dept guide: only what the Generation Dept sees and does ═══ */
+  const go = (route, label) => `<button type="button" class="btn btn-ghost btn-sm kb-go" data-go="${route}">${label || L('បើកទំព័រ', 'Open page')} ${UI.icon('arrow-right', { cls: 'ic-inline' })}</button>`;
+  const pcard = (route, t, has, todo) => `<div class="kb-page-card"><div class="kb-page-head"><strong>${t}</strong>${go(route)}</div>
+    <div class="kb-page-row"><span>${L('មានអ្វី', 'What is there')}</span><div>${has}</div></div>
+    <div class="kb-page-row"><span>${L('ធ្វើអ្វី', 'What you do')}</span><div>${todo}</div></div></div>`;
+  const stat = (v, t) => `<div class="kb-stat"><div class="kb-stat-v">${v}</div><div class="kb-stat-t">${t}</div></div>`;
+  const thr = k => SetupData.thresholds().find(t => t.key === k) || {};
+
+  const GEN = {
+    g_intro() {
+      const m = DataService.getMonth(), rows = GenReport.rows(), ms = GenMeter.list();
+      const edc = rows.filter(r => r.src === 'EDC').length, ipp = rows.filter(r => r.src === 'IPPs').length;
+      return `
+        <div class="kb-intro-banner">
+          <div class="kb-intro-icon">${UI.icon('zap')}</div>
+          <div><strong>${L('នាយកដ្ឋានផលិតកម្មក្នុង ELMS', 'The Generation Dept in ELMS')}</strong>
+          ${p(L('នាយកដ្ឋានផលិតកម្មកត់ត្រារោងចក្រ និងនាឡិកាស្ទង់ បញ្ចូលថាមពលបញ្ចេញសុទ្ធប្រចាំខែ ពិនិត្យ Main/Backup ដកថាមពលតេស្ត និងថាមពលមុនថ្ងៃដំណើរការពាណិជ្ជកម្ម (COD) ហើយបញ្ជាក់ថាមពលចេញ ដើម្បីប្រគល់ទៅនាយកដ្ឋានបញ្ជូន។',
+            'The Generation Dept records the plants and meters, enters the monthly net energy dispatched, checks Main/Backup, takes out test energy and energy before the commercial operation date (COD), and confirms energy out to hand it to the Transmission Dept.'))}</div>
+        </div>` +
+        `<div class="kb-stat-row">
+          ${stat(rows.length, L(`រោងចក្រ និងប្រភពនាំចូល · EDC ${edc} · IPP ${ipp}`, `Plants and import sources · EDC ${edc} · IPP ${ipp}`))}
+          ${stat(ms.length, L('នាឡិកាស្ទង់ក្នុង ELMS', 'Meters in ELMS'))}
+          ${stat(GenFormula.lib().length, L('រូបមន្តក្នុងបណ្ណាល័យ', 'Formulas in the library'))}
+          ${stat(GenReport.locked(m) ? L('បានបញ្ជាក់', 'Confirmed') : L('មិនទាន់បញ្ជាក់', 'Not confirmed'), UI.monthLabel(m))}
+        </div>` +
+        tip(L('នាយកដ្ឋានផលិតកម្មមិនគណនា Loss ទេ។ ថាមពលចេញដែលបានបញ្ជាក់ ជាចំណុចចាប់ផ្តើមនៃ Loss ខ្សែបញ្ជូន។', 'The Generation Dept does not calculate loss. The confirmed energy out is where transmission line loss starts.')) +
+        h3(L('ការងារ ៣ ក្រុម', 'Three groups of work')) +
+        row([
+          plain(L('ទិន្នន័យមេ', 'Master data'), L('រោងចក្រ និងនាឡិកាស្ទង់៖ បង្កើតម្តង ហើយកែប្រែពេលមានការផ្លាស់ប្តូរ។', 'Plants and meters: created once, changed when something changes.')),
+          plain(L('ការងារប្រចាំខែ', 'Monthly work'), L('របាយការណ៍ប្រចាំខែ Main/Backup ស្ថានភាពតាមថ្ងៃ ថាមពលចេញ និងការបញ្ជាក់ប្រចាំខែ។', 'Monthly report, Main/Backup, status by date, energy out and monthly confirmation.')),
+          plain(L('ការកំណត់', 'Settings'), L('លេខកូដស្រង់អំណាន តារាងតម្លៃ រូបមន្ត កម្រិតជូនដំណឹង និង Audit log។', 'Reading codes, tariff tables, formulas, alert thresholds and the audit log.')),
+        ]);
+    },
+
+    g_month() {
+      const mb = thr('gen_mb'), miss = thr('gen_miss');
+      return p(L('លំដាប់ការងាររបស់នាយកដ្ឋានផលិតកម្ម ក្នុងមួយខែ។ ចុច «បើកទំព័រ» ដើម្បីទៅកន្លែងធ្វើការងារនោះ។', 'The Generation Dept\'s work in one month, in order. Click "Open page" to go where the step is done.')) +
+        steps([
+          `<strong>${L('ទិន្នន័យនាឡិកាស្ទង់ចូល', 'Meter data comes in')}</strong> — ${L(`នាឡិកាស្ទង់ភ្ជាប់ HES ផ្ញើទិន្នន័យដោយស្វ័យប្រវត្តិ។ នាឡិកាស្ទង់ Offline បញ្ចូលអំណាននៅចុងខែ ម៉ោង ២៤:០០។ បើគ្មានអំណានលើស ${miss.days} ថ្ងៃ ប្រព័ន្ធលើកការជូនដំណឹង។`, `Meters on HES send their data automatically. Offline meters are read at month end, 24:00. With no reading after ${miss.days} days an alert is raised.`)} ${go('/meter/manual')}`,
+          `<strong>${L('បញ្ចូលថាមពលបញ្ចេញសុទ្ធ', 'Enter net energy dispatched')}</strong> — ${L('មួយតម្លៃ kWh ក្នុងមួយរោងចក្រ ក្នុងមួយខែ។ ប្រព័ន្ធព្រមាន បើតម្លៃខុសពីខែមុន ឬផែនការច្រើន។', 'One kWh value per plant per month. The system warns when a value is far from last month or the plan.')} ${go('/gen/report')}`,
+          `<strong>${L('ពិនិត្យ Main/Backup', 'Check Main/Backup')}</strong> — ${L(`ខុសគ្នាលើស ${mb.pct}% និង ${n0(mb.kwh)} kWh លើកការជូនដំណឹង។ ដោះស្រាយ ហើយបិទការជូនដំណឹង មុនបញ្ជាក់ខែ។`, `A difference above ${mb.pct}% and ${n0(mb.kwh)} kWh raises an alert. Clear it and close the alert before confirming the month.`)} ${go('/gen/main-backup')}`,
+          `<strong>${L('ពិនិត្យស្ថានភាពតាមថ្ងៃ', 'Check status by date')}</strong> — ${L('រោងចក្រកំពុងតេស្ត ឬមុនថ្ងៃ COD៖ ថាមពលនៃថ្ងៃទាំងនោះត្រូវដកចេញពីថាមពលចេញ។', 'A plant in testing or before its COD: the energy of those days is taken out of energy out.')} ${go('/gen/test-cod')}`,
+          `<strong>${L('ពិនិត្យថាមពលចេញ', 'Check energy out')}</strong> — ${L('ថាមពលចេញតាមរូបមន្តរោងចក្រ និង «ពិនិត្យនៅ GS» ធៀបថាមពលទទួលនៅចំណុចភ្ជាប់ GS (កម្រិត 0.4%)។', 'Energy out by the plant formula, and "Check at GS" against the energy received at the GS connection point (0.4% limit).')} ${go('/gen/energy-out')}`,
+          `<strong>${L('បញ្ជាក់ខែ', 'Confirm the month')}</strong> — ${L('ពិនិត្យជួររោងចក្រនីមួយៗ ហើយចុច «បញ្ជាក់ខែ»។ ប្រព័ន្ធកត់ឈ្មោះ និងពេល ហើយប្រគល់ថាមពលចេញទៅនាយកដ្ឋានបញ្ជូន។', 'Review each plant row and click "Confirm month". The system records who and when, and hands energy out to the Transmission Dept.')} ${go('/gen/confirm')}`,
+        ]) +
+        tip(L('ក្រោយបញ្ជាក់ បើត្រូវកែប្រែតម្លៃ ត្រូវបើកខែវិញ ដោយបញ្ចូលមូលហេតុ។ ការកែប្រែទាំងអស់កត់ក្នុង Audit log។', 'After confirmation, changing a value needs the month reopened with a reason. Every change is written to the audit log.'));
+    },
+
+    g_pages() {
+      const mb = thr('gen_mb');
+      return p(L('ទំព័រទាំង ៧ ក្រោមម៉ឺនុយ ផលិតកម្ម។', 'The seven pages under the Generation menu.')) +
+        h3(L('ទិន្នន័យមេ', 'Master data')) +
+        pcard('/gen/plants', i18n.t('pg_gen_plants'),
+          L('បញ្ជីរោងចក្រ EDC រោងចក្រ IPP និងប្រភពនាំចូល ជាមួយនាឡិកាស្ទង់ ផែនការឆ្នាំ តម្លៃខែ សរុបពីដើមឆ្នាំ អត្រាធៀបផែនការ និងស្ថានភាព។', 'The list of EDC plants, IPP plants and import sources, with meters, annual plan, month value, year to date, rate against plan and status.'),
+          L('បង្កើត ឬកែប្រែរោងចក្រ៖ លេខកូដ ឈ្មោះ ប្រភព ប្រភេទ ខេត្ត ក្រុមហ៊ុន អានុភាព (MW) តង់ស្យុងភ្ជាប់ ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV លេខកិច្ចសន្យាទិញលក់ថាមពល (PPA) ផែនការ Register និងតារាងតម្លៃ រូបមន្តថាមពលចេញ និងនាឡិកាស្ទង់ Main/Backup។ ការប្តូរផែនការត្រូវមានមូលហេតុ។', 'Create or edit a plant: code, name, source, type, province, company, capacity (MW), connection voltage, direct supply 22/35 kV, Power Purchase Agreement (PPA) number, plan, registers and tariffs, the energy-out formula and its Main/Backup meters. A plan change needs a reason.')) +
+        pcard('/gen/meters', i18n.t('pg_gen_meters'),
+          L('នាឡិកាស្ទង់ទាំងអស់ ពី OMMD និងដែលបង្កើតក្នុង ELMS៖ លេខសេរី ម៉ាក ប្រភេទ រោងចក្រ ចំណុចវាស់ តួនាទី តម្លៃវិលខួប និងវិធីទទួលទិន្នន័យ។', 'All meters, from OMMD and created in ELMS: serial, brand, type, plant, metering point, role, rollover value and how data comes in.'),
+          L('បង្កើតនាឡិកាស្ទង់ (ខ្ទង់អំណាន ខ្ទង់ទសភាគ Register ថ្ងៃដំឡើង អំណានដំបូង បិទសំណរដោយ) ភ្ជាប់វាទៅរោងចក្រ និងប្តូរ Main ↔ Backup ចាប់ពីថ្ងៃកំណត់។', 'Create a meter (reading digits, decimals, registers, install date, first reading, sealed by), map it to a plant and swap Main ↔ Backup from a set date.')) +
+        h3(L('ការងារប្រចាំខែ', 'Monthly work')) +
+        pcard('/gen/report', i18n.t('pg_gen_report'),
+          L('តារាងថាមពលបញ្ចេញសុទ្ធក្នុងប្រព័ន្ធបញ្ជូនជាតិ តាមរោងចក្រ និងខែ សរុប EDC និង IPP ធៀបផែនការ។', 'The table of net energy dispatched into the national grid by plant and month, with EDC and IPP totals against the plan.'),
+          L('ចុចលើក្រឡា ដើម្បីបញ្ចូល ឬកែប្រែតម្លៃ kWh។ ខែដែលបានបញ្ជាក់ កែប្រែមិនបាន។', 'Click a cell to enter or change the kWh value. A confirmed month cannot be changed.')) +
+        pcard('/gen/main-backup', i18n.t('pg_gen_mb'),
+          L('Main និង Backup នៃចំណុចវាស់នីមួយៗ ភាពខុសគ្នា kWh និង % ជាមួយពណ៌ស្ថានភាព។', 'Main and Backup of each metering point, the difference in kWh and %, with a status colour.'),
+          L(`ពិនិត្យជួរលើស ${mb.pct}% និង ${n0(mb.kwh)} kWh៖ រកមូលហេតុ (មេគុណ Register វិលខួប ឬនាឡិកាស្ទង់ខូច) ទទួលស្គាល់ ហើយបិទការជូនដំណឹង។`, `Check rows above ${mb.pct}% and ${n0(mb.kwh)} kWh: find the cause (multiplier, register rollover or a faulty meter), acknowledge and close the alert.`)) +
+        pcard('/gen/test-cod', i18n.t('pg_gen_test'),
+          L('ប្រវត្តិស្ថានភាពរោងចក្រ៖ តេស្ត → ដំណើរការពាណិជ្ជកម្ម (COD) → ផ្អាក → ឈប់ប្រើ ជាមួយថ្ងៃចាប់ផ្តើម។', 'Plant status history: testing → commercial operation (COD) → suspended → retired, with start dates.'),
+          L('បន្ថែមស្ថានភាពថ្មី និងថ្ងៃ។ ELMS ប្រើស្ថានភាពដែលមានប្រសិទ្ធភាពនៅថ្ងៃនីមួយៗ ដើម្បីដកថាមពលតេស្ត និងមុន COD។', 'Add a new status and date. ELMS uses the status in force on each day to take out test energy and energy before COD.')) +
+        pcard('/gen/energy-out', i18n.t('pg_gen_out'),
+          L('ថាមពលចេញរបស់រោងចក្រនីមួយៗ តាមរូបមន្ត ថាមពលតេស្ត មុន COD ថ្ងៃអំណាន និង «ពិនិត្យនៅ GS»។', 'Each plant\'s energy out by its formula, test energy, before COD, reading date and "Check at GS".'),
+          L('ពិនិត្យរោងចក្រដែល «ពិនិត្យនៅ GS» លើស 0.4% ឬទិន្នន័យបាត់ មុនបញ្ជាក់។', 'Check plants where "Check at GS" is above 0.4% or data is missing, before confirming.')) +
+        pcard('/gen/confirm', i18n.t('pg_gen_confirm'),
+          L('មួយជួរក្នុងមួយរោងចក្រ៖ ថាមពលចេញ ស្ថានភាពទិន្នន័យ និងការជូនដំណឹង Main/Backup ដែលនៅបើក។', 'One row per plant: energy out, data status and open Main/Backup alerts.'),
+          L('ចុច «បញ្ជាក់ខែ» ពេលគ្មានការជូនដំណឹងនៅបើក។ ថាមពលចេញប្រគល់ទៅនាយកដ្ឋានបញ្ជូន។', 'Click "Confirm month" when no alert is open. Energy out is handed to the Transmission Dept.'));
+    },
+
+    g_formulas() {
+      const m = DataService.getMonth(), mL = UI.monthLabel(m);
+      const ex = s => `${L('គំរូគណនា', 'Example')} ${mL}: ${s}`;
+      const r = SetupData.manualRows(m).find(x => x.dept === 'gen' && !x.waiting && x.kwh !== undefined && x.kwh !== null);
+      const all = DataService.genEnergy(m).filter(x => !x.agg);
+      const g = all.find(x => x.test > 0) || all[0];
+      const fx = GenFormula.lib()[0], fc = fx && GenFormula.fxCurrent(fx.id);
+      const mb = DataService.mainBackup(m).find(x => x.main !== null);
+      const gm = GenMeter.list().find(x => x.digits);
+      const pl = GenReport.rows().find(x => x.plan && GenReport.ytd(x, m));
+      const th = thr('gen_mb');
+      return p(L('រូបមន្តដែលនាយកដ្ឋានផលិតកម្មប្រើ។ រូបមន្តថាមពលចេញ កំណត់ក្នុង ការកំណត់ › រូបមន្ត ហើយរោងចក្រជ្រើសរូបមន្តក្នុងទម្រង់រោងចក្រ។', 'The formulas the Generation Dept uses. Energy-out formulas are set in Settings › Formulas, and each plant chooses its formula in the plant form.')) +
+        (r ? formula(L('ថាមពលពីអំណាន', 'Energy from readings'), L('ថាមពល = (អំណានថ្មី − អំណានមុន) × មេគុណ', 'Energy = (new − previous) × multiplier'), L('មេគុណ = CT × VT។ សម្រាប់នាឡិកាស្ទង់បញ្ចូលដោយដៃ ឬ Handheld។', 'Multiplier = CT × VT. For meters entered by hand or Handheld.'),
+          ex(`${r.node} · (${n2(r.cur)} − ${n2(r.prev)}) × ${n0(r.mult)} = <strong>${n0(r.kwh)} kWh</strong>`)) : '') +
+        formula(L('ពេលវិលខួប', 'At rollover'), L('ថាមពល = (តម្លៃវិលខួប − អំណានមុន + អំណានថ្មី) × មេគុណ', 'Energy = (rollover value − previous + new) × multiplier'), L('តម្លៃវិលខួបមកពីខ្ទង់អំណាន និងខ្ទង់ទសភាគ នៃនាឡិកាស្ទង់។', 'The rollover value comes from the meter\'s reading digits and decimals.'),
+          gm ? `${UI.esc(gm.serial)} · ${gm.digits} ${L('ខ្ទង់', 'digits')}, ${gm.dec || 0} ${L('ទសភាគ', 'decimals')} → <strong>${GenMeter.rollover(gm.digits, gm.dec).toLocaleString('en-US')}</strong>` : '') +
+        (fc ? formula(L('ថាមពលចេញតាមរូបមន្តរោងចក្រ', 'Energy out by plant formula'), `${L('ថាមពលចេញ', 'Energy out')} = ${GenFormula.expr(fc.terms)}`, `${fx.id} · ${UI.esc(fx.name || '')} · ${fc.ver}. ` + L('រូបមន្តមានកំណែ និងថ្ងៃចាប់ផ្តើម៖ ខែនីមួយៗប្រើកំណែដែលមានប្រសិទ្ធភាព។', 'Formulas have versions and start dates: each month uses the version in force.')) : '') +
+        (g ? formula(L('ថាមពលចេញ ក្រោយដកតេស្ត និងមុន COD', 'Energy out after test and before COD'), L('ថាមពលចេញ = ថាមពលតាមរូបមន្ត − ថាមពលតេស្ត − ថាមពលមុន COD', 'Energy out = energy by formula − test energy − energy before COD'), '',
+          ex(`${g.code} · ${n0(g.phys)} − ${n0(g.test)} − ${n0(g.preCod)} = <strong>${n0(g.billable)} kWh</strong>`)) : '') +
+        (mb ? formula(L('ភាពខុសគ្នា Main/Backup', 'Main/Backup difference'), L('ខុសគ្នា % = (Main − Backup) ÷ Main × 100', 'Difference % = (Main − Backup) ÷ Main × 100'), L(`លើស ${th.pct}% និង ${n0(th.kwh)} kWh លើកការជូនដំណឹង។`, `Above ${th.pct}% and ${n0(th.kwh)} kWh raises an alert.`),
+          ex(`${mb.plant} ${mb.pair} · (${n0(mb.main)} − ${n0(mb.backup)}) ÷ ${n0(mb.main)} × 100 = <strong>${n2(mb.diff)}%</strong>`)) : '') +
+        formula(L('ពិនិត្យនៅ GS', 'Check at GS'), L('ខុសគ្នា % = (ថាមពលចេញ − ថាមពលទទួលនៅ GS) ÷ ថាមពលចេញ × 100', 'Difference % = (energy out − energy received at the GS) ÷ energy out × 100'), L('លើស 0.4% ត្រូវពិនិត្យ។ រោងចក្រផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV មិនឆ្លង GS ទេ។', 'Above 0.4% needs checking. Plants on direct supply 22/35 kV do not pass through a GS.'), '') +
+        (pl ? formula(L('អត្រាធៀបផែនការ', 'Rate against plan'), L('អត្រា % = សរុបពីដើមឆ្នាំ ÷ ផែនការឆ្នាំ × 100', 'Rate % = year to date ÷ annual plan × 100'), '',
+          ex(`${UI.esc(pl.name)} · ${n0(GenReport.ytd(pl, m))} ÷ ${n0(pl.plan)} × 100 = <strong>${n2(GenReport.ytd(pl, m) / pl.plan * 100)}%</strong>`)) : '');
+    },
+
+    g_alerts() {
+      const mb = thr('gen_mb'), miss = thr('gen_miss');
+      const sw = (color, t, d) => `<div class="kb-color-row"><div class="kb-color-swatch" style="background:${color}"></div><div><strong>${t}</strong>${p(d)}</div></div>`;
+      return h3(L('ការជូនដំណឹងរបស់ផលិតកម្ម', 'Generation alerts')) +
+        table([L('ការជូនដំណឹង', 'Alert'), L('កម្រិត', 'Limit'), L('ផ្ញើទៅ', 'Sent to'), L('ចាប់ពី', 'Since')], [
+          [i18n.t(mb.alert), `${mb.pct}% · ${n0(mb.kwh)} kWh`, i18n.t(mb.to), mb.since],
+          [i18n.t(miss.alert), L(`${miss.days} ថ្ងៃ`, `${miss.days} days`), i18n.t(miss.to), miss.since],
+        ]) +
+        steps([
+          `<strong>${i18n.t('al_st_new')}</strong> — ${L('ELMS លើកការជូនដំណឹង ពេលតម្លៃលើសកម្រិត។', 'ELMS raises the alert when a value passes the limit.')}`,
+          `<strong>${i18n.t('al_st_ack')}</strong> — ${L('នាយកដ្ឋានផលិតកម្មទទួលស្គាល់ ជាមួយមូលហេតុ។', 'The Generation Dept acknowledges it, with a reason.')}`,
+          `<strong>${i18n.t('al_st_closed')}</strong> — ${L('ក្រោយដោះស្រាយ នាយកដ្ឋានផលិតកម្មបិទការជូនដំណឹង។ គ្រប់ជំហានកត់ក្នុង Audit log។', 'Once cleared, the Generation Dept closes the alert. Every step is written to the audit log.')}`,
+        ]) +
+        tip(L('ខែមិនអាចបញ្ជាក់បាន ពេលការជូនដំណឹង Main/Backup នៅបើក។ «ពិនិត្យនៅ GS» លើស 0.4% បង្ហាញជាពណ៌លឿងក្នុង ថាមពលចេញ។', 'The month cannot be confirmed while a Main/Backup alert is open. "Check at GS" above 0.4% shows in amber in Energy out.')) +
+        h3(L('ស្ថានភាពទិន្នន័យ', 'Data status')) +
+        `<div class="kb-color-guide">
+          ${sw('var(--c-success)', i18n.t('st_measured'), L('វាស់ដោយនាឡិកាស្ទង់ តាម HES។', 'Measured by a meter on HES.'))}
+          ${sw('var(--c-info)', i18n.t('st_manual'), L('បញ្ចូលដោយដៃ ឬ Handheld មានឈ្មោះ និងពេល។', 'Entered by hand or Handheld, with who and when.'))}
+          ${sw('var(--c-warning)', i18n.t('st_estimated'), L('ប៉ាន់ស្មាន ត្រូវពិនិត្យមុនបញ្ជាក់ខែ។', 'Estimated; checked before the month is confirmed.'))}
+          ${sw('var(--c-error)', i18n.t('st_missing'), L('គ្មានទិន្នន័យ · មិនបង្ហាញជា 0។', 'No data · never shown as 0.'))}
+        </div>` +
+        h3(L('ស្ថានភាពរោងចក្រ', 'Plant status')) +
+        table([L('ស្ថានភាព', 'Status'), L('អត្ថន័យ', 'Meaning'), L('ថាមពលចេញ', 'Energy out')], [
+          [i18n.t('st_testing'), L('រោងចក្រកំពុងតេស្ត មុនដំណើរការពាណិជ្ជកម្ម។', 'The plant is testing, before commercial operation.'), L('ដកចេញ', 'Taken out')],
+          [i18n.t('st_commercial'), L('ចាប់ពីថ្ងៃ COD។', 'From the COD date.'), L('រាប់បញ្ចូល', 'Counted')],
+          [i18n.t('st_suspended'), L('ផ្អាកដំណើរការ។', 'Operation suspended.'), L('គ្មាន', 'None')],
+          [i18n.t('st_retired'), L('ឈប់ប្រើជាស្ថាពរ។', 'Retired for good.'), L('គ្មាន', 'None')],
+        ]);
+    },
+
+    g_setup() {
+      return p(L('ការកំណត់សម្រាប់នាយកដ្ឋានផលិតកម្ម មាន ៥ ផ្នែក តាមលំដាប់នេះ។', 'Settings for the Generation Dept has five parts, in this order.')) +
+        pcard('/setup/registers', i18n.t('pg_setup_regs'),
+          L(`បញ្ជីលេខកូដស្រង់អំណាន (${GenConf.regs().length})៖ ផ្ទាក់នាឡិកា (kWh ឬ kVar) លេខកូដ និងចំណាំ។ នាឡិកាស្ទង់ រូបមន្ត និងតារាងតម្លៃ ជ្រើសលេខកូដពីបញ្ជីនេះ។`, `The list of reading codes (${GenConf.regs().length}): meter unit (kWh or kVar), code and note. Meters, formulas and tariff tables pick their codes from this list.`),
+          L('បន្ថែម ឬកែប្រែលេខកូដ។ លេខកូដដែលកំពុងប្រើ កែប្រែមិនបាន ហើយបង្ហាញកន្លែងដែលប្រើ។', 'Add or edit a code. A code in use cannot be changed, and shows where it is used.')) +
+        pcard('/setup/tariffs', i18n.t('pg_setup_tariffs'),
+          L(`តារាងតម្លៃ (${GenConf.tariffs().length})៖ ក្រុមហ៊ុន លេខកូដ ឈ្មោះ ថ្នាក់អតិថិជន ការគណនា រូបិយប័ណ្ណ និងចំណាំ។`, `Tariff tables (${GenConf.tariffs().length}): company, code, name, customer class, calculation, currency and note.`),
+          L('ចុចលើជួរ ដើម្បីបើក។ បន្ថែមអត្រាតាមថ្ងៃប្រសិទ្ធភាព ថាមពល អត្រា និងគណនី។ «ប្រវត្តិកែប្រែ» បង្ហាញអ្នកណាកែប្រែអ្វី។', 'Click a row to open it. Add rates by effective date, energy, rate and account. "Change history" shows who changed what.')) +
+        pcard('/setup/formulas', i18n.t('pg_setup_formulas'),
+          L(`បណ្ណាល័យរូបមន្តថាមពលចេញ (${GenFormula.lib().length})៖ រូបមន្តនីមួយៗមានកំណែ ថ្ងៃចាប់ផ្តើម និងរោងចក្រដែលប្រើ។`, `The energy-out formula library (${GenFormula.lib().length}): each formula has versions, start dates and the plants that use it.`),
+          L('បង្កើតរូបមន្ត កំណែថ្មី កែប្រែ ឬប្តូរឈ្មោះ។ ការកែប្រែកំណែដែលកំពុងប្រើ រក្សាទុកជាកំណែថ្មី។ រោងចក្រជ្រើសរូបមន្តក្នុងទម្រង់រោងចក្រ។', 'Create a formula, a new version, edit or rename. Editing the version in force saves a new version. A plant chooses its formula in the plant form.')) +
+        pcard('/setup/thresholds', i18n.t('pg_setup_thresh'),
+          L('កម្រិតជូនដំណឹង Main/Backup និងអំណានបាត់ ជាមួយអ្នកទទួល។', 'Alert limits for Main/Backup and missing readings, with who receives them.'),
+          L('ប្តូរកម្រិត % kWh ឬចំនួនថ្ងៃ។ ការប្តូរត្រូវមានមូលហេតុ និងថ្ងៃចាប់ផ្តើម។', 'Change a % or kWh limit or a number of days. A change needs a reason and a start date.')) +
+        pcard('/setup/audit', i18n.t('pg_setup_audit'),
+          L('គ្រប់ការកែប្រែរបស់ផលិតកម្ម ថ្មីបំផុតនៅខាងលើ៖ ពេល អ្នកប្រើ សកម្មភាព និងគោលដៅ។', 'Every Generation change, newest first: time, user, action and target.'),
+          L('ចុច «លម្អិត →» ដើម្បីមើលតម្លៃមុន → ក្រោយ មូលហេតុ និងឯកសារយោង។ Audit log កែប្រែមិនបាន។', 'Click "Details →" to see the before → after values, the reason and the reference. The audit log cannot be edited.'));
+    },
+
+    g_glossary() {
+      const G = [
+        [L('ថាមពលបញ្ចេញសុទ្ធ', 'Net energy dispatched'), L('ថាមពលដែលរោងចក្របញ្ចេញចូលប្រព័ន្ធបញ្ជូនជាតិក្នុងមួយខែ។', 'The energy a plant sends into the national grid in a month.')],
+        [L('ថាមពលចេញ', 'Energy out'), L('ថាមពលតាមរូបមន្តរោងចក្រ ក្រោយដកថាមពលតេស្ត និងមុន COD។ ប្រគល់ទៅនាយកដ្ឋានបញ្ជូន។', 'Energy by the plant formula after test energy and energy before COD are taken out. Handed to the Transmission Dept.')],
+        ['IPP', L('ក្រុមហ៊ុនផលិតថាមពលឯករាជ្យ (Independent Power Producer)៖ រោងចក្រឯកជនដែល EDC ទិញថាមពល។', 'Independent Power Producer: a private plant EDC buys energy from.')],
+        ['PPA', L('កិច្ចសន្យាទិញលក់ថាមពល (Power Purchase Agreement) រវាង EDC និង IPP។', 'Power Purchase Agreement between EDC and an IPP.')],
+        ['COD', L('ថ្ងៃដំណើរការពាណិជ្ជកម្ម (Commercial Operation Date)។ ថាមពលមុនថ្ងៃនេះដកចេញ។', 'Commercial Operation Date. Energy before this date is taken out.')],
+        ['BESS', L('ប្រព័ន្ធស្តុកថាមពលដោយថ្ម (Battery Energy Storage System)។', 'Battery Energy Storage System.')],
+        [L('ថាមពលតេស្ត', 'Test energy'), L('ថាមពលពេលរោងចក្រតេស្ត ដកចេញពីថាមពលចេញ។', 'Energy while the plant is testing, taken out of energy out.')],
+        ['Main / Backup', L('នាឡិកាស្ទង់ពីរ វាស់ចំណុចដូចគ្នា ដើម្បីពិនិត្យគ្នាទៅវិញទៅមក។', 'Two meters measuring the same point, to check each other.')],
+        [L('ចំណុចវាស់', 'Metering point'), L('កន្លែងដែលនាឡិកាស្ទង់វាស់ថាមពលរបស់រោងចក្រ។', 'Where a meter measures the plant\'s energy.')],
+        [L('មេគុណ', 'Multiplier'), L('CT × VT · ថាមពល = ភាពខុសគ្នាអំណាន × មេគុណ។', 'CT × VT · energy = reading difference × multiplier.')],
+        [L('តម្លៃវិលខួប', 'Rollover value'), L('អំណានខ្ពស់បំផុត មុននាឡិកាស្ទង់ត្រឡប់ទៅ 0។', 'The highest reading before the meter returns to 0.')],
+        [L('លេខកូដស្រង់អំណាន', 'Reading code'), L('ផ្ទាក់នាឡិកា (kWh ឬ kVar) និងលេខកូដ ដែលនាឡិកាស្ទង់ រូបមន្ត និងតារាងតម្លៃប្រើ។', 'Meter unit (kWh or kVar) and code used by meters, formulas and tariff tables.')],
+        [L('តារាងតម្លៃ', 'Tariff table'), L('អត្រាតាមថ្ងៃប្រសិទ្ធភាព សម្រាប់ក្រុមហ៊ុន និងថ្នាក់អតិថិជនមួយ។', 'Rates by effective date for one company and customer class.')],
+        [L('ថ្នាក់អតិថិជន', 'Customer class'), L('IPP · នាំចូល · រោងចក្រ EDC។', 'IPP · import · EDC plant.')],
+        ['Wheeling', L('ថាមពលឆ្លងកាត់បណ្តាញទៅកន្លែងផ្សេង ដកចេញក្នុងរូបមន្តរោងចក្រ។', 'Energy passed through the network to another party, taken out in the plant formula.')],
+        [L('ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV', 'Direct supply 22/35 kV'), L('រោងចក្រភ្ជាប់ផ្ទាល់ចែកចាយ មិនឆ្លង GS។', 'A plant connected straight to distribution, not through a GS.')],
+        ['HES', L('ប្រព័ន្ធទទួលទិន្នន័យនាឡិកាស្ទង់ពីចម្ងាយ។', 'Head-end system that reads meters remotely.')],
+        [L('នាឡិកាស្ទង់ Offline', 'Offline meter'), L('មិនភ្ជាប់ HES · ស្រង់ដោយដៃ ឬ Handheld។', 'Not on HES · read by hand or Handheld.')],
+        ['GS', L('អនុស្ថានីយ៍ 230/115/22 kV ដែលរោងចក្រភ្ជាប់។', 'The 230/115/22 kV substation a plant connects to.')],
+        [L('ថ្ងៃកត់ ២៤:០០', 'Cut-off 24:00'), L('ពេលកត់អំណានចុងខែ។', 'The month-end reading time.')],
+      ];
+      return table([L('ពាក្យ', 'Term'), L('អត្ថន័យ', 'Meaning')], G.map(x => [`<strong>${x[0]}</strong>`, x[1]]));
+    },
+
+    g_faq() {
+      const mb = thr('gen_mb'), miss = thr('gen_miss');
+      const Q = [
+        [L('ហេតុអ្វីបញ្ជាក់ខែមិនបាន?', 'Why can I not confirm the month?'), L('ការជូនដំណឹង Main/Backup នៅបើក ឬរោងចក្រខ្វះតម្លៃ។ មើលជួរក្នុង ការបញ្ជាក់ប្រចាំខែ ហើយបិទការជូនដំណឹងសិន។', 'A Main/Backup alert is still open, or a plant has no value. Look at the rows in Monthly confirmation and close the alert first.')],
+        [L('Main និង Backup ខុសគ្នាច្រើន ត្រូវធ្វើអ្វី?', 'Main and Backup differ a lot. What do I do?'), L(`ពិនិត្យមេគុណ (CT × VT) Register វិលខួប និងថ្ងៃអំណាន។ បើនាឡិកាស្ទង់ Main ខូច ប្តូរ Main ↔ Backup ក្នុង នាឡិកាស្ទង់រោងចក្រ ចាប់ពីថ្ងៃខូច។ កម្រិតបច្ចុប្បន្ន ${mb.pct}% និង ${n0(mb.kwh)} kWh។`, `Check the multiplier (CT × VT), register rollover and reading date. If the Main meter is faulty, swap Main ↔ Backup in Plant meters from the day it failed. The current limit is ${mb.pct}% and ${n0(mb.kwh)} kWh.`)],
+        [L('រោងចក្រថ្មីកំពុងតេស្ត ត្រូវបញ្ចូលយ៉ាងដូចម្តេច?', 'A new plant is testing. How do I enter it?'), L('បង្កើតរោងចក្រ ហើយក្នុង ស្ថានភាពតាមថ្ងៃ កំណត់ «តេស្ត» និងថ្ងៃ COD។ ថាមពលមុន COD ដកចេញពីថាមពលចេញដោយស្វ័យប្រវត្តិ។', 'Create the plant, then in Status by date set "Testing" and the COD date. Energy before COD is taken out of energy out automatically.')],
+        [L('នាឡិកាស្ទង់មិនភ្ជាប់ HES ត្រូវធ្វើអ្វី?', 'A meter is not on HES. What do I do?'), L(`បញ្ចូលអំណាននៅ ទិន្នន័យនាឡិកាស្ទង់ › បញ្ចូលដោយដៃ នៅចុងខែ ២៤:០០ ឬនាំចូលឯកសារ Handheld។ បើគ្មានអំណានលើស ${miss.days} ថ្ងៃ ការជូនដំណឹងត្រូវផ្ញើ។`, `Enter the reading in Meter Data › Manual at month end 24:00, or import a Handheld file. With no reading after ${miss.days} days an alert is sent.`)],
+        [L('ប្តូររូបមន្តរោងចក្រ ប៉ះពាល់ខែមុនទេ?', 'Does changing a plant formula change past months?'), L('ទេ។ ការកែប្រែរក្សាទុកជាកំណែថ្មី មានថ្ងៃចាប់ផ្តើម។ ខែមុនៗនៅប្រើកំណែចាស់។', 'No. A change is saved as a new version with a start date. Earlier months keep the old version.')],
+        [L('ហេតុអ្វីលេខកូដស្រង់អំណានកែប្រែមិនបាន?', 'Why can a reading code not be changed?'), L('លេខកូដនោះកំពុងប្រើក្នុងនាឡិកាស្ទង់ រូបមន្ត ឬតារាងតម្លៃ។ ទម្រង់បង្ហាញកន្លែងដែលប្រើ។ បង្កើតលេខកូដថ្មី បើត្រូវការ។', 'The code is used by a meter, a formula or a tariff table. The form shows where it is used. Create a new code if needed.')],
+        [L('ហេតុអ្វី GS ទទួលតិចជាងរោងចក្រផ្ញើ?', 'Why does the GS receive less than the plant sends?'), L('Loss ខ្សែរវាងរោងចក្រ និង GS និងភាពត្រឹមត្រូវនាឡិកាស្ទង់។ «ពិនិត្យនៅ GS» ក្នុង ថាមពលចេញ បង្ហាញភាពខុសគ្នា ធៀបកម្រិត 0.4%។', 'Line loss between the plant and the GS, and meter accuracy. "Check at GS" in Energy out shows the difference against the 0.4% limit.')],
+        [L('ហេតុអ្វីផលិតកម្មមិនគណនា Loss?', 'Why does Generation not calculate loss?'), L('ផលិតកម្មប្រគល់ថាមពលចេញ។ Loss ចាប់ផ្តើមពីថាមពលចេញ ទៅថាមពលចូល GS។', 'Generation hands over energy out. Loss starts from energy out to the energy into the GS.')],
+      ];
+      return `<div class="kb-faq-list">${Q.map(([q, a]) => `<div class="kb-faq-item"><div class="kb-faq-q">${QUESTION}<span>${q}</span></div><div class="kb-faq-a">${a}</div></div>`).join('')}</div>`;
+    },
+  };
+  Object.assign(CONTENT, GEN);
+
+  /* ═══ Department views: each department opens on its own guide ═══ */
+  const SETS = {
+    all: SECTIONS,
+    gen: [['g_intro', 'book'], ['g_month', 'clock'], ['g_pages', 'gen'], ['g_formulas', 'formula'], ['g_alerts', 'color'], ['g_setup', 'settings'], ['g_glossary', 'glossary'], ['g_faq', 'faq']],
+    trn: [['trn', 'trn'], ['month', 'clock'], ['formulas', 'formula'], ['status', 'color'], ['settings', 'settings'], ['glossary', 'glossary'], ['faq', 'faq']],
+    dst: [['dst', 'dst'], ['month', 'clock'], ['formulas', 'formula'], ['status', 'color'], ['settings', 'settings'], ['glossary', 'glossary'], ['faq', 'faq']],
+  };
+  const DEPT_OF = { role_gen: 'gen', role_trn: 'trn', role_dst: 'dst', role_prov: 'dst' };
+  function _ownDept() { const r = Access.role(); return (r && !Access.isAdmin() && DEPT_OF[r.role]) || 'all'; }
+  let _dept = null;
+  const cur = () => SETS[_dept || 'all'];
+  /* a section asked for by id (help buttons, links) opens in the view that has it */
+  const ALIAS = { gen: { intro: 'g_intro', gen: 'g_pages', month: 'g_month', formulas: 'g_formulas', status: 'g_alerts', settings: 'g_setup', glossary: 'g_glossary', faq: 'g_faq' } };
+  function _resolve(id) {
+    if (ALIAS[_dept] && ALIAS[_dept][id]) return ALIAS[_dept][id];
+    if (cur().some(s => s[0] === id)) return id;
+    const d = id.startsWith('g_') ? 'gen' : 'all';
+    _dept = d;
+    return id;
+  }
+  function _deptBar() {
+    const D = [['gen', L('ផលិតកម្ម', 'Generation')], ['trn', L('បញ្ជូន', 'Transmission')], ['dst', L('ចែកចាយ', 'Distribution')], ['all', L('ទាំងអស់', 'All')]];
+    return `<div class="kb-dept"><div class="kb-dept-label">${L('មគ្គុទ្ទេសក៍សម្រាប់', 'Guide for')}</div><div class="kb-dept-grid">${D.map(([k, t]) => `<button type="button" class="kb-dept-btn${_dept === k ? ' active' : ''}" data-dept="${k}">${t}</button>`).join('')}</div></div>`;
+  }
+
   /* ── render ── */
-  const title = id => i18n.t('kb_s_' + id);
+  const GT = {
+    g_intro: ['ផលិតកម្មក្នុង ELMS', 'Generation in ELMS'], g_month: ['មួយខែរបស់ផលិតកម្ម', 'A Generation month'],
+    g_pages: ['ទំព័រផលិតកម្ម', 'Generation pages'], g_formulas: ['រូបមន្តផលិតកម្ម', 'Generation formulas'],
+    g_alerts: ['ការជូនដំណឹង និងស្ថានភាព', 'Alerts and status'], g_setup: ['ការកំណត់ផលិតកម្ម', 'Generation settings'],
+    g_glossary: ['វាក្យសព្ទ', 'Glossary'], g_faq: ['សំណួរញឹកញាប់', 'FAQ'],
+  };
+  const title = id => GT[id] ? L(GT[id][0], GT[id][1]) : i18n.t('kb_s_' + id);
   function _toc() {
-    return SECTIONS.map(([id, ic]) => `<div class="kb-toc-item${_active === id && !_q ? ' active' : ''}" data-section="${id}"><span class="kb-toc-icon">${ico(ICO[ic])}</span><span class="kb-toc-label">${title(id)}</span></div>`).join('');
+    return cur().map(([id, ic]) => `<div class="kb-toc-item${_active === id && !_q ? ' active' : ''}" data-section="${id}"><span class="kb-toc-icon">${ico(ICO[ic])}</span><span class="kb-toc-label">${title(id)}</span></div>`).join('');
   }
   function _section(id) {
     return `<div class="kb-section-header"><h2 class="kb-section-title">${title(id)}</h2></div><div class="kb-section-body">${CONTENT[id]()}</div>`;
@@ -340,7 +567,7 @@ const KnowledgeScreen = (() => {
   }
   function _results(q) {
     const nq = norm(q), out = [];
-    SECTIONS.forEach(([id]) => {
+    cur().forEach(([id]) => {
       const plain = (title(id) + ' ' + CONTENT[id]().replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
       const h = typeof SearchKit !== 'undefined' ? SearchKit.hay(plain) : plain.toLowerCase();
       if (!h.includes(nq)) return;
@@ -355,7 +582,9 @@ const KnowledgeScreen = (() => {
   function mount(params) {
     const fromHash = (location.hash.split('?')[1] || '').match(/(?:^|&)s=([a-z]+)/);
     const want = (params && params.s) || (fromHash && fromHash[1]);
-    if (want && CONTENT[want]) { _active = want; _q = ''; }
+    const dHash = (location.hash.split('?')[1] || '').match(/(?:^|&)d=([a-z]+)/);
+    if (_dept === null || (dHash && SETS[dHash[1]])) { _dept = dHash && SETS[dHash[1]] ? dHash[1] : _ownDept(); if (!cur().some(x => x[0] === _active)) _active = cur()[0][0]; }
+    if (want && CONTENT[want]) { _active = _resolve(want); _q = ''; }
     const $c = document.getElementById('content');
     $c.innerHTML = `
       <div class="page-header"><div class="page-header-row"><div><h1>${i18n.t('kb_title')}</h1><p>${i18n.t('kb_sub')}</p></div></div></div>
@@ -363,6 +592,7 @@ const KnowledgeScreen = (() => {
         <aside class="kb-toc-panel">
           <div class="kb-search-wrap"><span class="kb-search-icon">${SEARCH}</span>
             <input class="kb-search-input" id="kb-search" type="search" placeholder="${UI.esc(i18n.t('kb_search'))}" autocomplete="off" value="${UI.esc(_q)}"></div>
+          <div id="kb-dept">${_deptBar()}</div>
           <nav class="kb-toc" id="kb-toc">${_toc()}</nav>
         </aside>
         <div class="kb-content-panel" id="kb-content-panel"><div id="kb-main-content">${_q ? _results(_q) : _section(_active)}</div></div>
@@ -372,6 +602,16 @@ const KnowledgeScreen = (() => {
     $s.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { _q = $s.value.trim(); _update(); }, 200); });
     $s.addEventListener('keydown', e => { if (e.key === 'Escape') { $s.value = ''; _q = ''; _update(); } });
     $c.querySelector('.kb-shell').addEventListener('click', e => {
+      const g = e.target.closest('[data-go]');
+      if (g) { Router.go(g.dataset.go); return; }
+      const d = e.target.closest('[data-dept]');
+      if (d) {
+        const ids = SETS[d.dataset.dept].map(x => x[0]);
+        const same = Object.entries(ALIAS.gen || {}).find(([a, b]) => a === _active || b === _active);
+        _dept = d.dataset.dept;
+        _active = ids.includes(_active) ? _active : (same && ids.includes(_dept === 'gen' ? same[1] : same[0])) ? (_dept === 'gen' ? same[1] : same[0]) : ids[0];
+        _q = ''; $s.value = ''; _update(); return;
+      }
       const el = e.target.closest('[data-section]');
       if (!el) return;
       _active = el.dataset.section; _q = ''; $s.value = '';
@@ -382,12 +622,13 @@ const KnowledgeScreen = (() => {
   }
   function _update() {
     document.getElementById('kb-toc').innerHTML = _toc();
+    document.getElementById('kb-dept').innerHTML = _deptBar();
     document.getElementById('kb-main-content').innerHTML = _q ? _results(_q) : _section(_active);
     _syncHash();
   }
   /* the open section is kept in the URL: #/knowledge?s=formulas */
   function _syncHash() {
-    const h = '#/knowledge?s=' + _active;
+    const h = '#/knowledge?s=' + _active + '&d=' + _dept;
     if (location.hash !== h) history.replaceState({ path: '/knowledge', params: { s: _active } }, '', h);
   }
 
