@@ -290,11 +290,13 @@ const GenerationScreen = (() => {
   }
   /* status periods by plant name: entered in ELMS; ODMPI COD date from the Planning Dept */
   function _periods(name) {
-    const base = name === 'ODMPI' ? [{ st: 'st_commercial', from: '2026-12-01', planned: true }] : [];
+    /* COD entered in the plant form starts status “commercial” */
+    const pl = GenReport.rows().find(p => p.name === name), cod = (pl && pl.cod) || (name === 'ODMPI' ? '2026-12-01' : '');
+    const base = cod ? [{ st: 'st_commercial', from: cod, planned: true }] : [];
     return base.concat((Storage.get('gen_status_extra') || {})[name] || []).sort((a, b) => a.from.localeCompare(b.from));
   }
   /* COD: the start date of status “commercial” in Status by date */
-  function _codOf(name) { const c = name && _periods(name).find(p => p.st === 'st_commercial'); return c ? c.from : ''; }
+  function _codOf(name) { const c = name && (_periods(name).find(p => p.planned) || _periods(name).find(p => p.st === 'st_commercial')); return c ? c.from : ''; }
   function _statusAt(name, date) {
     const ps = _periods(name).filter(e => e.from <= date);
     return ps.length ? ps[ps.length - 1] : null;
@@ -332,15 +334,12 @@ const GenerationScreen = (() => {
           <div class="form-group"><label class="form-label">${L('តង់ស្យុងភ្ជាប់', 'Connection voltage')} <span class="req">*</span></label><select class="form-input" id="pm-kv"><option value="">—</option>${GenReport.KVS.map(k => `<option value="${k}"${String(r.kv) === k ? ' selected' : ''}>${k} kV</option>`).join('')}</select></div>
           <div class="form-group"><label class="form-label">${L('ផ្គត់ផ្គង់ផ្ទាល់ 22 ឬ 35 kV', 'Direct supply 22 or 35 kV')} <span class="req">*</span></label><select class="form-input" id="pm-direct"><option value="">—</option><option value="no"${id && r.direct !== 'yes' ? ' selected' : ''}>${L('គ្មាន', 'No')}</option><option value="yes"${r.direct === 'yes' ? ' selected' : ''}>${L('មាន', 'Yes')}</option></select></div>
         </div>
-        <div class="gm-step">${L('ស្ថានភាព និងផែនការ', 'Status and plan')}</div>
+        <div class="gm-step">${L('COD និងផែនការ', 'COD and plan')}</div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label">${L('ស្ថានភាព និងថ្ងៃចាប់ផ្តើម', 'Status and start date')}</label><div class="form-input is-ro">${(() => { const s0 = id && _statusAt(r.name, _today()); return s0 ? i18n.t(s0.st) + ' · ' + L('ពី', 'from') + ' ' + s0.from : L('មិនទាន់កំណត់', 'Not set'); })()}</div><div class="form-hint">${L('កំណត់នៅ ស្ថានភាពតាមថ្ងៃ', 'Set in Status by date')}</div></div>
-          <div class="form-group"><label class="form-label">Commercial Operations Date (COD)</label><div class="form-input is-ro">${_codOf(r.name) || '—'}</div><div class="form-hint">${L('ថ្ងៃចាប់ផ្តើមស្ថានភាព «ពាណិជ្ជកម្ម» · ពីនាយកដ្ឋានផែនការ', 'Start of status “commercial” · from the Planning Dept')}</div></div>
-        </div>
-        <div class="form-row">
+          <div class="form-group"><label class="form-label">Commercial Operations Date (COD)</label><input class="form-input" id="pm-cod" type="date" value="${r.cod || _codOf(r.name) || ''}"><div class="form-hint">${L('ពីនាយកដ្ឋានផែនការ · ចាប់ផ្តើមស្ថានភាព «ពាណិជ្ជកម្ម»', 'From the Planning Dept · starts status “commercial”')}</div></div>
           <div class="form-group"><label class="form-label">${L('ផែនការប្រចាំឆ្នាំ ២០២៦ (kWh)', 'Annual plan 2026 (kWh)')} <span class="req">*</span></label><input class="form-input" id="pm-plan" inputmode="numeric" value="${r.plan === '' ? '' : r.plan}"><div class="form-hint" id="pm-plan-flag"></div></div>
-          <div class="form-group"><label class="form-label">${L('កំណត់សម្គាល់', 'Note')}</label><input class="form-input" id="pm-note" value="${UI.esc(r.note || '')}"></div>
         </div>
+        <div class="form-group"><label class="form-label">${L('កំណត់សម្គាល់', 'Note')}</label><input class="form-input" id="pm-note" value="${UI.esc(r.note || '')}"></div>
         ${id ? `<div class="form-group" id="pm-why-g" style="display:none"><label class="form-label">${L('មូលហេតុកែប្រែផែនការ', 'Reason for changing the plan')} <span class="req">*</span></label><input class="form-input" id="pm-planWhy"></div>` : ''}
         <div class="gm-step">${L('រូបមន្តថាមពលចេញ', 'Energy-out formula')} ${id ? '' : '<span class="req">*</span>'}</div>
         <div class="form-row" style="grid-template-columns:1fr 1fr">
@@ -353,8 +352,6 @@ const GenerationScreen = (() => {
           <button class="btn btn-ghost btn-sm" data-map-add>${UI.icon('plus')} ${L('ភ្ជាប់នាឡិកាស្ទង់ដែលមាន', 'Map an existing meter')}</button>
           <button class="btn btn-ghost btn-sm" data-map-new>${UI.icon('plus')} ${L('បង្កើតនាឡិកាស្ទង់ថ្មី', 'Create a new meter')}</button>
         </div>
-        <div class="rg-top gm-step"><span>${L('លេខកូដស្រង់អំណាន និងតារាងតម្លៃ', 'Reading codes and tariffs')} <span id="pm-tf-req">${r.src === 'IPPs' && !id ? '<span class="req">*</span>' : ''}</span></span><span class="rg-acts"><a class="link" data-pt-add>${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម', 'Add')}</a><a class="link" data-pt-del>${UI.icon('x', { cls: 'ic-inline' })} ${L('លុប', 'Delete')}</a></span></div>
-        <div class="rg-table pt-table" id="pm-tf"></div>
         <div id="pm-err"></div>
         <div class="muted-sm">${L('សញ្ញា', 'Fields with')} <span class="req">*</span> ${L('ពណ៌ក្រហម = ត្រូវបំពេញ', 'in red are required')}</div>
         
@@ -362,55 +359,48 @@ const GenerationScreen = (() => {
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     const $map = bd.querySelector('#pm-map');
-    /* tariff per register (System Configuration › Tariff tables); click a row, then Delete */
-    let pt = (r.tariffs || []).map(t => Object.assign({}, t)), ptSel = -1;
-    const ptRender = () => {
-      bd.querySelector('#pm-tf').innerHTML = `<div class="rg-row rg-h"><span>${L('លេខកូដស្រង់អំណាន', 'Reading code')} *</span><span>${L('តារាងតម្លៃ', 'Tariff')} *</span><span>${L('តម្លៃបច្ចុប្បន្ន', 'Current rate')}</span></div>` +
-        (pt.length ? pt.map((t, i) => { const rg = GenConf.reg(t.reg), tf = GenConf.tariff(t.tariff), rn = tf && GenConf.rateNow(tf);
-          return `<div class="rg-row${i === ptSel ? ' sel' : ''}" data-pt="${i}">
-          <select class="form-input pt-f" data-i="${i}" data-k="reg"><option value="">—</option>${GenConf.regs().map(x => `<option value="${x.code}"${x.code === t.reg ? ' selected' : ''}>${UI.esc(GenConf.regLabel(x.code))}</option>`).join('')}</select>
-          <select class="form-input pt-f" data-i="${i}" data-k="tariff"><option value="">—</option>${GenConf.tariffs().filter(x => !rg || x.unit === rg.unit).map(x => `<option value="${UI.esc(x.code)}"${x.code === t.tariff ? ' selected' : ''}>${UI.esc(x.code)} · ${UI.esc(x.name)}</option>`).join('')}</select>
-          <div class="form-input is-ro">${rn ? rn.rate + ' ' + tf.currency + '/' + tf.unit + ' · ' + L('ពី', 'from') + ' ' + rn.from : '—'}</div></div>`; }).join('')
-        : `<div class="rg-empty">${L('ចុច «បន្ថែម» ដើម្បីភ្ជាប់តារាងតម្លៃ', 'Click “Add” to link a tariff')}</div>`);
-      bd.querySelectorAll('.pt-f').forEach(el => el.addEventListener('change', () => { const t = pt[+el.dataset.i]; t[el.dataset.k] = el.value; if (el.dataset.k === 'reg') t.tariff = ''; ptRender(); }));
-      bd.querySelectorAll('[data-pt]').forEach(el => el.addEventListener('mousedown', () => { ptSel = +el.dataset.pt; bd.querySelectorAll('[data-pt]').forEach(x => x.classList.toggle('sel', +x.dataset.pt === ptSel)); }));
+    /* tariff per reading code (System Configuration › Tariff tables): set in the meter's line, one tariff per code for the plant */
+    let pt = (r.tariffs || []).map(t => Object.assign({}, t));
+    const tfOf = code => (pt.find(t => t.reg === code) || {}).tariff || '';
+    const tfSet = (code, v) => { pt = pt.filter(t => t.reg !== code); if (v) pt.push({ reg: code, tariff: v }); };
+    const tfCell = mt => {
+      if (!mt) return '';
+      if (!(mt.regs || []).length) return '<span class="muted-sm">—</span>';
+      return `<div class="pm-tf-list">${mt.regs.map(c => { const rg = GenConf.reg(c), tf = GenConf.tariff(tfOf(c)), rn = tf && GenConf.rateNow(tf);
+        return `<div class="pm-tf-line"><span class="pm-tf-code" title="${UI.esc(GenConf.regLabel(c))}">${UI.esc(GenConf.regLabel(c))}</span>
+          <select class="form-input" data-tf="${UI.esc(c)}"><option value="">—</option>${GenConf.tariffs().filter(x => !rg || x.unit === rg.unit).map(x => `<option value="${UI.esc(x.code)}"${x.code === tfOf(c) ? ' selected' : ''}>${UI.esc(x.code)} · ${UI.esc(x.name)}</option>`).join('')}</select>
+          <span class="muted-sm pm-tf-rate">${rn ? rn.rate + ' ' + tf.currency + '/' + tf.unit : ''}</span></div>`; }).join('')}</div>`;
     };
-    bd.querySelector('[data-pt-add]').onclick = () => { pt.push({ reg: '', tariff: '' }); ptSel = pt.length - 1; ptRender(); };   /* empty row: the user chooses the register */
-    bd.querySelector('[data-pt-del]').onclick = () => { if (ptSel < 0 || ptSel >= pt.length) { Toast.show(L('ចុចលើជួរដែលចង់លុបសិន', 'Click the row to delete first'), 'info'); return; } pt.splice(ptSel, 1); ptSel = -1; ptRender(); };
-    ptRender();
-    const ownSync = () => { const o = bd.querySelector('#pm-own').value;
-      bd.querySelector('#pm-tf-req').innerHTML = o === 'IPP' && !id ? '<span class="req">*</span>' : '';};
-    bd.querySelector('#pm-own').onchange = ownSync;
-    ownSync();
+    bd.querySelector('#pm-own').onchange = () => render();
     const free = () => GenMeter.list().filter(m => !m.plantId || m.plantId === id || rows.some(x => x.meterId === m.id));
     function render() {
       const $e = bd.querySelector('#pm-err'); if ($e) $e.innerHTML = '';
       if (!rows.length) { $map.innerHTML = `<div class="muted-sm" style="padding:10px;border:1px dashed var(--c-border,#ccc);border-radius:8px">${L('មិនទាន់មាននាឡិកាស្ទង់', 'No meter yet')}</div>`; return; }
       const meters = free();
-      $map.innerHTML = UI.table([{ label: L('នាឡិកាស្ទង់', 'Meter') }, { label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: L('ព័ត៌មាន', 'Details') }, { label: '' }],
+      $map.innerHTML = UI.table([{ label: L('នាឡិកាស្ទង់', 'Meter') }, { label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: L('លេខកូដស្រង់អំណាន និងតារាងតម្លៃ', 'Reading codes and tariffs') + (bd.querySelector('#pm-own').value === 'IPP' && !id ? ' <span class="req">*</span>' : '') }, { label: L('ព័ត៌មាន', 'Details') }, { label: '' }],
         rows.map((x, i) => {
           const mt = GenMeter.find(x.meterId);
           return [
             `<select class="form-input" data-r="${i}" data-f="meterId"><option value="">—</option>${meters.filter(m => m.id === x.meterId || !rows.some(y => y.meterId === m.id)).map(m => `<option value="${m.id}"${m.id === x.meterId ? ' selected' : ''}>${UI.esc(m.serial)} · ${m.brand}</option>`).join('')}</select>`,
             `<select class="form-input" data-r="${i}" data-f="point"><option value="">—</option>${GenMeter.POINTS.map(p => `<option value="${p.id}"${p.id === x.point ? ' selected' : ''}>${L(p.km, p.en)}</option>`).join('')}</select>`,
-            `<select class="form-input" style="min-width:110px" data-r="${i}" data-f="role">${['Main', 'Backup'].map(o => `<option${o === x.role ? ' selected' : ''}>${o}</option>`).join('')}</select>`,
+            `<select class="form-input" style="min-width:110px" data-r="${i}" data-f="role"><option value="">—</option>${['Main', 'Backup'].map(o => `<option${o === x.role ? ' selected' : ''}>${o}</option>`).join('')}</select>`,
+            tfCell(mt),
             mt ? `<span class="muted-sm">${mt.src === 'OMMD' ? 'OMMD' : 'ELMS'} · ${UI.esc(mt.brand)} · ${mt.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')}</span>` : '',
             `<button class="btn btn-ghost btn-sm" data-r-del="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button>`,
           ];
         }));
       $map.querySelectorAll('[data-r]').forEach(el => el.onchange = () => { rows[+el.dataset.r][el.dataset.f] = el.value; render(); });
+      $map.querySelectorAll('[data-tf]').forEach(el => el.onchange = () => { tfSet(el.dataset.tf, el.value); render(); });
       $map.querySelectorAll('[data-r-del]').forEach(el => el.onclick = () => { rows.splice(+el.dataset.rDel, 1); render(); });
     }
-    const nextRole = pt => rows.some(x => x.point === pt && x.role === 'Main') ? 'Backup' : 'Main';
-    const outPt = () => bd.querySelector('#pm-direct').value === 'yes' ? 'direct' : 'line_out';
-    if (preMeter && !rows.some(x => x.meterId === preMeter)) rows.push({ meterId: preMeter, point: outPt(), role: nextRole(outPt()) });
+    if (preMeter && !rows.some(x => x.meterId === preMeter)) rows.push({ meterId: preMeter, point: '', role: '' });
     render();
     bd.querySelector('[data-map-add]').onclick = () => {
       const left = free().filter(m => !rows.some(x => x.meterId === m.id));
       if (!left.length) { Toast.show(L('គ្មាននាឡិកាស្ទង់ទំនេរ៖ សូមបង្កើតនាឡិកាស្ទង់ថ្មី', 'No free meter: create a new meter'), 'info'); return; }
-      rows.push({ meterId: left[0].id, point: outPt(), role: nextRole(outPt()) }); render();
+      rows.push({ meterId: '', point: '', role: '' }); render();
     };
-    bd.querySelector('[data-map-new]').onclick = () => _gmModal(null, { onDone: mid => { rows.push({ meterId: mid, point: outPt(), role: nextRole(outPt()) }); render(); } });
+    bd.querySelector('[data-map-new]').onclick = () => _gmModal(null, { onDone: mid => { rows.push({ meterId: mid, point: '', role: '' }); render(); } });
     bd.querySelector('[data-x]').onclick = () => bd.remove();
     const pIn = bd.querySelector('#pm-plan'), oldPlan = id ? +r.plan : 0;
     const pChk = () => {
@@ -424,9 +414,10 @@ const GenerationScreen = (() => {
     bd.querySelector('[data-ok]').onclick = () => {
       const v = k => bd.querySelector('#pm-' + k).value;
       const x = { code: v('code'), src: v('own') === 'EDC' ? 'EDC' : v('own') ? 'IPPs' : '', own: v('own'), kind: v('kind'), type: v('type'), name: v('name'), prov: v('prov'), mw: v('mw'), kv: v('kv'), direct: v('direct'),
-        owner: v('owner'), site: v('site'), cod: _codOf(r.name) || '', plan: v('plan'), note: v('note'), planWhy: id ? v('planWhy') : '', tariffs: pt, lat: r.lat, lng: r.lng };
+        owner: v('owner'), site: v('site'), cod: v('cod'), plan: v('plan'), note: v('note'), planWhy: id ? v('planWhy') : '', tariffs: pt, lat: r.lat, lng: r.lng };
       const fx = bd.querySelector('#pm-fx').value;
-      const e = GenReport.check(x, id || null).concat(GenMeter.checkMap(rows, !id)).concat(!id && !fx ? [L('ត្រូវជ្រើសរូបមន្តថាមពលចេញ', 'Choose the energy-out formula')] : []);
+      const codOld = r.cod || _codOf(r.name) || '';
+      const e = GenReport.check(x, id || null).concat(x.cod !== codOld && [x.cod, codOld].some(d => d && _lockedDate(d)) ? [L('COD ស្ថិតក្នុងខែដែលថាមពលចេញបានបញ្ជាក់រួច', 'COD is in a month whose energy out is already confirmed')] : []).concat(GenMeter.checkMap(rows, !id)).concat(!id && !fx ? [L('ត្រូវជ្រើសរូបមន្តថាមពលចេញ', 'Choose the energy-out formula')] : []);
       if (e.length) { bd.querySelector('#pm-err').innerHTML = _msg(e, 'err'); _markReq(bd); return; }
       const e2 = id ? GenReport.edit(id, x) : GenReport.add(x);
       if (e2.length) { bd.querySelector('#pm-err').innerHTML = _msg(e2, 'err'); return; }
@@ -440,11 +431,11 @@ const GenerationScreen = (() => {
   /* ── meter form: create a meter in ELMS (meters in OMMD come from OMMD and are only mapped, not created) ── */
   function _gmModal(mid, opts) {
     opts = opts || {};
-    const m = mid ? GenMeter.find(mid) : { src: 'ELMS', serial: '', brand: 'Landis+Gyr', model: '', type: 'SmartMeter', digits: 6, dec: 2, regs: [], data: 'manual', install: new Date().toISOString().slice(0, 10), first: 0, seal: '' };
+    const m = mid ? GenMeter.find(mid) : { src: 'ELMS', serial: '', brand: '', model: '', type: '', digits: '', dec: '', regs: [], data: '', install: '', first: '', seal: '' };
     const fromOmmd = m.src === 'OMMD';   /* an OMMD meter: device fields come from OMMD and are shown read-only */
     const bd = document.createElement('div');
     bd.className = 'modal-backdrop';
-    const sel = (id, list, v) => `<select class="form-input" id="${id}">${list.map(o => { const [val, lab] = Array.isArray(o) ? o : [o, o]; return `<option value="${val}"${String(val) === String(v) ? ' selected' : ''}>${lab}</option>`; }).join('')}</select>`;
+    const sel = (id, list, v) => `<select class="form-input" id="${id}"><option value="">—</option>${list.map(o => { const [val, lab] = Array.isArray(o) ? o : [o, o]; return `<option value="${val}"${String(val) === String(v) ? ' selected' : ''}>${lab}</option>`; }).join('')}</select>`;
     const inp = (id, v, ph, extra) => `<input class="form-input" id="${id}" value="${UI.esc(v === undefined || v === null ? '' : String(v))}"${extra || ''}>`;
     bd.innerHTML = `<div class="modal modal-wide">
       <div class="modal-header"><div class="modal-title">${mid ? L('កែប្រែនាឡិកាស្ទង់', 'Edit meter') + ' · ' + UI.esc(m.serial) : L('បង្កើតនាឡិកាស្ទង់', 'Create meter')}</div></div>
@@ -560,14 +551,14 @@ const GenerationScreen = (() => {
       <div class="modal-header"><div class="modal-title">${L('ប្តូរ Main ↔ Backup', 'Swap Main ↔ Backup')}</div></div>
       <div class="modal-body">
         <div id="sw-err"></div>
-        <div class="form-group"><label class="form-label">${i18n.t('plant')} <span class="req">*</span></label><select class="form-input" id="sw-plant">${plants.map(p => `<option value="${p.id}"${p.id === pid0 ? ' selected' : ''}>${UI.esc(p.name)}</option>`).join('')}</select></div>
+        <div class="form-group"><label class="form-label">${i18n.t('plant')} <span class="req">*</span></label><select class="form-input" id="sw-plant"><option value="">—</option>${plants.map(p => `<option value="${p.id}"${p.id === pid0 ? ' selected' : ''}>${UI.esc(p.name)}</option>`).join('')}</select></div>
         <div class="form-row">
           <div class="form-group"><label class="form-label">${L('ចំណុចវាស់', 'Metering point')} <span class="req">*</span></label><select class="form-input" id="sw-point"></select></div>
           <div class="form-group"><label class="form-label">${L('Backup ដែលក្លាយជា Main', 'Backup that becomes Main')} <span class="req">*</span></label><select class="form-input" id="sw-new"></select></div>
         </div>
         <div class="sw-now" id="sw-now"></div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label">${L('ចាប់ពីថ្ងៃ', 'From')} <span class="req">*</span></label><input class="form-input" id="sw-from" type="date" value="${t}"></div>
+          <div class="form-group"><label class="form-label">${L('ចាប់ពីថ្ងៃ', 'From')} <span class="req">*</span></label><input class="form-input" id="sw-from" type="date"></div>
           <div class="form-group"><label class="form-label">${i18n.t('reason')} <span class="req">*</span></label><input class="form-input" id="sw-reason"></div>
         </div>
         <div class="muted-sm">${L('សញ្ញា', 'Fields with')} <span class="req">*</span> ${L('ពណ៌ក្រហម = ត្រូវបំពេញ', 'in red are required')}</div>
@@ -579,12 +570,12 @@ const GenerationScreen = (() => {
     const onPoint = () => {
       const at = GenMeter.byPlant($('#sw-plant').value).filter(m => m.point === $('#sw-point').value);
       const main = at.find(m => m.role === 'Main');
-      fill($('#sw-new'), at.filter(m => m.role === 'Backup').map(m => `<option value="${m.id}">${UI.esc(m.serial)} · ${UI.esc(m.brand)}</option>`).join(''));
+      fill($('#sw-new'), '<option value="">—</option>' + at.filter(m => m.role === 'Backup').map(m => `<option value="${m.id}">${UI.esc(m.serial)} · ${UI.esc(m.brand)}</option>`).join(''));
       const nm = () => (at.find(m => m.id === $('#sw-new').value) || {}).serial || '—';
       const show = () => { $('#sw-now').innerHTML = `<span>Main ${L('បច្ចុប្បន្ន', 'now')}: <strong>${main ? UI.esc(main.serial) : '—'}</strong></span><span class="sw-arrow">${UI.icon('arrow-right', { cls: 'ic-inline' })}</span><span>Main ${L('ថ្មី', 'new')}: <strong>${UI.esc(nm())}</strong></span><span class="muted-sm">(${main ? UI.esc(main.serial) : ''} ${L('ក្លាយជា Backup', 'becomes Backup')})</span>`; };
       $('#sw-new').onchange = show; show();
     };
-    const onPlant = () => { fill($('#sw-point'), pts($('#sw-plant').value).map(pt => `<option value="${pt.id}">${L(pt.km, pt.en)}</option>`).join('')); onPoint(); };
+    const onPlant = () => { fill($('#sw-point'), '<option value="">—</option>' + pts($('#sw-plant').value).map(pt => `<option value="${pt.id}">${L(pt.km, pt.en)}</option>`).join('')); onPoint(); };
     $('#sw-plant').onchange = onPlant; $('#sw-point').onchange = onPoint; onPlant();
     $('[data-x]').onclick = () => bd.remove();
     $('[data-ok]').onclick = () => {
@@ -841,13 +832,13 @@ const GenerationScreen = (() => {
       <div class="modal-header"><div class="modal-title">${i18n.t('add_test')}</div></div>
       <div class="modal-body">
         <div class="form-group"><label class="form-label">${i18n.t('plant')}</label>
-          <select class="form-input" id="tp-plant">${DataService.PLANTS.map(p => `<option value="${p.code}">${p.code}${p.name && p.name !== p.code ? ' · ' + UI.esc(p.name) : ''}</option>`).join('')}</select></div>
+          <select class="form-input" id="tp-plant"><option value="">—</option>${DataService.PLANTS.map(p => `<option value="${p.code}">${p.code}${p.name && p.name !== p.code ? ' · ' + UI.esc(p.name) : ''}</option>`).join('')}</select></div>
         <div class="form-group"><label class="form-label">${i18n.t('test_reason')}</label>
-          <select class="form-input" id="tp-reason"><option value="test_machine">${i18n.t('test_machine')}</option><option value="test_meter">${i18n.t('test_meter')}</option></select></div>
+          <select class="form-input" id="tp-reason"><option value="">—</option><option value="test_machine">${i18n.t('test_machine')}</option><option value="test_meter">${i18n.t('test_meter')}</option></select></div>
         <div class="form-group"><label class="form-label">${i18n.t('start')}</label>
-          <div class="tp-dt"><input class="form-input" id="tp-sd" type="date" value="2026-10-20"><input class="form-input" id="tp-st" type="time" value="08:00"></div></div>
+          <div class="tp-dt"><input class="form-input" id="tp-sd" type="date"><input class="form-input" id="tp-st" type="time"></div></div>
         <div class="form-group"><label class="form-label">${i18n.t('end')}</label>
-          <div class="tp-dt"><input class="form-input" id="tp-ed" type="date" value="2026-10-20"><input class="form-input" id="tp-et" type="time" value="17:00"></div></div>
+          <div class="tp-dt"><input class="form-input" id="tp-ed" type="date"><input class="form-input" id="tp-et" type="time"></div></div>
         <div class="tp-dur" id="tp-dur"></div>
         <div id="tp-err"></div>
       </div>
@@ -865,6 +856,8 @@ const GenerationScreen = (() => {
     bd.querySelectorAll('.tp-dt input').forEach(i => i.addEventListener('input', dur)); dur();
     bd.querySelector('[data-ok]').onclick = () => {
       const s0 = dt('s'), e0 = dt('e'), e = [];
+      if (!val('plant')) e.push(L('ត្រូវជ្រើសរោងចក្រ', 'Choose the plant'));
+      if (!val('reason')) e.push(L('ត្រូវជ្រើសមូលហេតុ', 'Choose the reason'));
       if (!s0 || !e0) e.push(L('ត្រូវបញ្ចូលថ្ងៃ និងម៉ោង ចាប់ផ្តើម និងបញ្ចប់', 'Enter the start and end date and time'));
       else if (e0 <= s0) e.push(L('ពេលបញ្ចប់ត្រូវនៅក្រោយពេលចាប់ផ្តើម', 'The end must be after the start'));
       if (e.length) { bd.querySelector('#tp-err').innerHTML = _msg(e, 'err'); return; }
@@ -1113,7 +1106,7 @@ const GenerationScreen = (() => {
         <div class="muted-sm mb-md">${L('ស្ថានភាពនីមួយៗមានតែថ្ងៃចាប់ផ្តើម ហើយបន្តរហូតដល់ថ្ងៃមុនស្ថានភាពបន្ទាប់ចាប់ផ្តើម។', 'Each status has a start date only and runs until the day before the next one starts.')}</div>
         ${ps.length ? UI.table([{ label: i18n.t('status') }, { label: L('ចាប់ពី', 'From') }, { label: L('ដល់', 'To') }, { label: L('ប្រភព', 'Source') }, { label: '' }],
           ps.map(p => [_stBadge(p.st), p.from, p.to || `<span class="muted-sm">${L('បច្ចុប្បន្ន', 'now')}</span>`,
-            p.planned ? L('នាយកដ្ឋានផែនការ', 'Planning Dept') : 'ELMS',
+            p.planned ? L('COD · ទម្រង់រោងចក្រ', 'COD · plant form') : 'ELMS',
             p.planned ? '<span class="muted-sm">—</span>' : _lockedDate(p.from) ? `<span class="muted-sm" title="${L('ខែបានបញ្ជាក់រួច', 'Month confirmed')}">${UI.icon('check-circle', { cls: 'ic-inline' })} ${L('បានបញ្ជាក់', 'Confirmed')}</span>`
               : `<button class="btn btn-ghost btn-sm" data-ed="${p.from}">${L('កែប្រែ', 'Edit')}</button> <button class="btn btn-ghost btn-sm" data-dl="${p.from}">${L('លុប', 'Delete')}</button>`]))
           : `<div class="muted-sm">${L('មិនទាន់មានស្ថានភាព', 'No status yet')}</div>`}
@@ -1147,11 +1140,11 @@ const GenerationScreen = (() => {
       <div class="modal-header"><div class="modal-title">${cur ? L('កែប្រែថ្ងៃស្ថានភាព', 'Edit status date') : i18n.t('st_add')}</div></div>
       <div class="modal-body">
         <div class="form-group"><label class="form-label">${L('រោងចក្រ', 'Plant')}</label>
-          <select class="form-input" id="sd-src"${name0 ? ' disabled' : ''}>${GenReport.rows().map(r => `<option${r.name === name0 ? ' selected' : ''}>${UI.esc(r.name)}</option>`).join('')}</select></div>
+          <select class="form-input" id="sd-src"${name0 ? ' disabled' : ''}><option value="">—</option>${GenReport.rows().map(r => `<option${r.name === name0 ? ' selected' : ''}>${UI.esc(r.name)}</option>`).join('')}</select></div>
         <div class="form-row">
           <div class="form-group"><label class="form-label">${i18n.t('st_now')}</label>
-            <select class="form-input" id="sd-st">${['st_testing', 'st_commercial', 'st_suspended', 'st_retired'].map(o => `<option value="${o}"${cur && cur.st === o ? ' selected' : ''}>${i18n.t(o)}</option>`).join('')}</select></div>
-          <div class="form-group"><label class="form-label">${i18n.t('st_since')}</label><input class="form-input" id="sd-from" type="date" value="${cur ? cur.from : _today()}"></div>
+            <select class="form-input" id="sd-st"><option value="">—</option>${['st_testing', 'st_commercial', 'st_suspended', 'st_retired'].map(o => `<option value="${o}"${cur && cur.st === o ? ' selected' : ''}>${i18n.t(o)}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label">${i18n.t('st_since')}</label><input class="form-input" id="sd-from" type="date" value="${cur ? cur.from : ''}"></div>
         </div>
         <div id="sd-err"></div>
         
@@ -1162,8 +1155,10 @@ const GenerationScreen = (() => {
     bd.querySelector('[data-ok]').onclick = () => {
       const name = bd.querySelector('#sd-src').value, st = bd.querySelector('#sd-st').value, from = bd.querySelector('#sd-from').value;
       const e = [];
+      if (!name) e.push(L('ត្រូវជ្រើសរោងចក្រ', 'Choose the plant'));
+      if (!st) e.push(L('ត្រូវជ្រើសស្ថានភាព', 'Choose the status'));
       if (!from) e.push(L('ត្រូវបញ្ចូលថ្ងៃ', 'A date is required'));
-      else {
+      else if (name && st) {
         const ps = _periods(name).filter(p => !(cur && p.from === cur.from && !p.planned));
         if (_lockedDate(from)) e.push(L('ថ្ងៃនេះស្ថិតក្នុងខែដែលថាមពលចេញបានបញ្ជាក់រួច', 'This date is in a month whose energy out is confirmed'));
         if (ps.some(p => p.from === from)) e.push(L('មានស្ថានភាពនៅថ្ងៃនេះរួចហើយ', 'A status already starts on this date'));

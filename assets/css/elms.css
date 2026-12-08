@@ -872,3 +872,10 @@ html[data-motion="off"] .gf-p:not(.leak) { opacity: .8; }
 [data-theme="dark"] .cf-gate-ok { background: rgba(34, 197, 94, 0.12); color: #86EFAC; }
 [data-theme="dark"] .cf-gate-btn { background: transparent; color: #FCD34D; }
 #mc-confirm:disabled { opacity: 0.5; cursor: not-allowed; }
+/* plant form: reading codes and tariffs in the meter's line; the meter table scrolls */
+#pm-map { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+#pm-map table { min-width: 1080px; }
+.pm-tf-list { display: flex; flex-direction: column; gap: 6px; min-width: 360px; }
+.pm-tf-line { display: grid; grid-template-columns: 96px minmax(170px, 1fr) 96px; gap: 8px; align-items: center; }
+.pm-tf-code { font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm-tf-rate { white-space: nowrap; }
