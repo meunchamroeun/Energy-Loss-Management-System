@@ -965,3 +965,6 @@ input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] 
 .cmp-chip.cmp-empty { color: var(--c-text-3, #98a2b3); border-style: dashed; background: transparent; font-size: 0.85rem; }
 .cmp-x { margin-left: auto; border: 0; background: transparent; color: #c4320a; cursor: pointer; font-size: 0.9rem; }
 .cmp-go { display: flex; gap: 8px; } .cmp-go .form-input { flex: 1; min-width: 0; }
+/* a button that cannot be used yet looks off */
+.btn:disabled, .btn[disabled] { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.btn-primary:disabled, .btn-primary[disabled] { background: #98a2b3; border-color: #98a2b3; }
