@@ -433,7 +433,7 @@ const UI = (() => {
         ? `<select class="form-input" id="fm-${f.id}">${f.options.map(o => `<option value="${esc(o[0])}" ${String(o[0]) === String(v) ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>`
         : f.type === 'textarea' ? `<textarea class="form-input" id="fm-${f.id}" rows="2">${esc(v)}</textarea>`
         : f.type === 'static' ? `<div class="form-static">${v}</div>`
-        : `<input class="form-input" id="fm-${f.id}" type="${f.type || 'text'}" value="${esc(v)}" ${f.step ? `step="${f.step}"` : ''} ${f.accept ? `accept="${f.accept}"` : ''}>`;
+        : `<input class="form-input" id="fm-${f.id}" type="${f.type || 'text'}" value="${esc(v)}" ${f.step ? `step="${f.step}"` : ''} ${f.accept ? `accept="${f.accept}"` : ''}${f.readonly ? ' readonly disabled' : ''}>`;
       return `<div class="form-group"><label class="form-label">${String(f.label).replace(/\s*\*\s*$/, ' <span class="req">*</span>')}</label>${input}${f.hint ? `<div class="form-hint">${f.hint}</div>` : ''}</div>`;
     };
     const rows = []; let buf = [];

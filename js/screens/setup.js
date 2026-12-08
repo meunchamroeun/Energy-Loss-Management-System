@@ -622,12 +622,12 @@ const SetupScreen = (() => {
         title: r ? L('កែប្រែលេខកូដស្រង់អំណាន', 'Edit reading code') + ' · ' + UI.esc(r.code) : L('បន្ថែមលេខកូដស្រង់អំណាន', 'Add reading code'),
         fields: [
           { id: 'unit', label: L('ផ្ទាក់នាឡិកា', 'Meter register') + ' *', type: 'select', half: true, options: GenConf.UNITS.map(u => [u, u]), value: r ? r.unit : 'kWh' },
-          used.length ? { id: 'codeRo', label: L('លេខកូដ', 'Code'), type: 'static', half: true, value: `<div class="form-input is-ro">${UI.esc(r.code)}</div>` }
+          used.length ? { id: 'codeRo', label: L('លេខកូដ', 'Code'), half: true, readonly: true, value: r.code, hint: L('ប្រើក្នុង ', 'Used in ') + used.join(', ') }
             : { id: 'code', label: L('លេខកូដ', 'Code') + ' *', half: true, value: r ? r.code : '' },
           { id: 'note', label: L('ចំណាំ/សម្គាល់', 'Note'), type: 'textarea', value: r ? r.note : '' },
-        ].concat(used.length ? [{ id: 'usedRo', label: L('ប្រើក្នុង', 'Used in'), type: 'static', value: used.join(', ') + ` · <span class="muted-sm">${L('លេខកូដកែប្រែមិនបាន ព្រោះកំពុងប្រើ', 'the code cannot change while it is in use')}</span>` }] : []),
-        validate: v => GenConf.regCheck(Object.assign({ code: r ? r.code : '' }, v), r ? r.code : null).join(' · '),
-        onSave: v => { GenConf.regSave(Object.assign({ code: r ? r.code : '' }, v), r ? r.code : null); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload(); },
+        ],
+        validate: v => { delete v.codeRo; return GenConf.regCheck(Object.assign({ code: r ? r.code : '' }, v), r ? r.code : null).join(' · '); },
+        onSave: v => { delete v.codeRo; GenConf.regSave(Object.assign({ code: r ? r.code : '' }, v), r ? r.code : null); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload(); },
       });
     };
     return {

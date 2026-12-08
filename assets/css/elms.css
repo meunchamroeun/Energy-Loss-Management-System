@@ -456,7 +456,7 @@ select.ss-native { display: none !important; }
 .ss-box { position: relative; display: inline-flex; align-items: center; min-width: 140px; max-width: 280px; padding: 5px 28px 5px 10px; background: var(--c-surface-2); border: 1px solid var(--c-border-2); border-radius: var(--r-sm); font-size: 0.8125rem; color: var(--c-text); cursor: pointer; user-select: none; outline: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 8px center; background-size: 14px; }
-.ss-box.form-input { padding: 8px 32px 8px 12px; max-width: none; }
+.ss-box.form-input { padding: 0 32px 0 14px; max-width: none; height: 41px; box-sizing: border-box; font-size: 0.9375rem; }
 .ss-box:focus, .ss-box.open { border-color: var(--c-primary); }
 .ss-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ss-pop { position: fixed; z-index: 3000; max-width: 360px; background: var(--c-surface); border: 1px solid var(--c-border-2); border-radius: var(--r-md, 8px); box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18); overflow: hidden; }
