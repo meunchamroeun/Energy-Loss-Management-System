@@ -150,7 +150,7 @@ const SetupScreen = (() => {
     { route: '/setup/meters',     icon: 'gauge',     label: 'pg_setup_meters',     desc: ['ចំណុចវាស់ មេគុណ និងប្រភេទ HES / Offline', 'Metering points, multipliers and HES / Offline type'] },
     { route: '/setup/formulas',   icon: 'function',  label: 'pg_setup_formulas',   desc: ['រូបមន្តថាមពល និង Loss តាមរោងចក្រ និងអនុស្ថានីយ មានកំណែ និងថ្ងៃចាប់ផ្តើម', 'Energy and loss formulas by plant and substation, with versions and start dates'] },
     { route: '/setup/plans',      icon: 'trend-down', label: 'pg_setup_plans',     desc: ['ផែនការ Loss តាមខេត្ត និងផែនការថាមពលចេញប្រចាំខែ ឆ្នាំ ២០២៦', 'Loss plan by province and the monthly energy-out plan for 2026'] },
-    { route: '/setup/registers',  icon: 'gauge',     label: 'pg_setup_regs',       desc: ['ផ្ទាក់នាឡិកា kWh ឬ kVar និងលេខកូដ ដូចក្នុងប្រព័ន្ធ Billing', 'Meter register kWh or kVar and its code, as in the billing system'] },
+    { route: '/setup/registers',  icon: 'gauge',     label: 'pg_setup_regs',       desc: ['ផ្ទាក់នាឡិកា kWh ឬ kVar និងលេខកូដ', 'Meter register kWh or kVar and its code'] },
     { route: '/setup/tariffs',    icon: 'clipboard', label: 'pg_setup_tariffs',    desc: ['តារាងតម្លៃ និងតម្លៃតាមថ្ងៃ', 'Tariff tables and rates by date'] },
     { route: '/setup/thresholds', icon: 'sliders',   label: 'pg_setup_thresh', desc: ['កម្រិតជូនដំណឹង % និង kWh តាមកម្រិត', 'Alert limits in % and kWh by level'] },
     { route: '/setup/users',      icon: 'users',     label: 'pg_setup_users',      desc: ['សិទ្ធិ មើល បញ្ចូល បញ្ជាក់ និងកែប្រែកម្រិត តាមតួនាទី', 'View, enter, confirm and threshold rights by role'] },
@@ -634,7 +634,7 @@ const SetupScreen = (() => {
       month: false,
       actions: ed ? `<button class="btn btn-primary btn-sm" id="rg-add">${UI.icon('plus')} ${L('បន្ថែមលេខកូដ', 'Add code')}</button>` : '',
       html: UI.card({ title: L('លេខកូដស្រង់អំណាន', 'Reading codes') + ` <span class="badge badge-neutral">${R.length}</span>`,
-        sub: L('ដូចក្នុងប្រព័ន្ធ Billing។ នាឡិកាស្ទង់ រូបមន្ត និងតារាងតម្លៃ ជ្រើសលេខកូដពីបញ្ជីនេះ។', 'As in the billing system. Meters, formulas and tariff tables pick their code from this list.'),
+        sub: L('នាឡិកាស្ទង់ រូបមន្ត និងតារាងតម្លៃ ជ្រើសលេខកូដពីបញ្ជីនេះ។', 'Meters, formulas and tariff tables pick their code from this list.'),
         body: UI.table([{ label: L('ផ្ទាក់នាឡិកា', 'Meter register') }, { label: L('លេខកូដ', 'Code') }, { label: L('ចំណាំ/សម្គាល់', 'Note') }, { label: L('ប្រើក្នុង', 'Used in') }, { label: '' }], rows) }),
       bind($c) {
         const a = $c.querySelector('#rg-add'); if (a) a.onclick = () => form(null);
@@ -666,7 +666,7 @@ const SetupScreen = (() => {
           <select class="filter-select" id="tf-fuse">${opt('', _tfUse, L('ថ្នាក់អតិថិជន ទាំងអស់', 'All customer classes'))}${GenConf.USE.map(u => opt(u.id, _tfUse, L(u.km, u.en))).join('')}</select>
           <select class="filter-select" id="tf-fcur">${opt('', _tfCur, L('រូបិយប័ណ្ណ ទាំងអស់', 'All currencies'))}${GenConf.CURR.map(c => opt(c, _tfCur, c)).join('')}</select>
         </div></div>` +
-        UI.card({ title: L('តារាងតម្លៃ', 'Tariff tables') + ` <span class="badge badge-neutral">${T.length}</span>`, sub: L('ដូចក្នុងប្រព័ន្ធ Billing · ចុចលើជួរ ដើម្បីបើក', 'As in the billing system · click a row to open it'),
+        UI.card({ title: L('តារាងតម្លៃ', 'Tariff tables') + ` <span class="badge badge-neutral">${T.length}</span>`, sub: L('ចុចលើជួរ ដើម្បីបើក', 'Click a row to open it'),
           body: UI.table([{ label: L('ក្រុមហ៊ុន', 'Company') }, { label: L('លេខកូដ', 'Code') }, { label: L('ឈ្មោះ', 'Name') }, { label: L('ថ្នាក់អតិថិជន', 'Customer class') }, { label: L('ការគណនា', 'Calculation') }, { label: L('រូបិយប័ណ្ណ', 'Currency') }, { label: L('ចំណាំ/សម្គាល់', 'Note') }, { label: '' }], rows, { empty: L('រកមិនឃើញ', 'Nothing found') }) }),
       bind($c) {
         const a = $c.querySelector('#tf-add'); if (a) a.onclick = () => _tariffEditor(null);
