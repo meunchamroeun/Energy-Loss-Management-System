@@ -127,16 +127,13 @@ const GenReport = (() => {
   function check(x, id) {
     const e = [];
     const name = (x.name || '').trim();
-    if (!name) e.push(i18n.L('ត្រូវបញ្ចូលឈ្មោះ (អង់គ្លេស)', 'Name (English) is required'));
-    else if (rows().some(r => r.id !== id && r.name.trim().toLowerCase() === name.toLowerCase())) e.push(i18n.L('ឈ្មោះ (អង់គ្លេស) នេះមានរួចហើយ', 'This English name is already used'));
+    if (!name) e.push(i18n.L('ត្រូវបញ្ចូលឈ្មោះ', 'Name is required'));
+    else if (rows().some(r => r.id !== id && r.name.trim().toLowerCase() === name.toLowerCase())) e.push(i18n.L('ឈ្មោះនេះមានរួចហើយ', 'This name is already used'));
     if (!SRCS.includes(x.src)) e.push(i18n.L('ត្រូវជ្រើសប្រភព (EDC ឬ IPPs)', 'Choose the source (EDC or IPPs)'));
     if (!TYPES.includes(x.type)) e.push(i18n.L('ត្រូវជ្រើសប្រភេទ', 'Choose the type'));
     if (x.own !== undefined) {
       if (!['EDC', 'IPP', 'Import'].includes(x.own)) e.push(i18n.L('ត្រូវជ្រើសម្ចាស់', 'Choose the owner'));
       if ((x.kind === 'import') !== (x.own === 'Import')) e.push(i18n.L('ប្រភពនាំចូល ត្រូវមានម្ចាស់ «នាំចូល»', 'An import source has owner “Import”, and only an import source does'));
-      const km = String(x.nameKm || '').trim();
-      if (!id && !km) e.push(i18n.L('ត្រូវបញ្ចូលឈ្មោះ (ខ្មែរ)', 'Name (Khmer) is required'));
-      else if (km && rows().some(r => r.id !== id && r.nameKm && r.nameKm.trim() === km)) e.push(i18n.L('ឈ្មោះ (ខ្មែរ) នេះមានរួចហើយ', 'This Khmer name is already used'));
       const c = String(x.cmw || '').replace(/,/g, '').trim();
       if (c !== '') {
         if (x.own === 'EDC') e.push(i18n.L('អានុភាពតាមកិច្ចសន្យា សម្រាប់ IPP និងនាំចូលប៉ុណ្ណោះ', 'Contract capacity is for IPP and import only'));
@@ -183,7 +180,7 @@ const GenReport = (() => {
     return e;
   }
   const plan = x => +String(x.plan).replace(/,/g, '').trim();
-  const extra = x => ({ own: x.own || '', kind: x.kind || '', nameKm: String(x.nameKm || '').trim(), cmw: String(x.cmw || '').trim() === '' ? '' : +String(x.cmw).replace(/,/g, ''), code: String(x.code || '').trim(), owner: String(x.owner || '').trim(), site: x.site || '', prov: x.prov || '', lat: String(x.lat || '').trim() === '' ? '' : +x.lat, lng: String(x.lng || '').trim() === '' ? '' : +x.lng, mw: String(x.mw || '').trim() === '' ? '' : +String(x.mw).replace(/,/g, ''), kv: String(x.kv || ''),
+  const extra = x => ({ own: x.own || '', kind: x.kind || '', cmw: String(x.cmw || '').trim() === '' ? '' : +String(x.cmw).replace(/,/g, ''), code: String(x.code || '').trim(), owner: String(x.owner || '').trim(), site: x.site || '', prov: x.prov || '', lat: String(x.lat || '').trim() === '' ? '' : +x.lat, lng: String(x.lng || '').trim() === '' ? '' : +x.lng, mw: String(x.mw || '').trim() === '' ? '' : +String(x.mw).replace(/,/g, ''), kv: String(x.kv || ''),
     direct: x.direct === 'yes' ? 'yes' : 'no', cod: x.cod || '', note: String(x.note || '').trim(), tariffs: (x.tariffs || []).filter(t => t.reg || t.tariff).map(t => ({ reg: t.reg, tariff: t.tariff })) });
   function add(x) {
     const e = check(x, null); if (e.length) return e;
@@ -210,7 +207,7 @@ const GenReport = (() => {
     const edits = st('edit') || {};
     edits[id] = Object.assign({ src: x.src, type: x.type, name: x.name.trim(), plan: plan(x) }, extra(x));
     put('edit', edits);
-    const ch = ['nameKm', 'kind', 'own', 'cmw', 'code', 'owner', 'site', 'prov', 'lat', 'lng', 'name', 'src', 'type', 'mw', 'kv', 'direct', 'cod', 'plan'].filter(k => String(old[k] === undefined ? '' : old[k]) !== String(edits[id][k])).map(k => k + ': ' + (old[k] === undefined ? '' : old[k]) + ' → ' + edits[id][k]);
+    const ch = ['kind', 'own', 'cmw', 'code', 'owner', 'site', 'prov', 'lat', 'lng', 'name', 'src', 'type', 'mw', 'kv', 'direct', 'cod', 'plan'].filter(k => String(old[k] === undefined ? '' : old[k]) !== String(edits[id][k])).map(k => k + ': ' + (old[k] === undefined ? '' : old[k]) + ' → ' + edits[id][k]);
     const tf = l => (l || []).map(t => t.reg + '=' + t.tariff).join(', ');
     if (tf(old.tariffs) !== tf(edits[id].tariffs)) ch.push(i18n.L('តារាងតម្លៃ', 'tariffs') + ': ' + (tf(old.tariffs) || '—') + ' → ' + (tf(edits[id].tariffs) || '—'));
     DataService.logAudit(i18n.L('កែប្រែរោងចក្រ', 'Edit plant'), old.name, (ch.join(' · ') || '—') + (String(x.planWhy || '').trim() ? ' · ' + i18n.L('មូលហេតុកែប្រែផែនការ៖ ', 'plan reason: ') + String(x.planWhy).trim() : ''));

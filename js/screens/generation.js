@@ -312,9 +312,8 @@ const GenerationScreen = (() => {
         <div class="gm-step">${L('ព័ត៌មានរោងចក្រ', 'Plant')}</div>
         <div class="form-row" style="grid-template-columns:1fr 2fr">
           <div class="form-group"><label class="form-label">${L('លេខកូដរោងចក្រ', 'Plant code')} <span class="req">*</span></label><input class="form-input" id="pm-code" value="${UI.esc(r.code || GenReport.METER_CODE[r.name] || '')}"></div>
-          <div class="form-group"><label class="form-label">${L('ឈ្មោះ (ខ្មែរ)', 'Name (Khmer)')} ${id ? '' : '<span class="req">*</span>'}</label><input class="form-input" id="pm-namekm" value="${UI.esc(r.nameKm || '')}"></div>
+          <div class="form-group"><label class="form-label">${L('ឈ្មោះ', 'Name')} <span class="req">*</span></label><input class="form-input" id="pm-name" value="${UI.esc(r.name)}"></div>
         </div>
-        <div class="form-group"><label class="form-label">${L('ឈ្មោះ (អង់គ្លេស)', 'Name (English)')} <span class="req">*</span></label><input class="form-input" id="pm-name" value="${UI.esc(r.name)}"></div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('ប្រភេទ', 'Kind')} <span class="req">*</span></label><select class="form-input" id="pm-kind">${[['plant', L('រោងចក្រ', 'Plant')], ['import', L('ប្រភពនាំចូល', 'Import source')]].map(([v, t]) => `<option value="${v}"${v === GenReport.kindOf(r) ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
           <div class="form-group"><label class="form-label">${L('ប្រភេទប្រភព', 'Source type')} <span class="req">*</span></label><select class="form-input" id="pm-type">${opt(GenReport.TYPES, r.type)}</select></div>
@@ -432,7 +431,7 @@ const GenerationScreen = (() => {
     bd.querySelector('#pm-fx').addEventListener('change', fxSync); fxSync();
     bd.querySelector('[data-ok]').onclick = () => {
       const v = k => bd.querySelector('#pm-' + k).value;
-      const x = { code: v('code'), src: v('own') === 'EDC' ? 'EDC' : 'IPPs', own: v('own'), kind: v('kind'), nameKm: v('namekm'), cmw: v('cmw'), type: v('type'), name: v('name'), prov: v('prov'), mw: v('mw'), kv: v('kv'), direct: v('direct'),
+      const x = { code: v('code'), src: v('own') === 'EDC' ? 'EDC' : 'IPPs', own: v('own'), kind: v('kind'), cmw: v('cmw'), type: v('type'), name: v('name'), prov: v('prov'), mw: v('mw'), kv: v('kv'), direct: v('direct'),
         owner: v('owner'), site: v('site'), cod: _codOf(r.name) || '', plan: v('plan'), note: v('note'), planWhy: id ? v('planWhy') : '', tariffs: pt, lat: v('lat'), lng: v('lng') };
       const fx = bd.querySelector('#pm-fx').value;
       const e = GenReport.check(x, id || null).concat(GenMeter.checkMap(rows, !id)).concat(!id && !fx ? [L('ត្រូវជ្រើសរូបមន្តថាមពលចេញ', 'Choose the energy-out formula')] : []);
