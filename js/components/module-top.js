@@ -77,7 +77,15 @@ const ModuleTop = (() => {
       <div class="card-header"><div class="card-title">${UI.icon('alert-triangle')} ${i18n.t('att_title')}</div><span class="badge ${n ? 'badge-error' : 'badge-success'}">${n}</span></div>
       <div>${UI.attention(items)}</div></div>`;
   const row = (left, right) => `<div class="fl-main-grid elms-main-row" style="margin-bottom:var(--space-md);">${left}<div style="display:flex;flex-direction:column;gap:var(--space-md);min-width:0;">${right}</div></div>`;
-  const pill = n => n ? `<span class="badge badge-warning">${i18n.t('att_pill', { n })}</span>` : '';
+  /* "needs attention" chip in the page header: says what is open and opens the page where it is handled */
+  const pill = (n, km, en, route) => {
+    if (!n) return '';
+    const txt = L(km, en).replace('{n}', `<strong>${UI.num(n, 0)}</strong>`);
+    const ico = UI.icon('alert-triangle', { cls: 'ic-inline' });
+    const here = !route || route === Router.current() || (typeof Access !== 'undefined' && !Access.canRoute(route));
+    return here ? `<span class="att-pill">${ico}<span>${txt}</span></span>`
+      : `<button type="button" class="att-pill att-pill-go" data-att-go="${route}" title="${UI.esc(L('បើកទំព័រដើម្បីដោះស្រាយ', 'Open the page to handle it'))}">${ico}<span>${txt}</span>${UI.icon('arrow-right', { cls: 'ic-inline' })}</button>`;
+  };
   const opts = (allKey, list) => [['all', i18n.t(allKey)]].concat(list);
   const kpiGrid = cards => `<div class="kpi-grid">${cards.join('')}</div>`;
 
@@ -92,7 +100,7 @@ const ModuleTop = (() => {
       { id: 'type', options: opts('mt_all_types', Object.keys(TYPE_COL).map(t => [t, i18n.t(t)])) },
       { id: 'kv', options: opts('mt_all_kv', [['230 kV', '230 kV'], ['115 kV', '115 kV'], ['22 kV', '22 kV']]) },
     ],
-    pill: m => pill(DataService.mainBackup(m).filter(r => r.raise && r.state === 'mb_state_open').length),
+    pill: m => pill(DataService.mainBackup(m).filter(r => r.raise && r.state === 'mb_state_open').length, 'Main/Backup {n} ត្រូវពិនិត្យ', 'Main/Backup to check: {n}', '/gen/main-backup'),
     kpis: m => {
       const b = DataService.balance(m);
       const mb = DataService.mainBackup(m);
@@ -219,7 +227,7 @@ const ModuleTop = (() => {
     id: 'trn',
     routes: ['/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld'],
     filters: trnFilters,
-    pill: m => pill(trnAtt(m).length),
+    pill: m => pill(trnAtt(m).length, '{n} ចំណុចត្រូវពិនិត្យ', 'Items to check: {n}', '/dst/alerts'),
     kpis: trnKpis,
     main: m => {
       const segs = TrnData.lineLoss(m).filter(s => !s.agg && (f('trn', 'zone') === 'all' || s.zone === f('trn', 'zone')) && (f('trn', 'kv') === 'all' || String(s.kv) === f('trn', 'kv')))
@@ -234,7 +242,7 @@ const ModuleTop = (() => {
     id: 'stations',
     routes: ['/trn/substations'],
     filters: () => [trnFilters()[0]],
-    pill: m => pill(trnAtt(m).length),
+    pill: m => pill(trnAtt(m).length, '{n} ចំណុចត្រូវពិនិត្យ', 'Items to check: {n}', '/dst/alerts'),
     kpis: trnKpis,
     main: m => {
       const gs = TrnData.gsLoss(m).filter(g => !g.agg && (f('stations', 'zone') === 'all' || g.zone === f('stations', 'zone'))).sort((a, b) => b.pct - a.pct);
@@ -253,7 +261,7 @@ const ModuleTop = (() => {
       { id: 'gs', options: opts('mt_all_gs', ['GS01', 'GS02', 'GS09', 'GS11'].map(g => [g, g])) },
       { id: 'set', options: opts('mt_all_sets', DstData.SETS.map(s => [String(s.id), i18n.t('set') + ' ' + s.id])) },
     ],
-    pill: m => pill(DstData.month(m).pairs.filter(p => p.status !== 'measured').length),
+    pill: m => pill(DstData.month(m).pairs.filter(p => p.status !== 'measured').length, '{n} គូ Feeder ទិន្នន័យមិនពេញលេញ', 'Feeder pairs with incomplete data: {n}', '/dst/pairs'),
     kpis: m => {
       const d = DstData.month(m), T = DstData.PILOT_TOTAL, p1 = d.pairs[0];
       const ok = d.pairs.filter(p => p.pct !== null).length;
@@ -294,7 +302,7 @@ const ModuleTop = (() => {
       { id: 'feeder', options: opts('mt_all_feeders', DstData.SETS.flatMap(s => s.feeders).map(x => [x, x])) },
       { id: 'st', options: opts('mt_all_status', [['above', i18n.t('mt_above')], ['missing', i18n.t('st_missing')]]) },
     ],
-    pill: m => pill(DstData.month(m).cabins.filter(c => c.lossPct !== null && c.lossPct >= DstData.THRESHOLD.pct && c.lossKwh >= DstData.THRESHOLD.kwh).length),
+    pill: m => pill(DstData.month(m).cabins.filter(c => c.lossPct !== null && c.lossPct >= DstData.THRESHOLD.pct && c.lossKwh >= DstData.THRESHOLD.kwh).length, '{n} កាប៊ីនលើសកម្រិត', 'Cabins above the limit: {n}', '/dst/alerts'),
     main: m => {
       const T = DstData.THRESHOLD;
       let cs = DstData.month(m).cabins.filter(c => c.type === 'check' && (f('cabin', 'feeder') === 'all' || c.feeder === f('cabin', 'feeder')));
@@ -339,7 +347,7 @@ const ModuleTop = (() => {
     id: 'bal',
     routes: ['/bal/levels', '/bal/tl-ntl', '/bal/confirm'],
     filters: () => [{ id: 'dept', options: opts('mt_all_depts', [['trn', UI.deptLabel('trn')], ['dst', UI.deptLabel('dst')]]) }],
-    pill: m => pill(balAtt(m).length),
+    pill: m => pill(balAtt(m).length, '{n} ចំណុចមិនទាន់រួចរាល់', 'Not ready yet: {n}', '/bal/confirm'),
     kpis: m => {
       const b = DataService.balance(m);
       const tot = b.dst.kwh === null ? null : (b.trn.kwh + b.dst.kwh) / b.A * 100;
@@ -372,7 +380,7 @@ const ModuleTop = (() => {
     filters: () => Access.province() ? [] : [{ id: 'prov', options: opts('mt_all_prov', DstData.PROVINCES.map(p => [p.ab, i18n.L(p.km, p.en)])) }],
     pill: () => {
       const own = Access.provinceInfo();
-      return pill(DstData.PROVINCES.filter(p => (!own || p.ab === own.ab) && (p.neg >= 2 || p.y26 < 0)).length);
+      return pill(DstData.PROVINCES.filter(p => (!own || p.ab === own.ab) && (p.neg >= 2 || p.y26 < 0)).length, '{n} ខេត្ត Loss អវិជ្ជមាន', 'Provinces with negative loss: {n}');
     },
     main: () => {
       const own = Access.provinceInfo();
@@ -398,7 +406,7 @@ const ModuleTop = (() => {
     /* the HES card shows on HES and Status only */
     noMain: ['/meter/manual', '/meter/upload'],
     filters: () => [{ id: 'dept', options: opts('mt_all_depts', ['gen', 'trn', 'dst'].map(d => [d, UI.deptLabel(d)])) }],
-    pill: m => pill(SetupData.manualRows(m).filter(r => r.waiting).length + SetupData.hesStatus(m).silent.length),
+    pill: m => pill(SetupData.manualRows(m).filter(r => r.waiting).length + SetupData.hesStatus(m).silent.length, '{n} នាឡិកាស្ទង់គ្មានអំណាន', 'Meters without a reading: {n}', '/meter/status'),
     kpis: m => {
       const H = SetupData.hesStatus(m), tot = H.groups.reduce((s, g) => s + g.total, 0), hes = H.groups.reduce((s, g) => s + g.hes, 0);
       const wait = SetupData.manualRows(m).filter(r => r.waiting).length;
@@ -427,7 +435,7 @@ const ModuleTop = (() => {
     id: 'bill',
     routes: ['/bill/upload', '/bill/links'],
     filters: () => [{ id: 'cyc', options: opts('mt_all_cycles', [['R1', i18n.t('up_r1')], ['R2', i18n.t('up_r2')]]) }],
-    pill: m => pill(SetupData.uploads(m).filter(u => !u.done).length),
+    pill: m => pill(SetupData.uploads(m).filter(u => !u.done).length, '{n} អង្គភាពមិនទាន់ Upload', 'Units not uploaded yet: {n}', '/bill/upload'),
     main: m => {
       const U = SetupData.uploads(m).filter(u => f('bill', 'cyc') === 'all' || u.cycle === f('bill', 'cyc'));
       const mx = Math.max(1, ...U.filter(u => u.done).map(u => u.unmatched));
