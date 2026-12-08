@@ -66,7 +66,7 @@ const i18n = (() => {
     exp_label:          { en: 'Export current view',                 km: 'នាំចេញទិដ្ឋភាពនេះ' },
     cutoff_2400:        { en: 'cut-off 24:00',                       km: 'ថ្ងៃកត់ ២៤:០០' },
     back_config:        { en: 'Back to Configuration',               km: 'ត្រឡប់ទៅការកំណត់' },
-    pr_month:           { en: 'Month',                               km: 'ខែនេះ' },
+    pr_month:           { en: 'Latest month',                        km: 'ខែចុងក្រោយ' },
     pr_last:            { en: 'Last month',                          km: 'ខែមុន' },
     pr_ytd:             { en: 'YTD',                                 km: 'ពីដើមឆ្នាំ' },
     pr_custom:          { en: 'Custom',                              km: 'ជ្រើសខែ' },

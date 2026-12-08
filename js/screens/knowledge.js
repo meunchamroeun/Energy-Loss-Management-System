@@ -95,7 +95,7 @@ const KnowledgeScreen = (() => {
         h3(L('របារតម្រង', 'Filter bar')) +
         row([
           plain(L('ស្វែងរក', 'Search'), L('ប្រអប់ស្វែងរកនៅខាងឆ្វេង ត្រងគ្រប់តារាង និងបញ្ជីលើទំព័រ។ «-» ធម្មតា ត្រូវនឹង «‑» ក្នុងកូដ ហើយឈ្មោះខ្មែរ ត្រូវនឹងឈ្មោះអង់គ្លេស។', 'The search box on the left filters every table and list on the page. A normal "-" matches the "‑" in codes, and Khmer names match English names.')),
-          plain(L('រយៈពេល', 'Period'), L('ខែនេះ · ខែមុន · ពីដើមឆ្នាំ · ជ្រើសខែ។ ELMS គណនាប្រចាំខែ ថ្ងៃកត់ ២៤:០០ ចុងខែ។', 'Month · Last month · YTD · Custom. ELMS works per month, cut-off 24:00 at month end.')),
+          plain(L('រយៈពេល', 'Period'), L('ខែចុងក្រោយ · ខែមុន · ពីដើមឆ្នាំ · ជ្រើសខែ។ ELMS គណនាប្រចាំខែ ថ្ងៃកត់ ២៤:០០ ចុងខែ។', 'Latest month · Last month · YTD · Custom. ELMS works per month, cut-off 24:00 at month end.')),
           plain(L('ទំព័ររង និងនាំចេញ', 'Views and export'), L('ប៊ូតុងតម្រៀប ប្តូរទំព័ររងនៃម៉ឺនុយដដែល។ នាំចេញ CSV, Excel ឬ PDF យកតែជួរដែលបានត្រង។', 'The segmented buttons switch the views of one menu item. Export CSV, Excel or PDF takes only the filtered rows.')),
         ]) +
         h3(L('ផ្នែកខាងលើ', 'Top bar')) +
