@@ -847,3 +847,11 @@ html[data-motion="off"] .gf-p:not(.leak) { opacity: .8; }
 .form-group > .form-input:not(textarea), .form-group > .ss-box, .form-group > select.form-input { height: 41px; box-sizing: border-box; }
 .form-group > .form-input.is-ro { display: flex; align-items: center; padding-top: 0; padding-bottom: 0; line-height: 1.4; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .form-group > .form-input.is-ro > * { overflow: hidden; text-overflow: ellipsis; }
+
+/* forms: two-column rows never push a field past the window */
+.form-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.form-row > .form-group { min-width: 0; }
+/* test period: date and time side by side, same height as other fields */
+.tp-dt { display: grid; grid-template-columns: minmax(0, 1fr) 148px; gap: 10px; }
+.tp-dt .form-input { height: 41px; box-sizing: border-box; min-width: 0; }
+.tp-dur { font-size: 0.8125rem; color: var(--c-muted); margin: -4px 0 8px; min-height: 18px; }

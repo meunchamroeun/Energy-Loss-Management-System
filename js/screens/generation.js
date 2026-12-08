@@ -834,22 +834,36 @@ const GenerationScreen = (() => {
       <div class="modal-header"><div class="modal-title">${i18n.t('add_test')}</div></div>
       <div class="modal-body">
         <div class="form-group"><label class="form-label">${i18n.t('plant')}</label>
-          <select class="form-input" id="tp-plant">${DataService.PLANTS.map(p => `<option>${p.code}</option>`).join('')}</select></div>
+          <select class="form-input" id="tp-plant">${DataService.PLANTS.map(p => `<option value="${p.code}">${p.code}${p.name && p.name !== p.code ? ' · ' + UI.esc(p.name) : ''}</option>`).join('')}</select></div>
         <div class="form-group"><label class="form-label">${i18n.t('test_reason')}</label>
           <select class="form-input" id="tp-reason"><option value="test_machine">${i18n.t('test_machine')}</option><option value="test_meter">${i18n.t('test_meter')}</option></select></div>
-        <div class="form-row">
-          <div class="form-group"><label class="form-label">${i18n.t('start')}</label><input class="form-input" id="tp-s" type="datetime-local" value="2026-10-20T08:00"></div>
-          <div class="form-group"><label class="form-label">${i18n.t('end')}</label><input class="form-input" id="tp-e" type="datetime-local" value="2026-10-20T17:00"></div>
-        </div>
-        
+        <div class="form-group"><label class="form-label">${i18n.t('start')}</label>
+          <div class="tp-dt"><input class="form-input" id="tp-sd" type="date" value="2026-10-20"><input class="form-input" id="tp-st" type="time" value="08:00"></div></div>
+        <div class="form-group"><label class="form-label">${i18n.t('end')}</label>
+          <div class="tp-dt"><input class="form-input" id="tp-ed" type="date" value="2026-10-20"><input class="form-input" id="tp-et" type="time" value="17:00"></div></div>
+        <div class="tp-dur" id="tp-dur"></div>
+        <div id="tp-err"></div>
       </div>
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     bd.querySelector('[data-x]').onclick = () => bd.remove();
+    const val = k => bd.querySelector('#tp-' + k).value;
+    const dt = w => val(w + 'd') && val(w + 't') ? val(w + 'd') + ' ' + val(w + 't') : '';
+    const dur = () => {
+      const s0 = dt('s'), e0 = dt('e'), $d = bd.querySelector('#tp-dur');
+      if (!s0 || !e0) { $d.textContent = ''; return; }
+      const h = (new Date(e0.replace(' ', 'T')) - new Date(s0.replace(' ', 'T'))) / 36e5;
+      $d.innerHTML = h > 0 ? `${UI.icon('clock', { cls: 'ic-inline' })} ${L('រយៈពេល', 'Duration')}: <strong>${h >= 24 ? UI.num(h / 24, 1) + ' ' + L('ថ្ងៃ', 'days') : UI.num(h, h % 1 ? 1 : 0) + ' ' + L('ម៉ោង', 'hours')}</strong>` : '';
+    };
+    bd.querySelectorAll('.tp-dt input').forEach(i => i.addEventListener('input', dur)); dur();
     bd.querySelector('[data-ok]').onclick = () => {
+      const s0 = dt('s'), e0 = dt('e'), e = [];
+      if (!s0 || !e0) e.push(L('ត្រូវបញ្ចូលថ្ងៃ និងម៉ោង ចាប់ផ្តើម និងបញ្ចប់', 'Enter the start and end date and time'));
+      else if (e0 <= s0) e.push(L('ពេលបញ្ចប់ត្រូវនៅក្រោយពេលចាប់ផ្តើម', 'The end must be after the start'));
+      if (e.length) { bd.querySelector('#tp-err').innerHTML = _msg(e, 'err'); return; }
       const extra = Storage.get('test_extra') || [];
       const t = { id: 'TP‑' + String(5 + extra.length).padStart(2, '0'), plant: bd.querySelector('#tp-plant').value, reason: bd.querySelector('#tp-reason').value,
-        start: bd.querySelector('#tp-s').value.replace('T', ' '), end: bd.querySelector('#tp-e').value.replace('T', ' '), kwh: 186400 };
+        start: s0, end: e0, kwh: 186400 };
       extra.push(t); Storage.set('test_extra', extra);
       DataService.logAudit(i18n.t('test_periods'), t.plant, t.start + ' → ' + t.end);
       bd.remove(); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
