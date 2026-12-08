@@ -304,7 +304,7 @@ const GenerationScreen = (() => {
   /* ── plant form: plant fields + map its meters (Main/Backup per metering point) ── */
   function _plantModal(id, preMeter) {
     const r = id ? GenReport.find(id) : { name: '', plan: '' };
-    let rows = id ? GenMeter.byPlant(id).map(m => ({ meterId: m.id, point: m.point, role: m.role })) : [];
+    let rows = id ? GenMeter.byPlant(id).map(m => ({ meterId: m.id, point: m.point, role: m.role, data: m.data || '', install: m.install || '', first: m.first === undefined || m.first === null || m.first === '' ? '' : m.first })) : [];
     const bd = document.createElement('div');
     bd.className = 'modal-backdrop';
     const opt = (list, v) => list.map(o => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('');
@@ -380,7 +380,7 @@ const GenerationScreen = (() => {
       const $e = bd.querySelector('#pm-err'); if ($e) $e.innerHTML = '';
       if (!rows.length) { $map.innerHTML = `<div class="muted-sm" style="padding:10px;border:1px dashed var(--c-border,#ccc);border-radius:8px">${L('មិនទាន់មាននាឡិកាស្ទង់', 'No meter yet')}</div>`; return; }
       const meters = free();
-      $map.innerHTML = UI.table([{ label: L('នាឡិកាស្ទង់', 'Meter') }, { label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: L('លេខកូដស្រង់អំណាន និងតារាងតម្លៃ', 'Reading codes and tariffs') + (bd.querySelector('#pm-own').value === 'IPP' && !id ? ' <span class="req">*</span>' : '') }, { label: L('ព័ត៌មាន', 'Details') }, { label: '' }],
+      $map.innerHTML = UI.table([{ label: L('នាឡិកាស្ទង់', 'Meter') }, { label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: L('លេខកូដស្រង់អំណាន និងតារាងតម្លៃ', 'Reading codes and tariffs') + (bd.querySelector('#pm-own').value === 'IPP' && !id ? ' <span class="req">*</span>' : '') }, { label: L('វិធីទទួលទិន្នន័យ', 'How data comes in') + ' <span class="req">*</span>' }, { label: L('ថ្ងៃដំឡើង', 'Install date') + ' <span class="req">*</span>' }, { label: L('អំណានដំបូង', 'First reading') + ' <span class="req">*</span>' }, { label: L('ព័ត៌មាន', 'Details') }, { label: '' }],
         rows.map((x, i) => {
           const mt = GenMeter.find(x.meterId);
           return [
@@ -388,25 +388,30 @@ const GenerationScreen = (() => {
             `<select class="form-input" data-r="${i}" data-f="point"><option value="">—</option>${GenMeter.POINTS.map(p => `<option value="${p.id}"${p.id === x.point ? ' selected' : ''}>${L(p.km, p.en)}</option>`).join('')}</select>`,
             `<select class="form-input" style="min-width:110px" data-r="${i}" data-f="role"><option value="">—</option>${['Main', 'Backup'].map(o => `<option${o === x.role ? ' selected' : ''}>${o}</option>`).join('')}</select>`,
             tfCell(mt),
+            `<select class="form-input" style="min-width:150px" data-r="${i}" data-f="data"><option value="">—</option>${[['HES', 'HES'], ['manual', L('បញ្ចូលដោយដៃ', 'Entered by hand')]].map(([v, t]) => `<option value="${v}"${v === x.data ? ' selected' : ''}>${t}</option>`).join('')}</select>`,
+            `<input class="form-input" style="min-width:150px" type="date" data-r="${i}" data-f="install" value="${x.install || ''}">`,
+            `<input class="form-input" style="min-width:130px" inputmode="decimal" data-r="${i}" data-f="first" value="${x.first === undefined ? '' : x.first}">`,
             mt ? `<span class="muted-sm">${mt.src === 'OMMD' ? 'OMMD' : 'ELMS'} · ${UI.esc(mt.brand)} · ${mt.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')}</span>` : '',
             `<button class="btn btn-ghost btn-sm" data-r-del="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button>`,
           ];
         }));
-      $map.querySelectorAll('[data-r]').forEach(el => el.onchange = () => { rows[+el.dataset.r][el.dataset.f] = el.value; render(); });
+      $map.querySelectorAll('[data-r]').forEach(el => el.onchange = () => { const x = rows[+el.dataset.r]; x[el.dataset.f] = el.value;
+        if (el.dataset.f === 'meterId') { const m = GenMeter.find(el.value) || {}; x.data = m.data || ''; x.install = m.install || ''; x.first = m.first === undefined || m.first === null ? '' : m.first; }
+        if (!['data', 'install', 'first'].includes(el.dataset.f)) render(); });
       $map.querySelectorAll('.pt-f').forEach(el => el.onchange = () => { const t = pt[+el.dataset.i]; t[el.dataset.k] = el.value; if (el.dataset.k === 'reg') t.tariff = ''; render(); });
       $map.querySelectorAll('[data-pt]').forEach(el => el.addEventListener('mousedown', () => { ptSel = +el.dataset.pt; $map.querySelectorAll('[data-pt]').forEach(x => x.classList.toggle('sel', +x.dataset.pt === ptSel)); }));
       $map.querySelectorAll('[data-pt-add]').forEach(el => el.onclick = () => { pt.push({ meterId: el.dataset.ptAdd, reg: '', tariff: '' }); ptSel = pt.length - 1; render(); });
       $map.querySelectorAll('[data-pt-del]').forEach(el => el.onclick = () => { const t = pt[ptSel]; if (!t || t.meterId !== el.dataset.ptDel) { Toast.show(L('ចុចលើជួរដែលចង់លុបសិន', 'Click the row to delete first'), 'info'); return; } pt.splice(ptSel, 1); ptSel = null; render(); });
       $map.querySelectorAll('[data-r-del]').forEach(el => el.onclick = () => { rows.splice(+el.dataset.rDel, 1); render(); });
     }
-    if (preMeter && !rows.some(x => x.meterId === preMeter)) rows.push({ meterId: preMeter, point: '', role: '' });
+    if (preMeter && !rows.some(x => x.meterId === preMeter)) rows.push({ meterId: preMeter, point: '', role: '', data: '', install: '', first: '' });
     render();
     bd.querySelector('[data-map-add]').onclick = () => {
       const left = free().filter(m => !rows.some(x => x.meterId === m.id));
       if (!left.length) { Toast.show(L('គ្មាននាឡិកាស្ទង់ទំនេរ៖ សូមបង្កើតនាឡិកាស្ទង់ថ្មី', 'No free meter: create a new meter'), 'info'); return; }
-      rows.push({ meterId: '', point: '', role: '' }); render();
+      rows.push({ meterId: '', point: '', role: '', data: '', install: '', first: '' }); render();
     };
-    bd.querySelector('[data-map-new]').onclick = () => _gmModal(null, { onDone: mid => { rows.push({ meterId: mid, point: '', role: '' }); render(); } });
+    bd.querySelector('[data-map-new]').onclick = () => _gmModal(null, { onDone: mid => { rows.push({ meterId: mid, point: '', role: '', data: '', install: '', first: '' }); render(); } });
     bd.querySelector('[data-x]').onclick = () => bd.remove();
     const pIn = bd.querySelector('#pm-plan'), oldPlan = id ? +r.plan : 0;
     const pChk = () => {
@@ -462,12 +467,6 @@ const GenerationScreen = (() => {
         </div>
         <div class="form-group"><div class="rg-top"><label class="form-label">Register <span class="req">*</span></label><span class="rg-acts"><a class="link" data-rg-add>${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម', 'Add')}</a><a class="link" data-rg-del>${UI.icon('x', { cls: 'ic-inline' })} ${L('លុប', 'Delete')}</a></span></div>
           <div class="rg-table" id="gm-regs"></div></div>
-        <div class="gm-step">${L('ទិន្នន័យ', 'Data')}</div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
-          <div class="form-group"><label class="form-label">${L('វិធីទទួលទិន្នន័យ', 'How data comes in')} <span class="req">*</span></label>${sel('gm-data', [['HES', 'HES'], ['manual', L('បញ្ចូលដោយដៃ', 'Entered by hand')]], m.data)}</div>
-          <div class="form-group"><label class="form-label">${L('ថ្ងៃដំឡើង', 'Install date')} <span class="req">*</span></label>${inp('gm-inst', m.install, '', ' type="date"')}</div>
-          <div class="form-group"><label class="form-label">${L('អំណានដំបូង', 'First reading')} <span class="req">*</span></label>${inp('gm-first', m.first, '0', ' inputmode="decimal"')}</div>
-        </div>
         <div class="form-group"><label class="form-label">${L('បិទសំណរដោយ', 'Sealed by')}</label>${inp('gm-seal', m.seal)}</div>
         <div id="gm-err"></div>
         <div class="muted-sm">${L('សញ្ញា', 'Fields with')} <span class="req">*</span> ${L('ពណ៌ក្រហម = ត្រូវបំពេញ', 'in red are required')}</div>
@@ -498,14 +497,13 @@ const GenerationScreen = (() => {
     $('[data-rg-add]').onclick = () => { rg.push({ unit: '', code: '', note: '' }); rgSel = rg.length - 1; rgRender(); };   /* empty row: the user chooses */
     $('[data-rg-del]').onclick = () => { if (rgSel < 0 || rgSel >= rg.length) { Toast.show(L('ចុចលើជួរ Register ដែលចង់លុបសិន', 'Click the register row to delete first'), 'info'); return; } rg.splice(rgSel, 1); rgSel = Math.min(rgSel, rg.length - 1); rgRender(); };
     rgRender();
-    $('#gm-type').addEventListener('change', () => { if ($('#gm-type').value === 'Mechanical') $('#gm-data').value = 'manual'; });
     ['#gm-dig', '#gm-dec'].forEach(k => $(k).addEventListener('input', syncCalc));
     syncSrc(); syncCalc();
     $('[data-x]').onclick = () => bd.remove();
     $('[data-ok]').onclick = () => {
       const x = { src: fromOmmd ? 'OMMD' : 'ELMS', serial: $('#gm-serial').value, brand: $('#gm-brand').value, model: $('#gm-model').value, type: $('#gm-type').value,
         digits: $('#gm-dig').value, dec: $('#gm-dec').value, regs: rg.map(r => r.code), regNotes: rg.reduce((o, r) => { if (r.code && r.note.trim()) o[r.code] = r.note.trim(); return o; }, {}),
-        data: $('#gm-data').value, install: $('#gm-inst').value, first: $('#gm-first').value, seal: $('#gm-seal').value };
+        seal: $('#gm-seal').value };
       const res = mid ? GenMeter.edit(mid, x) : GenMeter.add(x);
       if (res.errors.length) { $('#gm-err').innerHTML = _msg(res.errors, 'err'); _markReq(bd); return; }
       bd.remove(); Toast.show(i18n.t('saved_ok'), 'success');

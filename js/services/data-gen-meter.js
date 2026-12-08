@@ -110,6 +110,17 @@ const GenMeter = (() => {
   const today = () => new Date().toISOString().slice(0, 10);
 
   /* x: meter fields; id: when editing. Plant mapping is checked by checkMap. */
+  /* how data comes in, install date and first reading: set when the meter is mapped in the plant form */
+  function dataCheck(x, pre) {
+    const e = [];
+    if (!['HES', 'manual'].includes(x.data)) e.push(pre + L('ត្រូវជ្រើសវិធីទទួលទិន្នន័យ', 'Choose how data comes in'));
+    if (!x.install) e.push(pre + L('ត្រូវបញ្ចូលថ្ងៃដំឡើង', 'Install date is required'));
+    else if (x.install > today()) e.push(pre + L('ថ្ងៃដំឡើងមិនអាចលើសថ្ងៃនេះ', 'Install date cannot be after today'));
+    if (!isNum(x.first) || num(x.first) < 0) e.push(pre + L('អំណានដំបូងត្រូវជាលេខមិនអវិជ្ជមាន', 'First reading must be a number, not negative'));
+    else { const r = rollover(x.digits, x.dec); if (r !== null && num(x.first) > r) e.push(pre + L('អំណានដំបូងលើសអំណានខ្ពស់បំផុត ' + r + ' តាមខ្ទង់អំណាន និងខ្ទង់ទសភាគ', 'First reading is above the highest reading ' + r + ' for these digits and decimals')); }
+    if (x.type === 'Mechanical' && x.data === 'HES') e.push(pre + L('នាឡិកាស្ទង់មេកានិចមិនភ្ជាប់ HES ទេ', 'A mechanical meter has no HES'));
+    return e;
+  }
   function check(x, id) {
     const e = [];
     const s = String(x.serial || '').trim();
@@ -132,21 +143,17 @@ const GenMeter = (() => {
       const ok = x.regs.filter(Boolean);
       if (new Set(ok).size !== ok.length) e.push(L('Register មួយមិនអាចមានពីរដង', 'A register cannot be listed twice'));
     }
-    if (!['HES', 'manual'].includes(x.data)) e.push(L('ត្រូវជ្រើសវិធីទទួលទិន្នន័យ', 'Choose how data comes in'));
-    if (!x.install) e.push(L('ត្រូវបញ្ចូលថ្ងៃដំឡើង', 'Install date is required'));
-    else if (x.install > today()) e.push(L('ថ្ងៃដំឡើងមិនអាចលើសថ្ងៃនេះ', 'Install date cannot be after today'));
-    if (!isNum(x.first) || num(x.first) < 0) e.push(L('អំណានដំបូងត្រូវជាលេខមិនអវិជ្ជមាន', 'First reading must be a number, not negative'));
-    else { const r = rollover(x.digits, x.dec); if (r !== null && num(x.first) > r) e.push(L('អំណានដំបូងលើសអំណានខ្ពស់បំផុត ' + r + ' តាមខ្ទង់អំណាន និងខ្ទង់ទសភាគ', 'First reading is above the highest reading ' + r + ' for these digits and decimals')); }
+    if (x.data !== undefined) e.push(...dataCheck(x, ''));
     return e;
   }
   function clean(x) {
     return { serial: String(x.serial).trim(), src: x.src === 'OMMD' ? 'OMMD' : 'ELMS', brand: x.brand, model: String(x.model || '').trim(), type: x.type,
       digits: parseInt(x.digits, 10), dec: parseInt(x.dec, 10),
-      regs: x.regs.slice(), regNotes: Object.assign({}, x.regNotes || {}), data: x.data, install: x.install, first: num(x.first), seal: String(x.seal || '').trim() };
+      regs: x.regs.slice(), regNotes: Object.assign({}, x.regNotes || {}), seal: String(x.seal || '').trim() };
   }
   function add(x) {
     const e = check(x, null); if (e.length) return { errors: e };
-    const m = Object.assign({ id: 'M' + Date.now().toString(36) + Math.floor(Math.random() * 1e3), plantId: '', point: '', role: '' }, clean(x));
+    const m = Object.assign({ id: 'M' + Date.now().toString(36) + Math.floor(Math.random() * 1e3), plantId: '', point: '', role: '', data: '', install: '', first: '' }, clean(x));
     save(list().concat(m));
     DataService.logAudit(L('បង្កើតនាឡិកាស្ទង់', 'Create meter'), m.serial, (m.src === 'OMMD' ? L('ពី OMMD', 'from OMMD') : L('បង្កើតក្នុង ELMS', 'created in ELMS')) + ' · ' + m.brand + ' · ' + m.type);
     return { errors: [], id: m.id };
@@ -174,6 +181,7 @@ const GenMeter = (() => {
     const e = [];
     const used = rows.filter(r => r.meterId);
     if (rows.some(r => !r.meterId)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសនាឡិកាស្ទង់', 'Each row needs a meter'));
+    rows.forEach((r, i) => { const m = find(r.meterId); if (m) e.push(...dataCheck({ data: r.data, install: r.install, first: r.first, digits: m.digits, dec: m.dec, type: m.type }, m.serial + '៖ ')); });
     if (rows.some(r => !r.role)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសតួនាទី (Main ឬ Backup)', 'Each row needs a role (Main or Backup)'));
     if (rows.some(r => !r.point)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសចំណុចវាស់', 'Each row needs a metering point'));
     const ids = used.map(r => r.meterId);
@@ -192,7 +200,7 @@ const GenMeter = (() => {
     const all = list();
     const before = all.filter(m => m.plantId === pid).map(m => m.serial + ' ' + m.role).sort().join(', ');
     all.forEach(m => { if (m.plantId === pid) { m.plantId = ''; m.point = ''; m.role = ''; } });
-    rows.forEach(r => { const m = all.find(x => x.id === r.meterId); if (m) { m.plantId = pid; m.point = r.point; m.role = r.role; } });
+    rows.forEach(r => { const m = all.find(x => x.id === r.meterId); if (m) { m.plantId = pid; m.point = r.point; m.role = r.role; if (r.data !== undefined) { m.data = r.data; m.install = r.install; m.first = num(r.first); } } });
     save(all);
     const after = all.filter(m => m.plantId === pid).map(m => m.serial + ' ' + m.role).sort().join(', ');
     if (before !== after) DataService.logAudit(L('ភ្ជាប់នាឡិកាស្ទង់ទៅរោងចក្រ', 'Map meters to plant'), plantName, (before || '—') + ' → ' + (after || '—'));
