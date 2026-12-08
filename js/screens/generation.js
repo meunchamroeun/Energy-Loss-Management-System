@@ -301,7 +301,7 @@ const GenerationScreen = (() => {
   }
   /* ── plant form: plant fields + map its meters (Main/Backup per metering point) ── */
   function _plantModal(id, preMeter) {
-    const r = id ? GenReport.find(id) : { src: 'IPPs', type: 'Solar', name: '', plan: '' };
+    const r = id ? GenReport.find(id) : { name: '', plan: '' };
     let rows = id ? GenMeter.byPlant(id).map(m => ({ meterId: m.id, point: m.point, role: m.role })) : [];
     const bd = document.createElement('div');
     bd.className = 'modal-backdrop';
@@ -315,9 +315,9 @@ const GenerationScreen = (() => {
           <div class="form-group"><label class="form-label">${L('ឈ្មោះ', 'Name')} <span class="req">*</span></label><input class="form-input" id="pm-name" value="${UI.esc(r.name)}"></div>
         </div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
-          <div class="form-group"><label class="form-label">${L('ប្រភេទ', 'Kind')} <span class="req">*</span></label><select class="form-input" id="pm-kind">${[['plant', L('រោងចក្រ', 'Plant')], ['import', L('ប្រភពនាំចូល', 'Import source')]].map(([v, t]) => `<option value="${v}"${v === GenReport.kindOf(r) ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
-          <div class="form-group"><label class="form-label">${L('ប្រភេទប្រភព', 'Source type')} <span class="req">*</span></label><select class="form-input" id="pm-type">${opt(GenReport.TYPES, r.type)}</select></div>
-          <div class="form-group"><label class="form-label">${L('ម្ចាស់', 'Owner')} <span class="req">*</span></label><select class="form-input" id="pm-own">${[['EDC', 'EDC'], ['IPP', 'Independent Power Producer (IPP)'], ['Import', L('នាំចូល', 'Import')]].map(([v, t]) => `<option value="${v}"${v === GenReport.ownOf(r) ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label">${L('ប្រភេទ', 'Kind')} <span class="req">*</span></label><select class="form-input" id="pm-kind"><option value="">—</option>${[['plant', L('រោងចក្រ', 'Plant')], ['import', L('ប្រភពនាំចូល', 'Import source')]].map(([v, t]) => `<option value="${v}"${id && v === GenReport.kindOf(r) ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label">${L('ប្រភេទប្រភព', 'Source type')} <span class="req">*</span></label><select class="form-input" id="pm-type"><option value="">—</option>${opt(GenReport.TYPES, r.type)}</select></div>
+          <div class="form-group"><label class="form-label">${L('ម្ចាស់', 'Owner')} <span class="req">*</span></label><select class="form-input" id="pm-own"><option value="">—</option>${[['EDC', 'EDC'], ['IPP', 'Independent Power Producer (IPP)'], ['Import', L('នាំចូល', 'Import')]].map(([v, t]) => `<option value="${v}"${id && v === GenReport.ownOf(r) ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
         </div>
         <div class="form-group"><label class="form-label">${L('ទីតាំង', 'Location')} ${id ? '' : '<span class="req">*</span>'}</label><select class="form-input" id="pm-prov"><option value="">—</option>${opt(GenReport.PROVINCES, r.prov)}</select></div>
         <div class="form-group"><label class="form-label">${L('ក្រុមហ៊ុន', 'Company')} ${id ? '' : '<span class="req">*</span>'} ${UI.sampleBadge()}</label><select class="form-input" id="pm-site"><option value="">—</option>${opt(GenReport.OMMD_SITES, r.site)}</select></div>
@@ -325,7 +325,7 @@ const GenerationScreen = (() => {
         <div class="form-group"><label class="form-label">${L('អានុភាពដំឡើង (MW)', 'Installed capacity (MW)')} <span class="req">*</span></label><input class="form-input" id="pm-mw" inputmode="decimal" value="${r.mw === undefined ? '' : r.mw}"></div>
         <div class="form-row">
           <div class="form-group"><label class="form-label">${L('តង់ស្យុងភ្ជាប់', 'Connection voltage')} <span class="req">*</span></label><select class="form-input" id="pm-kv"><option value="">—</option>${GenReport.KVS.map(k => `<option value="${k}"${String(r.kv) === k ? ' selected' : ''}>${k} kV</option>`).join('')}</select></div>
-          <div class="form-group"><label class="form-label">${L('ផ្គត់ផ្គង់ផ្ទាល់ 22 ឬ 35 kV', 'Direct supply 22 or 35 kV')} <span class="req">*</span></label><select class="form-input" id="pm-direct"><option value="no"${r.direct !== 'yes' ? ' selected' : ''}>${L('គ្មាន', 'No')}</option><option value="yes"${r.direct === 'yes' ? ' selected' : ''}>${L('មាន', 'Yes')}</option></select></div>
+          <div class="form-group"><label class="form-label">${L('ផ្គត់ផ្គង់ផ្ទាល់ 22 ឬ 35 kV', 'Direct supply 22 or 35 kV')} <span class="req">*</span></label><select class="form-input" id="pm-direct"><option value="">—</option><option value="no"${id && r.direct !== 'yes' ? ' selected' : ''}>${L('គ្មាន', 'No')}</option><option value="yes"${r.direct === 'yes' ? ' selected' : ''}>${L('មាន', 'Yes')}</option></select></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label class="form-label">${L('ស្ថានភាព និងថ្ងៃចាប់ផ្តើម', 'Status and start date')}</label><div class="form-input is-ro">${(() => { const s0 = id && _statusAt(r.name, _today()); return s0 ? i18n.t(s0.st) + ' · ' + L('ពី', 'from') + ' ' + s0.from : L('មិនទាន់កំណត់', 'Not set'); })()}</div><div class="form-hint">${L('កំណត់នៅ ស្ថានភាពតាមថ្ងៃ', 'Set in Status by date')}</div></div>
@@ -371,10 +371,8 @@ const GenerationScreen = (() => {
     bd.querySelector('[data-pt-del]').onclick = () => { if (ptSel < 0 || ptSel >= pt.length) { Toast.show(L('ចុចលើជួរដែលចង់លុបសិន', 'Click the row to delete first'), 'info'); return; } pt.splice(ptSel, 1); ptSel = -1; ptRender(); };
     ptRender();
     const ownSync = () => { const o = bd.querySelector('#pm-own').value;
-      bd.querySelector('#pm-tf-req').innerHTML = o === 'IPP' && !id ? '<span class="req">*</span>' : '';
-      if (o === 'EDC' && !bd.querySelector('#pm-owner').value.trim()) bd.querySelector('#pm-owner').value = 'EDC';};
-    bd.querySelector('#pm-own').onchange = () => { const o = bd.querySelector('#pm-own').value; if (o === 'Import') bd.querySelector('#pm-kind').value = 'import'; else if (bd.querySelector('#pm-kind').value === 'import') bd.querySelector('#pm-kind').value = 'plant'; ownSync(); };
-    bd.querySelector('#pm-kind').onchange = () => { const k = bd.querySelector('#pm-kind').value; if (k === 'import') { bd.querySelector('#pm-own').value = 'Import'; bd.querySelector('#pm-type').value = 'Import'; } else if (bd.querySelector('#pm-own').value === 'Import') bd.querySelector('#pm-own').value = 'IPP'; ownSync(); };
+      bd.querySelector('#pm-tf-req').innerHTML = o === 'IPP' && !id ? '<span class="req">*</span>' : '';};
+    bd.querySelector('#pm-own').onchange = ownSync;
     ownSync();
     const free = () => GenMeter.list().filter(m => !m.plantId || m.plantId === id || rows.some(x => x.meterId === m.id));
     function render() {
@@ -417,7 +415,7 @@ const GenerationScreen = (() => {
     bd.querySelector('#pm-fx').addEventListener('change', fxSync); fxSync();
     bd.querySelector('[data-ok]').onclick = () => {
       const v = k => bd.querySelector('#pm-' + k).value;
-      const x = { code: v('code'), src: v('own') === 'EDC' ? 'EDC' : 'IPPs', own: v('own'), kind: v('kind'), type: v('type'), name: v('name'), prov: v('prov'), mw: v('mw'), kv: v('kv'), direct: v('direct'),
+      const x = { code: v('code'), src: v('own') === 'EDC' ? 'EDC' : v('own') ? 'IPPs' : '', own: v('own'), kind: v('kind'), type: v('type'), name: v('name'), prov: v('prov'), mw: v('mw'), kv: v('kv'), direct: v('direct'),
         owner: v('owner'), site: v('site'), cod: _codOf(r.name) || '', plan: v('plan'), note: v('note'), planWhy: id ? v('planWhy') : '', tariffs: pt, lat: r.lat, lng: r.lng };
       const fx = bd.querySelector('#pm-fx').value;
       const e = GenReport.check(x, id || null).concat(GenMeter.checkMap(rows, !id)).concat(!id && !fx ? [L('ត្រូវជ្រើសរូបមន្តថាមពលចេញ', 'Choose the energy-out formula')] : []);

@@ -129,11 +129,13 @@ const GenReport = (() => {
     const name = (x.name || '').trim();
     if (!name) e.push(i18n.L('ត្រូវបញ្ចូលឈ្មោះ', 'Name is required'));
     else if (rows().some(r => r.id !== id && r.name.trim().toLowerCase() === name.toLowerCase())) e.push(i18n.L('ឈ្មោះនេះមានរួចហើយ', 'This name is already used'));
-    if (!SRCS.includes(x.src)) e.push(i18n.L('ត្រូវជ្រើសប្រភព (EDC ឬ IPPs)', 'Choose the source (EDC or IPPs)'));
-    if (!TYPES.includes(x.type)) e.push(i18n.L('ត្រូវជ្រើសប្រភេទ', 'Choose the type'));
+    if (x.own === undefined && !SRCS.includes(x.src)) e.push(i18n.L('ត្រូវជ្រើសប្រភព (EDC ឬ IPPs)', 'Choose the source (EDC or IPPs)'));
+    if (!TYPES.includes(x.type)) e.push(i18n.L('ត្រូវជ្រើសប្រភេទប្រភព', 'Choose the source type'));
     if (x.own !== undefined) {
+      if (!['plant', 'import'].includes(x.kind)) e.push(i18n.L('ត្រូវជ្រើសប្រភេទ (រោងចក្រ ឬប្រភពនាំចូល)', 'Choose the kind (plant or import source)'));
+      if (!['no', 'yes'].includes(x.direct)) e.push(i18n.L('ត្រូវជ្រើស ផ្គត់ផ្គង់ផ្ទាល់ 22 ឬ 35 kV', 'Choose direct supply 22 or 35 kV'));
       if (!['EDC', 'IPP', 'Import'].includes(x.own)) e.push(i18n.L('ត្រូវជ្រើសម្ចាស់', 'Choose the owner'));
-      if ((x.kind === 'import') !== (x.own === 'Import')) e.push(i18n.L('ប្រភពនាំចូល ត្រូវមានម្ចាស់ «នាំចូល»', 'An import source has owner “Import”, and only an import source does'));
+      else if (x.kind && (x.kind === 'import') !== (x.own === 'Import')) e.push(i18n.L('ប្រភពនាំចូល ត្រូវមានម្ចាស់ «នាំចូល»', 'An import source has owner “Import”, and only an import source does'));
     }
     /* plant fields from the study (Generation · Update: create a plant or import source) */
     const isNew = !id;
