@@ -320,11 +320,6 @@ const GenerationScreen = (() => {
           <div class="form-group"><label class="form-label">${L('ម្ចាស់', 'Owner')} <span class="req">*</span></label><select class="form-input" id="pm-own">${[['EDC', 'EDC'], ['IPP', 'Independent Power Producer (IPP)'], ['Import', L('នាំចូល', 'Import')]].map(([v, t]) => `<option value="${v}"${v === GenReport.ownOf(r) ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
         </div>
         <div class="form-group"><label class="form-label">${L('ទីតាំង', 'Location')} ${id ? '' : '<span class="req">*</span>'}</label><select class="form-input" id="pm-prov"><option value="">—</option>${opt(GenReport.PROVINCES, r.prov)}</select></div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
-          <div class="form-group"><label class="form-label">${L('រយៈទទឹង (Latitude)', 'Latitude')}</label><input class="form-input" id="pm-lat" inputmode="decimal" value="${r.lat === undefined ? '' : r.lat}"></div>
-          <div class="form-group"><label class="form-label">${L('រយៈបណ្តោយ (Longitude)', 'Longitude')}</label><input class="form-input" id="pm-lng" inputmode="decimal" value="${r.lng === undefined ? '' : r.lng}"></div>
-          <div class="form-group"><label class="form-label">&nbsp;</label><a class="btn btn-ghost" id="pm-geo" target="_blank" rel="noopener">${UI.icon('map-pin', { cls: 'ic-inline' })} ${L('មើលលើផែនទី', 'View on map')}</a></div>
-        </div>
         <div class="form-group"><label class="form-label">${L('ក្រុមហ៊ុន', 'Company')} ${id ? '' : '<span class="req">*</span>'} ${UI.sampleBadge()}</label><select class="form-input" id="pm-site"><option value="">—</option>${opt(GenReport.OMMD_SITES, r.site)}</select></div>
         <div class="form-group"><label class="form-label">${L('ឈ្មោះម្ចាស់រោងចក្រ', 'Plant owner name')} <span class="req">*</span></label><input class="form-input" id="pm-owner" value="${UI.esc(r.owner || (id && r.src === 'EDC' ? 'EDC' : ''))}"></div>
         <div class="form-row">
@@ -422,17 +417,12 @@ const GenerationScreen = (() => {
       const w = bd.querySelector('#pm-why-g'); if (w) w.style.display = id && now !== oldPlan ? '' : 'none';
     };
     pIn.addEventListener('input', pChk); pChk();
-    /* location: map link from latitude / longitude (as the OMMD device location) */
-    const mapSync = () => { const a = bd.querySelector('#pm-lat').value.trim(), b = bd.querySelector('#pm-lng').value.trim(), m = bd.querySelector("#pm-geo");
-      const ok = a !== '' && b !== '' && !isNaN(+a) && !isNaN(+b); m.classList.toggle('disabled', !ok); m.style.pointerEvents = ok ? '' : 'none'; m.style.opacity = ok ? '' : '.5';
-      if (ok) m.href = 'https://www.google.com/maps?q=' + (+a) + ',' + (+b); else m.removeAttribute('href'); };
-    ['#pm-lat', '#pm-lng'].forEach(k => bd.querySelector(k).addEventListener('input', mapSync)); mapSync();
     const fxSync = () => { const c = GenFormula.fxCurrent(bd.querySelector('#pm-fx').value); const ex = bd.querySelector('#pm-fx-expr'); ex.textContent = c ? L('ថាមពលចេញ', 'Energy out') + ' = ' + GenFormula.expr(c.terms) + ' · ' + c.ver + ' · ' + L('ពី', 'from') + ' ' + c.from : '—'; ex.title = ex.textContent; };
     bd.querySelector('#pm-fx').addEventListener('change', fxSync); fxSync();
     bd.querySelector('[data-ok]').onclick = () => {
       const v = k => bd.querySelector('#pm-' + k).value;
       const x = { code: v('code'), src: v('own') === 'EDC' ? 'EDC' : 'IPPs', own: v('own'), kind: v('kind'), cmw: v('cmw'), type: v('type'), name: v('name'), prov: v('prov'), mw: v('mw'), kv: v('kv'), direct: v('direct'),
-        owner: v('owner'), site: v('site'), cod: _codOf(r.name) || '', plan: v('plan'), note: v('note'), planWhy: id ? v('planWhy') : '', tariffs: pt, lat: v('lat'), lng: v('lng') };
+        owner: v('owner'), site: v('site'), cod: _codOf(r.name) || '', plan: v('plan'), note: v('note'), planWhy: id ? v('planWhy') : '', tariffs: pt, lat: r.lat, lng: r.lng };
       const fx = bd.querySelector('#pm-fx').value;
       const e = GenReport.check(x, id || null).concat(GenMeter.checkMap(rows, !id)).concat(!id && !fx ? [L('ត្រូវជ្រើសរូបមន្តថាមពលចេញ', 'Choose the energy-out formula')] : []);
       if (e.length) { bd.querySelector('#pm-err').innerHTML = _msg(e, 'err'); _markReq(bd); return; }
