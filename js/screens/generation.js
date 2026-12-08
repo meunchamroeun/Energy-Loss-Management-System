@@ -517,11 +517,11 @@ const GenerationScreen = (() => {
     return UI.table([
       { label: L('លេខសេរី', 'Serial') }, { label: L('ប្រភព', 'Source') }, { label: L('ម៉ាក · ប្រភេទ', 'Brand · type') }, { label: L('រោងចក្រ', 'Plant') },
       { label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') },
-      { label: L('វិលខួប', 'Rollover'), align: 'r' }, { label: L('ទិន្នន័យ', 'Data') }, { label: '' },
+      { label: L('ទិន្នន័យ', 'Data') }, { label: '' },
     ], list.map(m => [
       `<strong>${UI.esc(m.serial)}</strong>`, `<span class="badge ${m.src === 'OMMD' ? 'badge-neutral' : 'badge-info'}">${m.src}</span>`, UI.esc(m.brand) + (m.model ? ' ' + UI.esc(m.model) : '') + ' · ' + (m.type === 'Mechanical' ? L('មេកានិច', 'Mechanical') : m.type),
       plantName(m.plantId, m.id), m.point ? GenMeter.pointName(m.point) : '—', m.role || '—',
-      GenMeter.rollover(m.digits, m.dec).toLocaleString('en-US'), m.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual'),
+      m.data === 'HES' ? 'HES' : m.data === 'manual' ? L('ដោយដៃ', 'Manual') : '—',
       `<span style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-gm-edit="${m.id}" data-need="enter:gen">${L('កែប្រែ', 'Edit')}</button> <button class="btn btn-ghost btn-sm" data-gm-del="${m.id}" data-need="enter:gen">${L('លុប', 'Delete')}</button></span>`,
     ]));
   }
@@ -594,8 +594,8 @@ const GenerationScreen = (() => {
     bd.className = 'modal-backdrop';
     bd.innerHTML = `<div class="modal modal-wide">
       <div class="modal-header"><div class="modal-title">${UI.esc(p.name)} · ${i18n.t('meters')}</div></div>
-      <div class="modal-body">${UI.table([{ label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: L('លេខសេរី', 'Serial') }, { label: L('ប្រភព', 'Source') }, { label: L('ម៉ាក', 'Brand') }, { label: L('វិលខួប', 'Rollover'), align: 'r' }, { label: 'Register' }, { label: L('ទិន្នន័យ', 'Data') }],
-        ms.map(m => [GenMeter.pointName(m.point), m.role, `<strong>${UI.esc(m.serial)}</strong>`, m.src, UI.esc(m.brand), GenMeter.rollover(m.digits, m.dec).toLocaleString('en-US'), m.regs.map(c => GenConf.regLabel(c)).join(', '), m.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')]))}</div>
+      <div class="modal-body">${UI.table([{ label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: L('លេខសេរី', 'Serial') }, { label: L('ប្រភព', 'Source') }, { label: L('ម៉ាក', 'Brand') }, { label: 'Register' }, { label: L('ទិន្នន័យ', 'Data') }],
+        ms.map(m => [GenMeter.pointName(m.point), m.role, `<strong>${UI.esc(m.serial)}</strong>`, m.src, UI.esc(m.brand), m.regs.map(c => GenConf.regLabel(c)).join(', '), m.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')]))}</div>
       <div class="modal-footer"><button class="btn btn-ghost" data-sw data-need="enter:gen">${UI.icon('arrow-left-right')} ${L('ប្តូរ Main ↔ Backup', 'Swap Main ↔ Backup')}</button><button class="btn btn-ghost" data-ed data-need="enter:gen">${L('កែប្រែការភ្ជាប់', 'Edit mapping')}</button><button class="btn btn-primary" data-x>${i18n.t('close')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     if (typeof Access !== 'undefined' && Access.apply) Access.apply(bd);
@@ -686,7 +686,6 @@ const GenerationScreen = (() => {
         `${(4100000 + code.length * 97131 + i * 1373) % 90000000}`,
         brands[(code.length + i) % 2],
         offline ? `<span class="warn-txt">${i18n.t('offline_meter')}</span>` : i18n.t('smart_meter'),
-        offline ? '99,999' : '99,999,999',
         bess ? L('សាក 1.8.0 · បញ្ចេញ 2.8.0', 'Charge 1.8.0 · Discharge 2.8.0') : 'Import 1.8.0 · Export 2.8.0',
         offline ? UI.status('manual') : UI.status('measured'),
       ]);
@@ -697,7 +696,7 @@ const GenerationScreen = (() => {
       <div class="modal-header"><div class="modal-title">${code} · ${i18n.t('meters')} ${UI.sampleBadge()}</div></div>
       <div class="modal-body">${UI.table([
         { label: i18n.t('meter') }, { label: i18n.t('role') }, { label: i18n.t('serial') }, { label: i18n.t('brand') },
-        { label: i18n.t('meter_type') }, { label: i18n.t('rollover'), align: 'r' }, { label: i18n.t('registers') }, { label: i18n.t('source') },
+        { label: i18n.t('meter_type') }, { label: i18n.t('registers') }, { label: i18n.t('source') },
       ], rows)}
       </div>
       <div class="modal-footer"><button class="btn btn-primary" data-x>${i18n.t('close')}</button></div></div>`;
