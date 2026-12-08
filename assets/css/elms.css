@@ -874,8 +874,14 @@ html[data-motion="off"] .gf-p:not(.leak) { opacity: .8; }
 #mc-confirm:disabled { opacity: 0.5; cursor: not-allowed; }
 /* plant form: reading codes and tariffs in the meter's line; the meter table scrolls */
 #pm-map { overflow-x: auto; max-height: 420px; overflow-y: auto; }
-#pm-map table { min-width: 1080px; }
+#pm-map table { width: max-content; min-width: 100%; }
+#pm-map th, #pm-map td, #pm-map .rg-row > span, #pm-map .rg-empty, #pm-map .is-ro { white-space: nowrap; }
 .pm-tf-list { display: flex; flex-direction: column; gap: 6px; min-width: 360px; }
 .pm-tf-line { display: grid; grid-template-columns: 96px minmax(170px, 1fr) 96px; gap: 8px; align-items: center; }
 .pm-tf-code { font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pm-tf-rate { white-space: nowrap; }
+.pt-mini { width: max-content; }
+.pt-mini .pt-table { width: max-content; }
+.pt-mini .pt-table .rg-row { grid-template-columns: 210px 250px 200px; }
+.pt-mini .rg-top { margin-bottom: 4px; justify-content: flex-start; }
+.pt-mini .pt-table { margin-bottom: 0; }

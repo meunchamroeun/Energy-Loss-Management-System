@@ -164,13 +164,13 @@ const GenReport = (() => {
     const tl = (x.tariffs || []);
     tl.forEach((t, i) => {
       const n = '#' + (i + 1);
-      if (!t.reg || !GenConf.reg(t.reg)) e.push(i18n.L('តារាងតម្លៃ ' + n + '៖ ត្រូវជ្រើស Register', 'Tariff ' + n + ': choose the register'));
+      if (!t.reg || !GenConf.reg(t.reg)) e.push(i18n.L('តារាងតម្លៃ ' + n + '៖ ត្រូវជ្រើសលេខកូដស្រង់អំណាន', 'Tariff ' + n + ': choose the reading code'));
       const tf = t.tariff && GenConf.tariff(t.tariff);
       if (!tf) e.push(i18n.L('តារាងតម្លៃ ' + n + '៖ ត្រូវជ្រើសតារាងតម្លៃ', 'Tariff ' + n + ': choose the tariff'));
       else if (GenConf.reg(t.reg) && tf.unit !== GenConf.reg(t.reg).unit) e.push(i18n.L('តារាងតម្លៃ ' + n + '៖ ឯកតាមិនត្រូវនឹង Register (' + tf.unit + ')', 'Tariff ' + n + ': the unit does not match the register (' + tf.unit + ')'));
     });
-    const tregs = tl.map(t => t.reg).filter(Boolean);
-    if (new Set(tregs).size !== tregs.length) e.push(i18n.L('Register មួយមានតារាងតម្លៃតែមួយ', 'A register has one tariff only'));
+    const tregs = tl.filter(t => t.reg).map(t => (t.meterId || '') + '|' + t.reg);
+    if (new Set(tregs).size !== tregs.length) e.push(i18n.L('លេខកូដស្រង់អំណានមួយ មានតារាងតម្លៃតែមួយ ក្នុងនាឡិកាស្ទង់នីមួយៗ', 'A reading code has one tariff only on each meter'));
     if ((x.own ? x.own === 'IPP' : x.src === 'IPPs') && isNew && !tl.some(t => t.tariff)) e.push(i18n.L('IPP៖ ត្រូវភ្ជាប់តារាងតម្លៃយ៉ាងតិចមួយ', 'IPP: link at least one tariff'));
     const p = String(x.plan).replace(/,/g, '').trim();
     if (p === '' || isNaN(+p) || +p < 0 || !Number.isInteger(+p)) e.push(i18n.L('ផែនការប្រចាំឆ្នាំ ២០២៦ ត្រូវជាចំនួនគត់ kWh មិនអវិជ្ជមាន', 'Annual plan 2026 must be a whole kWh number, not negative'));
@@ -178,7 +178,7 @@ const GenReport = (() => {
   }
   const plan = x => +String(x.plan).replace(/,/g, '').trim();
   const extra = x => ({ own: x.own || '', kind: x.kind || '', code: String(x.code || '').trim(), owner: String(x.owner || '').trim(), site: x.site || '', prov: x.prov || '', lat: String(x.lat || '').trim() === '' ? '' : +x.lat, lng: String(x.lng || '').trim() === '' ? '' : +x.lng, mw: String(x.mw || '').trim() === '' ? '' : +String(x.mw).replace(/,/g, ''), kv: String(x.kv || ''),
-    direct: x.direct === 'yes' ? 'yes' : 'no', cod: x.cod || '', note: String(x.note || '').trim(), tariffs: (x.tariffs || []).filter(t => t.reg || t.tariff).map(t => ({ reg: t.reg, tariff: t.tariff })) });
+    direct: x.direct === 'yes' ? 'yes' : 'no', cod: x.cod || '', note: String(x.note || '').trim(), tariffs: (x.tariffs || []).filter(t => t.reg || t.tariff).map(t => ({ meterId: t.meterId || '', reg: t.reg, tariff: t.tariff })) });
   function add(x) {
     const e = check(x, null); if (e.length) return e;
     const list = st('add') || [];

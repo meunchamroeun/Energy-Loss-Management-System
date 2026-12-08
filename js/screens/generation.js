@@ -359,17 +359,20 @@ const GenerationScreen = (() => {
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     const $map = bd.querySelector('#pm-map');
-    /* tariff per reading code (System Configuration › Tariff tables): set in the meter's line, one tariff per code for the plant */
-    let pt = (r.tariffs || []).map(t => Object.assign({}, t));
-    const tfOf = code => (pt.find(t => t.reg === code) || {}).tariff || '';
-    const tfSet = (code, v) => { pt = pt.filter(t => t.reg !== code); if (v) pt.push({ reg: code, tariff: v }); };
+    /* reading codes and tariffs, as before (Add / Delete, one row per reading code), now inside each meter's line */
+    let pt = (r.tariffs || []).map(t => Object.assign({}, t)), ptSel = null;
+    pt.filter(t => !t.meterId).forEach(t => { const m = rows.map(x => GenMeter.find(x.meterId)).find(m => m && (m.regs || []).includes(t.reg)) || GenMeter.find((rows[0] || {}).meterId); if (m) t.meterId = m.id; });
     const tfCell = mt => {
-      if (!mt) return '';
-      if (!(mt.regs || []).length) return '<span class="muted-sm">—</span>';
-      return `<div class="pm-tf-list">${mt.regs.map(c => { const rg = GenConf.reg(c), tf = GenConf.tariff(tfOf(c)), rn = tf && GenConf.rateNow(tf);
-        return `<div class="pm-tf-line"><span class="pm-tf-code" title="${UI.esc(GenConf.regLabel(c))}">${UI.esc(GenConf.regLabel(c))}</span>
-          <select class="form-input" data-tf="${UI.esc(c)}"><option value="">—</option>${GenConf.tariffs().filter(x => !rg || x.unit === rg.unit).map(x => `<option value="${UI.esc(x.code)}"${x.code === tfOf(c) ? ' selected' : ''}>${UI.esc(x.code)} · ${UI.esc(x.name)}</option>`).join('')}</select>
-          <span class="muted-sm pm-tf-rate">${rn ? rn.rate + ' ' + tf.currency + '/' + tf.unit : ''}</span></div>`; }).join('')}</div>`;
+      if (!mt) return '<span class="muted-sm">' + L('ជ្រើសនាឡិកាស្ទង់សិន', 'Choose the meter first') + '</span>';
+      const list = pt.map((t, i) => [t, i]).filter(([t]) => t.meterId === mt.id);
+      return `<div class="pt-mini"><div class="rg-top"><span></span><span class="rg-acts"><a class="link" data-pt-add="${mt.id}">${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម', 'Add')}</a><a class="link" data-pt-del="${mt.id}">${UI.icon('x', { cls: 'ic-inline' })} ${L('លុប', 'Delete')}</a></span></div>
+        <div class="rg-table pt-table"><div class="rg-row rg-h"><span>${L('លេខកូដស្រង់អំណាន', 'Reading code')} *</span><span>${L('តារាងតម្លៃ', 'Tariff')} *</span><span>${L('តម្លៃបច្ចុប្បន្ន', 'Current rate')}</span></div>` +
+        (list.length ? list.map(([t, i]) => { const rg = GenConf.reg(t.reg), tf = GenConf.tariff(t.tariff), rn = tf && GenConf.rateNow(tf);
+          return `<div class="rg-row${i === ptSel ? ' sel' : ''}" data-pt="${i}">
+          <select class="form-input pt-f" data-i="${i}" data-k="reg"><option value="">—</option>${(mt.regs || []).map(c => `<option value="${c}"${c === t.reg ? ' selected' : ''}>${UI.esc(GenConf.regLabel(c))}</option>`).join('')}</select>
+          <select class="form-input pt-f" data-i="${i}" data-k="tariff"><option value="">—</option>${GenConf.tariffs().filter(x => !rg || x.unit === rg.unit).map(x => `<option value="${UI.esc(x.code)}"${x.code === t.tariff ? ' selected' : ''}>${UI.esc(x.code)} · ${UI.esc(x.name)}</option>`).join('')}</select>
+          <div class="form-input is-ro">${rn ? rn.rate + ' ' + tf.currency + '/' + tf.unit + ' · ' + L('ពី', 'from') + ' ' + rn.from : '—'}</div></div>`; }).join('')
+        : `<div class="rg-empty">${L('ចុច «បន្ថែម» ដើម្បីភ្ជាប់តារាងតម្លៃ', 'Click “Add” to link a tariff')}</div>`) + '</div></div>';
     };
     bd.querySelector('#pm-own').onchange = () => render();
     const free = () => GenMeter.list().filter(m => !m.plantId || m.plantId === id || rows.some(x => x.meterId === m.id));
@@ -390,7 +393,10 @@ const GenerationScreen = (() => {
           ];
         }));
       $map.querySelectorAll('[data-r]').forEach(el => el.onchange = () => { rows[+el.dataset.r][el.dataset.f] = el.value; render(); });
-      $map.querySelectorAll('[data-tf]').forEach(el => el.onchange = () => { tfSet(el.dataset.tf, el.value); render(); });
+      $map.querySelectorAll('.pt-f').forEach(el => el.onchange = () => { const t = pt[+el.dataset.i]; t[el.dataset.k] = el.value; if (el.dataset.k === 'reg') t.tariff = ''; render(); });
+      $map.querySelectorAll('[data-pt]').forEach(el => el.addEventListener('mousedown', () => { ptSel = +el.dataset.pt; $map.querySelectorAll('[data-pt]').forEach(x => x.classList.toggle('sel', +x.dataset.pt === ptSel)); }));
+      $map.querySelectorAll('[data-pt-add]').forEach(el => el.onclick = () => { pt.push({ meterId: el.dataset.ptAdd, reg: '', tariff: '' }); ptSel = pt.length - 1; render(); });
+      $map.querySelectorAll('[data-pt-del]').forEach(el => el.onclick = () => { const t = pt[ptSel]; if (!t || t.meterId !== el.dataset.ptDel) { Toast.show(L('ចុចលើជួរដែលចង់លុបសិន', 'Click the row to delete first'), 'info'); return; } pt.splice(ptSel, 1); ptSel = null; render(); });
       $map.querySelectorAll('[data-r-del]').forEach(el => el.onclick = () => { rows.splice(+el.dataset.rDel, 1); render(); });
     }
     if (preMeter && !rows.some(x => x.meterId === preMeter)) rows.push({ meterId: preMeter, point: '', role: '' });
@@ -414,7 +420,7 @@ const GenerationScreen = (() => {
     bd.querySelector('[data-ok]').onclick = () => {
       const v = k => bd.querySelector('#pm-' + k).value;
       const x = { code: v('code'), src: v('own') === 'EDC' ? 'EDC' : v('own') ? 'IPPs' : '', own: v('own'), kind: v('kind'), type: v('type'), name: v('name'), prov: v('prov'), mw: v('mw'), kv: v('kv'), direct: v('direct'),
-        owner: v('owner'), site: v('site'), cod: v('cod'), plan: v('plan'), note: v('note'), planWhy: id ? v('planWhy') : '', tariffs: pt, lat: r.lat, lng: r.lng };
+        owner: v('owner'), site: v('site'), cod: v('cod'), plan: v('plan'), note: v('note'), planWhy: id ? v('planWhy') : '', tariffs: pt.filter(t => rows.some(x => x.meterId === t.meterId)), lat: r.lat, lng: r.lng };
       const fx = bd.querySelector('#pm-fx').value;
       const codOld = r.cod || _codOf(r.name) || '';
       const e = GenReport.check(x, id || null).concat(x.cod !== codOld && [x.cod, codOld].some(d => d && _lockedDate(d)) ? [L('COD ស្ថិតក្នុងខែដែលថាមពលចេញបានបញ្ជាក់រួច', 'COD is in a month whose energy out is already confirmed')] : []).concat(GenMeter.checkMap(rows, !id)).concat(!id && !fx ? [L('ត្រូវជ្រើសរូបមន្តថាមពលចេញ', 'Choose the energy-out formula')] : []);
