@@ -884,7 +884,7 @@ const GenerationScreen = (() => {
     const testRows = tests.map(t => {
       const inMonth = t.start.slice(0, 7) <= m && t.end.slice(0, 7) >= m;
       return { cls: inMonth ? 'row-hl' : '', cells: [
-        t.id, `<strong>${t.plant}</strong>`, i18n.t(t.reason), t.start, t.end, UI.kwh(t.kwh),
+        t.id, `<strong>${t.plant}</strong>`, i18n.t(t.reason) + (t.meters && t.meters.length ? `<div class="muted-sm">${t.meters.map(UI.esc).join(', ')}</div>` : ''), t.start, t.end, UI.kwh(t.kwh),
         inMonth ? `<span class="badge badge-warning">${UI.monthLabel(m)}</span>` : '',
       ] };
     });
@@ -925,16 +925,17 @@ const GenerationScreen = (() => {
   function _addTestModal() {
     const bd = document.createElement('div');
     bd.className = 'modal-backdrop';
-    bd.innerHTML = `<div class="modal">
+    bd.innerHTML = `<div class="modal modal-wide tp-modal">
       <div class="modal-header"><div class="modal-title">${i18n.t('add_test')}</div></div>
       <div class="modal-body">
-        <div class="form-group"><label class="form-label">${i18n.t('plant')}</label>
+        <div class="form-group"><label class="form-label">${i18n.t('plant')} <span class="req">*</span></label>
           <select class="form-input" id="tp-plant"><option value="">—</option>${DataService.PLANTS.map(p => `<option value="${p.code}">${p.code}${p.name && p.name !== p.code ? ' · ' + UI.esc(p.name) : ''}</option>`).join('')}</select></div>
-        <div class="form-group"><label class="form-label">${i18n.t('test_reason')}</label>
+        <div class="form-group"><label class="form-label">${i18n.t('test_reason')} <span class="req">*</span></label>
           <select class="form-input" id="tp-reason"><option value="">—</option><option value="test_machine">${i18n.t('test_machine')}</option><option value="test_meter">${i18n.t('test_meter')}</option></select></div>
-        <div class="form-group"><label class="form-label">${i18n.t('start')}</label>
+        <div id="tp-meters"></div>
+        <div class="form-group"><label class="form-label">${i18n.t('start')} <span class="req">*</span></label>
           <div class="tp-dt"><input class="form-input" id="tp-sd" type="date"><input class="form-input" id="tp-st" type="time"></div></div>
-        <div class="form-group"><label class="form-label">${i18n.t('end')}</label>
+        <div class="form-group"><label class="form-label">${i18n.t('end')} <span class="req">*</span></label>
           <div class="tp-dt"><input class="form-input" id="tp-ed" type="date"><input class="form-input" id="tp-et" type="time"></div></div>
         <div class="tp-dur" id="tp-dur"></div>
         <div id="tp-err"></div>
@@ -951,18 +952,43 @@ const GenerationScreen = (() => {
       $d.innerHTML = h > 0 ? `${UI.icon('clock', { cls: 'ic-inline' })} ${L('រយៈពេល', 'Duration')}: <strong>${h >= 24 ? UI.num(h / 24, 1) + ' ' + L('ថ្ងៃ', 'days') : UI.num(h, h % 1 ? 1 : 0) + ' ' + L('ម៉ោង', 'hours')}</strong>` : '';
     };
     bd.querySelectorAll('.tp-dt input').forEach(i => i.addEventListener('input', dur)); dur();
+    /* meter test: 1 plant → 2 meter(s) mapped to it → add more; a meter already in a row is not offered again */
+    const meterOf = code => GenReport.rows().filter(r => GenReport.METER_CODE[r.name] === code || r.name === code).flatMap(r => GenMeter.byPlant(r.id));
+    let mrows = [''];
+    const drawM = () => {
+      const $m = bd.querySelector('#tp-meters'), code = val('plant');
+      if (val('reason') !== 'test_meter') { $m.innerHTML = ''; return; }
+      const ms = code ? meterOf(code) : [];
+      if (!code) { $m.innerHTML = `<div class="form-group"><label class="form-label">${L('នាឡិកាស្ទង់ដែលតេស្ត', 'Meters tested')} <span class="req">*</span></label><div class="muted-sm">${L('ជ្រើសរោងចក្រសិន', 'Choose the plant first')}</div></div>`; return; }
+      if (!ms.length) { $m.innerHTML = `<div class="form-group"><label class="form-label">${L('នាឡិកាស្ទង់ដែលតេស្ត', 'Meters tested')} <span class="req">*</span></label><div class="muted-sm">${L('រោងចក្រនេះមិនទាន់មាននាឡិកាស្ទង់ភ្ជាប់ទេ៖ ភ្ជាប់ក្នុងទម្រង់រោងចក្រសិន', 'This plant has no mapped meter yet: map it in the plant form first')}</div></div>`; return; }
+      mrows = mrows.filter(id => !id || ms.some(x => x.id === id)); if (!mrows.length) mrows = [''];
+      $m.innerHTML = `<div class="form-group"><label class="form-label">${L('នាឡិកាស្ទង់ដែលតេស្ត', 'Meters tested')} <span class="req">*</span></label>
+        <table class="pc-table pr-edit tp-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ចំណុចវាស់', 'Metering point')}</th><th>${L('តួនាទី', 'Role')}</th><th></th></tr></thead><tbody>` +
+        mrows.map((id, i) => { const x = GenMeter.find(id);
+          return `<tr><td><select class="form-input" data-tp-m="${i}"><option value="">—</option>${ms.filter(o => o.id === id || !mrows.includes(o.id)).map(o => `<option value="${o.id}"${o.id === id ? ' selected' : ''}>${UI.esc(o.serial)} · ${UI.esc(o.brand || '')}</option>`).join('')}</select></td>
+            <td class="muted-sm">${x && x.point ? GenMeter.pointName(x.point) : '—'}</td><td>${x ? x.role || '—' : '—'}</td>
+            <td>${mrows.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm pc-del" data-tp-del="${i}">✕</button>` : ''}</td></tr>`; }).join('') + '</tbody></table>' +
+        (ms.some(o => !mrows.includes(o.id)) ? `<button type="button" class="btn btn-ghost btn-sm" data-tp-add style="margin-top:8px">${UI.icon('plus')} ${L('បន្ថែមនាឡិកាស្ទង់', 'Add a meter')}</button>` : `<div class="muted-sm" style="margin-top:8px">${L('នាឡិកាស្ទង់ទាំងអស់របស់រោងចក្រនេះ ត្រូវបានជ្រើសរួចហើយ', 'All meters of this plant are already picked')}</div>`) + '</div>';
+      $m.querySelectorAll('[data-tp-m]').forEach(el => el.onchange = () => { mrows[+el.dataset.tpM] = el.value; drawM(); });
+      $m.querySelectorAll('[data-tp-del]').forEach(el => el.onclick = () => { mrows.splice(+el.dataset.tpDel, 1); drawM(); });
+      const a = $m.querySelector('[data-tp-add]'); if (a) a.onclick = () => { mrows.push(''); drawM(); };
+    };
+    bd.querySelector('#tp-plant').addEventListener('change', () => { mrows = ['']; drawM(); });
+    bd.querySelector('#tp-reason').addEventListener('change', drawM); drawM();
     bd.querySelector('[data-ok]').onclick = () => {
       const s0 = dt('s'), e0 = dt('e'), e = [];
       if (!val('plant')) e.push(L('ត្រូវជ្រើសរោងចក្រ', 'Choose the plant'));
       if (!val('reason')) e.push(L('ត្រូវជ្រើសមូលហេតុ', 'Choose the reason'));
+      if (val('reason') === 'test_meter' && val('plant') && !mrows.some(Boolean)) e.push(L('ត្រូវជ្រើសនាឡិកាស្ទង់ដែលតេស្តយ៉ាងតិចមួយ', 'Choose at least one meter tested'));
+      if (val('reason') === 'test_meter' && mrows.length > 1 && mrows.some(id => !id)) e.push(L('ជួរនីមួយៗត្រូវជ្រើសនាឡិកាស្ទង់', 'Each row needs a meter'));
       if (!s0 || !e0) e.push(L('ត្រូវបញ្ចូលថ្ងៃ និងម៉ោង ចាប់ផ្តើម និងបញ្ចប់', 'Enter the start and end date and time'));
       else if (e0 <= s0) e.push(L('ពេលបញ្ចប់ត្រូវនៅក្រោយពេលចាប់ផ្តើម', 'The end must be after the start'));
       if (e.length) { bd.querySelector('#tp-err').innerHTML = _msg(e, 'err'); return; }
       const extra = Storage.get('test_extra') || [];
       const t = { id: 'TP‑' + String(5 + extra.length).padStart(2, '0'), plant: bd.querySelector('#tp-plant').value, reason: bd.querySelector('#tp-reason').value,
-        start: s0, end: e0, kwh: 186400 };
+        start: s0, end: e0, kwh: 186400, meters: val('reason') === 'test_meter' ? mrows.filter(Boolean).map(id => (GenMeter.find(id) || {}).serial).filter(Boolean) : [] };
       extra.push(t); Storage.set('test_extra', extra);
-      DataService.logAudit(i18n.t('test_periods'), t.plant, t.start + ' → ' + t.end);
+      DataService.logAudit(i18n.t('test_periods'), t.plant, t.start + ' → ' + t.end + (t.meters.length ? ' · ' + t.meters.join(', ') : ''));
       bd.remove(); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
     };
   }

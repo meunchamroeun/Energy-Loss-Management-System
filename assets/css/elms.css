@@ -995,3 +995,7 @@ input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] 
 .sw-rows td:nth-child(6) .form-input { min-width: 120px; }
 .sw-modal .sw-reg label { white-space: nowrap; }
 .modal.sw-modal { max-width: 1120px; }
+.modal.tp-modal { max-width: 760px; }
+.tp-rows { width: 100%; }
+.tp-rows td:nth-child(1) .form-input { min-width: 200px; }
+.tp-rows td:last-child { width: 52px; }
