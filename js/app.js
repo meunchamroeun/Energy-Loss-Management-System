@@ -59,6 +59,9 @@
   /* Pages of other menus show "built in the next step" until added */
   Router.setFallback(UI.NextStepScreen);
 
+  /* Demo preview of the Generation update (Netlify deploy preview): open signed in as the Generation Dept.
+     Only on deploy-preview hosts and only when nobody is signed in; the main site keeps its login page. */
+  if (!AuthService.isLoggedIn() && /^deploy-preview-\d+--/.test(window.location.hostname)) AuthService.login('generation', 'edc1234');
   const hash = window.location.hash.replace('#', '').split('?')[0];
   if (AuthService.isLoggedIn()) { Sidebar.render(); TopBar.render(); }
   Router.go(AuthService.isLoggedIn() ? (hash && hash !== '/login' ? hash : Access.home()) : '/login');
