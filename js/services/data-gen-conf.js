@@ -66,14 +66,14 @@ const GenConf = (() => {
     const i = old ? all.findIndex(r => r.code === old) : -1;
     if (i >= 0) all[i] = rec; else all.push(rec);
     Storage.set(RK, all);
-    DataService.logAudit(old ? L('កែប្រែ Register', 'Edit register') : L('បន្ថែម Register', 'Add register'), rec.code, rec.name + ' · ' + rec.unit);
+    DataService.logAudit(old ? L('កែប្រែ Register', 'Edit register') : L('បន្ថែម Register', 'Add register'), rec.code, rec.name + ' · ' + rec.unit, 'gen');
     return [];
   }
   function regRemove(code) {
     const u = regUsed(code);
     if (u.length) return [L('លុបមិនបាន៖ កំពុងប្រើក្នុង ', 'Cannot delete: used in ') + u.join(', ')];
     Storage.set(RK, regs().filter(r => r.code !== code));
-    DataService.logAudit(L('លុប Register', 'Delete register'), code, '');
+    DataService.logAudit(L('លុប Register', 'Delete register'), code, '', 'gen');
     return [];
   }
 
@@ -130,14 +130,14 @@ const GenConf = (() => {
     if (i >= 0) all[i] = rec; else all.push(rec);
     Storage.set(TK, all);
     const r = rateNow(rec);
-    DataService.logAudit(before ? L('កែប្រែតារាងតម្លៃ', 'Edit tariff') : L('បន្ថែមតារាងតម្លៃ', 'Add tariff'), rec.code, rec.name + (r ? ' · ' + r.rate + ' ' + rec.currency + '/' + rec.unit + ' ' + L('ពី', 'from') + ' ' + r.from : ''));
+    DataService.logAudit(before ? L('កែប្រែតារាងតម្លៃ', 'Edit tariff') : L('បន្ថែមតារាងតម្លៃ', 'Add tariff'), rec.code, rec.name + (r ? ' · ' + r.rate + ' ' + rec.currency + '/' + rec.unit + ' ' + L('ពី', 'from') + ' ' + r.from : ''), 'gen');
     return [];
   }
   function tarRemove(code) {
     const u = tarUsed(code);
     if (u.length) return [L('លុបមិនបាន៖ រោងចក្រកំពុងប្រើ (', 'Cannot delete: used by plants (') + u.slice(0, 3).join(', ') + (u.length > 3 ? '…' : '') + ')'];
     Storage.set(TK, tariffs().filter(t => t.code !== code));
-    DataService.logAudit(L('លុបតារាងតម្លៃ', 'Delete tariff'), code, '');
+    DataService.logAudit(L('លុបតារាងតម្លៃ', 'Delete tariff'), code, '', 'gen');
     return [];
   }
 

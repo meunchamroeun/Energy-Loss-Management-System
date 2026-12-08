@@ -156,11 +156,17 @@ const SetupScreen = (() => {
     { route: '/setup/users',      icon: 'users',     label: 'pg_setup_users',      desc: ['សិទ្ធិ មើល បញ្ចូល បញ្ជាក់ និងកែប្រែកម្រិត តាមតួនាទី', 'View, enter, confirm and threshold rights by role'] },
     { route: '/setup/audit',      icon: 'clipboard', label: 'pg_setup_audit',      desc: ['អ្នកណាកែប្រែអ្វី និងពេលណា', 'Who changed what, and when'] },
   ];
+  /* Generation Dept: settings in the order of its work; network links and audit log are view only */
+  const _isGen = () => !Access.isAdmin() && (Access.me() || {}).role === 'role_gen';
+  const GEN_ORDER = ['/setup/registers', '/setup/tariffs', '/setup/formulas', '/setup/thresholds', '/setup/network', '/setup/audit'];
+  const GEN_RO = ['/setup/network', '/setup/audit'];
+  const _hubList = () => { const l = HUB.filter(h => Access.canRoute(h.route)); return _isGen() ? GEN_ORDER.map(r => l.find(h => h.route === r)).filter(Boolean) : l; };
+  const _roTag = r => _isGen() && GEN_RO.includes(r) ? ` <span class="badge badge-neutral" style="font-size:.68rem">${L('មើលតែប៉ុណ្ណោះ', 'View only')}</span>` : '';
   function _hub($c) {
-    const cards = HUB.filter(h => Access.canRoute(h.route)).map(h => `
+    const cards = _hubList().map(h => `
       <div class="settings-hub-card" data-go="${h.route}">
         <div class="settings-hub-card-icon">${UI.icon(h.icon)}</div>
-        <div class="settings-hub-card-title">${i18n.t(h.label)}</div>
+        <div class="settings-hub-card-title">${i18n.t(h.label)}${_roTag(h.route)}</div>
         <div class="settings-hub-card-desc">${h.route === '/setup/formulas' && Access.formulaViews().join() === 'gen' ? L('បញ្ជីរូបមន្តថាមពលចេញ មានកំណែ និងថ្ងៃចាប់ផ្តើម · រោងចក្រជ្រើសរូបមន្តពេលបង្កើត', 'Energy-out formulas with versions and start dates · a plant chooses one when it is created') : h.route === '/setup/thresholds' && AlertService.depts().length === 1 ? L('កម្រិតជូនដំណឹង % និង kWh', 'Alert limits in % and kWh') : L(h.desc[0], h.desc[1])}</div>
         <div style="margin-top:auto;padding-top:12px;"><span class="btn btn-ghost" style="font-size:0.8125rem;padding:6px 12px;">${i18n.t('hub_configure')} →</span></div>
       </div>`).join('');
@@ -176,8 +182,8 @@ const SetupScreen = (() => {
     const page = { '/setup/network': _network, '/setup/meters': _meters, '/setup/formulas': _formulas, '/setup/plans': _plans, '/setup/registers': _regs, '/setup/tariffs': _tariffs, '/setup/thresholds': _thresh, '/setup/users': _users, '/setup/audit': _audit }[path] || _network;
     const body = page();
     /* same layout as the sample shown to EDC: back button, title, list of settings on the left, the setting on the right */
-    const nav = HUB.filter(h => Access.canRoute(h.route)).map(h =>
-      `<a class="settings-subnav-item${h.route === path ? ' active' : ''}" data-go="${h.route}"><span class="settings-subnav-icon">${UI.icon(h.icon)}</span><span>${i18n.t(h.label)}</span></a>`).join('');
+    const nav = _hubList().map(h =>
+      `<a class="settings-subnav-item${h.route === path ? ' active' : ''}" data-go="${h.route}"><span class="settings-subnav-icon">${UI.icon(h.icon)}</span><span>${i18n.t(h.label)}${_roTag(h.route)}</span></a>`).join('');
     $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: '', actions: body.actions || '', month: false, bar: false }) +
       `<div class="settings-page-layout">
         <div class="settings-page-subnav"><div class="settings-subnav-card">${nav}</div></div>
@@ -446,7 +452,36 @@ const SetupScreen = (() => {
 
   /* ═══ 1. Network links ═══════════════════════════════ */
   const LEVELS = ['plant_gs', 'plant_fd', 'gs_gs', 'gs_cd', 'gs_fd', 'fd_cab', 'cab_cust'];
+  /* Generation Dept, view only: is each of its plants linked to a GS (or a 22 kV feeder)? Linking is done by Transmission or an administrator. */
+  function _networkGen() {
+    const names = new Set(GenReport.rows().map(r => r.name));
+    const codes = new Set(GenReport.rows().map(r => r.code || GenReport.METER_CODE[r.name]).filter(Boolean));
+    const all = SetupData.links().filter(r => (r.lv === 'plant_gs' || r.lv === 'plant_fd') && (names.has(r.from) || codes.has(r.from) || r.pid));
+    const q = _q.toLowerCase();
+    const list = all.filter(r => (_lv !== 'unlinked' || r.unlinked) && (!q || (r.from + ' ' + r.to + ' ' + r.via).toLowerCase().includes(q)))
+      .sort((a, b) => (b.unlinked ? 1 : 0) - (a.unlinked ? 1 : 0) || String(a.from).localeCompare(String(b.from)));
+    const unl = all.filter(r => r.unlinked).length;
+    const shown = ElmsPager.slice('netg', list);
+    const rows = shown.map(r => [`<span class="lv-tag">${i18n.t('lv_' + r.lv)}</span>`, `<strong>${UI.esc(r.from)}</strong>`, '→',
+      r.unlinked ? `<span class="badge badge-warning">${L('មិនទាន់ភ្ជាប់', 'Not linked')}</span>` : UI.esc(r.to), UI.esc(r.via || '—'), UI.esc(r.kv || '—'), r.since || '—']);
+    return {
+      month: false,
+      html: `<div class="kpi-grid">
+          ${UI.kpi({ label: L('រោងចក្រ', 'Plants'), value: all.length, sub: L('រោងចក្ររបស់នាយកដ្ឋានផលិតកម្ម', 'Plants of the Generation Dept') })}
+          ${UI.kpi({ label: L('បានភ្ជាប់', 'Linked'), value: all.length - unl, sub: L('ទៅ GS ឬ Feeder 22 kV', 'to a GS or a 22 kV feeder') })}
+          ${UI.kpi({ label: L('មិនទាន់ភ្ជាប់', 'Not linked'), value: unl, sub: unl ? L('នាយកដ្ឋានបញ្ជូន ឬ Admin ភ្ជាប់', 'linked by Transmission or an administrator') : L('ភ្ជាប់ទាំងអស់', 'all linked') })}
+        </div>` +
+        `<div class="filter-bar"><div class="filter-controls">
+          <select class="filter-select" id="lk-lv"><option value="all">${L('រោងចក្រទាំងអស់', 'All plants')}</option><option value="unlinked"${_lv === 'unlinked' ? ' selected' : ''}>${L('មិនទាន់ភ្ជាប់', 'Not linked')}</option></select>
+        </div></div>` +
+        UI.card({ title: L('រោងចក្រ → GS ឬ Feeder', 'Plant → GS or feeder'), sub: L('មើលតែប៉ុណ្ណោះ · ការភ្ជាប់ធ្វើដោយនាយកដ្ឋានបញ្ជូន ឬ Admin', 'View only · links are made by Transmission or an administrator'),
+          body: UI.table([{ label: i18n.t('lk_level') }, { label: i18n.t('plant') }, { label: '' }, { label: i18n.t('lk_to') }, { label: i18n.t('lk_via') }, { label: 'kV' }, { label: i18n.t('lk_since') }], rows) + ElmsPager.foot('netg', shown.length, list.length) }),
+      bind($c) { $c.querySelector('#lk-lv').onchange = e => { _lv = e.target.value === 'unlinked' ? 'unlinked' : 'all'; ElmsPager.reset('netg'); Router.reload(); }; },
+    };
+  }
+
   function _network() {
+    if (_isGen()) return _networkGen();
     const all = SetupData.links();
     const q = _q.toLowerCase();
     const list = all.filter(r => (_lv === 'all' || (_lv === 'unlinked' ? r.unlinked : r.lv === _lv)) && (!q || (r.from + ' ' + r.to + ' ' + r.via).toLowerCase().includes(q)))
@@ -487,7 +522,7 @@ const SetupScreen = (() => {
             ],
             validate: v => !v.to ? (fd ? L('ត្រូវជ្រើស Feeder', 'Choose the feeder') : L('ត្រូវជ្រើសអនុស្ថានីយ៍', 'Choose the substation')) : !String(v.via).trim() ? (fd ? L('ត្រូវបញ្ចូលត្រង់ស្វូ F1', 'Enter transformer F1') : L('ត្រូវបញ្ចូលខ្សែបណ្តាញ', 'Enter the line')) : !v.since ? L('ត្រូវបញ្ចូលថ្ងៃចាប់ផ្តើម', 'Start date is required') : '',
             onSave: v => { SetupData.addLink({ lv: fd ? 'plant_fd' : 'plant_gs', from: r.name, to: v.to, via: String(v.via).trim(), kv: r.kv ? r.kv + ' kV' : '', since: v.since, until: '' });
-              DataService.logAudit(L('ភ្ជាប់រោងចក្រ', 'Link plant'), r.name + ' → ' + v.to, String(v.via).trim() + ' · ' + v.since); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload(); },
+              DataService.logAudit(L('ភ្ជាប់រោងចក្រ', 'Link plant'), r.name + ' → ' + v.to, String(v.via).trim() + ' · ' + v.since, 'gen'); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload(); },
           });
         });
         $c.querySelector('#lk-add').onclick = () => UI.formModal({
@@ -856,6 +891,7 @@ const SetupScreen = (() => {
 
   /* ═══ 5. Audit log ═══════════════════════════════════ */
   function _audit() {
+    if (_isGen()) _auDept = 'gen';
     const all = SetupData.audit();
     const tr = s => (s && i18n.t(s) !== s ? i18n.t(s) : s) || '';
     const acts = [...new Set(all.map(a => a.what))];
@@ -865,14 +901,14 @@ const SetupScreen = (() => {
     return {
       month: false,
       actions: `<button class="btn btn-ghost btn-sm" id="au-csv">${i18n.t('export_csv')}</button>`,
-      html: `<div class="filter-bar"><div class="filter-controls">${deptSel('au-dept', _auDept)}
+      html: `<div class="filter-bar"><div class="filter-controls">${_isGen() ? UI.deptChip('gen') : deptSel('au-dept', _auDept)}
           <select class="filter-select" id="au-act"><option value="all">${i18n.t('all_actions')}</option>${acts.map(a => `<option value="${UI.esc(a)}" ${_auAct === a ? 'selected' : ''}>${UI.esc(tr(a))}</option>`).join('')}</select></div></div>` +
         UI.card({ title: i18n.t('pg_setup_audit'), sub: L('ការបញ្ចូលដោយដៃ ការ Upload ការគណនាឡើងវិញ ការកែប្រែ និងការបញ្ជាក់ទាំងអស់ ត្រូវកត់ត្រា', 'Every manual entry, upload, recalculation, change and confirmation is recorded'),
           body: UI.table([{ label: i18n.t('au_time') }, { label: i18n.t('au_user') }, { label: i18n.t('department') }, { label: i18n.t('au_action') }, { label: i18n.t('au_object') }, { label: i18n.t('au_detail') }],
             shown.map(a => [`<span class="muted-sm">${a.at}</span>`, UI.esc(a.user), a.dept ? UI.deptChip(a.dept) : '—', `<strong>${UI.esc(tr(a.what))}</strong>`, UI.esc(a.target), `<span class="muted-sm">${UI.esc(a.seed ? tr(a.detail) : a.detail)}</span>`]))
             + ElmsPager.foot('au', shown.length, list.length) }),
       bind($c) {
-        $c.querySelector('#au-dept').onchange = e => { _auDept = e.target.value; Router.reload(); };
+        const ad = $c.querySelector('#au-dept'); if (ad) ad.onchange = e => { _auDept = e.target.value; Router.reload(); };
         $c.querySelector('#au-act').onchange = e => { _auAct = e.target.value; Router.reload(); };
         $c.querySelector('#au-csv').onclick = () => ExportService.csv('ELMS_audit_log', ['Time', 'User', 'Department', 'Action', 'Object', 'Detail'],
           list.map(a => [a.at, a.user, a.dept, tr(a.what), a.target, a.seed ? tr(a.detail) : a.detail]));

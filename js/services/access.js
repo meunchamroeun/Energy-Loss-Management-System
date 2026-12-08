@@ -55,7 +55,9 @@ const Access = (() => {
     if (path === '/setup/formulas') return formulaViews().length > 0;
     /* Registers and tariff tables: the Generation Dept (edits) and the loss office (views); administrators */
     if (path === '/setup/registers' || path === '/setup/tariffs') return r.role === 'role_gen' || r.role === 'role_loss';
-    if (path === '/setup/plans' && r.role === 'role_gen') return false;   /* Generation keeps its plan on each plant (annual kWh) */
+    if (path === '/setup/plans' && r.role === 'role_gen') return false;
+    /* Generation also views its own plants' network links and its own audit log (view only) */
+    if ((path === '/setup/network' || path === '/setup/audit') && r.role === 'role_gen') return true;   /* Generation keeps its plan on each plant (annual kWh) */
     if (path === '/setup/plans') return ['/setup/network', '/setup/meters', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
     if (path === '/gen/formula') return canRoute('/setup/formulas');   /* old link, opens /setup/formulas */
     if (path === '/setup/thresholds' && r.thresh && (SetupData.RIGHTS.thresh[r.role] || []).length) return true;
