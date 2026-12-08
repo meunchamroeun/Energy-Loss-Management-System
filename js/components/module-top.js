@@ -84,9 +84,9 @@ const ModuleTop = (() => {
   const TYPE_COL = { t_hydro: '#3B82F6', t_coal: '#64748B', t_fuel: '#F59E0B', t_biomass: '#10B981', t_solar: '#F97316' };
   const gen = {
     id: 'gen',
-    routes: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'],
+    routes: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/manual', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'],
     /* these views open on their own table, so the plant cards are not repeated */
-    noMain: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'],
+    noMain: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/manual', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'],
     filters: () => [
       { id: 'type', options: opts('mt_all_types', Object.keys(TYPE_COL).map(t => [t, i18n.t(t)])) },
       { id: 'kv', options: opts('mt_all_kv', [['230 kV', '230 kV'], ['115 kV', '115 kV'], ['22 kV', '22 kV']]) },
