@@ -461,10 +461,8 @@ const GenerationScreen = (() => {
           <div class="form-group"><label class="form-label">${L('ប្រភេទឧបករណ៍', 'Device type')} <span class="req">*</span></label>${sel('gm-type', GenMeter.TYPES.map(t => [t, t === 'Mechanical' ? L('មេកានិច', 'Mechanical') : t]), m.type)}</div>
         </div>
         <div class="gm-step">${L('ការវាស់', 'Measuring')}</div>
-        <div class="form-row">
-          <div class="form-group"><label class="form-label">${L('ខ្ទង់អំណាន', 'Reading digits')} <span class="req">*</span></label>${inp('gm-dig', m.digits, '6', ' inputmode="numeric"')}</div>
-          <div class="form-group"><label class="form-label">${L('ខ្ទង់ទសភាគ', 'Decimals')} <span class="req">*</span></label>${inp('gm-dec', m.dec, '2', ' inputmode="numeric"')}</div>
-        </div>
+        <div class="form-group"><label class="form-label">${L('មេគុណ/ខ្ទង់អំណាន/ខ្ទង់ទសភាគ', 'Multiplier / reading digits / decimals')} <span class="req">*</span></label>
+          <div class="gm-mdd">${inp('gm-mult', m.mult !== undefined ? m.mult : (mid ? 1 : ''), '', ' inputmode="decimal" placeholder="1" title="' + L('មេគុណ', 'Multiplier') + '"')}${inp('gm-dig', m.digits, '', ' inputmode="numeric" placeholder="6" title="' + L('ខ្ទង់អំណាន', 'Reading digits') + '"')}${inp('gm-dec', m.dec, '', ' inputmode="numeric" placeholder="2" title="' + L('ខ្ទង់ទសភាគ', 'Decimals') + '"')}</div></div>
         <div class="form-group"><div class="rg-top"><label class="form-label">Register <span class="req">*</span></label><span class="rg-acts"><a class="link" data-rg-add>${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម', 'Add')}</a><a class="link" data-rg-del>${UI.icon('x', { cls: 'ic-inline' })} ${L('លុប', 'Delete')}</a></span></div>
           <div class="rg-table" id="gm-regs"></div></div>
         <div class="form-group"><label class="form-label">${L('បិទសំណរដោយ', 'Sealed by')}</label>${inp('gm-seal', m.seal)}</div>
@@ -502,7 +500,7 @@ const GenerationScreen = (() => {
     $('[data-x]').onclick = () => bd.remove();
     $('[data-ok]').onclick = () => {
       const x = { src: fromOmmd ? 'OMMD' : 'ELMS', serial: $('#gm-serial').value, brand: $('#gm-brand').value, model: $('#gm-model').value, type: $('#gm-type').value,
-        digits: $('#gm-dig').value, dec: $('#gm-dec').value, regs: rg.map(r => r.code), regNotes: rg.reduce((o, r) => { if (r.code && r.note.trim()) o[r.code] = r.note.trim(); return o; }, {}),
+        mult: $('#gm-mult').value, digits: $('#gm-dig').value, dec: $('#gm-dec').value, regs: rg.map(r => r.code), regNotes: rg.reduce((o, r) => { if (r.code && r.note.trim()) o[r.code] = r.note.trim(); return o; }, {}),
         seal: $('#gm-seal').value };
       const res = mid ? GenMeter.edit(mid, x) : GenMeter.add(x);
       if (res.errors.length) { $('#gm-err').innerHTML = _msg(res.errors, 'err'); _markReq(bd); return; }

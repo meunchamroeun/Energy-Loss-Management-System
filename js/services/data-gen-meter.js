@@ -134,6 +134,7 @@ const GenMeter = (() => {
     if (!BRANDS.includes(x.brand)) e.push(L('ត្រូវជ្រើសម៉ាក', 'Choose the brand'));
     if (!TYPES.includes(x.type)) e.push(L('ត្រូវជ្រើសប្រភេទឧបករណ៍', 'Choose the device type'));
     if (x.type === 'Mechanical' && x.data === 'HES') e.push(L('នាឡិកាស្ទង់មេកានិចមិនភ្ជាប់ HES ទេ៖ ត្រូវបញ្ចូលដោយដៃ', 'A mechanical meter is not on HES: it is entered by hand'));
+    if (x.mult !== undefined && (!isNum(x.mult) || num(x.mult) <= 0)) e.push(L('មេគុណត្រូវជាលេខធំជាង 0', 'Multiplier must be a number above 0'));
     const d = parseInt(x.digits, 10), f = parseInt(x.dec, 10);
     if (!(d >= 4 && d <= 10) || String(d) !== String(x.digits).trim()) e.push(L('ខ្ទង់អំណានពី 4 ដល់ 10', 'Reading digits from 4 to 10'));
     if (!(f >= 0 && f <= 3) || String(f) !== String(x.dec).trim()) e.push(L('ខ្ទង់ទសភាគពី 0 ដល់ 3', 'Decimals from 0 to 3'));
@@ -148,7 +149,7 @@ const GenMeter = (() => {
   }
   function clean(x) {
     return { serial: String(x.serial).trim(), src: x.src === 'OMMD' ? 'OMMD' : 'ELMS', brand: x.brand, model: String(x.model || '').trim(), type: x.type,
-      digits: parseInt(x.digits, 10), dec: parseInt(x.dec, 10),
+      mult: x.mult === undefined ? 1 : num(x.mult), digits: parseInt(x.digits, 10), dec: parseInt(x.dec, 10),
       regs: x.regs.slice(), regNotes: Object.assign({}, x.regNotes || {}), seal: String(x.seal || '').trim() };
   }
   function add(x) {
@@ -163,7 +164,7 @@ const GenMeter = (() => {
     const all = list(), i = all.findIndex(m => m.id === id), old = all[i];
     all[i] = Object.assign({}, old, clean(x));
     save(all);
-    const ch = ['serial', 'brand', 'type', 'digits', 'dec', 'data', 'install', 'first'].filter(k => String(old[k]) !== String(all[i][k])).map(k => k + ': ' + old[k] + ' → ' + all[i][k]);
+    const ch = ['serial', 'brand', 'type', 'mult', 'digits', 'dec', 'data', 'install', 'first'].filter(k => String(old[k]) !== String(all[i][k])).map(k => k + ': ' + old[k] + ' → ' + all[i][k]);
     DataService.logAudit(L('កែប្រែនាឡិកាស្ទង់', 'Edit meter'), old.serial, ch.join(' · ') || '—');
     return { errors: [], id };
   }

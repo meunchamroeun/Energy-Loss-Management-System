@@ -885,3 +885,6 @@ html[data-motion="off"] .gf-p:not(.leak) { opacity: .8; }
 .pt-mini .pt-table .rg-row { grid-template-columns: 210px 250px 200px; }
 .pt-mini .rg-top { margin-bottom: 4px; justify-content: flex-start; }
 .pt-mini .pt-table { margin-bottom: 0; }
+/* meter form: multiplier / reading digits / decimals in one line, as in billing */
+.gm-mdd { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gm-mdd .form-input { text-align: right; }
