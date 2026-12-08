@@ -239,7 +239,7 @@ const DataService = (() => {
       if (p.code === 'C7') phys = p.outOct * 1e6 * (1 + n);                                   /* standby: imports for aux */
       const test = _testEnergy(p.code, m);
       const preCod = (phys !== null && m < p.cod.slice(0, 7)) ? phys - test : 0;
-      const billable = phys === null ? null : phys - test - preCod;
+      const billable = phys === null ? null : phys - test; /* energy before COD stays in energy out; shown separately (tariff differs) */
       let status = p.offline === p.meters ? 'manual' : (p.offline > 0 ? 'manual' : 'measured');
       if (p.code === 'Atay' && m === '2026-10') status = 'estimated';
       if (phys === null) status = (p.code === 'ODMPI' || p.code === 'Tai Seng') ? 'na' : 'missing';

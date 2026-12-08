@@ -58,7 +58,7 @@ i18n.add({
   st_since:      { en: 'Since',                       km: 'ចាប់ពី' },
   st_planned:    { en: 'planned',                     km: 'គ្រោង' },
   st_title:      { en: 'Status by date',              km: 'ស្ថានភាពតាមថ្ងៃ' },
-  st_sub:        { en: 'Testing → commercial operation (COD) → suspended → retired. ELMS uses the status in force on each day: test energy and energy before COD are taken out of energy out.', km: 'តេស្ត → ដំណើរការពាណិជ្ជកម្ម (COD) → ផ្អាក → ឈប់ប្រើ។ ELMS ប្រើស្ថានភាពដែលជាធរមានក្នុងថ្ងៃនីមួយៗ៖ ថាមពលតេស្ត និងថាមពលមុន COD ត្រូវដកចេញពីថាមពលចេញ។' },
+  st_sub:        { en: 'Testing → commercial operation (COD) → suspended → retired. ELMS uses the status in force on each day: test energy is taken out of energy out; energy before COD is shown separately, because the tariff before and after COD differs.', km: 'តេស្ត → ដំណើរការពាណិជ្ជកម្ម (COD) → ផ្អាក → ឈប់ប្រើ។ ELMS ប្រើស្ថានភាពដែលជាធរមានក្នុងថ្ងៃនីមួយៗ៖ ថាមពលតេស្តត្រូវដកចេញពីថាមពលចេញ; ថាមពលមុន COD បង្ហាញដាច់ដោយឡែក ព្រោះតម្លៃភ្លើងមុន និងក្រោយ COD ខុសគ្នា។' },
   st_add:        { en: 'Add status date',             km: 'បន្ថែមថ្ងៃស្ថានភាព' },
   st_history:    { en: 'Status history',              km: 'ប្រវត្តិស្ថានភាព' },
   rollover:      { en: 'Rollover at',                 km: 'វិលខួបនៅ' },
