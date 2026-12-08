@@ -156,17 +156,15 @@ const SetupScreen = (() => {
     { route: '/setup/users',      icon: 'users',     label: 'pg_setup_users',      desc: ['សិទ្ធិ មើល បញ្ចូល បញ្ជាក់ និងកែប្រែកម្រិត តាមតួនាទី', 'View, enter, confirm and threshold rights by role'] },
     { route: '/setup/audit',      icon: 'clipboard', label: 'pg_setup_audit',      desc: ['អ្នកណាកែប្រែអ្វី និងពេលណា', 'Who changed what, and when'] },
   ];
-  /* Generation Dept: settings in the order of its work; network links and audit log are view only */
+  /* Generation Dept: settings in the order of its work; the audit log shows its own changes */
   const _isGen = () => !Access.isAdmin() && (Access.me() || {}).role === 'role_gen';
-  const GEN_ORDER = ['/setup/registers', '/setup/tariffs', '/setup/formulas', '/setup/thresholds', '/setup/network', '/setup/audit'];
-  const GEN_RO = ['/setup/network', '/setup/audit'];
+  const GEN_ORDER = ['/setup/registers', '/setup/tariffs', '/setup/formulas', '/setup/thresholds', '/setup/audit'];
   const _hubList = () => { const l = HUB.filter(h => Access.canRoute(h.route)); return _isGen() ? GEN_ORDER.map(r => l.find(h => h.route === r)).filter(Boolean) : l; };
-  const _roTag = r => _isGen() && GEN_RO.includes(r) ? ` <span class="badge badge-neutral" style="font-size:.68rem">${L('មើលតែប៉ុណ្ណោះ', 'View only')}</span>` : '';
   function _hub($c) {
     const cards = _hubList().map(h => `
       <div class="settings-hub-card" data-go="${h.route}">
         <div class="settings-hub-card-icon">${UI.icon(h.icon)}</div>
-        <div class="settings-hub-card-title">${i18n.t(h.label)}${_roTag(h.route)}</div>
+        <div class="settings-hub-card-title">${i18n.t(h.label)}</div>
         <div class="settings-hub-card-desc">${h.route === '/setup/formulas' && Access.formulaViews().join() === 'gen' ? L('បញ្ជីរូបមន្តថាមពលចេញ មានកំណែ និងថ្ងៃចាប់ផ្តើម · រោងចក្រជ្រើសរូបមន្តពេលបង្កើត', 'Energy-out formulas with versions and start dates · a plant chooses one when it is created') : h.route === '/setup/thresholds' && AlertService.depts().length === 1 ? L('កម្រិតជូនដំណឹង % និង kWh', 'Alert limits in % and kWh') : L(h.desc[0], h.desc[1])}</div>
         <div style="margin-top:auto;padding-top:12px;"><span class="btn btn-ghost" style="font-size:0.8125rem;padding:6px 12px;">${i18n.t('hub_configure')} →</span></div>
       </div>`).join('');
@@ -183,7 +181,7 @@ const SetupScreen = (() => {
     const body = page();
     /* same layout as the sample shown to EDC: back button, title, list of settings on the left, the setting on the right */
     const nav = _hubList().map(h =>
-      `<a class="settings-subnav-item${h.route === path ? ' active' : ''}" data-go="${h.route}"><span class="settings-subnav-icon">${UI.icon(h.icon)}</span><span>${i18n.t(h.label)}${_roTag(h.route)}</span></a>`).join('');
+      `<a class="settings-subnav-item${h.route === path ? ' active' : ''}" data-go="${h.route}"><span class="settings-subnav-icon">${UI.icon(h.icon)}</span><span>${i18n.t(h.label)}</span></a>`).join('');
     $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: '', actions: body.actions || '', month: false, bar: false }) +
       `<div class="settings-page-layout">
         <div class="settings-page-subnav"><div class="settings-subnav-card">${nav}</div></div>
@@ -452,36 +450,7 @@ const SetupScreen = (() => {
 
   /* ═══ 1. Network links ═══════════════════════════════ */
   const LEVELS = ['plant_gs', 'plant_fd', 'gs_gs', 'gs_cd', 'gs_fd', 'fd_cab', 'cab_cust'];
-  /* Generation Dept, view only: is each of its plants linked to a GS (or a 22 kV feeder)? Linking is done by Transmission or an administrator. */
-  function _networkGen() {
-    const names = new Set(GenReport.rows().map(r => r.name));
-    const codes = new Set(GenReport.rows().map(r => r.code || GenReport.METER_CODE[r.name]).filter(Boolean));
-    const all = SetupData.links().filter(r => (r.lv === 'plant_gs' || r.lv === 'plant_fd') && (names.has(r.from) || codes.has(r.from) || r.pid));
-    const q = _q.toLowerCase();
-    const list = all.filter(r => (_lv !== 'unlinked' || r.unlinked) && (!q || (r.from + ' ' + r.to + ' ' + r.via).toLowerCase().includes(q)))
-      .sort((a, b) => (b.unlinked ? 1 : 0) - (a.unlinked ? 1 : 0) || String(a.from).localeCompare(String(b.from)));
-    const unl = all.filter(r => r.unlinked).length;
-    const shown = ElmsPager.slice('netg', list);
-    const rows = shown.map(r => [`<span class="lv-tag">${i18n.t('lv_' + r.lv)}</span>`, `<strong>${UI.esc(r.from)}</strong>`, '→',
-      r.unlinked ? `<span class="badge badge-warning">${L('មិនទាន់ភ្ជាប់', 'Not linked')}</span>` : UI.esc(r.to), UI.esc(r.via || '—'), UI.esc(r.kv || '—'), r.since || '—']);
-    return {
-      month: false,
-      html: `<div class="kpi-grid">
-          ${UI.kpi({ label: L('រោងចក្រ', 'Plants'), value: all.length, sub: L('រោងចក្ររបស់នាយកដ្ឋានផលិតកម្ម', 'Plants of the Generation Dept') })}
-          ${UI.kpi({ label: L('បានភ្ជាប់', 'Linked'), value: all.length - unl, sub: L('ទៅ GS ឬ Feeder 22 kV', 'to a GS or a 22 kV feeder') })}
-          ${UI.kpi({ label: L('មិនទាន់ភ្ជាប់', 'Not linked'), value: unl, sub: unl ? L('នាយកដ្ឋានបញ្ជូន ឬ Admin ភ្ជាប់', 'linked by Transmission or an administrator') : L('ភ្ជាប់ទាំងអស់', 'all linked') })}
-        </div>` +
-        `<div class="filter-bar"><div class="filter-controls">
-          <select class="filter-select" id="lk-lv"><option value="all">${L('រោងចក្រទាំងអស់', 'All plants')}</option><option value="unlinked"${_lv === 'unlinked' ? ' selected' : ''}>${L('មិនទាន់ភ្ជាប់', 'Not linked')}</option></select>
-        </div></div>` +
-        UI.card({ title: L('រោងចក្រ → GS ឬ Feeder', 'Plant → GS or feeder'), sub: L('មើលតែប៉ុណ្ណោះ · ការភ្ជាប់ធ្វើដោយនាយកដ្ឋានបញ្ជូន ឬ Admin', 'View only · links are made by Transmission or an administrator'),
-          body: UI.table([{ label: i18n.t('lk_level') }, { label: i18n.t('plant') }, { label: '' }, { label: i18n.t('lk_to') }, { label: i18n.t('lk_via') }, { label: 'kV' }, { label: i18n.t('lk_since') }], rows) + ElmsPager.foot('netg', shown.length, list.length) }),
-      bind($c) { $c.querySelector('#lk-lv').onchange = e => { _lv = e.target.value === 'unlinked' ? 'unlinked' : 'all'; ElmsPager.reset('netg'); Router.reload(); }; },
-    };
-  }
-
   function _network() {
-    if (_isGen()) return _networkGen();
     const all = SetupData.links();
     const q = _q.toLowerCase();
     const list = all.filter(r => (_lv === 'all' || (_lv === 'unlinked' ? r.unlinked : r.lv === _lv)) && (!q || (r.from + ' ' + r.to + ' ' + r.via).toLowerCase().includes(q)))
