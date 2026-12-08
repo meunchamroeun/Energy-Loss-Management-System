@@ -391,6 +391,7 @@ const UI = (() => {
     'chevron-left':     '<polyline points="15 18 9 12 15 6"/>',
     'arrow-right':      '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
     'activity':         '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+    'zap':              '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
     'trend-down':       '<polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/>',
     'zap':              '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
     'layers':           '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',

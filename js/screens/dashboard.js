@@ -61,15 +61,13 @@ const DashboardScreen = (() => {
     const t = _agg(m);
 
     const $c = document.getElementById('content');
-    const motionOn = _motion();
     $c.innerHTML =
-      UI.pageHeader({ title: UI.titleFor('/dashboard'), sub: i18n.t('dash_sub', { month: '' }).replace(/\s·\s*$/, ''), ytd: true,
-        actions: `<button class="btn btn-ghost btn-sm db-motion" id="db-motion" aria-pressed="${motionOn}" title="${L('បិទ/បើកចលនា', 'Turn animation off/on')}">${motionOn ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>' : '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>'} ${motionOn ? L('បិទចលនា', 'Pause animation') : L('បើកចលនា', 'Play animation')}</button>` }) +
+      UI.pageHeader({ title: UI.titleFor('/dashboard'), sub: i18n.t('dash_sub', { month: '' }).replace(/\s·\s*$/, ''), ytd: true }) +
       `<div class="db2">` +
       /* 1 ── hero KPI strip */
       `<div class="db-hero">${_hero(t, m, cf)}</div>` +
       /* 2 ── energy-flow strip: A → B → Distribution → customers, losses peel off */
-      UI.card({ title: UI.icon('layers') + ' ' + i18n.t('dash_flow'), sub: L('ទទឹងខ្សែ = ថាមពល (GWh) · ផ្នែកក្រហម = Loss', 'Band width = energy (GWh) · red = loss'), right: UI.statusLegend(), body: _sankey(b), cls: 'mb-md db-reveal' }) +
+      GridFlow.html(b) +
       /* 3 ── trend (2/3) + attention rail (1/3) */
       `<div class="dashboard-grid db-reveal" style="margin-bottom:var(--space-md);">
         ${UI.card({ title: UI.icon('trend-down') + ' ' + i18n.t('db_trend'), sub: i18n.t('db_trend_sub', { p: PLAN_TXT() }), cls: 'col-span-2',
@@ -95,7 +93,7 @@ const DashboardScreen = (() => {
     _trendChart();
     UI.bindPage($c);
     _animate($c);
-    $c.querySelector('#db-motion').addEventListener('click', () => { Storage.set('motion', _motion() ? 'off' : 'on'); Router.reload(); });
+    GridFlow.start($c);
     $c.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => Router.go(el.dataset.go)));
   }
 
@@ -148,40 +146,6 @@ const DashboardScreen = (() => {
         bar: t.dstPct === null ? 0 : t.dstPct / 10 * 100, mark: PLAN_V() / 10 * 100 }),
       card(4, { key: 'cov', label: L('ភាពពេញលេញទិន្នន័យ', 'Data completeness'), color: '#7C3AED', value: covPct, dec: 0, unit: '%', sub: `${L('នាឡិកាស្ទង់ HES', 'meters on HES')} ${cov.h}/${cov.n} · ${L('បានបញ្ជាក់', 'confirmed')} ${nConf}/${DataService.DEPTS.length}`, bar: covPct }),
     ].join('');
-  }
-
-  /* energy flow as bands: width ∝ GWh; each loss peels off downward in red */
-  function _sankey(b) {
-    const W = 1000, H = 230, top = 40, maxH = 92, X = [90, 380, 670, 930];
-    const v = [b.aTrn, b.B, b.CD + b.E, b.dst.sold];
-    const loss = [b.l1.kwh, b.l2.kwh, b.dst.kwh];
-    const pct = [b.l1.pct, b.l2.pct, b.dst.pct];
-    const h = x => x === null ? 0 : Math.max(3, x / v[0] * maxH);
-    const col = ['#4F46E5', '#0891B2', '#0D9488', '#7C3AED'];
-    const names = [L('រោងចក្រ', 'Plants'), L('អនុស្ថានីយ៍ (GS)', 'Substations (GS)'), L('ចែកចាយ', 'Distribution'), i18n.t('node_cust')];
-    const lv = [L('Loss ខ្សែបញ្ជូន', 'Transmission line loss'), L('Loss ក្នុងអនុស្ថានីយ៍', 'Loss inside substations'), L('Loss ចែកចាយ', 'Distribution loss')];
-    let bands = '', losses = '', nodes = '', flows = '';
-    for (let i = 0; i < 3; i++) {
-      const x0 = X[i] + 14, x1 = X[i + 1] - 14, h0 = h(v[i]), h1 = v[i + 1] === null ? h0 - h(loss[i]) : h(v[i + 1]), mx = (x0 + x1) / 2;
-      bands += `<path class="db-band" style="--d:${i * 160}ms" fill="url(#g${i})" d="M${x0},${top} C${mx},${top} ${mx},${top} ${x1},${top} L${x1},${top + h1} C${mx},${top + h1} ${mx},${top + h0} ${x0},${top + h0} Z"/>`;
-      flows += `<path class="db-flow" style="--fs:${(2.4 + i * .3).toFixed(1)}s" d="M${x0},${top + h1 / 2} C${mx},${top + h1 / 2} ${mx},${top + h0 / 2} ${x1},${top + h1 / 2}"/>`;
-      if (loss[i] !== null) {
-        const lh = Math.max(5, loss[i] / v[0] * maxH), y0 = top + h0 - lh, lx = x0 + 40, ly = H - 34;
-        losses += `<path class="db-loss" style="--d:${700 + i * 160}ms" d="M${x0},${y0} C${lx},${y0} ${lx},${y0} ${lx + 10},${ly - 10} L${lx + 10 + lh},${ly - 10} C${lx + lh},${y0 + lh} ${lx},${y0 + lh} ${x0},${y0 + lh} Z"/>
-          <g class="db-loss-lbl" style="--d:${800 + i * 160}ms"><text x="${lx + 18 + lh}" y="${ly - 6}" class="db-t-lv">${lv[i]}</text><text x="${lx + 18 + lh}" y="${ly + 10}" class="db-t-loss">${UI.num(pct[i], 2)}% · ${UI.gwh(loss[i], 1)} GWh</text></g>`;
-      } else {
-        losses += `<g class="db-loss-lbl" style="--d:800ms"><text x="${x0 + 40}" y="${H - 24}" class="db-t-lv">${lv[i]}</text><text x="${x0 + 40}" y="${H - 8}" class="db-t-wait">${i18n.t('db_no_dst')}</text></g>`;
-      }
-    }
-    v.forEach((x, i) => {
-      const hh = x === null ? h(v[i - 1]) : h(x);
-      nodes += `<g class="db-node" style="--d:${i * 120}ms"><rect x="${X[i] - 14}" y="${top}" width="28" height="${hh}" rx="4" fill="${col[i]}"${x === null ? ' opacity=".25"' : ''}/>
-        <text x="${i === 3 ? X[i] + 14 : i === 0 ? X[i] - 14 : X[i]}" y="${top - 22}" text-anchor="${i === 3 ? 'end' : i === 0 ? 'start' : 'middle'}" class="db-t-name">${UI.esc(names[i])}</text>
-        <text x="${i === 3 ? X[i] + 14 : i === 0 ? X[i] - 14 : X[i]}" y="${top - 7}" text-anchor="${i === 3 ? 'end' : i === 0 ? 'start' : 'middle'}" class="db-t-val">${x === null ? '—' : UI.gwh(x, 1) + ' GWh'}</text></g>`;
-    });
-    const grads = [0, 1, 2].map(i => `<linearGradient id="g${i}" x1="0" x2="1"><stop offset="0" stop-color="${col[i]}" stop-opacity=".55"/><stop offset="1" stop-color="${col[i + 1]}" stop-opacity=".55"/></linearGradient>`).join('');
-    return `<div class="db-sankey"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${L('លំហូរថាមពល និង Loss', 'Energy flow and loss')}"><defs>${grads}</defs>${bands}${flows}${losses}${nodes}</svg></div>
-      <div class="flow-direct"><span class="flow-direct-line"></span>${i18n.t('direct_supply')}: <strong>${UI.gwh(b.direct)} GWh</strong> — ${L('មិនឆ្លងកាត់អនុស្ថានីយ៍បញ្ជូន ចូលផ្ទាល់ទៅចែកចាយ', 'does not pass a transmission substation, goes straight to Distribution')}</div>`;
   }
 
   /* attention rail: alerts first, then confirmations not done */
@@ -315,5 +279,5 @@ const DashboardScreen = (() => {
     }).join('');
   }
 
-  return { mount, unmount() {}, levelsTable: _levelsTable, flowHTML: _flowHTML };
+  return { mount, unmount() { GridFlow.stop(); }, levelsTable: _levelsTable, flowHTML: _flowHTML };
 })();

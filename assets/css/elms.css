@@ -778,3 +778,59 @@ html[data-motion="off"] .db-flow { display:none; }
 [data-theme="dark"] .db-kpi-badge.ok { background:rgba(16,185,129,.15); color:#34D399; }
 [data-theme="dark"] .db-kpi-badge.bad { background:rgba(220,38,38,.18); color:#F87171; }
 .levels-table .lv-sub { padding-left:14px; color:var(--c-text-2); position:relative; } .levels-table .lv-sub::before { content:'└'; position:absolute; left:0; color:var(--c-muted); }
+
+/* ═══ Dashboard · live energy flow (GridFlow) — dark control-room card ═══ */
+.gf-card { position: relative; overflow: hidden; border-radius: 18px; padding: 18px 22px 8px; color: #E6EDFF;
+  background: radial-gradient(1200px 300px at 15% -20%, rgba(124,155,255,.18), transparent 60%), radial-gradient(900px 260px at 95% 120%, rgba(45,212,191,.14), transparent 60%), linear-gradient(135deg, #0B1630 0%, #0E2148 100%);
+  border: 1px solid rgba(124,155,255,.18); box-shadow: 0 12px 32px rgba(11,22,48,.18); }
+.gf-card::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size: 22px 22px; }
+.gf-head { position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.gf-title { font-weight: 700; font-size: 1rem; color: #fff; display: flex; align-items: center; gap: 8px; }
+.gf-title svg { color: #FBBF24; }
+.gf-subt { font-size: .8rem; color: #9FB0D6; margin-top: 4px; }
+.gf-legend { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: .76rem; color: #B9C6E6; }
+.gf-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.gf-legend i { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+.gf-pause { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06); color: #E6EDFF; font: inherit; font-size: .78rem; cursor: pointer; }
+.gf-pause:hover { background: rgba(255,255,255,.12); }
+.gf-pause:focus-visible { outline: 2px solid #7C9BFF; outline-offset: 2px; }
+.gf-stage { position: relative; margin-top: 4px; }
+.gf-stage svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gf-tile { fill: rgba(15,31,68,.92); stroke-width: 1.5; filter: drop-shadow(0 0 10px rgba(124,155,255,.25)); }
+.gf-ring { fill: none; stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.gf-name { font-size: 15px; font-weight: 600; fill: #E6EDFF; }
+.gf-val { font-size: 22px; font-weight: 750; fill: #fff; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.gf-unit { font-size: 13px; font-weight: 600; fill: #9FB0D6; }
+.gf-sub { font-size: 12px; fill: #FBBF24; }
+.gf-glow { fill: none; stroke-width: 10; opacity: .35; filter: url(#gfblur); }
+.gf-wire { fill: none; stroke-width: 3; stroke-linecap: round; }
+.gf-chev { fill: none; stroke-width: 0; }
+.gf-direct { fill: none; stroke: #A78BFA; stroke-width: 1.6; stroke-dasharray: 6 7; opacity: .8; }
+.gf-direct-t { font-size: 12.5px; fill: #C4B5FD; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: #0C1A3A; stroke-width: 6px; stroke-linejoin: round; }
+.gf-leak { fill: none; stroke: #F87171; stroke-width: 2; opacity: .75; stroke-linecap: round; }
+.gf-leak.pend { stroke-dasharray: .02 .02; opacity: .55; }
+.gf-badge rect { fill: rgba(248,113,113,.10); stroke: rgba(248,113,113,.55); stroke-width: 1; }
+.gf-badge.pend rect { fill: rgba(251,191,36,.06); stroke: rgba(251,191,36,.5); stroke-dasharray: 5 4; }
+.gf-bn { font-size: 13px; font-weight: 700; fill: #FCA5A5; }
+.gf-badge.pend .gf-bn { fill: #FCD34D; }
+.gf-bv { font-size: 14.5px; font-weight: 650; fill: #fff; font-variant-numeric: tabular-nums; }
+.gf-badge.pend .gf-bv { fill: #FDE68A; font-weight: 500; font-size: 13px; }
+.gf-badge:focus-visible rect { stroke: #fff; stroke-width: 2; outline: none; }
+.gf-badge.hit rect { animation: gf-hit 700ms ease-out; }
+.gf-spark { animation: gf-spark 500ms ease-out forwards; }
+@keyframes gf-hit { 0% { fill: rgba(248,113,113,.38); } 100% { fill: rgba(248,113,113,.10); } }
+@keyframes gf-spark { from { opacity: 1; transform: translate(0,0); } to { opacity: 0; transform: translate(var(--tx), var(--ty)); } }
+@keyframes gf-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes gf-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes gf-ring { 0% { opacity: .45; transform: scale(.9); } 70%, 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes gf-march { to { stroke-dashoffset: -.08; } }
+@keyframes gf-fade { from { opacity: 0; } to { opacity: 1; } }
+html[data-motion="on"] .gf-node { animation: gf-rise 420ms cubic-bezier(.22,1,.36,1) both; animation-delay: var(--d); }
+html[data-motion="on"] .gf-wire, html[data-motion="on"] .gf-leak:not(.pend) { stroke-dasharray: 1; animation: gf-draw 900ms ease-in-out both; animation-delay: var(--d); }
+html[data-motion="on"] .gf-leak.pend { animation: gf-march 3s linear infinite; }
+html[data-motion="on"] .gf-badge { animation: gf-fade 320ms ease-out both; animation-delay: var(--d); }
+html[data-motion="on"] .gf-ring { animation: gf-ring 2.4s ease-out infinite; animation-delay: calc(1.6s + var(--rd)); }
+html[data-motion="off"] .gf-p:not(.leak) { opacity: .8; }
+@media (prefers-reduced-motion: reduce) { .gf-card * { animation: none !important; } }
+@media (max-width: 900px) { .gf-legend span { display: none; } }
