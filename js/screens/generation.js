@@ -447,9 +447,8 @@ const GenerationScreen = (() => {
       <div class="modal-header"><div class="modal-title">${mid ? L('កែប្រែនាឡិកាស្ទង់', 'Edit meter') + ' · ' + UI.esc(m.serial) : L('បង្កើតនាឡិកាស្ទង់', 'Create meter')}</div></div>
       <div class="modal-body">
         <div class="gm-step">${L('ឧបករណ៍', 'Device')}</div>
-        <div class="form-row">
+        <div class="form-row" style="grid-template-columns:1fr">
           <div class="form-group"><label class="form-label">${L('លេខសេរី', 'Serial number')} <span class="req">*</span></label>${inp('gm-serial', m.serial, '', fromOmmd ? ' readonly' : '')}</div>
-          <div class="form-group"><label class="form-label">${L('ប្រភព', 'Source')}</label><div class="form-input is-ro">${fromOmmd ? 'OMMD' : L('បង្កើតក្នុង ELMS', 'Created in ELMS')}</div></div>
         </div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('ម៉ាក', 'Brand')} <span class="req">*</span></label>${sel('gm-brand', GenMeter.BRANDS, m.brand)}</div>

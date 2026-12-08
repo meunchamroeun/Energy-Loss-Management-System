@@ -881,7 +881,7 @@ html[data-motion="off"] .gf-p:not(.leak) { opacity: .8; }
 .pm-tf-code { font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pm-tf-rate { white-space: nowrap; }
 .pt-mini { width: max-content; }
-.pt-mini .pt-table { width: max-content; }
+.pt-mini .pt-table { width: max-content; overflow: visible; }
 .pt-mini .pt-table .rg-row { grid-template-columns: 210px 250px 200px; }
 .pt-mini .rg-top { margin-bottom: 4px; justify-content: flex-start; }
 .pt-mini .pt-table { margin-bottom: 0; }
