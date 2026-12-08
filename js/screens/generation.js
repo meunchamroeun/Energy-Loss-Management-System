@@ -554,8 +554,8 @@ const GenerationScreen = (() => {
       <div class="modal-body">
         <div id="sw-err"></div>
         <div class="form-group"><label class="form-label">${i18n.t('plant')} <span class="req">*</span></label><select class="form-input" id="sw-plant"><option value="">—</option>${plants.map(p => `<option value="${p.id}"${p.id === pid0 ? ' selected' : ''}>${UI.esc(p.name)}</option>`).join('')}</select></div>
-        <div class="sw-now" id="sw-now"></div>
-        <div class="form-group"><label class="form-label">${L('នាឡិកាស្ទង់ដែលភ្ជាប់នឹងរោងចក្រ', 'Meters mapped to the plant')} <span class="req">*</span></label><div id="sw-list"></div></div>
+        <div class="form-row" id="sw-now"></div>
+        <div id="sw-list"></div>
         <div class="form-row">
           <div class="form-group"><label class="form-label">${L('ចាប់ពីថ្ងៃ', 'From')} <span class="req">*</span></label><input class="form-input" id="sw-from" type="date"></div>
           <div class="form-group"><label class="form-label">${i18n.t('reason')} <span class="req">*</span></label><input class="form-input" id="sw-reason"></div>
@@ -571,12 +571,16 @@ const GenerationScreen = (() => {
       const pid = $('#sw-plant').value, okPts = pid ? pts(pid).map(x => x.id) : [];
       const ms = pid ? GenMeter.byPlant(pid).filter(m => okPts.includes(m.point)).sort((a, b) => (a.point + a.role).localeCompare(b.point + b.role)) : [];
       const nm = GenMeter.find(pick), main = nm && ms.find(m => m.point === nm.point && m.role === 'Main');
-      $('#sw-now').innerHTML = `<span>Main ${L('បច្ចុប្បន្ន', 'now')}: <strong>${main ? UI.esc(main.serial) : '—'}</strong></span><span class="sw-arrow">${UI.icon('arrow-right', { cls: 'ic-inline' })}</span><span>Main ${L('ថ្មី', 'new')}: <strong>${nm ? UI.esc(nm.serial) : '—'}</strong>${nm ? ` <button type="button" class="cmp-x" data-sw-clear title="${L('ដកចេញ', 'Remove')}">✕</button>` : ''}</span>${nm ? `<span class="muted-sm">${GenMeter.pointName(nm.point)}</span>` : `<span class="muted-sm">(${L('ក្លាយជា Backup', 'becomes Backup')})</span>`}`;
-      const left = ms.filter(m => m.id !== pick);
-      $('#sw-list').innerHTML = !pid ? `<div class="muted-sm">${L('ជ្រើសរោងចក្រសិន', 'Choose the plant first')}</div>`
-        : UI.table([{ label: L('នាឡិកាស្ទង់', 'Meter') }, { label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: '' }],
-          left.map(m => [`<strong>${UI.esc(m.serial)}</strong> <span class="muted-sm">${UI.esc(m.brand || '')}</span>`, GenMeter.pointName(m.point), m.role === 'Main' ? '<span class="badge badge-info">Main</span>' : 'Backup',
-            m.role === 'Backup' && !pick ? `<button type="button" class="btn btn-ghost btn-sm" data-sw-pick="${m.id}">${L('ជ្រើសជា Main ថ្មី', 'Set as new Main')}</button>` : '']));
+      /* same look as «Compare Main and Backup»: two slots, then the meters not picked yet */
+      const chip = (x, clear) => x ? `<span class="cmp-chip"><strong>${UI.esc(x.serial)}</strong> <span class="muted-sm">${UI.esc(x.brand || '')}</span>${clear ? `<button type="button" class="cmp-x" data-sw-clear title="${L('ដកចេញ', 'Remove')}">✕</button>` : ''}</span>`
+        : `<span class="cmp-chip cmp-empty">${pid ? (clear ? L('ជ្រើសពីបញ្ជីខាងក្រោម', 'Pick from the list below') : L('ជ្រើស Main ថ្មីសិន', 'Pick the new Main first')) : '—'}</span>`;
+      $('#sw-now').innerHTML = `<div class="form-group"><label class="form-label">Main ${L('បច្ចុប្បន្ន', 'now')} <span class="muted-sm">(${L('ក្លាយជា Backup', 'becomes Backup')})</span></label>${chip(main, false)}</div>
+        <div class="form-group"><label class="form-label">Main ${L('ថ្មី', 'new')} <span class="req">*</span></label>${chip(nm, true)}</div>`;
+      const left = ms.filter(m => m.id !== pick && !(main && m.id === main.id));
+      $('#sw-list').innerHTML = !pid ? `<div class="muted-sm">${L('ជ្រើសរោងចក្រ ដើម្បីមើលនាឡិកាស្ទង់ដែលភ្ជាប់ ហើយជ្រើស Backup ដែលក្លាយជា Main', 'Choose a plant to see its mapped meters, then pick the Backup that becomes Main')}</div>`
+        : `<div class="muted-sm" style="margin:2px 0 6px">${L('នាឡិកាស្ទង់ដែលភ្ជាប់នឹងរោងចក្រនេះ (មិនទាន់ជ្រើស)', 'Meters mapped to this plant (not picked yet)')}</div>` + (!left.length ? `<div class="muted-sm">${L('នាឡិកាស្ទង់ទាំងអស់របស់រោងចក្រនេះ ត្រូវបានជ្រើសរួចហើយ', 'All meters of this plant are already picked')}</div>` : UI.table([{ label: L('នាឡិកាស្ទង់', 'Meter') }, { label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: '' }],
+          left.map(m => [`<strong>${UI.esc(m.serial)}</strong> <span class="muted-sm">${UI.esc(m.brand || '')}</span>`, GenMeter.pointName(m.point), m.role || '—',
+            m.role === 'Backup' && !pick ? `<button type="button" class="btn btn-ghost btn-sm" data-sw-pick="${m.id}">${L('ជ្រើសជា Main ថ្មី', 'Set as new Main')}</button>` : ''])])));
       bd.querySelectorAll('[data-sw-pick]').forEach(b => b.onclick = () => { pick = b.dataset.swPick; draw(); });
       const c = bd.querySelector('[data-sw-clear]'); if (c) c.onclick = () => { pick = ''; draw(); };
     };
@@ -744,8 +748,8 @@ const GenerationScreen = (() => {
     return UI.card({ title: L('ប្រៀបធៀប Main និង Backup', 'Compare Main and Backup'), right: `<span class="muted-sm">${UI.monthLabel(m)}</span> ${UI.sampleBadge()}`, cls: 'mb-md',
       body: `<div class="cmp-bar">
           <div class="form-group"><label class="form-label">${L('រោងចក្រ', 'Plant')}</label><select class="form-input" id="cmp-plant"><option value="">—</option>${plants.map(r => `<option value="${r.id}"${r.id === _cmp.pid ? ' selected' : ''}>${UI.esc(r.name)}</option>`).join('')}</select></div>
-          <div class="form-group"><label class="form-label">Main</label>${_cmp.pid ? chip(mn, 'main') : '<span class="cmp-chip cmp-empty">—</span>'}</div>
-          <div class="form-group"><label class="form-label">Backup</label>${_cmp.pid ? chip(bk, 'backup') : '<span class="cmp-chip cmp-empty">—</span>'}</div>
+          <div class="form-group"><label class="form-label">Main <span class="req">*</span></label>${_cmp.pid ? chip(mn, 'main') : '<span class="cmp-chip cmp-empty">—</span>'}</div>
+          <div class="form-group"><label class="form-label">Backup <span class="req">*</span></label>${_cmp.pid ? chip(bk, 'backup') : '<span class="cmp-chip cmp-empty">—</span>'}</div>
           <div class="form-group"><label class="form-label">${L('លេខកូដស្រង់អំណាន', 'Reading code')}</label><div class="cmp-go"><select class="form-input" id="cmp-reg"${regs.length ? '' : ' disabled'}><option value="">—</option>${regs.map(c => `<option value="${c}"${c === _cmp.reg ? ' selected' : ''}>${UI.esc(GenConf.regLabel(c))}</option>`).join('')}</select>
             <button type="button" class="btn btn-primary btn-sm" id="cmp-run"${mn && bk && _cmp.reg ? '' : ' disabled'}>${L('ប្រៀបធៀប', 'Compare')}</button></div></div>
         </div>
