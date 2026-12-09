@@ -663,7 +663,7 @@ const GenerationScreen = (() => {
         <div class="form-group"><label class="form-label">${i18n.t('plant')} <span class="req">*</span></label><select class="form-input" id="sw-plant"><option value="">—</option>${plants.map(p => `<option value="${p.id}"${p.id === pid0 ? ' selected' : ''}>${UI.esc(p.name)}</option>`).join('')}</select></div>
         <div class="sw-step"><span>① ${L('ប្រៀបធៀប', 'Compare')}</span><span class="sw-reg"><label class="muted-sm">${L('លេខកូដស្រង់អំណាន', 'Reading code')}</label><select class="form-input" id="sw-reg"><option value="2.8.0">kWh · 2.8.0 · Export</option><option value="1.8.0">kWh · 1.8.0 · Import</option></select></span></div>
         <div id="sw-list"></div>
-        <div class="sw-step sw-step2">② ${L('ប្តូរ Main ↔ Backup', 'Swap Main ↔ Backup')} <span class="muted-sm">${L('បើគ្រាន់តែមើល ចុច «បិទ»', 'Only looking? Click “Close”')}</span></div>
+        <div class="sw-step sw-step2">② ${L('ប្តូរ Main ↔ Backup', 'Swap Main ↔ Backup')} <span class="muted-sm">${L('(ស្រេចចិត្ត)៖ បើចង់តែប្រៀបធៀប មិនបាច់បំពេញផ្នែកនេះទេ ចុច «បិទ»។ ការប្តូរត្រូវកត់ក្នុង «ប្រវត្តិប្តូរ Main ↔ Backup» និង Audit log', '(optional): to compare only, leave this part empty and click “Close”. A swap is kept in “Main ↔ Backup swaps” and the audit log')}</span></div>
         <div id="sw-now"></div>
         <div class="form-row">
           <div class="form-group"><label class="form-label">${L('ចាប់ពីថ្ងៃ', 'From')} <span class="req">*</span></label><input class="form-input" id="sw-from" type="date"></div>
