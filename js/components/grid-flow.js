@@ -6,13 +6,12 @@
    with its line meters (B), distribution and the customers. Energy runs
    along the wires; at each loss point a red drop falls into the loss
    figure. Direct supply 22/35 kV (A(DS)) leaves the plant on its own arc.
-   Below the scene, the Generation Department's month runs step by step.
    Motion is CSS only: paused by the card's button, and off with
    prefers-reduced-motion (WCAG 2.2.2 pause, stop, hide).
    ═══════════════════════════════════════════════════════════ */
 const GridFlow = (() => {
   const L = (km, en) => i18n.L(km, en);
-  const W = 1200, H = 470, GY = 252;                 /* scene size, ground line */
+  const W = 1200, H = 370, GY = 252;                 /* scene size, ground line */
   const C = { gen: '#7C9BFF', trn: '#38BDF8', dst: '#2DD4BF', cus: '#34D399', loss: '#F87171', ds: '#A78BFA' };
   const g = v => v === null || v === undefined ? '—' : UI.gwh(v, 1);
   const PAUSE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
@@ -43,20 +42,9 @@ const GridFlow = (() => {
   const leak = (x, y1, wait, d) => `<path d="M${x},${y1} L${x},300" class="g2-leak${wait ? ' pend' : ''}"/>` +
     (wait ? '' : `<circle cx="${x}" cy="${y1}" r="4" class="g2-drop" style="--fall:${300 - y1}px;--dl:${d}s"/>`);
 
-  /* the Generation Department's month, in order (study: data in → check → formula → A beside B → confirm → hand over) */
-  const STEPS = () => [
-    [L('ទិន្នន័យចូល', 'Data in'), L('HES ឬបញ្ចូលដោយដៃ', 'HES or by hand')],
-    [L('ពិនិត្យ Main/Backup', 'Check Main/Backup'), L('ខុសគ្នាលើស 0.4%', 'over 0.4% apart')],
-    [L('គណនាតាមរូបមន្ត', 'Formula'), L('ដកថាមពលតេស្ត', 'test energy out')],
-    [L('ពិនិត្យ A ក្បែរ B', 'A beside B'), L('Loss L1 = A − A(DS) − B', 'Loss L1 = A − A(DS) − B')],
-    [L('បញ្ជាក់ថាមពលចេញ', 'Confirm energy out'), L('តួលេខរក្សាមិនប្រែ', 'figures kept')],
-    [L('ប្រគល់ A', 'Hand over A'), L('នាយកដ្ឋានបញ្ជូន (L1)', 'Transmission Dept (L1)')],
-  ];
-
   function html(b) {
     const wait = b.dst.sold === null;
     const wire = (d, col, cls = '') => `<path d="${d}" class="g2-w ${cls}" style="stroke:${col}"/><path d="${d}" class="g2-flow ${cls}" style="stroke:${col}"/>`;
-    const steps = STEPS(), n = steps.length;
     const motionOn = on();
     return `<div class="gf-card g2 mb-md">
       <div class="gf-head">
@@ -68,7 +56,7 @@ const GridFlow = (() => {
           <button class="gf-pause" id="db-motion" aria-pressed="${motionOn}" title="${L('បិទ/បើកចលនា', 'Pause or play the animation')}">${motionOn ? PAUSE : PLAY}<span>${motionOn ? L('បិទចលនា', 'Pause') : L('បើកចលនា', 'Play')}</span></button>
         </div>
       </div>
-      <div class="gf-stage"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${L('លំហូរថាមពលពីរោងចក្រដល់អតិថិជន Loss និងជំហានប្រចាំខែរបស់នាយកដ្ឋានផលិតកម្ម', 'Energy flow from the plant to the customers, the losses, and the Generation Department month')}">
+      <div class="gf-stage"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${L('លំហូរថាមពលពីរោងចក្រដល់អតិថិជន និង Loss', 'Energy flow from the plant to the customers, and loss')}">
         <rect x="0" y="${GY}" width="${W}" height="2" class="g2-ground"/>
 
         <!-- direct supply 22/35 kV: A(DS) leaves the plant and goes to distribution -->
@@ -118,13 +106,6 @@ const GridFlow = (() => {
         ${tag(890, 150, L('ចែកចាយ', 'Distribution'), b.CD + b.E, '', C.dst, 'gf2')}
         ${tag(1100, 160, L('អតិថិជន', 'Customers'), b.dst.sold, wait ? L('រង់ចាំ Billing', 'Waiting for billing') : '', C.cus, 'gf3')}
 
-        <!-- the Generation Department's month, step by step -->
-        <text x="24" y="392" class="g2-sh">${L('ដំណើរការប្រចាំខែ · នាយកដ្ឋានផលិតកម្ម', 'Every month · Generation Department')}</text>
-        ${steps.map(([t, s], i) => { const w = (W - 48 - (n - 1) * 14) / n, x = 24 + i * (w + 14);
-          return `<g class="g2-step" style="--i:${i};--n:${n}" transform="translate(${x},404)">
-            <rect width="${w}" height="54" rx="10"/><circle cx="20" cy="27" r="11" class="dot"/><text x="20" y="31" text-anchor="middle" class="g2-sn">${i + 1}</text>
-            <text x="40" y="24" class="g2-st">${UI.esc(t)}</text><text x="40" y="43" class="g2-ss">${UI.esc(s)}</text>
-            ${i < n - 1 ? `<path d="M${w + 2},27 l8,0" class="g2-arr"/>` : ''}</g>`; }).join('')}
       </svg></div>
     </div>`;
   }
