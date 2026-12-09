@@ -1038,3 +1038,7 @@ input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] 
 #pm-map .fr-2:has(.fr-date) { width: 220px; }
 #pm-map .fr-u .fr-date { width: 100%; min-width: 0; text-align: left; }
 #pm-map .pt-mini .pt-table .rg-row:first-child { border-top: 0; }
+/* plant form · line, type and role: kWh box, and a kVar box below when the meter has kVar */
+#pm-map .fr-2:has(.fr-line) { width: 300px; }
+#pm-map .fr-2:has(.fr-role) { width: 190px; }
+#pm-map .fr-u .fr-line, #pm-map .fr-u .fr-role, #pm-map .fr-u .ss-box { width: 100% !important; min-width: 0 !important; max-width: none !important; text-align: left; }
