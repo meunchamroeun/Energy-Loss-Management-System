@@ -357,7 +357,7 @@ const GenerationScreen = (() => {
         </div>
         <div class="gm-step">${L('COD និងផែនការ', 'COD and plan')}</div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label">Commercial Operations Date (COD)</label><input class="form-input" id="pm-cod" type="date" value="${r.cod || _codOf(r.name) || ''}"><div class="form-hint">${L('ពីនាយកដ្ឋានផែនការ · ចាប់ផ្តើមស្ថានភាព «ពាណិជ្ជកម្ម»', 'From the Planning Dept · starts status “commercial”')}</div></div>
+          <div class="form-group"><label class="form-label">Commercial Operations Date (COD)</label><input class="form-input" id="pm-cod" type="date" value="${r.cod || _codOf(r.name) || ''}"><div class="form-hint">${L('ពីនាយកដ្ឋានផែនការ · ចាប់ផ្តើមស្ថានភាព «ពាណិជ្ជកម្ម»', 'From the Planning Dept · starts status “commercial”')}</div><div class="form-hint" id="pm-st"></div></div>
           <div class="form-group"><label class="form-label">${L('ផែនការប្រចាំឆ្នាំ ២០២៦ (kWh)', 'Annual plan 2026 (kWh)')} <span class="req">*</span></label><input class="form-input" id="pm-plan" inputmode="numeric" value="${r.plan === '' ? '' : r.plan}"><div class="form-hint" id="pm-plan-flag"></div></div>
         </div>
         <div class="form-group"><label class="form-label">${L('កំណត់សម្គាល់', 'Note')}</label><input class="form-input" id="pm-note" value="${UI.esc(r.note || '')}"></div>
@@ -390,6 +390,15 @@ const GenerationScreen = (() => {
         (mt.regs || []).forEach(c => { const old = pt.find(t => t.meterId === mt.id && t.reg === c); keep.push(old || { meterId: mt.id, reg: c, tariff: '' }); }); });
       pt = keep;
     };
+    /* status today, shown only: before COD = testing, from COD = commercial; suspended or retired come from Status by date */
+    const stNow = () => {
+      const cod = bd.querySelector('#pm-cod').value, today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Phnom_Penh' });
+      const ps = (cod ? [{ st: 'st_commercial', from: cod }] : []).concat(r.name ? ((Storage.get('gen_status_extra') || {})[r.name] || []) : [])
+        .filter(p => p.from <= today).sort((x, y) => x.from.localeCompare(y.from));
+      const st = ps.length ? ps[ps.length - 1].st : cod ? 'st_testing' : '';
+      bd.querySelector('#pm-st').innerHTML = L('ស្ថានភាពថ្ងៃនេះ៖ ', 'Status today: ') + (st ? _stBadge(st) : L('— (បញ្ចូល COD)', '— (enter the COD)'));
+    };
+    bd.querySelector('#pm-cod').addEventListener('change', stNow); bd.querySelector('#pm-cod').addEventListener('input', stNow); stNow();
     bd.querySelector('#pm-own').onchange = () => render();
     const free = () => GenMeter.list().filter(m => !m.plantId || m.plantId === id || rows.some(x => x.meterId === m.id));
     /* start reading shown with the meter's digits, 0 by default (8 digits, 2 decimals: 00000000.00) */
