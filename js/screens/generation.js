@@ -521,7 +521,7 @@ const GenerationScreen = (() => {
             `<select class="form-input fr-data" data-r="${i}" data-f="data"><option value="">—</option>${[['HES', 'HES'], ['manual', L('បញ្ចូលដោយដៃ', 'Entered by hand')]].map(([v, t]) => `<option value="${v}"${v === x.data ? ' selected' : ''}>${t}</option>`).join('')}</select>`,
             `<input class="form-input fr-date" type="date" data-r="${i}" data-f="install" value="${x.install || ''}">`,
             `<div class="fr-2"><label class="fr-u"><span class="pt-unit">kWh</span><input class="form-input" inputmode="decimal" data-r="${i}" data-f="first" value="${x.first === undefined ? '' : x.first}"></label>` +
-            `<label class="fr-u"><span class="pt-unit">kVar</span><input class="form-input" inputmode="decimal" data-r="${i}" data-f="firstKvar" value="${x.firstKvar === undefined ? '' : x.firstKvar}"${mt && GenMeter.hasKvar(mt) ? '' : ` disabled title="${L('នាឡិកាស្ទង់នេះគ្មានលេខកូដ kVar', 'This meter has no kVar reading code')}"`}></label></div>`,
+            (mt && GenMeter.hasKvar(mt) ? `<label class="fr-u"><span class="pt-unit">kVar</span><input class="form-input" inputmode="decimal" data-r="${i}" data-f="firstKvar" value="${x.firstKvar === undefined ? '' : x.firstKvar}"></label>` : '') + '</div>',
             `<button class="btn btn-ghost btn-sm" data-r-del="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button>`,
           ];
         }));
