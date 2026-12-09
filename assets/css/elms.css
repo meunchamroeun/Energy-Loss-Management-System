@@ -1069,3 +1069,9 @@ input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] 
 #pm-map .fr-reg .is-ro.fr-meter { width: 210px !important; min-width: 210px !important; max-width: 210px !important; }
 #pm-map .fr-reg .is-ro.fr-data { width: 150px; min-width: 150px; }
 #pm-map .fr-reg .is-ro.fr-date { display: flex; align-items: center; background: var(--c-surface-2, #f2f4f7) !important; color: var(--c-text-2, #475467); }
+#pm-map .fr-reg .ss-box:has(+ .fr-meter) { width: 210px !important; min-width: 210px !important; max-width: 210px !important; }
+#pm-map .fr-reg .ss-box:has(+ .fr-line) { width: 220px !important; min-width: 220px !important; max-width: 220px !important; }
+#pm-map .fr-reg .ss-box:has(+ .fr-role), #pm-map .fr-reg .ss-box:has(+ .fr-data) { width: 150px !important; min-width: 150px !important; max-width: 150px !important; }
+#pm-map .fr-reg .ss-box:has(+ .fr-tf) { width: 240px !important; min-width: 240px !important; max-width: 240px !important; }
+#pm-map .fr-reg .fr-meter + .ss-box { width: 210px !important; min-width: 210px !important; max-width: 210px !important; }
+#pm-map .fr-reg .fr-tf + .ss-box { width: 240px !important; min-width: 240px !important; max-width: 240px !important; }

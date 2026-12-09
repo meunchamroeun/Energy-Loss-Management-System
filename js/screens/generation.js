@@ -543,7 +543,7 @@ const GenerationScreen = (() => {
             <td><span class="pt-unit">${UI.esc(rg ? rg.unit : '')}</span></td>
             <td class="fr-code"><code>${UI.esc(c)}</code>${rg && rg.note ? ` <span class="muted-sm">${UI.esc(rg.note)}</span>` : ''}</td>
             <td><select class="form-input fr-tf pt-f${t.tariff ? '' : ' tf-empty'}" data-i="${ti}" data-k="tariff"><option value="">${L('ជ្រើសតារាងតម្លៃ', 'Choose a tariff')}</option>${GenConf.tariffs().filter(y => !rg || y.unit === rg.unit).map(y => `<option value="${UI.esc(y.code)}"${y.code === t.tariff ? ' selected' : ''}>${UI.esc(y.code)} · ${UI.esc(y.name)}</option>`).join('')}</select></td>
-            <td>${j === 0 ? `<input class="form-input fr-date" type="date" data-rc="${i}" data-c="${UI.esc(c)}" data-f="install" data-all="1" value="${UI.esc(v.install || '')}">` : `<div class="form-input is-ro fr-date" data-inst="${i}">${UI.esc((((x.regs || {})[codes[0]] || {}).install || '').split('-').reverse().join('/') || '—')}</div>`}</td>
+            <td>${j === 0 ? `<input class="form-input fr-date" type="date" data-rc="${i}" data-c="${UI.esc(c)}" data-f="install" data-all="1" value="${UI.esc(v.install || '')}">` : `<input class="form-input fr-date" type="date" disabled data-inst="${i}" value="${UI.esc(((x.regs || {})[codes[0]] || {}).install || '')}" title="${L('ថ្ងៃដូចជួរទីមួយ', 'Same date as the first line')}">`}</td>
             <td><input class="form-input fr-num" inputmode="decimal" data-dig="${parseInt(mt.digits, 10) || ''}" data-dec="${parseInt(mt.dec, 10) || 0}" title="${parseInt(mt.digits, 10) ? L('យ៉ាងច្រើន ' + parseInt(mt.digits, 10) + ' ខ្ទង់ និងទសភាគ ' + (parseInt(mt.dec, 10) || 0) + ' ខ្ទង់', 'At most ' + parseInt(mt.digits, 10) + ' digits and ' + (parseInt(mt.dec, 10) || 0) + ' decimals') : ''}" data-rc="${i}" data-c="${UI.esc(c)}" data-f="first" value="${UI.esc(padRead(v.first, mt.digits, mt.dec))}"></td>
             ${j === 0 ? del : '<td></td>'}</tr>`;
         });
@@ -567,7 +567,7 @@ const GenerationScreen = (() => {
         /* one install date per meter: the first line sets it for every reading code */
         const cs = el.dataset.all ? ((GenMeter.find(x.meterId) || {}).regs || [c]) : [c];
         cs.forEach(k => { x.regs[k] = Object.assign({}, x.regs[k], { [el.dataset.f]: el.value }); });
-        if (el.dataset.all) $map.querySelectorAll(`[data-inst="${el.dataset.rc}"]`).forEach(d => { d.textContent = el.value ? el.value.split('-').reverse().join('/') : '—'; });
+        if (el.dataset.all) $map.querySelectorAll(`[data-inst="${el.dataset.rc}"]`).forEach(d => { d.value = el.value; });
       });
       $map.querySelectorAll('.pt-f').forEach(el => el.onchange = () => { const t = pt[+el.dataset.i]; if (t) { t.tariff = el.value; el.classList.toggle('tf-empty', !el.value); } });
       $map.querySelectorAll('[data-r-del]').forEach(el => el.onclick = () => { rows.splice(+el.dataset.rDel, 1); render(); });
