@@ -1109,7 +1109,7 @@ const GenerationScreen = (() => {
 
     const cfBadge = cf.state === 'confirmed'
       ? `<span class="badge badge-success">${UI.icon('check')} ${i18n.t('gen_verified_by', { who: UI.who(cf.by), date: cf.date })}</span>`
-      : `<button class="btn btn-primary btn-sm" id="eo-confirm" data-need="confirm:gen">${i18n.t('cf_confirm_btn')}</button>`;
+      : `<button class="btn btn-primary btn-sm" id="eo-confirm" data-need="confirm:gen">${i18n.t('mc_btn')}</button>`;
 
     return {
       actions: `<button class="btn btn-ghost btn-sm" id="eo-csv">${i18n.t('export_csv')}</button>`,
