@@ -1013,7 +1013,7 @@ const GenerationScreen = (() => {
       <div class="modal-header"><div class="modal-title">${i18n.t('add_test')}</div></div>
       <div class="modal-body">
         <div class="form-group"><label class="form-label">${i18n.t('plant')} <span class="req">*</span></label>
-          <select class="form-input" id="tp-plant"><option value="">—</option>${DataService.PLANTS.map(p => { const g = GenReport.rows().find(r => GenReport.METER_CODE[r.name] === p.code); return `<option value="${p.code}">${g && g.name !== p.code ? UI.esc(g.name) + ' · ' : ''}${p.code}${p.name && p.name !== p.code ? ' · ' + UI.esc(p.name) : ''}</option>`; }).join('')}</select></div>
+          <select class="form-input" id="tp-plant"><option value="">—</option>${GenReport.rows().map(r => { const c = GenReport.METER_CODE[r.name] || r.code || r.name; return `<option value="${UI.esc(c)}">${UI.esc(r.name)}${c !== r.name ? ' · ' + UI.esc(c) : ''}</option>`; }).join('')}</select></div>
         <div class="form-group"><label class="form-label">${i18n.t('test_reason')} <span class="req">*</span></label>
           <select class="form-input" id="tp-reason"><option value="">—</option><option value="test_machine">${i18n.t('test_machine')}</option><option value="test_meter">${i18n.t('test_meter')}</option></select></div>
         <div id="tp-meters"></div>
@@ -1037,7 +1037,7 @@ const GenerationScreen = (() => {
     };
     bd.querySelectorAll('.tp-dt input').forEach(i => i.addEventListener('input', dur)); dur();
     /* meter test: 1 plant → 2 meter(s) mapped to it → add more; a meter already in a row is not offered again */
-    const meterOf = code => GenReport.rows().filter(r => GenReport.METER_CODE[r.name] === code || r.name === code).flatMap(r => GenMeter.byPlant(r.id));
+    const meterOf = code => GenReport.rows().filter(r => GenReport.METER_CODE[r.name] === code || r.code === code || r.name === code).flatMap(r => GenMeter.byPlant(r.id));
     let mrows = [''];
     const drawM = () => {
       const $m = bd.querySelector('#tp-meters'), code = val('plant');
