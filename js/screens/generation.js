@@ -499,6 +499,7 @@ const GenerationScreen = (() => {
       const $e = bd.querySelector('#pm-err'); if ($e) $e.innerHTML = '';
       if (!rows.length) { $map.innerHTML = `<div class="muted-sm" style="padding:10px;border:1px dashed var(--c-border,#ccc);border-radius:8px">${L('មិនទាន់មាននាឡិកាស្ទង់', 'No meter yet')}</div>`; return; }
       const meters = free(); ptSync();
+      rows.forEach(x => { const m0 = GenMeter.find(x.meterId), cs = m0 ? m0.regs || [] : []; if (cs.length > 1 && x.regs && x.regs[cs[0]]) cs.slice(1).forEach(k => { x.regs[k] = Object.assign({}, x.regs[k], { install: x.regs[cs[0]].install }); }); });
       const R = ' <span class="req">*</span>';
       /* one line per reading code (as the meter register list): meter, line, type, role and data once per meter; tariff, install date, start reading and unit per code */
       const head = [L('នាឡិកាស្ទង់', 'Meter'), L('ខ្សែបណ្តាញ', 'Line'), L('ប្រភេទ', 'Type') + R, L('តួនាទី', 'Role') + R, L('វិធីទទួលទិន្នន័យ', 'How data comes in') + R,
@@ -534,7 +535,7 @@ const GenerationScreen = (() => {
             <td><span class="pt-unit">${UI.esc(rg ? rg.unit : '')}</span></td>
             <td class="fr-code"><code>${UI.esc(c)}</code>${rg && rg.note ? ` <span class="muted-sm">${UI.esc(rg.note)}</span>` : ''}</td>
             <td><select class="form-input fr-tf pt-f${t.tariff ? '' : ' tf-empty'}" data-i="${ti}" data-k="tariff"><option value="">${L('ជ្រើសតារាងតម្លៃ', 'Choose a tariff')}</option>${GenConf.tariffs().filter(y => !rg || y.unit === rg.unit).map(y => `<option value="${UI.esc(y.code)}"${y.code === t.tariff ? ' selected' : ''}>${UI.esc(y.code)} · ${UI.esc(y.name)}</option>`).join('')}</select></td>
-            <td><input class="form-input fr-date" type="date" data-rc="${i}" data-c="${UI.esc(c)}" data-f="install" value="${UI.esc(v.install || '')}"></td>
+            <td>${j === 0 ? `<input class="form-input fr-date" type="date" data-rc="${i}" data-c="${UI.esc(c)}" data-f="install" data-all="1" value="${UI.esc(v.install || '')}">` : `<div class="form-input is-ro fr-date" data-inst="${i}">${UI.esc((((x.regs || {})[codes[0]] || {}).install || '').split('-').reverse().join('/') || '—')}</div>`}</td>
             <td><input class="form-input fr-num" inputmode="decimal" data-dig="${parseInt(mt.digits, 10) || ''}" data-dec="${parseInt(mt.dec, 10) || 0}" title="${parseInt(mt.digits, 10) ? L('យ៉ាងច្រើន ' + parseInt(mt.digits, 10) + ' ខ្ទង់ និងទសភាគ ' + (parseInt(mt.dec, 10) || 0) + ' ខ្ទង់', 'At most ' + parseInt(mt.digits, 10) + ' digits and ' + (parseInt(mt.dec, 10) || 0) + ' decimals') : ''}" data-rc="${i}" data-c="${UI.esc(c)}" data-f="first" value="${v.first === undefined || v.first === null ? '' : UI.esc(String(v.first))}"></td>
             ${j === 0 ? del : '<td></td>'}</tr>`;
         });
@@ -553,7 +554,12 @@ const GenerationScreen = (() => {
         const nv = ip + (fp !== null ? '.' + fp : '');
         if (nv !== el.value) el.value = nv;
       }));
-      $map.querySelectorAll('[data-rc]').forEach(el => el.onchange = () => { const x = rows[+el.dataset.rc]; x.regs = x.regs || {}; const c = el.dataset.c; x.regs[c] = Object.assign({}, x.regs[c], { [el.dataset.f]: el.value }); });
+      $map.querySelectorAll('[data-rc]').forEach(el => el.onchange = () => { const x = rows[+el.dataset.rc]; x.regs = x.regs || {}; const c = el.dataset.c;
+        /* one install date per meter: the first line sets it for every reading code */
+        const cs = el.dataset.all ? ((GenMeter.find(x.meterId) || {}).regs || [c]) : [c];
+        cs.forEach(k => { x.regs[k] = Object.assign({}, x.regs[k], { [el.dataset.f]: el.value }); });
+        if (el.dataset.all) $map.querySelectorAll(`[data-inst="${el.dataset.rc}"]`).forEach(d => { d.textContent = el.value ? el.value.split('-').reverse().join('/') : '—'; });
+      });
       $map.querySelectorAll('.pt-f').forEach(el => el.onchange = () => { const t = pt[+el.dataset.i]; if (t) { t.tariff = el.value; el.classList.toggle('tf-empty', !el.value); } });
       $map.querySelectorAll('[data-r-del]').forEach(el => el.onclick = () => { rows.splice(+el.dataset.rDel, 1); render(); });
     }
