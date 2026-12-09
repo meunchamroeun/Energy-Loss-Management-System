@@ -122,8 +122,9 @@ const GenReport = (() => {
 
   /* ── validation ── */
   /* owner and kind: an import source (type Import or Laos) is owned by “Import” unless set */
-  const ownOf = r => r.own || (r.src === 'EDC' ? 'EDC' : ['Import', 'Laos (Hydro)'].includes(r.type) ? 'Import' : 'IPP');
-  const kindOf = r => r.kind || (ownOf(r) === 'Import' ? 'import' : 'plant');
+  /* owner: EDC or IPP (import is a source type, not an owner) */
+  const ownOf = r => (r.own === 'EDC' || r.own === 'IPP') ? r.own : (r.src === 'EDC' ? 'EDC' : 'IPP');
+  const kindOf = r => r.kind || (['Import', 'Laos (Hydro)'].includes(r.type) ? 'import' : 'plant');
   function check(x, id) {
     const e = [];
     const name = (x.name || '').trim();
@@ -134,8 +135,7 @@ const GenReport = (() => {
     if (x.own !== undefined) {
       if (!['plant', 'import'].includes(x.kind)) e.push(i18n.L('ត្រូវជ្រើសប្រភេទ (រោងចក្រ ឬប្រភពនាំចូល)', 'Choose the kind (plant or import source)'));
       if (!['no', 'yes'].includes(x.direct)) e.push(i18n.L('ត្រូវជ្រើស ផ្គត់ផ្គង់ផ្ទាល់ 22 ឬ 35 kV', 'Choose direct supply 22 or 35 kV'));
-      if (!['EDC', 'IPP', 'Import'].includes(x.own)) e.push(i18n.L('ត្រូវជ្រើសម្ចាស់', 'Choose the owner'));
-      else if (x.kind && (x.kind === 'import') !== (x.own === 'Import')) e.push(i18n.L('ប្រភពនាំចូល ត្រូវមានម្ចាស់ «នាំចូល»', 'An import source has owner “Import”, and only an import source does'));
+      if (!['EDC', 'IPP'].includes(x.own)) e.push(i18n.L('ត្រូវជ្រើសម្ចាស់', 'Choose the owner'));
     }
     /* plant fields from the study (Generation · Update: create a plant or import source) */
     const isNew = !id;
