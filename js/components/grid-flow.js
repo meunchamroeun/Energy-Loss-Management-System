@@ -31,25 +31,27 @@ const GridFlow = (() => {
   const house = (x, w) => `<g class="g2-house"><path d="M${x},${GY} V${GY - 38} L${x + w / 2},${GY - 64} L${x + w},${GY - 38} V${GY} Z" class="wall"/>
       <path d="M${x - 6},${GY - 36} L${x + w / 2},${GY - 68} L${x + w + 6},${GY - 36}" class="roof"/>
       <rect x="${x + w / 2 - 7}" y="${GY - 22}" width="14" height="22" class="door"/><rect x="${x + 8}" y="${GY - 32}" width="12" height="10" class="win"/><rect x="${x + w - 20}" y="${GY - 32}" width="12" height="10" class="win"/></g>`;
-  const tag = (cx, w, name, val, sub, col, key) => `<g class="g2-tag" transform="translate(${cx - w / 2},12)">
+  const tag = (cx, w, name, val, sub, col, key, hit) => `<g class="g2-tag g2-hit" data-g2="${hit}" tabindex="0" role="button" transform="translate(${cx - w / 2},12)">
       <rect width="${w}" height="54" rx="10" style="stroke:${col}"/><circle cx="16" cy="18" r="5" style="fill:${col}"/>
       <text x="28" y="22" class="g2-tn">${UI.esc(name)}</text>
       <text x="14" y="45" class="g2-tv"><tspan class="num" data-to="${val === null ? '' : val / 1e6}" data-dec="1" data-key="${key}">${g(val)}</tspan><tspan class="g2-tu">${val === null ? '' : ' GWh'}</tspan>${sub ? `<tspan class="g2-ts" dx="8">${UI.esc(sub)}</tspan>` : ''}</text></g>`;
-  const badge = (cx, n, kwh, pct, wait) => `<g class="g2-badge${wait ? ' pend' : ''}" transform="translate(${cx - 110},300)" tabindex="0" role="img"
+  const badge = (cx, n, kwh, pct, wait, key) => `<g class="g2-badge g2-hit${wait ? ' pend' : ''}" data-g2="${key}" transform="translate(${cx - 110},300)" tabindex="0" role="button"
       aria-label="${UI.esc(n)}: ${wait ? L('រង់ចាំ Billing', 'waiting for billing') : UI.num(pct, 2) + '% · ' + g(kwh) + ' GWh'}">
       <rect width="220" height="56" rx="12"/><text x="110" y="22" text-anchor="middle" class="g2-bn">${UI.esc(n)}</text>
       <text x="110" y="44" text-anchor="middle" class="g2-bv">${wait ? L('រង់ចាំ Billing', 'Waiting for billing') : `${UI.num(pct, 2)}% · ${g(kwh)} GWh`}</text></g>`;
   const leak = (x, y1, wait, d) => `<path d="M${x},${y1} L${x},300" class="g2-leak${wait ? ' pend' : ''}"/>` +
     (wait ? '' : `<circle cx="${x}" cy="${y1}" r="4" class="g2-drop" style="--fall:${300 - y1}px;--dl:${d}s"/>`);
 
+  let _b = null;
   function html(b) {
+    _b = b;
     const wait = b.dst.sold === null;
     const wire = (d, col, cls = '') => `<path d="${d}" class="g2-w ${cls}" style="stroke:${col}"/><path d="${d}" class="g2-flow ${cls}" style="stroke:${col}"/>`;
     const motionOn = on();
     return `<div class="gf-card g2 mb-md">
       <div class="gf-head">
         <div><div class="gf-title">${UI.icon('zap', { cls: 'ic-inline' })} ${L('លំហូរថាមពល', 'Energy flow')}</div>
-          <div class="gf-subt">${L('ពីរោងចក្រដល់អតិថិជន · បន្ទាត់ក្រហម = Loss', 'From the plant to the customers · red = loss')} · ${UI.monthLabel(b.month)}</div></div>
+          <div class="gf-subt">${L('ពីរោងចក្រដល់អតិថិជន · បន្ទាត់ក្រហម = Loss · ចុចលើផ្នែកណាមួយ ដើម្បីមើលលម្អិត', 'From the plant to the customers · red = loss · click any part for details')} · ${UI.monthLabel(b.month)}</div></div>
         <div class="gf-legend">
           ${[[C.gen, L('ផលិតកម្ម', 'Generation')], [C.trn, L('បញ្ជូន', 'Transmission')], [C.dst, L('ចែកចាយ', 'Distribution')], [C.cus, L('អតិថិជន', 'Customers')], [C.loss, 'Loss'], [C.ds, L('ផ្គត់ផ្គង់ផ្ទាល់', 'Direct supply')]]
             .map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}
@@ -60,11 +62,11 @@ const GridFlow = (() => {
         <rect x="0" y="${GY}" width="${W}" height="2" class="g2-ground"/>
 
         <!-- direct supply 22/35 kV: A(DS) leaves the plant and goes to distribution -->
-        <path d="M200,96 C330,64 760,64 900,118" class="g2-ds"/><path d="M200,96 C330,64 760,64 900,118" class="g2-flow ds" style="stroke:${C.ds}"/>
-        <text x="410" y="64" text-anchor="middle" class="g2-dst">A(DS) · ${L('ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV', 'direct supply 22/35 kV')} · ${g(b.direct)} GWh</text>
+        <g class="g2-hit" data-g2="ds" tabindex="0" role="button" aria-label="A(DS)"><path d="M200,96 C330,64 760,64 900,118" class="g2-ds-hit"/><path d="M200,96 C330,64 760,64 900,118" class="g2-ds"/><path d="M200,96 C330,64 760,64 900,118" class="g2-flow ds" style="stroke:${C.ds}"/>
+        <text x="410" y="64" text-anchor="middle" class="g2-dst">A(DS) · ${L('ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV', 'direct supply 22/35 kV')} · ${g(b.direct)} GWh</text></g>
 
         <!-- plant: cooling tower, building, chimneys with steam -->
-        <g class="g2-plant">
+        <g class="g2-plant g2-hit" data-g2="plant" tabindex="0" role="button" aria-label="${L('រោងចក្រ', 'Plant')}">
           <path d="M36,${GY} C46,206 46,170 34,124 L96,124 C84,170 84,206 94,${GY} Z" class="ct"/>
           <rect x="104" y="176" width="112" height="${GY - 176}" rx="3" class="bld"/>
           ${[0, 1, 2, 3, 4].map(k => `<rect x="${114 + k * 20}" y="192" width="12" height="12" rx="1" class="win"/>`).join('')}
@@ -72,45 +74,95 @@ const GridFlow = (() => {
           <rect x="146" y="106" width="12" height="5" class="band"/><rect x="176" y="120" width="12" height="5" class="band"/>
           <circle cx="152" cy="88" r="9" class="g2-steam"/><circle cx="182" cy="102" r="8" class="g2-steam s1"/><circle cx="66" cy="112" r="11" class="g2-steam s2"/>
         </g>
-        ${meter(214, 200, 'Main', C.gen)}${meter(262, 200, 'Backup', C.gen)}
+        <g class="g2-hit" data-g2="meters" tabindex="0" role="button" aria-label="Main / Backup">${meter(214, 200, 'Main', C.gen)}${meter(262, 200, 'Backup', C.gen)}</g>
 
         <!-- HV line on towers: plant → substation -->
-        ${tower(380)}${tower(540)}
-        ${wire('M232,150 Q300,126 352,108 Q460,132 512,108 Q590,130 640,128', C.trn)}
+        <g class="g2-hit" data-g2="line" tabindex="0" role="button" aria-label="${L('ខ្សែបញ្ជូន', 'Transmission line')}">${tower(380)}${tower(540)}
+        ${wire('M232,150 Q300,126 352,108 Q460,132 512,108 Q590,130 640,128', C.trn)}</g>
 
         <!-- grid substation with its line meter (B) -->
-        <g class="g2-gs">
+        <g class="g2-gs g2-hit" data-g2="gs" tabindex="0" role="button" aria-label="${L('អនុស្ថានីយ៍', 'Substation')}">
           <path d="M624,${GY} V128 H776 V${GY} M624,148 H776 M700,128 V${GY - 64}" class="gantry"/>
           <rect x="636" y="${GY - 62}" width="54" height="60" rx="4" class="tx"/><rect x="706" y="${GY - 62}" width="54" height="60" rx="4" class="tx"/>
           ${[0, 1, 2].map(k => `<rect x="${642 + k * 16}" y="${GY - 54}" width="9" height="44" rx="2" class="fin"/><rect x="${712 + k * 16}" y="${GY - 54}" width="9" height="44" rx="2" class="fin"/>`).join('')}
         </g>
-        ${meter(786, 200, 'B', C.trn)}
+        <g class="g2-hit" data-g2="gs" tabindex="0" role="button" aria-label="B">${meter(786, 200, 'B', C.trn)}</g>
 
         <!-- distribution: MV line, pole and pole transformer -->
         ${wire('M776,140 Q840,150 900,124', C.dst)}
-        <g class="g2-pole"><path d="M900,110 V${GY} M878,122 H922" class="pole"/><rect x="890" y="150" width="20" height="30" rx="6" class="ptx"/></g>
+        <g class="g2-pole g2-hit" data-g2="dst" tabindex="0" role="button" aria-label="${L('ចែកចាយ', 'Distribution')}"><path d="M900,110 V${GY} M878,122 H922" class="pole"/><rect x="890" y="150" width="20" height="30" rx="6" class="ptx"/></g>
 
         <!-- customers -->
         ${wire('M922,124 Q960,150 1018,184 M922,124 Q1050,140 1118,184', C.cus)}
-        ${house(990, 56)}${house(1090, 56)}
+        <g class="g2-hit" data-g2="cus" tabindex="0" role="button" aria-label="${L('អតិថិជន', 'Customers')}">${house(990, 56)}${house(1090, 56)}</g>
 
         <!-- losses fall out of the line -->
         ${leak(460, 124, false, 0)}${leak(700, GY, false, 1.4)}${leak(960, 146, wait, 2.8)}
-        ${badge(460, L('Loss ខ្សែបញ្ជូន (L1)', 'Transmission line loss (L1)'), b.l1.kwh, b.l1.pct, b.l1.kwh === null)}
-        ${badge(700, L('Loss ក្នុងអនុស្ថានីយ៍', 'Loss inside substations'), b.l2.kwh, b.l2.pct, b.l2.kwh === null)}
-        ${badge(960, L('Loss ចែកចាយ', 'Distribution loss'), b.dst.kwh, b.dst.pct, wait)}
+        ${badge(460, L('Loss ខ្សែបញ្ជូន (L1)', 'Transmission line loss (L1)'), b.l1.kwh, b.l1.pct, b.l1.kwh === null, 'line')}
+        ${badge(700, L('Loss ក្នុងអនុស្ថានីយ៍', 'Loss inside substations'), b.l2.kwh, b.l2.pct, b.l2.kwh === null, 'gs')}
+        ${badge(960, L('Loss ចែកចាយ', 'Distribution loss'), b.dst.kwh, b.dst.pct, wait, 'dst')}
 
         <!-- figures -->
-        ${tag(140, 230, L('រោងចក្រ · A ចូលខ្សែបញ្ជូន', 'Plant · A into transmission'), b.aTrn, '', C.gen, 'gf0')}
-        ${tag(700, 210, L('អនុស្ថានីយ៍ (GS) · B', 'Substation (GS) · B'), b.B, '', C.trn, 'gf1')}
-        ${tag(890, 150, L('ចែកចាយ', 'Distribution'), b.CD + b.E, '', C.dst, 'gf2')}
-        ${tag(1100, 160, L('អតិថិជន', 'Customers'), b.dst.sold, wait ? L('រង់ចាំ Billing', 'Waiting for billing') : '', C.cus, 'gf3')}
+        ${tag(140, 230, L('រោងចក្រ · A ចូលខ្សែបញ្ជូន', 'Plant · A into transmission'), b.aTrn, '', C.gen, 'gf0', 'plant')}
+        ${tag(700, 210, L('អនុស្ថានីយ៍ (GS) · B', 'Substation (GS) · B'), b.B, '', C.trn, 'gf1', 'gs')}
+        ${tag(890, 150, L('ចែកចាយ', 'Distribution'), b.CD + b.E, '', C.dst, 'gf2', 'dst')}
+        ${tag(1100, 160, L('អតិថិជន', 'Customers'), b.dst.sold, wait ? L('រង់ចាំ Billing', 'Waiting for billing') : '', C.cus, 'gf3', 'cus')}
 
       </svg></div>
     </div>`;
   }
 
+
+  /* ── details of each part, on click or Enter ── */
+  const pct = v => v === null || v === undefined ? '—' : UI.num(v, 2) + '%';
+  const kv = rows => `<table class="data-table dt-kv"><tbody>${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>`;
+  const go = (r, t) => `<button class="btn btn-primary btn-sm" data-go="${r}">${t}</button>`;
+  function detail(key) {
+    const b = _b; if (!b) return;
+    const m = UI.monthLabel(b.month), wait = b.dst.sold === null;
+    const st = s => s === 'partial' ? L('មិនពេញលេញ', 'Partial') : s === 'measured' ? L('វាស់', 'Measured') : s || '—';
+    const D = {
+      plant: () => ({ id: L('រោងចក្រ · A', 'Plant · A'), sub: m,
+        kpis: [{ label: L('A សរុប', 'A total'), value: g(b.A) + ' GWh' }, { label: L('A ចូលខ្សែបញ្ជូន', 'A into transmission'), value: g(b.aTrn) + ' GWh', color: C.gen }, { label: 'A(DS)', value: g(b.direct) + ' GWh', color: C.ds }],
+        sections: [{ title: L('របៀបគណនា', 'How it is calculated'), html: kv([
+          [L('ថាមពលចេញ', 'Energy out'), L('Export − Import − ថាមពលប្រើក្នុងរោងចក្រ − Wheeling តាមរូបមន្តរោងចក្រ', 'Export − Import − auxiliary − wheeling, by the plant formula')],
+          [L('ថាមពលតេស្ត', 'Test energy'), L('ដកចេញ', 'Taken out')],
+          [L('ថាមពលមុន COD', 'Energy before COD'), L('បង្ហាញដាច់ដោយឡែក ព្រោះតម្លៃភ្លើងខុសគ្នា', 'Shown separately, because the tariff differs')],
+          [L('ប្រគល់ទៅ', 'Handed to'), L('នាយកដ្ឋានបញ្ជូន (កម្រិត L1) ពេលបញ្ជាក់', 'Transmission Dept (level L1) on confirmation')]]) },
+          { title: '', html: go('/gen/energy-out', L('មើលថាមពលចេញ', 'Open energy out')) + ' ' + go('/gen/plants', L('មើលរោងចក្រ', 'Open plants')) }] }),
+      meters: () => ({ id: L('នាឡិកាស្ទង់ Main / Backup', 'Main / Backup meters'), sub: m,
+        kpis: [{ label: 'Main', value: UI.num(GenMeter.list().filter(x => x.plantId && x.role === 'Main').length) }, { label: 'Backup', value: UI.num(GenMeter.list().filter(x => x.plantId && x.role === 'Backup').length) }, { label: L('កម្រិតជូនដំណឹង', 'Alert threshold'), value: '0.4%' }],
+        sections: [{ title: L('ច្បាប់', 'Rules'), html: kv([
+          [L('ផ្គូ', 'Pairing'), L('Main និង Backup នៅខ្សែបណ្តាញដដែល តាមលេខកូដស្រង់អំណាននីមួយៗ', 'Main and Backup on the same line, for each reading code')],
+          [L('ជូនដំណឹង', 'Alert'), L('ពេលខុសគ្នាលើស 0.4% និង kWh អប្បបរមា', 'When over 0.4% apart and over the minimum kWh')],
+          [L('Main គ្មានទិន្នន័យ', 'Main has no data'), L('ប្រើ Backup «ពី Backup»', 'Use Backup, “from Backup”')]]) },
+          { title: '', html: go('/gen/main-backup', L('ប្រៀបធៀប Main / Backup', 'Compare Main / Backup')) }] }),
+      line: () => ({ id: L('ខ្សែបញ្ជូន · Loss L1', 'Transmission line · Loss L1'), sub: m,
+        kpis: [{ label: 'Loss L1', value: g(b.l1.kwh) + ' GWh', color: C.loss }, { label: '%', value: pct(b.l1.pct), color: C.loss }, { label: L('ស្ថានភាព', 'Status'), value: st(b.l1.status) }],
+        sections: [{ title: L('រូបមន្ត', 'Formula'), html: kv([['Loss L1', 'A − A(DS) − B'], ['A − A(DS)', g(b.aTrn) + ' GWh'], ['B', g(b.B) + ' GWh']]) }] }),
+      gs: () => ({ id: L('អនុស្ថានីយ៍ (GS) · B', 'Substation (GS) · B'), sub: m,
+        kpis: [{ label: 'B', value: g(b.B) + ' GWh', color: C.trn }, { label: L('Loss ក្នុងអនុស្ថានីយ៍', 'Loss inside substations'), value: g(b.l2.kwh) + ' GWh', color: C.loss }, { label: '%', value: pct(b.l2.pct), color: C.loss }],
+        sections: [{ title: L('ប្រភព', 'Source'), html: kv([['B', L('នាឡិកាស្ទង់ខ្សែនៅអនុស្ថានីយ៍ · នាយកដ្ឋានបញ្ជូន', 'Line meters at the substations · Transmission Dept')], [L('ប្រើសម្រាប់', 'Used for'), L('ពិនិត្យ A ក្បែរ B និង Loss L1', 'A beside B and Loss L1')]]) }] }),
+      dst: () => ({ id: L('ចែកចាយ', 'Distribution'), sub: m,
+        kpis: [{ label: L('ចូលចែកចាយ', 'Into distribution'), value: g(b.CD + b.E) + ' GWh', color: C.dst }, { label: L('Loss ចែកចាយ', 'Distribution loss'), value: wait ? L('រង់ចាំ Billing', 'Waiting for billing') : g(b.dst.kwh) + ' GWh', color: C.loss }, { label: '%', value: wait ? '—' : pct(b.dst.pct) }],
+        sections: [{ title: L('ចំណាំ', 'Note'), html: kv([['A(DS)', L('ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV បូកចូលនៅកម្រិត L3', 'Direct supply 22/35 kV is added at level L3')], [L('លក់', 'Sold'), wait ? L('រង់ចាំ Billing', 'Waiting for billing') : g(b.dst.sold) + ' GWh']]) }] }),
+      cus: () => ({ id: L('អតិថិជន', 'Customers'), sub: m,
+        kpis: [{ label: L('ថាមពលលក់', 'Energy sold'), value: wait ? L('រង់ចាំ Billing', 'Waiting for billing') : g(b.dst.sold) + ' GWh', color: C.cus }],
+        sections: [{ title: L('ប្រភព', 'Source'), html: kv([[L('ថាមពលលក់', 'Energy sold'), L('ពីប្រព័ន្ធ Billing ក្រោយបិទវិក្កយបត្រប្រចាំខែ', 'From billing, after the monthly bills')]]) }] }),
+      ds: () => ({ id: 'A(DS) · ' + L('ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV', 'Direct supply 22/35 kV'), sub: m,
+        kpis: [{ label: 'A(DS)', value: g(b.direct) + ' GWh', color: C.ds }, { label: L('ចំណែកក្នុង A', 'Share of A'), value: b.A ? UI.num(b.direct / b.A * 100, 1) + '%' : '—' }],
+        sections: [{ title: L('ច្បាប់', 'Rules'), html: kv([[L('វាស់', 'Measured'), L('នាឡិកាស្ទង់ខ្សែប្រភេទ «ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV» ក្នុងទម្រង់រោងចក្រ', 'Meters on lines of type “direct supply 22/35 kV” in the plant form')], ['L1', L('ដកចេញ', 'Taken out')], ['L3', L('បូកចូលវិញ', 'Added back')]]) }] }),
+    };
+    if (!D[key]) return;
+    const bd = UI.detailModal(D[key]());
+    bd.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { bd.remove(); Router.go(el.dataset.go); });
+  }
+
   function start($root) {
+    $root.querySelectorAll('.g2 [data-g2]').forEach(el => {
+      el.addEventListener('click', e => { e.stopPropagation(); detail(el.dataset.g2); });
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); detail(el.dataset.g2); } });
+    });
     const btn = $root.querySelector('#db-motion');
     document.documentElement.dataset.motion = on() ? 'on' : 'off';
     if (btn) btn.onclick = () => {
