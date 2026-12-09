@@ -418,11 +418,12 @@ const GenerationScreen = (() => {
       rows.forEach(x => { const m0 = GenMeter.find(x.meterId), cs = m0 ? m0.regs || [] : []; x.regs = x.regs || {}; cs.forEach(k => { const v0 = x.regs[k] || {}; if (v0.first === undefined || v0.first === null || String(v0.first).trim() === '') x.regs[k] = Object.assign({}, v0, { first: 0 }); }); if (cs.length > 1 && x.regs && x.regs[cs[0]]) cs.slice(1).forEach(k => { x.regs[k] = Object.assign({}, x.regs[k], { install: x.regs[cs[0]].install }); }); });
       /* a meter has one line, type and role: every reading code of it uses the first line's values */
       rows.forEach(x => Object.keys(x.regs || {}).forEach(k => { ['line', 'point', 'role'].forEach(f => { delete x.regs[k][f]; }); }));
-      /* Main once per line: when another meter on the same line is Main, this meter can only be Backup */
-      const gKey = x => (x.point || '') + '|' + String(x.line || '').trim();
-      const mainOwner = x => rows.findIndex(y => y.meterId && y.role === 'Main' && gKey(y) === gKey(x));
-      const mainTaken = i => { const o = mainOwner(rows[i]); return o >= 0 && o !== i; };
-      rows.forEach((x, i) => { if (mainTaken(i)) x.role = 'Backup'; });
+      /* one card per line: the first meter of a card is Main and sets the line and type; every other meter of the card is Backup and follows them */
+      rows.forEach(x => { if (!x.gid) x.gid = 'k:' + (x.point || '') + '|' + String(x.line || '').trim(); });
+      const gids = [...new Set(rows.map(x => x.gid))];
+      gids.forEach(g => { const at = rows.filter(x => x.gid === g), ld = at.find(x => x.role === 'Main') || at[0];
+        ld.role = 'Main'; at.forEach(x => { if (x !== ld) { x.role = 'Backup'; x.point = ld.point; x.line = ld.line; } }); });
+      const isLead = x => x.role === 'Main';
       const R = ' <span class="req">*</span>';
       /* one line per reading code (as the meter register list): meter, line, type, role and data once per meter; tariff, install date, start reading and unit per code */
       const head = [L('នាឡិកាស្ទង់', 'Meter'), L('ខ្សែបណ្តាញ', 'Line'), L('ប្រភេទ', 'Type') + R, L('តួនាទី', 'Role') + R,
@@ -431,13 +432,13 @@ const GenerationScreen = (() => {
       rows.forEach((x, i) => { let body = '';
         const mt = GenMeter.find(x.meterId), codes = mt ? (mt.regs || []) : [];
         const ptOpts = v => `<option value="">—</option>${GenMeter.POINTS.map(p => `<option value="${p.id}"${p.id === v ? ' selected' : ''}>${L(p.km, p.en)}</option>`).join('')}`;
-        const roleOpts = v => `<option value="">—</option>${(mainTaken(i) ? ['Backup'] : ['Main', 'Backup']).map(o => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}`;
         /* the first line edits the meter; each next line shows the same meter, line, type, role and data read-only */
         const lead = (j, c) => {
           if (j === 0) return `<td><select class="form-input fr-meter" data-r="${i}" data-f="meterId"><option value="">—</option>${meters.filter(m => m.id === x.meterId || !rows.some(y => y.meterId === m.id)).map(m => `<option value="${m.id}"${m.id === x.meterId ? ' selected' : ''}>${UI.esc(m.serial)} · ${m.brand}</option>`).join('')}</select></td>
-            <td><input class="form-input fr-line" maxlength="40" data-r="${i}" data-f="line" value="${UI.esc(x.line || '')}" title="${L('ឈ្មោះខ្សែ ទុកទទេបានពេលមានខ្សែតែមួយ', 'Line name; may stay blank when there is one line')}"></td>
-            <td><select class="form-input fr-line" data-r="${i}" data-f="point">${ptOpts(x.point)}</select></td>
-            <td><select class="form-input fr-role" data-r="${i}" data-f="role">${roleOpts(x.role)}</select></td>`;
+            ${isLead(x) ? `<td><input class="form-input fr-line" maxlength="40" data-r="${i}" data-f="line" value="${UI.esc(x.line || '')}" title="${L('ឈ្មោះខ្សែ ទុកទទេបានពេលមានខ្សែតែមួយ', 'Line name; may stay blank when there is one line')}"></td>
+            <td><select class="form-input fr-line" data-r="${i}" data-f="point">${ptOpts(x.point)}</select></td>` : `<td><div class="form-input is-ro fr-line">${UI.esc(x.line || '') || '—'}</div></td>
+            <td><div class="form-input is-ro fr-line">${(p0 => p0 ? UI.esc(L(p0.km, p0.en)) : '—')(GenMeter.POINTS.find(p => p.id === x.point))}</div></td>`}
+            <td><div class="form-input is-ro fr-role">${UI.esc(x.role || '—')}</div></td>`;
           const mt0 = GenMeter.find(x.meterId), pt0 = GenMeter.POINTS.find(p => p.id === x.point);
           return `<td><div class="form-input is-ro fr-meter">${mt0 ? UI.esc(mt0.serial) + ' · ' + UI.esc(mt0.brand) : '—'}</div></td>
             <td><div class="form-input is-ro fr-line">${UI.esc(x.line || '') || '—'}</div></td>
@@ -463,7 +464,7 @@ const GenerationScreen = (() => {
       });
       /* one card per line: the Main meter and its Backup meter(s) of the same type and line sit together */
       const groups = [];
-      rows.forEach((x, i) => { const k = gKey(x); let g = groups.find(o => o.k === k); if (!g) groups.push(g = { k, idx: [] }); g.idx.push(i); });
+      rows.forEach((x, i) => { const k = x.gid; let g = groups.find(o => o.k === k); if (!g) groups.push(g = { k, idx: [] }); g.idx.push(i); });
       const roleRank = r => r === 'Main' ? 0 : r === 'Backup' ? 1 : 2;
       const tbodies = groups.map(g => {
         const idx = g.idx.slice().sort((a, b) => roleRank(rows[a].role) - roleRank(rows[b].role) || a - b);
@@ -471,12 +472,15 @@ const GenerationScreen = (() => {
         const name = (p0 ? L(p0.km, p0.en) : L('មិនទាន់ជ្រើសប្រភេទ', 'Type not chosen')) + (String(x0.line || '').trim() ? ' · ' + UI.esc(String(x0.line).trim()) : '');
         const hasM = idx.some(i => rows[i].role === 'Main'), nB = idx.filter(i => rows[i].role === 'Backup').length;
         const tag = (ok, t) => `<span class="badge ${ok ? 'badge-success' : 'badge-neutral'}">${t}</span>`;
-        return `<tbody class="fr-group"><tr class="fr-ghead"><td colspan="${head.length}"><span class="fr-gname">${name}</span> ${tag(hasM, 'Main ' + (hasM ? '✓' : '—'))} ${tag(nB > 0, 'Backup ' + (nB ? '✓' : '—'))}</td></tr>${idx.map(i => rowHtml[i] || '').join('')}</tbody>`;
+        return `<tbody class="fr-group"><tr class="fr-ghead"><td colspan="${head.length}"><span class="fr-gname">${name}</span> ${tag(hasM, 'Main ' + (hasM ? '✓' : '—'))} ${tag(nB > 0, 'Backup ' + (nB ? '✓' : '—'))}${x0.meterId ? ` <a class="link fr-addb" data-add-b="${UI.esc(g.k)}">${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម Backup', 'Add Backup')}</a>` : ''}</td></tr>${idx.map(i => rowHtml[i] || '').join('')}</tbody>`;
       }).join(`<tbody class="fr-gap"><tr><td colspan="${head.length}"></td></tr></tbody>`);
       $map.innerHTML = `<div class="table-wrap"><table class="data-table fr-reg"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>${tbodies}</table></div>`;
       $map.querySelectorAll('[data-r]').forEach(el => el.onchange = () => { const x = rows[+el.dataset.r]; x[el.dataset.f] = el.value;
         if (el.dataset.f === 'meterId') { const m = GenMeter.find(el.value); x.data = _dataOf(m); x.regs = m ? GenMeter.regStart(m) : {}; }
-        if (['meterId', 'line', 'point', 'role'].includes(el.dataset.f)) render(); });
+        if (['meterId', 'line', 'point'].includes(el.dataset.f)) render(); });
+      $map.querySelectorAll('[data-add-b]').forEach(el => el.onclick = () => {
+        if (!free().some(m => !rows.some(x => x.meterId === m.id))) { Toast.show(L('គ្មាននាឡិកាស្ទង់ទំនេរ៖ សូមបង្កើតនាឡិកាស្ទង់ថ្មី', 'No free meter: create a new meter'), 'info'); return; }
+        rows.push({ gid: el.dataset.addB, meterId: '', point: '', line: '', role: 'Backup', data: '', regs: {} }); render(); });
       /* start reading: cannot be typed longer than the meter's reading digits and decimals */
       $map.querySelectorAll('.fr-num[data-dig]').forEach(el => el.addEventListener('blur', () => { el.value = padRead(el.value, el.dataset.dig, el.dataset.dec); }));
       $map.querySelectorAll('.fr-num[data-dig]').forEach(el => el.addEventListener('input', () => {
@@ -498,13 +502,15 @@ const GenerationScreen = (() => {
       $map.querySelectorAll('[data-r-del]').forEach(el => el.onclick = () => { rows.splice(+el.dataset.rDel, 1); render(); });
     }
     if (preMeter && !rows.some(x => x.meterId === preMeter)) rows.push({ meterId: preMeter, point: '', line: '', role: '', data: (GenMeter.find(preMeter) || {}).data || '', regs: GenMeter.regStart(GenMeter.find(preMeter) || {}) });
+    /* a new meter goes into the first card that has a Main and no Backup yet (it becomes that Backup); otherwise it starts a new card as Main */
+    const _cardFor = () => { const g = [...new Set(rows.map(x => x.gid))].find(k => { const at = rows.filter(x => x.gid === k); return at.length === 1 && at[0].meterId; }); return g || 'n:' + Date.now() + Math.random(); };
     render();
     bd.querySelector('[data-map-add]').onclick = () => {
       const left = free().filter(m => !rows.some(x => x.meterId === m.id));
       if (!left.length) { Toast.show(L('គ្មាននាឡិកាស្ទង់ទំនេរ៖ សូមបង្កើតនាឡិកាស្ទង់ថ្មី', 'No free meter: create a new meter'), 'info'); return; }
-      rows.push({ meterId: '', point: '', line: '', role: '', data: '', regs: {} }); render();
+      rows.push({ gid: _cardFor(), meterId: '', point: '', line: '', role: '', data: '', regs: {} }); render();
     };
-    bd.querySelector('[data-map-new]').onclick = () => _gmModal(null, { onDone: mid => { rows.push({ meterId: mid, point: '', line: '', role: '', data: (GenMeter.find(mid) || {}).data || '', regs: GenMeter.regStart(GenMeter.find(mid) || {}) }); render(); } });
+    bd.querySelector('[data-map-new]').onclick = () => _gmModal(null, { onDone: mid => { rows.push({ gid: _cardFor(), meterId: mid, point: '', line: '', role: '', data: (GenMeter.find(mid) || {}).data || '', regs: GenMeter.regStart(GenMeter.find(mid) || {}) }); render(); } });
     bd.querySelector('[data-x]').onclick = () => bd.remove();
     const pIn = bd.querySelector('#pm-plan'), oldPlan = id ? +r.plan : 0;
     const pChk = () => {
