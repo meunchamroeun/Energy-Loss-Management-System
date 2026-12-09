@@ -1201,3 +1201,6 @@ html[data-motion="off"] .g2-flow { stroke-dasharray: none; opacity: .5; }
 /* compare Main and Backup: one card per reading code */
 .sw-card { border: 1px solid var(--c-border-2, #e4e7ec); border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: var(--c-surface, #fff); }
 .sw-card-h { font-weight: 600; margin-bottom: 6px; color: var(--c-primary, #1f6f9c); }
+.rd-rows { width: 100%; }
+.rd-rows .form-input { min-width: 130px; }
+.rd-rows td.num, .rd-rows th.num { text-align: right; white-space: nowrap; }

@@ -1006,6 +1006,49 @@ const GenerationScreen = (() => {
     };
   }
 
+
+  /* ── Readings at a point in time (test start/end, COD day) ──
+     Energy = Σ (end − start) × multiplier on the kWh codes of the meters that carry the energy
+     (Main; Backup on the same line when its Main is the meter under test). Export adds, Import takes away. */
+  function _plantByKey(k) { return GenReport.rows().find(r => r.name === k || r.code === k || GenReport.METER_CODE[r.name] === k); }
+  function _kwhCodes(x) { return (x.regs || []).filter(c => { const r = GenConf.reg(c); return r ? r.unit === 'kWh' : /^[12]\./.test(c); }); }
+  function _codeSign(c) { const r = GenConf.reg(c), n = (r && r.note) || ''; return /import/i.test(n) || (!/export/i.test(n) && /^1\./.test(c)) ? -1 : 1; }
+  function _energyMeters(plant, tested) {
+    const all = plant ? GenMeter.byPlant(plant.id) : [];
+    return all.filter(x => x.role === 'Main').map(x => {
+      if (!(tested || []).includes(x.id)) return { m: x };
+      const b = all.find(y => y.role === 'Backup' && GenMeter.ptKey(y) === GenMeter.ptKey(x) && !(tested || []).includes(y.id));
+      return b ? { m: b, viaBackup: x } : { m: x, noBackup: true };
+    });
+  }
+  function _readTable(list, two, keep) {
+    if (!list.length) return `<div class="muted-sm">${L('រោងចក្រនេះមិនទាន់មាននាឡិកាស្ទង់ Main ក្នុង ELMS ទេ', 'This plant has no Main meter in ELMS yet')}</div>`;
+    const step = x => x.dec ? '0.' + '0'.repeat(x.dec - 1) + '1' : '1';
+    const rows = list.flatMap(o => _kwhCodes(o.m).map(c => { const k = o.m.id + '|' + c, r = GenConf.reg(c), v = (keep || {})[k] || {};
+      return `<tr><td>${UI.esc(o.m.serial)} <span class="muted-sm">· ${o.m.line ? UI.esc(o.m.line) + ' · ' : ''}${o.m.role}${o.viaBackup ? ' · ' + L('ជំនួស Main កំពុងតេស្ត', 'instead of the Main under test') : ''}${o.noBackup ? ' · ' + L('គ្មាន Backup', 'no Backup') : ''}</span></td>
+        <td>${UI.esc(c)}${r && r.note ? ` <span class="muted-sm">${UI.esc(r.note)}</span>` : ''}</td>
+        <td><input class="form-input" type="number" min="0" step="${step(o.m)}" data-rd-a="${k}" value="${v.a === undefined ? '' : v.a}"></td>
+        ${two ? `<td><input class="form-input" type="number" min="0" step="${step(o.m)}" data-rd-b="${k}" value="${v.b === undefined ? '' : v.b}"></td><td class="num" data-rd-e="${k}">—</td>` : ''}</tr>`; }));
+    return `<table class="pc-table pr-edit rd-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('លេខកូដស្រង់អំណាន', 'Reading code')}</th>
+      <th>${two ? L('អំណានពេលចាប់ផ្តើម', 'Reading at start') : L('អំណាននៅថ្ងៃ COD', 'Reading on the COD day')} <span class="req">*</span></th>
+      ${two ? `<th>${L('អំណានពេលបញ្ចប់', 'Reading at end')} <span class="req">*</span></th><th class="num">kWh</th>` : ''}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  }
+  /* reads the table; returns { vals, kwh, errs } */
+  function _readCollect(root, list, two) {
+    const vals = {}, errs = []; let kwh = 0, full = true;
+    list.forEach(o => _kwhCodes(o.m).forEach(c => {
+      const k = o.m.id + '|' + c, ia = root.querySelector(`[data-rd-a="${k}"]`), ib = root.querySelector(`[data-rd-b="${k}"]`);
+      const a = ia ? ia.value.trim() : '', b = ib ? ib.value.trim() : '';
+      vals[k] = two ? { a, b } : { a };
+      const lim = GenMeter.rollover(o.m.digits, o.m.dec);
+      if (a === '' || (two && b === '')) { full = false; return; }
+      if (+a < 0 || (two && +b < 0) || (lim !== null && (+a > lim || (two && +b > lim)))) { errs.push(o.m.serial + ' · ' + c + '៖ ' + L('អំណានលើសខ្ទង់អំណាន', 'reading beyond the reading digits')); return; }
+      if (two) { let d = +b - +a; if (d < 0 && lim !== null) d += lim + Math.pow(10, -(o.m.dec || 0)); const e = d * (o.m.mult || 1) * _codeSign(c); kwh += e;
+        const td = root.querySelector(`[data-rd-e="${k}"]`); if (td) td.textContent = UI.num(e, 0); }
+    }));
+    if (!full) errs.unshift(two ? L('ត្រូវបញ្ចូលអំណានពេលចាប់ផ្តើម និងពេលបញ្ចប់ គ្រប់ជួរ', 'Enter the start and end reading in every row') : L('ត្រូវបញ្ចូលអំណាននៅថ្ងៃ COD គ្រប់ជួរ', 'Enter the reading on the COD day in every row'));
+    return { vals, kwh: Math.round(kwh), full, errs };
+  }
   function _addTestModal() {
     const bd = document.createElement('div');
     bd.className = 'modal-backdrop';
@@ -1022,6 +1065,9 @@ const GenerationScreen = (() => {
         <div class="form-group"><label class="form-label">${i18n.t('end')} <span class="req">*</span></label>
           <div class="tp-dt"><input class="form-input" id="tp-ed" type="date"><input class="form-input" id="tp-et" type="time"></div></div>
         <div class="tp-dur" id="tp-dur"></div>
+        <div class="form-group" id="tp-rd-wrap" hidden><label class="form-label">${L('អំណាននៅពេលចាប់ផ្តើម និងពេលបញ្ចប់តេស្ត', 'Readings at the start and end of the test')}</label>
+          <div class="muted-sm" style="margin-bottom:6px">${L('ស្រង់ពី HES (ទិន្នន័យ ១៥ ឬ ៣០ នាទី) ឬស្រង់ដោយដៃ នៅម៉ោងចាប់ផ្តើម និងម៉ោងបញ្ចប់។ ថាមពលតេស្ត = (អំណានពេលបញ្ចប់ − អំណានពេលចាប់ផ្តើម) × មេគុណ, Export − Import។', 'From HES (15 or 30 minute data) or read by hand at the start and end time. Test energy = (end reading − start reading) × multiplier, Export − Import.')}</div>
+          <div id="tp-reads"></div><div class="tp-dur" id="tp-kwh" style="margin-top:8px"></div></div>
         <div id="tp-err"></div>
       </div>
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
@@ -1039,7 +1085,7 @@ const GenerationScreen = (() => {
     /* meter test: 1 plant → 2 meter(s) mapped to it → add more; a meter already in a row is not offered again */
     const meterOf = code => GenReport.rows().filter(r => GenReport.METER_CODE[r.name] === code || r.code === code || r.name === code).flatMap(r => GenMeter.byPlant(r.id));
     let mrows = [''];
-    const drawM = () => {
+    let drawM = () => {
       const $m = bd.querySelector('#tp-meters'), code = val('plant');
       const need = val('reason') === 'test_meter', req = need ? ' <span class="req">*</span>' : '';
       const ms = code ? meterOf(code) : [];
@@ -1057,7 +1103,17 @@ const GenerationScreen = (() => {
       $m.querySelectorAll('[data-tp-del]').forEach(el => el.onclick = () => { mrows.splice(+el.dataset.tpDel, 1); drawM(); });
       const a = $m.querySelector('[data-tp-add]'); if (a) a.onclick = () => { mrows.push(''); drawM(); };
     };
-    bd.querySelector('#tp-plant').addEventListener('change', () => { mrows = ['']; drawM(); });
+    let rkeep = {}, rlist = [];
+    const calcR = () => { const r = _readCollect(bd, rlist, true); rkeep = r.vals;
+      bd.querySelector('#tp-kwh').innerHTML = r.full && !r.errs.length ? `${L('ថាមពលតេស្ត', 'Test energy')}: <strong>${UI.kwh(r.kwh)} kWh</strong> · ${L('ដកចេញពីថាមពលចេញ', 'taken out of energy out')}` : '';
+      return r; };
+    const drawR = () => { const plant = _plantByKey(val('plant')), $w = bd.querySelector('#tp-rd-wrap');
+      if (!plant) { $w.hidden = true; rlist = []; return; }
+      rlist = _energyMeters(plant, val('reason') === 'test_meter' ? mrows.filter(Boolean) : []);
+      $w.hidden = false; bd.querySelector('#tp-reads').innerHTML = _readTable(rlist, true, rkeep);
+      bd.querySelectorAll('#tp-reads input').forEach(i => i.addEventListener('input', calcR)); calcR(); };
+    const drawM0 = drawM; drawM = () => { drawM0(); drawR(); };
+    bd.querySelector('#tp-plant').addEventListener('change', () => { mrows = ['']; rkeep = {}; drawM(); });
     bd.querySelector('#tp-reason').addEventListener('change', drawM); drawM();
     bd.querySelector('[data-ok]').onclick = () => {
       const s0 = dt('s'), e0 = dt('e'), e = [];
@@ -1067,10 +1123,13 @@ const GenerationScreen = (() => {
       if (mrows.length > 1 && mrows.some(id => !id)) e.push(L('ជួរនីមួយៗត្រូវជ្រើសនាឡិកាស្ទង់', 'Each row needs a meter'));
       if (!s0 || !e0) e.push(L('ត្រូវបញ្ចូលថ្ងៃ និងម៉ោង ចាប់ផ្តើម និងបញ្ចប់', 'Enter the start and end date and time'));
       else if (e0 <= s0) e.push(L('ពេលបញ្ចប់ត្រូវនៅក្រោយពេលចាប់ផ្តើម', 'The end must be after the start'));
+      const rd = calcR();
+      if (val('plant')) { if (!rlist.length) e.push(L('រោងចក្រនេះត្រូវមាននាឡិកាស្ទង់ Main ដើម្បីគណនាថាមពលតេស្ត', 'The plant needs a Main meter to work out the test energy')); else e.push(...rd.errs); }
+      if (!e.length && rd.kwh < 0) e.push(L('ថាមពលតេស្តតិចជាង 0៖ សូមពិនិត្យអំណាន', 'Test energy is below 0: check the readings'));
       if (e.length) { bd.querySelector('#tp-err').innerHTML = _msg(e, 'err'); return; }
       const extra = Storage.get('test_extra') || [];
       const t = { id: 'TP‑' + String(5 + extra.length).padStart(2, '0'), plant: bd.querySelector('#tp-plant').value, reason: bd.querySelector('#tp-reason').value,
-        start: s0, end: e0, kwh: 186400, meters: mrows.filter(Boolean).map(id => (GenMeter.find(id) || {}).serial).filter(Boolean) };
+        start: s0, end: e0, kwh: rd.kwh, reads: rd.vals, meters: mrows.filter(Boolean).map(id => (GenMeter.find(id) || {}).serial).filter(Boolean) };
       extra.push(t); Storage.set('test_extra', extra);
       DataService.logAudit(i18n.t('test_periods'), t.plant, t.start + ' → ' + t.end + (t.meters.length ? ' · ' + t.meters.join(', ') : ''));
       bd.remove(); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
@@ -1354,15 +1413,27 @@ const GenerationScreen = (() => {
             <select class="form-input" id="sd-st"><option value="">—</option>${['st_testing', 'st_commercial', 'st_suspended', 'st_retired'].map(o => `<option value="${o}"${cur && cur.st === o ? ' selected' : ''}>${i18n.t(o)}</option>`).join('')}</select></div>
           <div class="form-group"><label class="form-label">${i18n.t('st_since')} <span class="req">*</span></label><input class="form-input" id="sd-from" type="date" value="${cur ? cur.from : ''}"></div>
         </div>
+        <div class="form-group" id="sd-rd-wrap" hidden><label class="form-label">${L('អំណាននៅថ្ងៃ COD (ម៉ោង 00:00)', 'Readings on the COD day (00:00)')}</label>
+          <div class="muted-sm" style="margin-bottom:6px">${L('បែងចែកថាមពលនៃខែ COD៖ មុន COD = អំណាននៅថ្ងៃ COD − អំណានដើមខែ (តម្លៃមុន COD); ក្រោយ COD = អំណានចុងខែ − អំណាននៅថ្ងៃ COD (តម្លៃ COD)។', 'Splits the energy of the COD month: before COD = COD-day reading − month-start reading (pre-COD price); after COD = month-end reading − COD-day reading (COD tariff).')}</div>
+          <div id="sd-reads"></div></div>
         <div id="sd-err"></div>
         
       </div>
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     bd.querySelector('[data-x]').onclick = () => bd.remove();
+    let rlist = [], rkeep = cur && cur.reads ? Object.fromEntries(Object.entries(cur.reads).map(([k, v]) => [k, { a: v }])) : {};
+    const drawR = () => { const name = bd.querySelector('#sd-src').value, st = bd.querySelector('#sd-st').value, $w = bd.querySelector('#sd-rd-wrap');
+      if (rlist.length) rkeep = _readCollect(bd, rlist, false).vals;
+      const plant = st === 'st_commercial' ? GenReport.rows().find(r => r.name === name) : null;
+      rlist = plant ? _energyMeters(plant, []) : []; $w.hidden = !plant;
+      bd.querySelector('#sd-reads').innerHTML = plant ? _readTable(rlist, false, rkeep) : ''; };
+    ['#sd-src', '#sd-st'].forEach(q => bd.querySelector(q).addEventListener('change', drawR)); drawR();
     bd.querySelector('[data-ok]').onclick = () => {
       const name = bd.querySelector('#sd-src').value, st = bd.querySelector('#sd-st').value, from = bd.querySelector('#sd-from').value;
       const e = [];
+      const rd = st === 'st_commercial' && rlist.length ? _readCollect(bd, rlist, false) : null;
+      if (rd) e.push(...rd.errs);
       if (!name) e.push(L('ត្រូវជ្រើសរោងចក្រ', 'Choose the plant'));
       if (!st) e.push(L('ត្រូវជ្រើសស្ថានភាព', 'Choose the status'));
       if (!from) e.push(L('ត្រូវបញ្ចូលថ្ងៃ', 'A date is required'));
@@ -1377,7 +1448,8 @@ const GenerationScreen = (() => {
       }
       if (e.length) { bd.querySelector('#sd-err').innerHTML = _msg(e, 'err'); return; }
       const own = ((Storage.get('gen_status_extra') || {})[name] || []).filter(p => !(cur && p.from === cur.from));
-      own.push({ st, from }); _saveStatus(name, own);
+      const ent = { st, from }; if (rd) ent.reads = Object.fromEntries(Object.entries(rd.vals).map(([k, v]) => [k, +v.a]));
+      own.push(ent); _saveStatus(name, own);
       DataService.logAudit(cur ? L('កែប្រែថ្ងៃស្ថានភាព', 'Edit status date') : i18n.t('st_add'), name, (cur ? i18n.t(cur.st) + ' · ' + cur.from + ' → ' : '') + i18n.t(st) + ' · ' + from);
       bd.remove(); Toast.show(i18n.t('saved_ok'), 'success'); if (after) after(); else Router.reload();
     };
