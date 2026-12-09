@@ -1021,3 +1021,12 @@ input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] 
 .pt-mini .pt-table .rg-row .is-ro .pt-unit { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 0.72rem; font-weight: 600; background: var(--c-surface-2, #eef1f5); color: var(--c-text-2, #475467); }
 .pt-mini .pt-table .rg-row .pt-f, .pt-mini .pt-table .rg-row .ss-box { width: 100%; min-height: 38px; }
 .pt-mini .pt-table .rg-row .pt-f.tf-empty, .pt-mini .pt-table .rg-row .tf-empty + .ss-box, .pt-mini .pt-table .rg-row .ss-box:has(+ .tf-empty) { color: var(--c-text-3, #98a2b3); }
+/* plant form · meter line: install date and start reading (kWh and kVar), like billing */
+#pm-map td { vertical-align: middle; }
+#pm-map .fr-date { width: 160px; min-width: 160px; }
+#pm-map .fr-data { width: 160px; min-width: 160px; }
+#pm-map .fr-2 { display: flex; flex-direction: column; gap: 6px; width: 190px; }
+#pm-map .fr-u { display: grid; grid-template-columns: 46px 1fr; align-items: center; gap: 6px; margin: 0; }
+#pm-map .fr-u .pt-unit { display: inline-block; text-align: center; padding: 1px 0; border-radius: 9px; font-size: 0.72rem; font-weight: 600; background: var(--c-surface-2, #eef1f5); color: var(--c-text-2, #475467); }
+#pm-map .fr-u .form-input { text-align: right; min-height: 34px; }
+#pm-map .fr-u .form-input:disabled { background: var(--c-surface-2, #f2f4f7); }
