@@ -164,7 +164,12 @@ const MeterScreen = (() => {
     /* a user who enters readings for one department only (e.g. Generation) starts on that department */
     if (!_deptSet) { const ed = entryDepts(); if (ed.length === 1) _dept = ed[0]; _deptSet = true; }
     const list = all.filter(r => (_dept === 'all' || r.dept === _dept) && (!_wait || r.waiting));
-    const noVals = list.length > 0 && list.every(r => r.hideVals);   /* Generation only: previous, month-end reading and energy are in the form, not in the list */
+    const noVals = list.length > 0 && list.every(r => r.hideVals);
+    /* Generation meters entered by hand that are not in this month's list, and why (so a missing meter is not a mystery) */
+    const _inst = x => (Object.values(GenMeter.regStart(x)).find(o => o.install) || {}).install || x.install || '';
+    const notListed = typeof GenMeter === 'undefined' || !(_dept === 'all' || _dept === 'gen') ? [] : GenMeter.list().filter(x => x.data === 'manual' && !raw.some(y => y.gm && y.gm.id === x.id))
+      .map(x => UI.esc(x.serial) + ' (' + (!x.plantId ? L('មិនទាន់ភ្ជាប់រោងចក្រ', 'not mapped to a plant') : _inst(x) ? L('ដំឡើង ', 'installed ') + _inst(x) : L('គ្មានថ្ងៃដំឡើង', 'no install date')) + ')');
+    const notNote = notListed.length ? `<div class="muted-sm" style="margin-top:8px">${L('នាឡិកាស្ទង់បញ្ចូលដោយដៃ ដែលមិនបង្ហាញក្នុងខែនេះ៖ ', 'Meters entered by hand not listed this month: ')}${notListed.join(', ')}</div>` : '';   /* Generation only: previous, month-end reading and energy are in the form, not in the list */
     const shown = ElmsPager.slice('mn', list);
     const wait = all.filter(r => r.waiting).length;
     const ED = entryDepts();
@@ -186,7 +191,7 @@ const MeterScreen = (() => {
         UI.card({ title: i18n.t('pg_meter_manual') + ' · ' + UI.monthLabel(m), sub: i18n.t('mn_rule'), right: tools,
           body: UI.table([{ label: i18n.t('department') }, { label: L('ទីតាំង', 'Location') }, { label: i18n.t('mp_point') }, { label: i18n.t('mn_prev'), align: 'r', drop: noVals }, { label: i18n.t('mn_cur'), align: 'r', drop: noVals },
             { label: i18n.t('mp_mult'), align: 'r' }, { label: i18n.t('mn_energy'), align: 'r', drop: noVals }, { label: i18n.t('status') }, { label: '' }].filter(c => !c.drop),
-            noVals ? rows.map(x => ({ cls: x.cls, cells: x.cells.filter((_, i) => ![3, 4, 6].includes(i)) })) : rows) + ElmsPager.foot('mn', shown.length, list.length) }),
+            noVals ? rows.map(x => ({ cls: x.cls, cells: x.cells.filter((_, i) => ![3, 4, 6].includes(i)) })) : rows) + ElmsPager.foot('mn', shown.length, list.length) + notNote }),
       bind($c) {
         bindMv($c);
         $c.querySelector('#m-dept').onchange = e => { _dept = e.target.value; ElmsPager.reset('mn'); Router.reload(); };
