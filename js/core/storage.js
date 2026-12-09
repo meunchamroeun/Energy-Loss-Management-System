@@ -77,7 +77,7 @@ const Storage = (() => {
   const isShared = () => online;
 
   /* ── live: new data from other people, and a new push of the prototype ──
-     Every 15 s: read the shared data; keys changed by someone else are written here and the open page is redrawn.
+     Every 10 s: read the shared data; keys changed by someone else are written here and the open page is redrawn.
      Every 10 s: ask which build is live; after a new push the page reloads itself (or shows a bar while a form is open). */
   const busy = () => !!document.querySelector('.modal-backdrop, .modal.open') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
   let lastSeen = null, buildV = null;
@@ -116,7 +116,7 @@ const Storage = (() => {
   }
   if (online) {
     checkBuild();
-    setInterval(pullData, 15000);
+    setInterval(pullData, 10000);
     setInterval(checkBuild, 10000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { pullData(); checkBuild(); } });
   }
