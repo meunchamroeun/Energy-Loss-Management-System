@@ -18,6 +18,12 @@ const DataService = (() => {
     return out; })();
   const DEFAULT_MONTH = '2026-09'; /* L1–L5 all have data in Sep 2026 */
 
+  /* Latest month with figures: the "Latest month" chip opens this one, not an empty month */
+  function latestDataMonth() { const ms = MONTHS.filter(m => A_TRN[m] != null); return ms[ms.length - 1] || MONTHS[MONTHS.length - 1]; }
+
+  /* once: a month saved after the latest month with figures moves back to it */
+  try { if (!localStorage.getItem('elms_month_fix1')) { const m0 = Storage.get('month'); if (m0 && m0 > latestDataMonth()) Storage.set('month', latestDataMonth()); localStorage.setItem('elms_month_fix1', '1'); } } catch (e) {}
+
   function getMonth() { const m = Storage.get('month'); return MONTHS.includes(m) ? m : DEFAULT_MONTH; }
   function setMonth(m) {
     if (!MONTHS.includes(m)) return;
@@ -141,7 +147,7 @@ const DataService = (() => {
   function confirmation(m) {
     const saved = Storage.get('confirm_' + m) || {};
     const idx = MONTHS.indexOf(m);
-    const last = MONTHS.length - 1;
+    const last = MONTHS.indexOf(latestDataMonth());
     const base = {
       gen: idx < last ? { state: 'confirmed', by: 'role_gen', date: _confirmDate(m, 6) } : { state: 'pending' },
       trn: idx < last ? { state: 'confirmed', by: 'role_trn', date: _confirmDate(m, 12) } : { state: 'pending' },
@@ -377,7 +383,7 @@ const DataService = (() => {
   }
 
   return {
-    MONTHS, getMonth, setMonth,
+    MONTHS, latestDataMonth, getMonth, setMonth,
     balance, ytd, TRN_OCT_PARTS, TRN_OCT_LETTER_TOTAL, PILOT_LEVELS,
     DEPTS, confirmation, setConfirmed,
     GEN_INVENTORY, GEN_TOTALS, GEN_OFFLINE_METERS, PLANTS, IMPORT_SOURCES, statusPeriods, statusAt, addStatus, genEnergy, TEST_PERIODS, COD_TARIFF, FORMULAS,

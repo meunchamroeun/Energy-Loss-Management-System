@@ -79,8 +79,8 @@ const UI = (() => {
      have it), Custom = pick any month. */
   function _mode() { return Storage.get('period_mode') || ''; }
   function isYtd() { return _mode() === 'ytd'; }
-  function _latest() { const ms = DataService.MONTHS; return ms[ms.length - 1]; }
-  function _prev() { const ms = DataService.MONTHS; return ms[ms.length - 2]; }
+  function _latest() { return DataService.latestDataMonth(); }
+  function _prev() { const ms = DataService.MONTHS; return ms[ms.indexOf(_latest()) - 1]; }
   function activePreset() {
     const m = DataService.getMonth(), md = _mode();
     if (md === 'ytd') return 'ytd';
