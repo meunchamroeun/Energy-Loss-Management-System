@@ -271,7 +271,15 @@ const SetupData = (() => {
       const idx = DataService.MONTHS.indexOf(m);
       const prev = Math.round((step0 * (40 + _u('b' + r.key) * 300) + step0 * idx) * 100) / 100;
       const s = saved[r.key];
-      const wait = W.includes(r.key) || (!!r.gm && m === DataService.MONTHS[DataService.MONTHS.length - 1]);   /* a meter newly entered by hand waits for this month's reading */
+      /* Generation meters from ELMS: no sample figures. The previous reading is last month's entered reading, or the start reading set in the plant form; the month waits until a reading is entered */
+      if (r.gm) {
+        const c0 = (r.gm.regs || [])[0], st = GenMeter.regStart(r.gm)[c0] || {}, ps = (Storage.get('manual_' + prevM) || {})[r.key];
+        const prv = ps ? +ps.value : +(st.first || 0), s0 = saved[r.key], mlt = s0 && s0.mult ? s0.mult : pt.mult;
+        return Object.assign(r, { prev: prv, prevDate: ps ? ps.date : (st.install ? st.install + ' · ' + i18n.L('អំណានចាប់ផ្តើម', 'start reading') : '—'),
+          cur: s0 ? s0.value : null, curDate: s0 ? s0.date : null, by: s0 ? s0.by : '', reader: s0 ? (s0.reader || s0.by) : '', at: s0 ? s0.at : '', src: s0 ? (s0.src || 'hand') : '', file: s0 ? s0.file || '' : '',
+          mult: mlt, multCfg: pt.mult, step: 0, expect: null, kwh: s0 ? (s0.value - prv) * mlt : null, saved: !!s0, waiting: !s0 });
+      }
+      const wait = W.includes(r.key);
       const cur = s ? s.value : wait ? null : Math.round((prev + step) * 100) / 100;
       const mult = s && s.mult ? s.mult : pt.mult;
       /* seeded entries: entered on the 1st of the next month in the morning; a few after the reading window */
