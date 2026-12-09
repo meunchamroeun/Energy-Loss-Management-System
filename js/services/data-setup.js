@@ -246,11 +246,11 @@ const SetupData = (() => {
     const prevM = DataService.MONTHS[DataService.MONTHS.indexOf(m) - 1] || '2025-12';
     const W = MANUAL_WAIT[m] || [];
     const rows = [];
-    DataService.PLANTS.filter(p => p.offline).forEach(p => {
-      for (let i = 1; i <= p.offline; i++) {
-        const n = Math.ceil(i / 2), role = i % 2 ? 'Main' : 'Backup', name = 'M' + n + '/B' + n;
-        rows.push({ key: 'gen|' + p.code + '|' + i, dept: 'gen', node: p.code, name, role, pair: 'gen|' + p.code + '|' + n, point: name + ' · ' + role, kv: p.direct ? '22 kV' : p.kv });
-      }
+    /* Generation: every plant meter in ELMS whose data is entered by hand (Generation › Meters), mapped to a plant */
+    if (typeof GenMeter !== 'undefined') GenMeter.list().filter(x => x.data === 'manual' && x.plantId).forEach(x => {
+      const p = (typeof GenReport !== 'undefined' && GenReport.find(x.plantId)) || {}, pk = GenMeter.ptKey(x), role = x.role || 'Main';
+      rows.push({ key: 'gen|m|' + x.id, dept: 'gen', node: p.name || x.plantId, code: p.code || '', name: x.serial, role, pair: 'gen|' + x.plantId + '|' + pk,
+        point: x.serial + ' · ' + GenMeter.pointName(pk) + ' · ' + role, kv: p.kv ? p.kv + ' kV' : '', gm: x });
     });
     TrnData.readings(m).forEach(r => {
       for (let i = 1; i <= r.offline; i++) {
@@ -261,17 +261,17 @@ const SetupData = (() => {
     });
     const nm = nextMonth(m);
     return rows.map(r => {
-      const pt = points().find(p => p.dept === r.dept && p.node === r.node) || { mult: 1 };
+      const pt = r.gm ? { mult: +r.gm.mult || 1 } : points().find(p => p.dept === r.dept && p.node === r.node) || { mult: 1 };
       /* register in kWh on the meter (secondary side); energy = Δregister × multiplier */
       let target;
-      if (r.dept === 'gen') { const p = DataService.PLANTS.find(x => x.code === r.node); target = Math.max(60000, Math.abs(p.outOct) * 1e6 / Math.max(1, p.meters / 2)); }
+      if (r.dept === 'gen') { const p = DataService.PLANTS.find(x => x.code === r.code || x.code === r.node); target = p ? Math.max(60000, Math.abs(p.outOct) * 1e6 / Math.max(1, p.meters / 2)) : 300000 + _u('g' + r.key) * 700000; }
       else { const g = TrnData.GS.find(x => x.code === r.node); target = 1.5e6 + g.share * 60e6 * (0.6 + _u('t' + r.key)); }
       const step = Math.round(target / pt.mult * (0.92 + _u('s' + r.key + m) * 0.16) * 100) / 100;
       const step0 = target / pt.mult;
       const idx = DataService.MONTHS.indexOf(m);
       const prev = Math.round((step0 * (40 + _u('b' + r.key) * 300) + step0 * idx) * 100) / 100;
       const s = saved[r.key];
-      const wait = W.includes(r.key);
+      const wait = W.includes(r.key) || (!!r.gm && m === DataService.MONTHS[DataService.MONTHS.length - 1]);   /* a meter newly entered by hand waits for this month's reading */
       const cur = s ? s.value : wait ? null : Math.round((prev + step) * 100) / 100;
       const mult = s && s.mult ? s.mult : pt.mult;
       /* seeded entries: entered on the 1st of the next month in the morning; a few after the reading window */
