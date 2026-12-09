@@ -218,14 +218,19 @@ const GenMeter = (() => {
     if (rows.some(r => !r.role)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសតួនាទី (Main ឬ Backup)', 'Each row needs a role (Main or Backup)'));
     if (rows.some(r => !r.point)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសប្រភេទខ្សែបណ្តាញ', 'Each row needs a metering point type'));
     if (rows.some(r => String(r.line || '').length > 40)) e.push(L('ឈ្មោះខ្សែបណ្តាញយ៉ាងច្រើន 40 តួ', 'Metering point name: at most 40 characters'));
+    /* each next reading code has its own line, type and role; Main/Backup is checked for each reading code */
+    const per = [];
+    used.forEach(r => { const m = find(r.meterId); if (!m) return; (m.regs || []).forEach((c, j) => { const v = (r.regs || {})[c] || {};
+      const o = j ? { point: v.point === undefined ? r.point : v.point, line: v.line === undefined ? r.line : v.line, role: v.role === undefined ? r.role : v.role } : { point: r.point, line: r.line, role: r.role };
+      if (j && (!o.point || !o.role)) e.push(L(m.serial + ' · ' + c + '៖ ត្រូវជ្រើសប្រភេទ និងតួនាទី', m.serial + ' · ' + c + ': choose the type and the role'));
+      if (o.point) per.push(Object.assign(o, { c })); }); });
+    [...new Set(per.map(o => ptKey(o) + '#' + o.c))].forEach(k => {
+      const at = per.filter(o => ptKey(o) + '#' + o.c === k), nm = pointName(ptKey(at[0])) + ' · ' + at[0].c, mains = at.filter(o => o.role === 'Main').length;
+      if (mains > 1) e.push(L('ខ្សែបណ្តាញ «' + nm + '» មាន Main ច្រើនជាងមួយ', 'Line “' + nm + '” has more than one Main'));
+      if (at.length && !mains) e.push(L('ខ្សែបណ្តាញ «' + nm + '» ត្រូវមាន Main មួយ', 'Line “' + nm + '” needs one Main'));
+    });
     const ids = used.map(r => r.meterId);
     if (new Set(ids).size !== ids.length) e.push(L('នាឡិកាស្ទង់មួយមិនអាចភ្ជាប់ពីរដង', 'A meter cannot be mapped twice'));
-    [...new Set(used.filter(r => r.point).map(ptKey))].forEach(k => {
-      const at = used.filter(r => ptKey(r) === k), nm = pointName(k);
-      const mains = at.filter(r => r.role === 'Main').length;
-      if (mains > 1) e.push(L('ខ្សែបណ្តាញ «' + nm + '» មាន Main ច្រើនជាងមួយ', 'Point “' + nm + '” has more than one Main'));
-      if (at.length && !mains) e.push(L('ខ្សែបណ្តាញ «' + nm + '» ត្រូវមាន Main មួយ', 'Point “' + nm + '” needs one Main'));
-    });
     if (isNew && !used.some(r => r.role === 'Main' && point(r.point) && point(r.point).out))
       e.push(L('រោងចក្រថ្មីត្រូវភ្ជាប់នាឡិកាស្ទង់ Main យ៉ាងតិចមួយ នៅចំណុចថាមពលចេញ (ខ្សែបណ្តាញចេញ ផ្គត់ផ្គង់ផ្ទាល់ ឬនាំចូលព្រំដែន)', 'A new plant needs at least one Main meter at an energy-out point (line out, direct supply or border import)'));
     return e;
@@ -234,7 +239,7 @@ const GenMeter = (() => {
     const all = list();
     const before = all.filter(m => m.plantId === pid).map(m => m.serial + ' ' + m.role).sort().join(', ');
     all.forEach(m => { if (m.plantId === pid) { m.plantId = ''; m.point = ''; m.line = ''; m.role = ''; } });
-    rows.forEach(r => { const m = all.find(x => x.id === r.meterId); if (m) { m.plantId = pid; m.point = r.point; m.line = String(r.line || '').trim(); m.role = r.role; if (r.data !== undefined) { m.data = r.data; m.regStart = {}; (m.regs || []).forEach(c => { const v = (r.regs || {})[c] || {}; m.regStart[c] = { install: v.install || '', first: num(v.first) }; }); const f0 = m.regStart[(m.regs || [])[0]] || {}; m.install = f0.install || ''; m.first = f0.first === undefined ? '' : f0.first; ['installKvar', 'firstKvar', 'lineKvar', 'pointKvar', 'roleKvar'].forEach(k => delete m[k]); } } });
+    rows.forEach(r => { const m = all.find(x => x.id === r.meterId); if (m) { m.plantId = pid; m.point = r.point; m.line = String(r.line || '').trim(); m.role = r.role; if (r.data !== undefined) { m.data = r.data; m.regStart = {}; (m.regs || []).forEach((c, j) => { const v = (r.regs || {})[c] || {}; m.regStart[c] = { install: v.install || '', first: num(v.first), line: j ? String(v.line === undefined ? r.line || '' : v.line).trim() : String(r.line || '').trim(), point: j ? (v.point === undefined ? r.point : v.point) || '' : r.point, role: j ? (v.role === undefined ? r.role : v.role) || '' : r.role }; }); const f0 = m.regStart[(m.regs || [])[0]] || {}; m.install = f0.install || ''; m.first = f0.first === undefined ? '' : f0.first; ['installKvar', 'firstKvar', 'lineKvar', 'pointKvar', 'roleKvar'].forEach(k => delete m[k]); } } });
     save(all);
     const after = all.filter(m => m.plantId === pid).map(m => m.serial + ' ' + m.role).sort().join(', ');
     if (before !== after) DataService.logAudit(L('ភ្ជាប់នាឡិកាស្ទង់ទៅរោងចក្រ', 'Map meters to plant'), plantName, (before || '—') + ' → ' + (after || '—'));

@@ -506,25 +506,36 @@ const GenerationScreen = (() => {
       let body = '';
       rows.forEach((x, i) => {
         const mt = GenMeter.find(x.meterId), codes = mt ? (mt.regs || []) : [];
-        const n = Math.max(1, codes.length), rs = n > 1 ? ` rowspan="${n}"` : '';
-        const once = `<td${rs}><select class="form-input fr-meter" data-r="${i}" data-f="meterId"><option value="">—</option>${meters.filter(m => m.id === x.meterId || !rows.some(y => y.meterId === m.id)).map(m => `<option value="${m.id}"${m.id === x.meterId ? ' selected' : ''}>${UI.esc(m.serial)} · ${m.brand}</option>`).join('')}</select></td>
-          <td${rs}><input class="form-input fr-line" maxlength="40" data-r="${i}" data-f="line" value="${UI.esc(x.line || '')}" title="${L('ឈ្មោះខ្សែ ទុកទទេបានពេលមានខ្សែតែមួយ', 'Line name; may stay blank when there is one line')}"></td>
-          <td${rs}><select class="form-input fr-line" data-r="${i}" data-f="point"><option value="">—</option>${GenMeter.POINTS.map(p => `<option value="${p.id}"${p.id === x.point ? ' selected' : ''}>${L(p.km, p.en)}</option>`).join('')}</select></td>
-          <td${rs}><select class="form-input fr-role" data-r="${i}" data-f="role"><option value="">—</option>${['Main', 'Backup'].map(o => `<option${o === x.role ? ' selected' : ''}>${o}</option>`).join('')}</select></td>
-          <td${rs}><select class="form-input fr-data" data-r="${i}" data-f="data"><option value="">—</option>${[['HES', 'HES'], ['manual', L('បញ្ចូលដោយដៃ', 'Entered by hand')]].map(([v, t]) => `<option value="${v}"${v === x.data ? ' selected' : ''}>${t}</option>`).join('')}</select></td>`;
-        const del = `<td${rs} class="fr-del"><button class="btn btn-ghost btn-sm" data-r-del="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button></td>`;
+        const ptOpts = v => `<option value="">—</option>${GenMeter.POINTS.map(p => `<option value="${p.id}"${p.id === v ? ' selected' : ''}>${L(p.km, p.en)}</option>`).join('')}`;
+        const roleOpts = v => `<option value="">—</option>${['Main', 'Backup'].map(o => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}`;
+        const dataLbl = x.data === 'HES' ? 'HES' : x.data === 'manual' ? L('បញ្ចូលដោយដៃ', 'Entered by hand') : '—';
+        /* the first line edits the meter; each next line shows the same meter and data, and has its own line, type and role (they start as the first line's) */
+        const lead = (j, c) => {
+          if (j === 0) return `<td><select class="form-input fr-meter" data-r="${i}" data-f="meterId"><option value="">—</option>${meters.filter(m => m.id === x.meterId || !rows.some(y => y.meterId === m.id)).map(m => `<option value="${m.id}"${m.id === x.meterId ? ' selected' : ''}>${UI.esc(m.serial)} · ${m.brand}</option>`).join('')}</select></td>
+            <td><input class="form-input fr-line" maxlength="40" data-r="${i}" data-f="line" value="${UI.esc(x.line || '')}" title="${L('ឈ្មោះខ្សែ ទុកទទេបានពេលមានខ្សែតែមួយ', 'Line name; may stay blank when there is one line')}"></td>
+            <td><select class="form-input fr-line" data-r="${i}" data-f="point">${ptOpts(x.point)}</select></td>
+            <td><select class="form-input fr-role" data-r="${i}" data-f="role">${roleOpts(x.role)}</select></td>
+            <td><select class="form-input fr-data" data-r="${i}" data-f="data"><option value="">—</option>${[['HES', 'HES'], ['manual', L('បញ្ចូលដោយដៃ', 'Entered by hand')]].map(([v, t]) => `<option value="${v}"${v === x.data ? ' selected' : ''}>${t}</option>`).join('')}</select></td>`;
+          const v = (x.regs || {})[c] || {}, mt0 = GenMeter.find(x.meterId);
+          return `<td><div class="form-input is-ro fr-meter">${mt0 ? UI.esc(mt0.serial) + ' · ' + UI.esc(mt0.brand) : '—'}</div></td>
+            <td><input class="form-input fr-line" maxlength="40" data-rc="${i}" data-c="${UI.esc(c)}" data-f="line" value="${UI.esc(v.line === undefined ? x.line || '' : v.line)}"></td>
+            <td><select class="form-input fr-line" data-rc="${i}" data-c="${UI.esc(c)}" data-f="point">${ptOpts(v.point === undefined ? x.point : v.point)}</select></td>
+            <td><select class="form-input fr-role" data-rc="${i}" data-c="${UI.esc(c)}" data-f="role">${roleOpts(v.role === undefined ? x.role : v.role)}</select></td>
+            <td><div class="form-input is-ro fr-data">${dataLbl}</div></td>`;
+        };
+        const del = `<td class="fr-del"><button class="btn btn-ghost btn-sm" data-r-del="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button></td>`;
         if (!codes.length) {
-          body += `<tr class="fr-first">${once}<td colspan="5" class="muted-sm">${mt ? L('នាឡិកាស្ទង់នេះមិនទាន់មានលេខកូដស្រង់អំណាន៖ បន្ថែមក្នុងទម្រង់នាឡិកាស្ទង់', 'This meter has no reading code yet: add it in the meter form') : L('ជ្រើសនាឡិកាស្ទង់សិន', 'Choose the meter first')}</td>${del}</tr>`;
+          body += `<tr class="fr-first">${lead(0)}<td colspan="5" class="muted-sm">${mt ? L('នាឡិកាស្ទង់នេះមិនទាន់មានលេខកូដស្រង់អំណាន៖ បន្ថែមក្នុងទម្រង់នាឡិកាស្ទង់', 'This meter has no reading code yet: add it in the meter form') : L('ជ្រើសនាឡិកាស្ទង់សិន', 'Choose the meter first')}</td>${del}</tr>`;
           return;
         }
         codes.forEach((c, j) => {
           const rg = GenConf.reg(c), ti = pt.findIndex(t => t.meterId === mt.id && t.reg === c), t = pt[ti] || {}, v = (x.regs || {})[c] || {};
-          body += `<tr class="${j === 0 ? 'fr-first' : 'fr-next'}">${j === 0 ? once : ''}
+          body += `<tr class="${j === 0 ? 'fr-first' : 'fr-next'}">${lead(j, c)}
             <td class="fr-code"><code>${UI.esc(c)}</code>${rg && rg.note ? ` <span class="muted-sm">${UI.esc(rg.note)}</span>` : ''}</td>
             <td><select class="form-input fr-tf pt-f${t.tariff ? '' : ' tf-empty'}" data-i="${ti}" data-k="tariff"><option value="">${L('ជ្រើសតារាងតម្លៃ', 'Choose a tariff')}</option>${GenConf.tariffs().filter(y => !rg || y.unit === rg.unit).map(y => `<option value="${UI.esc(y.code)}"${y.code === t.tariff ? ' selected' : ''}>${UI.esc(y.code)} · ${UI.esc(y.name)}</option>`).join('')}</select></td>
             <td><input class="form-input fr-date" type="date" data-rc="${i}" data-c="${UI.esc(c)}" data-f="install" value="${UI.esc(v.install || '')}"></td>
             <td><input class="form-input fr-num" inputmode="decimal" data-rc="${i}" data-c="${UI.esc(c)}" data-f="first" value="${v.first === undefined || v.first === null ? '' : UI.esc(String(v.first))}"></td>
-            <td><span class="pt-unit">${UI.esc(rg ? rg.unit : '')}</span></td>${j === 0 ? del : ''}</tr>`;
+            <td><span class="pt-unit">${UI.esc(rg ? rg.unit : '')}</span></td>${j === 0 ? del : '<td></td>'}</tr>`;
         });
       });
       $map.innerHTML = `<div class="table-wrap"><table class="data-table fr-reg"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;

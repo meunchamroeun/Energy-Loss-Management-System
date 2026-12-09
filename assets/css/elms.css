@@ -1065,3 +1065,6 @@ input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] 
 #pm-map .fr-reg input.fr-line, #pm-map .fr-reg select.fr-line, #pm-map .fr-reg .ss-box:has(> .fr-line), #pm-map .fr-reg .fr-line + .ss-box { width: 220px !important; min-width: 220px !important; max-width: 220px !important; }
 #pm-map .fr-reg .fr-role, #pm-map .fr-reg .fr-data, #pm-map .fr-reg .ss-box:has(> .fr-role), #pm-map .fr-reg .ss-box:has(> .fr-data), #pm-map .fr-reg .fr-role + .ss-box, #pm-map .fr-reg .fr-data + .ss-box { width: 150px !important; min-width: 150px !important; max-width: 150px !important; }
 #pm-map .fr-reg .form-input, #pm-map .fr-reg .ss-box { height: 40px; min-height: 40px; box-sizing: border-box; }
+#pm-map .fr-reg .is-ro.fr-meter, #pm-map .fr-reg .is-ro.fr-data { display: flex; align-items: center; background: var(--c-surface-2, #f2f4f7) !important; color: var(--c-text-2, #475467); }
+#pm-map .fr-reg .is-ro.fr-meter { width: 210px !important; min-width: 210px !important; max-width: 210px !important; }
+#pm-map .fr-reg .is-ro.fr-data { width: 150px; min-width: 150px; }
