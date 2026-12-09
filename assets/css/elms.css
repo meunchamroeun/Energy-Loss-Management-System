@@ -1192,3 +1192,8 @@ html[data-motion="off"] .g2-flow { stroke-dasharray: none; opacity: .5; }
 #pm-map .fr-reg tr.fr-ghead + tr.fr-first td { border-top: 0; }
 #pm-map .fr-reg .fr-gname { font-weight: 600; margin-right: 6px; }
 #pm-map .fr-reg .fr-ghead .badge { font-size: 0.72rem; }
+
+/* manual entry: one line per reading code of a Generation meter */
+.mf-code { font-weight: 600; color: var(--c-primary, #1f6f9c); margin-left: 4px; }
+.mf-read2 { margin-top: 0; }
+.mf-read2 .mf-mult-ro { justify-content: center; background: var(--c-surface-2, #f3f4f6); border-radius: 8px; color: var(--c-muted, #667085); }

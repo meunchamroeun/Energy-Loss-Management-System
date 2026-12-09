@@ -209,7 +209,12 @@ const MeterScreen = (() => {
     bd.className = 'modal-backdrop';
     const nodes = d => [...new Set(all.filter(x => x.dept === d).map(x => x.node))];
     const optsNode = d => nodes(d).map(n => { const w = all.filter(x => x.dept === d && x.node === n && x.waiting).length; return `<option value="${UI.esc(n)}">${UI.esc(n)}${w ? ' · ' + i18n.t('st_missing') + ' ' + w : ''}</option>`; }).join('');
-    const optsMeter = (d, n) => all.filter(x => x.dept === d && x.node === n).map(x => `<option value="${x.key}">${UI.esc(x.point)}${x.waiting ? ' · ' + i18n.t('st_missing') : ''}</option>`).join('');
+    /* a Generation meter has one line per reading code (kWh, kVar): the form enters them all at once, one meter per step */
+    const grp = x => x.gm ? all.filter(y => y.gm && y.gm.id === x.gm.id) : [x];
+    const isRep = x => !x.gm || grp(x)[0].key === x.key;
+    const gWait = x => grp(x).some(y => y.waiting);
+    const gLabel = x => x.gm ? UI.esc(x.name + ' · ' + GenMeter.pointName(GenMeter.ptKey(x.gm)) + ' · ' + x.role + ' · ' + grp(x).map(y => y.reg).join(', ')) : UI.esc(x.point);
+    const optsMeter = (d, n) => all.filter(x => x.dept === d && x.node === n && isRep(x)).map(x => `<option value="${x.key}">${gLabel(x)}${gWait(x) ? ' · ' + i18n.t('st_missing') : ''}</option>`).join('');
     bd.innerHTML = `<div class="modal mn-modal">
       <div class="modal-header"><div class="modal-title">${i18n.t('mn_new')} · ${UI.monthLabel(m)}</div><span class="badge badge-neutral" id="mf-pos"></span></div>
       <div class="modal-body">
@@ -219,12 +224,13 @@ const MeterScreen = (() => {
         </div>
         <div class="form-group"><label class="form-label">${i18n.t('mp_meter')}</label><select class="form-input" id="mf-key"></select></div>
         <div class="mf-read">
-          <div class="mf-prev"><div class="form-label">${i18n.t('mn_prev')}</div><div class="mf-prev-v" id="mf-prev"></div><div class="form-hint" id="mf-prev-d"></div></div>
+          <div class="mf-prev"><div class="form-label">${i18n.t('mn_prev')} <span class="mf-code" id="mf-code"></span></div><div class="mf-prev-v" id="mf-prev"></div><div class="form-hint" id="mf-prev-d"></div></div>
           <div class="mf-arrow">→</div>
           <div class="form-group mf-cur"><label class="form-label">${i18n.t('mn_cur')} 24:00 <span class="req">*</span></label><input class="form-input mf-val" id="mf-val" inputmode="decimal" autocomplete="off"></div>
           <div class="mf-arrow">×</div>
           <div class="form-group mf-mult"><label class="form-label">${i18n.t('mp_mult')}</label><input class="form-input" id="mf-mult" inputmode="decimal"><div class="form-hint" id="mf-mult-hint"></div></div>
         </div>
+        <div id="mf-more"></div>
         <div class="mn-live" id="mf-live"></div>
         <div class="form-err" hidden></div>
         <div class="form-group" id="mf-reason-g"><label class="form-label">${i18n.t('reason')} <span class="req">*</span></label><input class="form-input" id="mf-reason"></div>
@@ -249,14 +255,14 @@ const MeterScreen = (() => {
     bd.addEventListener('click', e => { if (e.target === bd) close(); });
 
     const sync = id => { const ss = bd.querySelector('#' + id + '-ss .ss-label'), el = $(id); if (ss && el.selectedIndex >= 0) ss.textContent = el.options[el.selectedIndex].textContent; };
-    const seq = () => all.filter(x => x.dept === $('mf-dept').value);   /* order of the department: location, then meter */
+    const seq = () => all.filter(x => x.dept === $('mf-dept').value && isRep(x));   /* order of the department: location, then meter */
     function pos() {
-      const q = seq(), i = q.findIndex(x => x.key === r.key), left = q.filter(x => x.waiting).length;
+      const q = seq(), i = q.findIndex(x => x.key === r.key), left = q.filter(x => gWait(x)).length;
       $('mf-pos').textContent = (i + 1) + ' / ' + q.length + (left ? ' · ' + L('នៅសល់ ', 'left ') + left : ' · ' + L('គ្រប់', 'all in'));
       bd.querySelector('[data-prev]').disabled = i <= 0;
     }
     function setMeter(k) {
-      r = all.find(x => x.key === k);
+      r = all.find(x => x.key === k); if (r && !isRep(r)) r = grp(r)[0];
       if ($('mf-node').value !== r.node) { $('mf-node').value = r.node; sync('mf-node'); $('mf-key').innerHTML = optsMeter(r.dept, r.node); }
       $('mf-key').value = r.key; sync('mf-key');
       $('mf-prev').textContent = rd(r, r.prev);
@@ -267,7 +273,14 @@ const MeterScreen = (() => {
       const ro = typeof Access !== 'undefined' && (Access.role() || {}).role === 'role_gen';
       $('mf-mult').readOnly = ro; $('mf-mult').classList.toggle('is-ro', ro);
       $('mf-mult-hint').textContent = L('តាមការកំណត់', 'Configured') + ' ×' + UI.num(r.multCfg);
-      $('mf-reason-g').hidden = r.waiting;
+      $('mf-reason-g').hidden = !grp(r).some(y => !y.waiting);
+      /* the meter's other reading codes: one line each, entered with the first */
+      const G = grp(r);
+      $('mf-code').textContent = r.gm ? r.reg + ' (' + (r.unit || 'kWh') + ')' : '';
+      $('mf-more').innerHTML = G.slice(1).map(y => `<div class="mf-read mf-read2"><div class="mf-prev"><div class="form-label">${i18n.t('mn_prev')} <span class="mf-code">${UI.esc(y.reg + ' (' + (y.unit || 'kWh') + ')')}</span></div><div class="mf-prev-v">${rd(y, y.prev)}</div></div>
+        <div class="mf-arrow">→</div><div class="form-group mf-cur"><label class="form-label">${i18n.t('mn_cur')} 24:00 <span class="req">*</span></label><input class="form-input mf-val mf-val2" data-k2="${y.key}" inputmode="decimal" autocomplete="off" value="${y.cur === null ? '' : y.cur}"></div>
+        <div class="mf-arrow">×</div><div class="form-group mf-mult"><div class="form-label">&nbsp;</div><div class="mf-prev-v mf-mult-ro">${UI.num(y.mult)}</div></div></div>`).join('');
+      bd.querySelectorAll('.mf-val2').forEach(el => el.oninput = () => { el.classList.remove('is-invalid'); bd.querySelector('.form-err').hidden = true; live(); });
       $('mf-reason').value = '';
       bd.querySelector('.form-err').hidden = true;
       $('mf-val').classList.remove('is-invalid');
@@ -277,7 +290,7 @@ const MeterScreen = (() => {
     function setNode(n) {
       $('mf-node').value = n; sync('mf-node');
       $('mf-key').innerHTML = optsMeter($('mf-dept').value, n);
-      const first = all.find(x => x.dept === $('mf-dept').value && x.node === n && x.waiting) || all.find(x => x.dept === $('mf-dept').value && x.node === n);
+      const first = all.find(x => x.dept === $('mf-dept').value && x.node === n && isRep(x) && gWait(x)) || all.find(x => x.dept === $('mf-dept').value && x.node === n && isRep(x));
       setMeter(first.key);
     }
     function setDept(d) { $('mf-dept').value = d; $('mf-node').innerHTML = optsNode(d); }
@@ -300,37 +313,46 @@ const MeterScreen = (() => {
     const step = d => { const q = seq(), i = q.findIndex(x => x.key === r.key) + d; if (q[i]) setMeter(q[i].key); };
     function nextWaiting() {
       const q = seq(), i = q.findIndex(x => x.key === r.key);
-      const n = q.slice(i + 1).concat(q.slice(0, i)).find(x => x.waiting);
+      const n = q.slice(i + 1).concat(q.slice(0, i)).find(x => gWait(x));
       if (n) setMeter(n.key); else Toast.show(L('បានបញ្ចូលគ្រប់នាឡិកាស្ទង់', 'Every meter is entered'), 'success');
     }
     /* save the current meter; true when saved (or nothing changed) */
     function save() {
-      const raw = $('mf-val').value.replace(/,/g, '').trim(), v = parseFloat(raw), k = parseFloat($('mf-mult').value), reader = $('mf-reader').value.trim(), reason = $('mf-reason').value.trim();
-      if (!r.waiting && raw !== '' && v === r.cur && k === r.mult) return true;   /* unchanged: just move on */
-      const err = isNaN(v) ? L('បញ្ចូលអំណាន', 'Enter the reading') : (r.digits ? !new RegExp('^\\d{1,' + r.digits + '}' + (r.dec ? '(\\.\\d{1,' + r.dec + '})?' : '') + '$').test(raw) : !/^\d+(\.\d{1,2})?$/.test(raw)) ? (r.digits ? L('អំណានយ៉ាងច្រើន ' + r.digits + ' ខ្ទង់ និងទសភាគ ' + r.dec + ' ខ្ទង់', 'At most ' + r.digits + ' digits and ' + r.dec + ' decimals') : L('ទសភាគយ៉ាងច្រើន ២ ខ្ទង់', 'At most 2 decimals')) : v < r.prev ? i18n.t('mn_low') : r.step > 0 && (v - r.prev) > r.step * 3 ? i18n.t('mn_high')
-        : !(k > 0) ? L('បញ្ចូលមេគុណ', 'Enter the multiplier') : !reader ? L('បញ្ចូលឈ្មោះបុគ្គលិកដែលស្រង់', 'Enter the staff member who read it')
-        : !r.waiting && !reason ? L('បញ្ចូលមូលហេតុនៃការកែប្រែ', 'Enter a reason for the correction') : '';
+      const reader = $('mf-reader').value.trim(), reason = $('mf-reason').value.trim(), k = parseFloat($('mf-mult').value);
       const $e = bd.querySelector('.form-err');
-      if (err) {
-        $e.textContent = err; $e.hidden = false;
-        const f = !reader ? $('mf-reader') : !r.waiting && !reason && !isNaN(v) && v >= r.prev ? $('mf-reason') : $('mf-val');
-        f.classList.add('is-invalid'); f.focus(); f.select && f.select();
-        return false;
+      const items = grp(r).map((y, j) => ({ y, el: j ? bd.querySelector(`[data-k2="${y.key}"]`) : $('mf-val') }));
+      const fail = (msg, el) => { $e.textContent = msg; $e.hidden = false; el.classList.add('is-invalid'); el.focus(); el.select && el.select(); return false; };
+      const todo = [];
+      for (const { y, el } of items) {
+        const raw = el.value.replace(/,/g, '').trim(), v = parseFloat(raw);
+        if (!y.waiting && raw !== '' && v === y.cur && k === y.mult) continue;   /* unchanged */
+        const tag = items.length > 1 ? y.reg + '៖ ' : '';
+        const bad = isNaN(v) ? L('បញ្ចូលអំណាន', 'Enter the reading')
+          : (y.digits ? !new RegExp('^\\d{1,' + y.digits + '}' + (y.dec ? '(\\.\\d{1,' + y.dec + '})?' : '') + '$').test(raw) : !/^\d+(\.\d{1,2})?$/.test(raw)) ? (y.digits ? L('អំណានយ៉ាងច្រើន ' + y.digits + ' ខ្ទង់ និងទសភាគ ' + y.dec + ' ខ្ទង់', 'At most ' + y.digits + ' digits and ' + y.dec + ' decimals') : L('ទសភាគយ៉ាងច្រើន ២ ខ្ទង់', 'At most 2 decimals'))
+          : v < y.prev ? i18n.t('mn_low') : y.step > 0 && (v - y.prev) > y.step * 3 ? i18n.t('mn_high') : '';
+        if (bad) return fail(tag + bad, el);
+        todo.push({ y, v });
       }
+      if (!(k > 0)) return fail(L('បញ្ចូលមេគុណ', 'Enter the multiplier'), $('mf-mult'));
+      if (!reader) return fail(L('បញ្ចូលឈ្មោះបុគ្គលិកដែលស្រង់', 'Enter the staff member who read it'), $('mf-reader'));
+      if (todo.some(t => !t.y.waiting) && !reason) return fail(L('បញ្ចូលមូលហេតុនៃការកែប្រែ', 'Enter a reason for the correction'), $('mf-reason'));
+      if (!todo.length) return true;   /* nothing changed: just move on */
       let date = $('mf-date').value.replace('T', ' ');
       if (date === end + ' 23:59') date = end + ' 24:00';
-      SetupData.saveManual(m, r.key, v, date, me || reader, r.waiting, { reader, mult: k, src: 'hand' });
-      DataService.logAudit(i18n.t('au_manual'), r.node + ' · ' + r.point + ' · ' + m, UI.num(v, 2) + ' × ' + UI.num(k) + ' · ' + L('ស្រង់ដោយ', 'read by') + ' ' + reader + (reason ? ' · ' + reason : ''), r.dept);
-      const c = SetupData.manualCheck(m, r.key);
-      if (c && (c.state === 'ok' || c.state === 'raise')) DataService.logAudit(i18n.t('mn_check'), r.node + ' · ' + r.name + ' · ' + m, UI.num(c.diff, 2) + '% · ' + UI.num(c.gap) + ' kWh · ' + i18n.t(c.state === 'raise' ? 'mn_chk_raise' : 'mn_chk_ok'), r.dept);
-      if (!done.includes(r.key)) done.push(r.key);
+      todo.forEach(({ y, v }) => {
+        SetupData.saveManual(m, y.key, v, date, me || reader, y.waiting, { reader, mult: k, src: 'hand' });
+        DataService.logAudit(i18n.t('au_manual'), y.node + ' · ' + y.point + ' · ' + m, UI.num(v, 2) + ' × ' + UI.num(k) + ' · ' + L('ស្រង់ដោយ', 'read by') + ' ' + reader + (reason ? ' · ' + reason : ''), y.dept);
+        const c = SetupData.manualCheck(m, y.key);
+        if (c && (c.state === 'ok' || c.state === 'raise')) DataService.logAudit(i18n.t('mn_check'), y.node + ' · ' + y.name + ' · ' + m, UI.num(c.diff, 2) + '% · ' + UI.num(c.gap) + ' ' + (y.unit || 'kWh') + ' · ' + i18n.t(c.state === 'raise' ? 'mn_chk_raise' : 'mn_chk_ok'), y.dept);
+        if (!done.includes(y.key)) done.push(y.key);
+      });
       const k0 = r.key;
-      all = SetupData.manualRows(m);   /* fresh rows: this meter is no longer waiting */
+      all = SetupData.manualRows(m);   /* fresh rows: these codes are no longer waiting */
       r = all.find(x => x.key === k0);
       $('mf-node').innerHTML = optsNode(r.dept); $('mf-node').value = r.node; sync('mf-node');
       $('mf-key').innerHTML = optsMeter(r.dept, r.node);
       $('mf-saved').hidden = false;
-      $('mf-saved').innerHTML = `✓ ${L('បានរក្សាទុក', 'Saved')} ${done.length} · ${UI.esc(r.node)} ${UI.esc(r.point)} = ${UI.num(v, 2)}`;
+      $('mf-saved').innerHTML = `✓ ${L('បានរក្សាទុក', 'Saved')} ${done.length} · ${UI.esc(r.node)} ${UI.esc(r.gm ? r.name : r.point)} = ${todo.map(t => (todo.length > 1 ? t.y.reg + ' ' : '') + UI.num(t.v, 2)).join(' · ')}`;
       return true;
     }
     setDept(r.dept);
@@ -346,7 +368,7 @@ const MeterScreen = (() => {
       if (!save()) return;
       const q = seq(), i = q.findIndex(x => x.key === r.key);
       if (q[i + 1]) setMeter(q[i + 1].key);
-      else { const w = q.find(x => x.waiting); if (w) setMeter(w.key); else { Toast.show(L('បានបញ្ចូលគ្រប់នាឡិកាស្ទង់', 'Every meter is entered'), 'success'); close(); } }
+      else { const w = q.find(x => gWait(x)); if (w) setMeter(w.key); else { Toast.show(L('បានបញ្ចូលគ្រប់នាឡិកាស្ទង់', 'Every meter is entered'), 'success'); close(); } }
     };
     bd.querySelector('[data-ok]').onclick = saveNext;
     bd.querySelector('[data-prev]').onclick = () => step(-1);
