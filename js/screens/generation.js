@@ -495,11 +495,19 @@ const GenerationScreen = (() => {
     };
     bd.querySelector('#pm-own').onchange = () => render();
     const free = () => GenMeter.list().filter(m => !m.plantId || m.plantId === id || rows.some(x => x.meterId === m.id));
+    /* start reading shown with the meter's digits, 0 by default (8 digits, 2 decimals: 00000000.00) */
+    const padRead = (v, dg, dc) => {
+      dg = parseInt(dg, 10) || 0; dc = parseInt(dc, 10) || 0;
+      const n = v === undefined || v === null || String(v).trim() === '' ? 0 : +String(v).replace(/,/g, '');
+      if (isNaN(n)) return String(v);
+      const [ip, fp = ''] = n.toFixed(dc).split('.');
+      return (dg ? ip.padStart(dg, '0') : ip) + (dc ? '.' + fp : '');
+    };
     function render() {
       const $e = bd.querySelector('#pm-err'); if ($e) $e.innerHTML = '';
       if (!rows.length) { $map.innerHTML = `<div class="muted-sm" style="padding:10px;border:1px dashed var(--c-border,#ccc);border-radius:8px">${L('មិនទាន់មាននាឡិកាស្ទង់', 'No meter yet')}</div>`; return; }
       const meters = free(); ptSync();
-      rows.forEach(x => { const m0 = GenMeter.find(x.meterId), cs = m0 ? m0.regs || [] : []; if (cs.length > 1 && x.regs && x.regs[cs[0]]) cs.slice(1).forEach(k => { x.regs[k] = Object.assign({}, x.regs[k], { install: x.regs[cs[0]].install }); }); });
+      rows.forEach(x => { const m0 = GenMeter.find(x.meterId), cs = m0 ? m0.regs || [] : []; x.regs = x.regs || {}; cs.forEach(k => { const v0 = x.regs[k] || {}; if (v0.first === undefined || v0.first === null || String(v0.first).trim() === '') x.regs[k] = Object.assign({}, v0, { first: 0 }); }); if (cs.length > 1 && x.regs && x.regs[cs[0]]) cs.slice(1).forEach(k => { x.regs[k] = Object.assign({}, x.regs[k], { install: x.regs[cs[0]].install }); }); });
       const R = ' <span class="req">*</span>';
       /* one line per reading code (as the meter register list): meter, line, type, role and data once per meter; tariff, install date, start reading and unit per code */
       const head = [L('នាឡិកាស្ទង់', 'Meter'), L('ខ្សែបណ្តាញ', 'Line'), L('ប្រភេទ', 'Type') + R, L('តួនាទី', 'Role') + R, L('វិធីទទួលទិន្នន័យ', 'How data comes in') + R,
@@ -536,7 +544,7 @@ const GenerationScreen = (() => {
             <td class="fr-code"><code>${UI.esc(c)}</code>${rg && rg.note ? ` <span class="muted-sm">${UI.esc(rg.note)}</span>` : ''}</td>
             <td><select class="form-input fr-tf pt-f${t.tariff ? '' : ' tf-empty'}" data-i="${ti}" data-k="tariff"><option value="">${L('ជ្រើសតារាងតម្លៃ', 'Choose a tariff')}</option>${GenConf.tariffs().filter(y => !rg || y.unit === rg.unit).map(y => `<option value="${UI.esc(y.code)}"${y.code === t.tariff ? ' selected' : ''}>${UI.esc(y.code)} · ${UI.esc(y.name)}</option>`).join('')}</select></td>
             <td>${j === 0 ? `<input class="form-input fr-date" type="date" data-rc="${i}" data-c="${UI.esc(c)}" data-f="install" data-all="1" value="${UI.esc(v.install || '')}">` : `<div class="form-input is-ro fr-date" data-inst="${i}">${UI.esc((((x.regs || {})[codes[0]] || {}).install || '').split('-').reverse().join('/') || '—')}</div>`}</td>
-            <td><input class="form-input fr-num" inputmode="decimal" data-dig="${parseInt(mt.digits, 10) || ''}" data-dec="${parseInt(mt.dec, 10) || 0}" title="${parseInt(mt.digits, 10) ? L('យ៉ាងច្រើន ' + parseInt(mt.digits, 10) + ' ខ្ទង់ និងទសភាគ ' + (parseInt(mt.dec, 10) || 0) + ' ខ្ទង់', 'At most ' + parseInt(mt.digits, 10) + ' digits and ' + (parseInt(mt.dec, 10) || 0) + ' decimals') : ''}" data-rc="${i}" data-c="${UI.esc(c)}" data-f="first" value="${v.first === undefined || v.first === null ? '' : UI.esc(String(v.first))}"></td>
+            <td><input class="form-input fr-num" inputmode="decimal" data-dig="${parseInt(mt.digits, 10) || ''}" data-dec="${parseInt(mt.dec, 10) || 0}" title="${parseInt(mt.digits, 10) ? L('យ៉ាងច្រើន ' + parseInt(mt.digits, 10) + ' ខ្ទង់ និងទសភាគ ' + (parseInt(mt.dec, 10) || 0) + ' ខ្ទង់', 'At most ' + parseInt(mt.digits, 10) + ' digits and ' + (parseInt(mt.dec, 10) || 0) + ' decimals') : ''}" data-rc="${i}" data-c="${UI.esc(c)}" data-f="first" value="${UI.esc(padRead(v.first, mt.digits, mt.dec))}"></td>
             ${j === 0 ? del : '<td></td>'}</tr>`;
         });
       });
@@ -545,6 +553,7 @@ const GenerationScreen = (() => {
         if (el.dataset.f === 'meterId') { const m = GenMeter.find(el.value); x.data = m ? m.data || '' : ''; x.regs = m ? GenMeter.regStart(m) : {}; }
         if (['meterId', 'point', 'role'].includes(el.dataset.f)) render(); });
       /* start reading: cannot be typed longer than the meter's reading digits and decimals */
+      $map.querySelectorAll('.fr-num[data-dig]').forEach(el => el.addEventListener('blur', () => { el.value = padRead(el.value, el.dataset.dig, el.dataset.dec); }));
       $map.querySelectorAll('.fr-num[data-dig]').forEach(el => el.addEventListener('input', () => {
         const dg = parseInt(el.dataset.dig, 10), dc = parseInt(el.dataset.dec, 10) || 0;
         let v = el.value.replace(/[^\d.]/g, ''); const k = v.indexOf('.');
