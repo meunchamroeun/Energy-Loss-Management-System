@@ -157,13 +157,16 @@ const MeterScreen = (() => {
 
   function _manualL12() {
     const m = DataService.getMonth();
-    const all = SetupData.manualRows(m);
+    const raw = SetupData.manualRows(m);
+    /* a Generation meter is one row (its reading codes are entered together in the form): location = serial · line · Main/Backup; readings and energy are not shown here */
+    const all = raw.filter(r => !r.gm || raw.find(y => y.gm && y.gm.id === r.gm.id) === r).map(r => r.gm ? Object.assign({}, r, {
+      point: [r.name, r.gm.line, r.gm.point ? GenMeter.pointName(r.gm.point, '') : '', r.role].filter(Boolean).join(' · '), waiting: raw.some(y => y.gm && y.gm.id === r.gm.id && y.waiting), hideVals: true }) : r);
     const list = all.filter(r => (_dept === 'all' || r.dept === _dept) && (!_wait || r.waiting));
     const shown = ElmsPager.slice('mn', list);
     const wait = all.filter(r => r.waiting).length;
     const ED = entryDepts();
-    const rows = shown.map(r => ({ cls: r.waiting ? 'row-hl' : '', cells: [UI.deptChip(r.dept), `<strong>${UI.esc(r.node)}</strong>`, UI.esc(r.point), `${rd(r, r.prev)}<div class="sub-date">${r.prevDate}</div>`,
-      r.cur === null ? UI.noData() : `${rd(r, r.cur)}<div class="sub-date">${r.curDate}</div>`, `<span class="nw">×${UI.num(r.mult)}</span>`, r.kwh === null ? UI.noData() : UI.num(r.kwh),
+    const rows = shown.map(r => ({ cls: r.waiting ? 'row-hl' : '', cells: [UI.deptChip(r.dept), `<strong>${UI.esc(r.node)}</strong>`, UI.esc(r.point), r.hideVals ? '' : `${rd(r, r.prev)}<div class="sub-date">${r.prevDate}</div>`,
+      r.hideVals ? '' : r.cur === null ? UI.noData() : `${rd(r, r.cur)}<div class="sub-date">${r.curDate}</div>`, `<span class="nw">×${UI.num(r.mult)}</span>`, r.hideVals ? '' : r.kwh === null ? UI.noData() : UI.num(r.kwh),
       UI.status(r.waiting ? 'missing' : 'manual') + srcLine(r),
       `<button class="btn ${r.waiting ? 'btn-primary' : 'btn-ghost'} btn-sm nw" data-mn="${r.key}" data-need="enter:${r.dept}">${r.waiting ? i18n.t('mn_enter') : i18n.t('mn_fix')}</button>`] }));
     const tools = ED.length ? `<div class="mn-tools"><button class="btn btn-primary btn-sm" id="mn-new">${UI.icon('plus')} ${i18n.t('mn_new')}</button>
