@@ -95,7 +95,7 @@ i18n.add({
 
 const MeterScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
-  let _dept = 'all', _wait = false, _mv = 'l12';
+  let _dept = 'all', _wait = false, _mv = 'l12', _deptSet = false;
 
   function mount(params, path) {
     const $c = document.getElementById('content');
@@ -161,7 +161,10 @@ const MeterScreen = (() => {
     /* a Generation meter is one row (its reading codes are entered together in the form): location = serial · line · Main/Backup; readings and energy are not shown here */
     const all = raw.filter(r => !r.gm || raw.find(y => y.gm && y.gm.id === r.gm.id) === r).map(r => r.gm ? Object.assign({}, r, {
       point: [r.name, r.gm.line, r.gm.point ? GenMeter.pointName(r.gm.point, '') : '', r.role].filter(Boolean).join(' · '), waiting: raw.some(y => y.gm && y.gm.id === r.gm.id && y.waiting), hideVals: true }) : r);
+    /* a user who enters readings for one department only (e.g. Generation) starts on that department */
+    if (!_deptSet) { const ed = entryDepts(); if (ed.length === 1) _dept = ed[0]; _deptSet = true; }
     const list = all.filter(r => (_dept === 'all' || r.dept === _dept) && (!_wait || r.waiting));
+    const noVals = list.length > 0 && list.every(r => r.hideVals);   /* Generation only: previous, month-end reading and energy are in the form, not in the list */
     const shown = ElmsPager.slice('mn', list);
     const wait = all.filter(r => r.waiting).length;
     const ED = entryDepts();
@@ -181,8 +184,9 @@ const MeterScreen = (() => {
         `<div class="filter-bar"><div class="filter-controls">${mvSeg()}${deptSel(_dept)}
           <label class="chk-inline"><input type="checkbox" id="mn-wait" ${_wait ? 'checked' : ''}> ${i18n.t('mn_waiting')}</label></div></div>` +
         UI.card({ title: i18n.t('pg_meter_manual') + ' · ' + UI.monthLabel(m), sub: i18n.t('mn_rule'), right: tools,
-          body: UI.table([{ label: i18n.t('department') }, { label: L('ទីតាំង', 'Location') }, { label: i18n.t('mp_point') }, { label: i18n.t('mn_prev'), align: 'r' }, { label: i18n.t('mn_cur'), align: 'r' },
-            { label: i18n.t('mp_mult'), align: 'r' }, { label: i18n.t('mn_energy'), align: 'r' }, { label: i18n.t('status') }, { label: '' }], rows) + ElmsPager.foot('mn', shown.length, list.length) }),
+          body: UI.table([{ label: i18n.t('department') }, { label: L('ទីតាំង', 'Location') }, { label: i18n.t('mp_point') }, { label: i18n.t('mn_prev'), align: 'r', drop: noVals }, { label: i18n.t('mn_cur'), align: 'r', drop: noVals },
+            { label: i18n.t('mp_mult'), align: 'r' }, { label: i18n.t('mn_energy'), align: 'r', drop: noVals }, { label: i18n.t('status') }, { label: '' }].filter(c => !c.drop),
+            noVals ? rows.map(x => ({ cls: x.cls, cells: x.cells.filter((_, i) => ![3, 4, 6].includes(i)) })) : rows) + ElmsPager.foot('mn', shown.length, list.length) }),
       bind($c) {
         bindMv($c);
         $c.querySelector('#m-dept').onchange = e => { _dept = e.target.value; ElmsPager.reset('mn'); Router.reload(); };
