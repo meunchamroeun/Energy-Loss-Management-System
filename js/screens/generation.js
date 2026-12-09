@@ -472,7 +472,7 @@ const GenerationScreen = (() => {
         const name = (p0 ? L(p0.km, p0.en) : L('មិនទាន់ជ្រើសប្រភេទ', 'Type not chosen')) + (String(x0.line || '').trim() ? ' · ' + UI.esc(String(x0.line).trim()) : '');
         const hasM = idx.some(i => rows[i].role === 'Main'), nB = idx.filter(i => rows[i].role === 'Backup').length;
         const tag = (ok, t) => `<span class="badge ${ok ? 'badge-success' : 'badge-neutral'}">${t}</span>`;
-        return `<tbody class="fr-group"><tr class="fr-ghead"><td colspan="${head.length}"><span class="fr-gname">${name}</span> ${tag(hasM, 'Main ' + (hasM ? '✓' : '—'))} ${tag(nB > 0, 'Backup ' + (nB ? '✓' : '—'))}${x0.meterId ? ` <a class="link fr-addb" data-add-b="${UI.esc(g.k)}">${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម Backup', 'Add Backup')}</a>` : ''}</td></tr>${idx.map(i => rowHtml[i] || '').join('')}</tbody>`;
+        return `<tbody class="fr-group"><tr class="fr-ghead"><td colspan="${head.length}"><span class="fr-gname">${name}</span> ${tag(hasM, 'Main ' + (hasM ? '✓' : '—'))} ${tag(nB > 0, 'Backup ' + (nB ? '✓' : '—'))}${x0.meterId && !nB ? ` <a class="link fr-addb" data-add-b="${UI.esc(g.k)}">${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម Backup', 'Add Backup')}</a>` : ''}</td></tr>${idx.map(i => rowHtml[i] || '').join('')}</tbody>`;
       }).join(`<tbody class="fr-gap"><tr><td colspan="${head.length}"></td></tr></tbody>`);
       $map.innerHTML = `<div class="table-wrap"><table class="data-table fr-reg"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>${tbodies}</table></div>`;
       $map.querySelectorAll('[data-r]').forEach(el => el.onchange = () => { const x = rows[+el.dataset.r]; x[el.dataset.f] = el.value;
