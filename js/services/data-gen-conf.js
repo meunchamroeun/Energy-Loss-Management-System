@@ -2,7 +2,7 @@
 /* ═══════════════════════════════════════════════════════════
    GenConf — Generation settings kept in System Configuration:
    · Registers, as in the Oone billing meter form («លេខកូដស្រង់អំណាន»):
-     meter register (ផ្ទាក់នាឡិកា: kWh or kVar), code, note.
+     meter register (ថ្នាក់នាឡិកា: kWh or kVar), code, note.
      Used by the meter form, the formulas and the tariffs.
    · Tariff tables: code, name, company, currency, unit, how it is
      calculated, and dated rate rows (from date, from energy, rate),
@@ -14,7 +14,7 @@
 const GenConf = (() => {
   const L = (km, en) => i18n.L(km, en);
   const RK = 'genconf_regs', TK = 'genconf_tariffs';
-  const UNITS = ['kWh', 'kVar'];   /* the two values of «ផ្ទាក់នាឡិកា» in Oone */
+  const UNITS = ['kWh', 'kVar'];   /* the two values of «ថ្នាក់នាឡិកា» in Oone */
   const DIRS = [{ id: 'import', km: 'នាំចូល', en: 'Import' }, { id: 'export', km: 'នាំចេញ', en: 'Export' }];
   const CURR = ['USD', 'KHR'];
   const CALC = [{ id: 'flat', km: 'អត្រាថេរ', en: 'Fixed rate' }, { id: 'step', km: 'អត្រាប្រែប្រួល', en: 'Variable rate' }, { id: 'prog', km: 'អត្រាប្រែប្រួលកើន', en: 'Progressive rate' }];
@@ -57,7 +57,7 @@ const GenConf = (() => {
     if (!c) e.push(L('ត្រូវបញ្ចូលលេខកូដ Register', 'Register code is required'));
     else if (regs().some(r => r.code === c && r.code !== old)) e.push(L('លេខកូដនេះមានរួចហើយ', 'This code already exists'));
     if (old && c !== old && regUsed(old).length) e.push(L('កែប្រែលេខកូដមិនបាន៖ កំពុងប្រើក្នុង ', 'The code cannot change: used in ') + regUsed(old).join(', '));
-    if (!UNITS.includes(x.unit)) e.push(L('ត្រូវជ្រើសផ្ទាក់នាឡិកា', 'Choose the meter register'));
+    if (!UNITS.includes(x.unit)) e.push(L('ត្រូវជ្រើសថ្នាក់នាឡិកា', 'Choose the meter register'));
     return e;
   }
   function regSave(x, old) {

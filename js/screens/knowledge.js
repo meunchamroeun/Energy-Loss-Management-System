@@ -460,7 +460,7 @@ const KnowledgeScreen = (() => {
     g_setup() {
       return p(L('ការកំណត់សម្រាប់នាយកដ្ឋានផលិតកម្ម មាន ៥ ផ្នែក តាមលំដាប់នេះ។', 'Settings for the Generation Dept has five parts, in this order.')) +
         pcard('/setup/registers', i18n.t('pg_setup_regs'),
-          L(`បញ្ជីលេខកូដស្រង់អំណាន (${GenConf.regs().length})៖ ផ្ទាក់នាឡិកា (kWh ឬ kVar) លេខកូដ និងចំណាំ។ នាឡិកាស្ទង់ រូបមន្ត និងតារាងតម្លៃ ជ្រើសលេខកូដពីបញ្ជីនេះ។`, `The list of reading codes (${GenConf.regs().length}): meter unit (kWh or kVar), code and note. Meters, formulas and tariff tables pick their codes from this list.`),
+          L(`បញ្ជីលេខកូដស្រង់អំណាន (${GenConf.regs().length})៖ ថ្នាក់នាឡិកា (kWh ឬ kVar) លេខកូដ និងចំណាំ។ នាឡិកាស្ទង់ រូបមន្ត និងតារាងតម្លៃ ជ្រើសលេខកូដពីបញ្ជីនេះ។`, `The list of reading codes (${GenConf.regs().length}): meter unit (kWh or kVar), code and note. Meters, formulas and tariff tables pick their codes from this list.`),
           L('បន្ថែម ឬកែប្រែលេខកូដ។ លេខកូដដែលកំពុងប្រើ កែប្រែមិនបាន ហើយបង្ហាញកន្លែងដែលប្រើ។', 'Add or edit a code. A code in use cannot be changed, and shows where it is used.')) +
         pcard('/setup/tariffs', i18n.t('pg_setup_tariffs'),
           L(`តារាងតម្លៃ (${GenConf.tariffs().length})៖ ក្រុមហ៊ុន លេខកូដ ឈ្មោះ ថ្នាក់អតិថិជន ការគណនា រូបិយប័ណ្ណ និងចំណាំ។`, `Tariff tables (${GenConf.tariffs().length}): company, code, name, customer class, calculation, currency and note.`),
@@ -488,7 +488,7 @@ const KnowledgeScreen = (() => {
         [L('ចំណុចវាស់', 'Metering point'), L('កន្លែងដែលនាឡិកាស្ទង់វាស់ថាមពលរបស់រោងចក្រ។', 'Where a meter measures the plant\'s energy.')],
         [L('មេគុណ', 'Multiplier'), L('CT × VT · ថាមពល = ភាពខុសគ្នាអំណាន × មេគុណ។', 'CT × VT · energy = reading difference × multiplier.')],
         [L('តម្លៃវិលខួប', 'Rollover value'), L('អំណានខ្ពស់បំផុត មុននាឡិកាស្ទង់ត្រឡប់ទៅ 0។', 'The highest reading before the meter returns to 0.')],
-        [L('លេខកូដស្រង់អំណាន', 'Reading code'), L('ផ្ទាក់នាឡិកា (kWh ឬ kVar) និងលេខកូដ ដែលនាឡិកាស្ទង់ រូបមន្ត និងតារាងតម្លៃប្រើ។', 'Meter unit (kWh or kVar) and code used by meters, formulas and tariff tables.')],
+        [L('លេខកូដស្រង់អំណាន', 'Reading code'), L('ថ្នាក់នាឡិកា (kWh ឬ kVar) និងលេខកូដ ដែលនាឡិកាស្ទង់ រូបមន្ត និងតារាងតម្លៃប្រើ។', 'Meter unit (kWh or kVar) and code used by meters, formulas and tariff tables.')],
         [L('តារាងតម្លៃ', 'Tariff table'), L('អត្រាតាមថ្ងៃប្រសិទ្ធភាព សម្រាប់ក្រុមហ៊ុន និងថ្នាក់អតិថិជនមួយ។', 'Rates by effective date for one company and customer class.')],
         [L('ថ្នាក់អតិថិជន', 'Customer class'), L('IPP · នាំចូល · រោងចក្រ EDC។', 'IPP · import · EDC plant.')],
         ['Wheeling', L('ថាមពលឆ្លងកាត់បណ្តាញទៅកន្លែងផ្សេង ដកចេញក្នុងរូបមន្តរោងចក្រ។', 'Energy passed through the network to another party, taken out in the plant formula.')],

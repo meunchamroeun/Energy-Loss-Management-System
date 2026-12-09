@@ -150,7 +150,7 @@ const SetupScreen = (() => {
     { route: '/setup/meters',     icon: 'gauge',     label: 'pg_setup_meters',     desc: ['ចំណុចវាស់ មេគុណ និងប្រភេទ HES / Offline', 'Metering points, multipliers and HES / Offline type'] },
     { route: '/setup/formulas',   icon: 'function',  label: 'pg_setup_formulas',   desc: ['រូបមន្តថាមពល និង Loss តាមរោងចក្រ និងអនុស្ថានីយ មានកំណែ និងថ្ងៃចាប់ផ្តើម', 'Energy and loss formulas by plant and substation, with versions and start dates'] },
     { route: '/setup/plans',      icon: 'trend-down', label: 'pg_setup_plans',     desc: ['ផែនការ Loss តាមខេត្ត និងផែនការថាមពលចេញប្រចាំខែ ឆ្នាំ ២០២៦', 'Loss plan by province and the monthly energy-out plan for 2026'] },
-    { route: '/setup/registers',  icon: 'gauge',     label: 'pg_setup_regs',       desc: ['ផ្ទាក់នាឡិកា kWh ឬ kVar និងលេខកូដ', 'Meter register kWh or kVar and its code'] },
+    { route: '/setup/registers',  icon: 'gauge',     label: 'pg_setup_regs',       desc: ['ថ្នាក់នាឡិកា kWh ឬ kVar និងលេខកូដ', 'Meter register kWh or kVar and its code'] },
     { route: '/setup/tariffs',    icon: 'clipboard', label: 'pg_setup_tariffs',    desc: ['តារាងតម្លៃ និងតម្លៃតាមថ្ងៃ', 'Tariff tables and rates by date'] },
     { route: '/setup/thresholds', icon: 'sliders',   label: 'pg_setup_thresh', desc: ['កម្រិតជូនដំណឹង % និង kWh តាមកម្រិត', 'Alert limits in % and kWh by level'] },
     { route: '/setup/users',      icon: 'users',     label: 'pg_setup_users',      desc: ['សិទ្ធិ មើល បញ្ចូល បញ្ជាក់ និងកែប្រែកម្រិត តាមតួនាទី', 'View, enter, confirm and threshold rights by role'] },
@@ -623,7 +623,7 @@ const SetupScreen = (() => {
       return UI.formModal({
         title: r ? L('កែប្រែលេខកូដស្រង់អំណាន', 'Edit reading code') + ' · ' + UI.esc(r.code) : L('បន្ថែមលេខកូដស្រង់អំណាន', 'Add reading code'),
         fields: [
-          { id: 'unit', label: L('ផ្ទាក់នាឡិកា', 'Meter register') + ' *', type: 'select', half: true, options: GenConf.UNITS.map(u => [u, u]), value: r ? r.unit : 'kWh' },
+          { id: 'unit', label: L('ថ្នាក់នាឡិកា', 'Meter register') + ' *', type: 'select', half: true, options: GenConf.UNITS.map(u => [u, u]), value: r ? r.unit : 'kWh' },
           used.length ? { id: 'codeRo', label: L('លេខកូដ', 'Code'), half: true, readonly: true, value: r.code, hint: L('ប្រើក្នុង ', 'Used in ') + used.join(', ') }
             : { id: 'code', label: L('លេខកូដ', 'Code') + ' *', half: true, value: r ? r.code : '' },
           { id: 'note', label: L('ចំណាំ/សម្គាល់', 'Note'), type: 'textarea', value: r ? r.note : '' },
@@ -637,7 +637,7 @@ const SetupScreen = (() => {
       actions: ed ? `<button class="btn btn-primary btn-sm" id="rg-add">${UI.icon('plus')} ${L('បន្ថែមលេខកូដ', 'Add code')}</button>` : '',
       html: UI.card({ title: L('លេខកូដស្រង់អំណាន', 'Reading codes') + ` <span class="badge badge-neutral">${R.length}</span>`,
         sub: L('នាឡិកាស្ទង់ រូបមន្ត និងតារាងតម្លៃ ជ្រើសលេខកូដពីបញ្ជីនេះ។', 'Meters, formulas and tariff tables pick their code from this list.'),
-        body: UI.table([{ label: L('ផ្ទាក់នាឡិកា', 'Meter register') }, { label: L('លេខកូដ', 'Code') }, { label: L('ចំណាំ/សម្គាល់', 'Note') }, { label: L('ប្រើក្នុង', 'Used in') }, { label: '' }], rows) }),
+        body: UI.table([{ label: L('ថ្នាក់នាឡិកា', 'Meter register') }, { label: L('លេខកូដ', 'Code') }, { label: L('ចំណាំ/សម្គាល់', 'Note') }, { label: L('ប្រើក្នុង', 'Used in') }, { label: '' }], rows) }),
       bind($c) {
         const a = $c.querySelector('#rg-add'); if (a) a.onclick = () => form(null);
         $c.querySelectorAll('[data-rg-ed]').forEach(b => b.onclick = () => form(GenConf.reg(b.dataset.rgEd)));
@@ -706,9 +706,9 @@ const SetupScreen = (() => {
         <div class="tf-row3">
           <div class="form-group"><label class="form-label">${L('រូបិយប័ណ្ណ', 'Currency')} <span class="req">*</span></label><select class="form-input" id="tf-cur">${t ? '' : '<option value="">—</option>'}${s(GenConf.CURR, t ? t.currency : '')}</select></div>
           <div class="form-group"><label class="form-label">${L('ការគណនា', 'Calculation')} <span class="req">*</span></label><select class="form-input" id="tf-calc">${t ? '' : '<option value="">—</option>'}${o(GenConf.CALC, t ? t.calc : '')}</select></div>
-          <div class="form-group"><label class="form-label">${L('ផ្ទាក់នាឡិកា', 'Meter unit')} <span class="req">*</span></label><select class="form-input" id="tf-unit">${t ? '' : '<option value="">—</option>'}${s(GenConf.UNITS, t ? t.unit : '')}</select></div>
+          <div class="form-group"><label class="form-label">${L('ថ្នាក់នាឡិកា', 'Meter unit')} <span class="req">*</span></label><select class="form-input" id="tf-unit">${t ? '' : '<option value="">—</option>'}${s(GenConf.UNITS, t ? t.unit : '')}</select></div>
         </div>
-        ${t && periods.length ? `<div class="form-hint tf-lockhint">${UI.icon('lock', { cls: 'ic-inline' })} ${L('រូបិយប័ណ្ណ និងផ្ទាក់នាឡិកា កែមិនបាន ព្រោះមានលម្អិតតារាងតម្លៃរួច', 'Currency and meter unit are fixed because the tariff already has details')}</div>` : ''}
+        ${t && periods.length ? `<div class="form-hint tf-lockhint">${UI.icon('lock', { cls: 'ic-inline' })} ${L('រូបិយប័ណ្ណ និងថ្នាក់នាឡិកា កែមិនបាន ព្រោះមានលម្អិតតារាងតម្លៃរួច', 'Currency and meter unit are fixed because the tariff already has details')}</div>` : ''}
         <div class="tf-sec">${L('ពេលអាចជ្រើសក្នុងទម្រង់រោងចក្រ', 'When it can be chosen in the plant form')}</div>
         <div class="tf-row2">
           <div class="form-group"><label class="form-label">${L('បង្ហាញចាប់ពី', 'Show from')}</label><input class="form-input" id="tf-sfrom" type="date" value="${sh.from || ''}"></div>
@@ -806,7 +806,7 @@ const SetupScreen = (() => {
     if (t && periods.length) ['#tf-unit', '#tf-cur'].forEach(k => { $(k).disabled = true; if ($(k)._ssSync) $(k)._ssSync(); });
     ['#tf-code', '#tf-name', '#tf-cur', '#tf-calc', '#tf-unit'].forEach(k => ['input', 'change'].forEach(ev => $(k).addEventListener(ev, () => { if (!String($(k).value || '').trim()) return; $(k).classList.remove('is-invalid'); const g = $(k).closest('.form-group'), n = g && g.querySelector('.tf-need'); if (n) n.remove(); })));
     $('[data-pd-add]').onclick = () => {
-      const need = [['#tf-code', L('សូមបញ្ចូលលេខកូដ', 'Enter the code')], ['#tf-name', L('សូមបញ្ចូលឈ្មោះ', 'Enter the name')], ['#tf-cur', L('សូមជ្រើសរូបិយប័ណ្ណ', 'Choose the currency')], ['#tf-calc', L('សូមជ្រើសការគណនា', 'Choose the calculation')], ['#tf-unit', L('សូមជ្រើសផ្ទាក់នាឡិកា', 'Choose the meter unit')]]
+      const need = [['#tf-code', L('សូមបញ្ចូលលេខកូដ', 'Enter the code')], ['#tf-name', L('សូមបញ្ចូលឈ្មោះ', 'Enter the name')], ['#tf-cur', L('សូមជ្រើសរូបិយប័ណ្ណ', 'Choose the currency')], ['#tf-calc', L('សូមជ្រើសការគណនា', 'Choose the calculation')], ['#tf-unit', L('សូមជ្រើសថ្នាក់នាឡិកា', 'Choose the meter unit')]]
         .filter(([k]) => !String($(k).value || '').trim());
       bd.querySelectorAll('.tf-need').forEach(x => x.remove()); bd.querySelectorAll('.is-invalid').forEach(x => x.classList.remove('is-invalid'));
       if (need.length) { need.forEach(([k, m]) => { const el = $(k), g = el.closest('.form-group'); el.classList.add('is-invalid'); if (g) g.insertAdjacentHTML('beforeend', `<div class="tf-need">${m}</div>`); }); return; }
