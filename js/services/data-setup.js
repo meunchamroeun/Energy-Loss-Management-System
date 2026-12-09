@@ -275,9 +275,11 @@ const SetupData = (() => {
       if (r.gm) {
         const c0 = (r.gm.regs || [])[0], st = GenMeter.regStart(r.gm)[c0] || {}, ps = (Storage.get('manual_' + prevM) || {})[r.key];
         const prv = ps ? +ps.value : +(st.first || 0), s0 = saved[r.key], mlt = s0 && s0.mult ? s0.mult : pt.mult;
+        /* last month's register step, to warn on a reading over 3 times it; none yet for a new meter (no warning) */
+        const pps = (Storage.get('manual_' + (DataService.MONTHS[DataService.MONTHS.indexOf(prevM) - 1] || '')) || {})[r.key], lastStep = ps && pps ? +ps.value - +pps.value : 0;
         return Object.assign(r, { prev: prv, prevDate: ps ? ps.date : (st.install ? st.install + ' · ' + i18n.L('អំណានចាប់ផ្តើម', 'start reading') : '—'),
           cur: s0 ? s0.value : null, curDate: s0 ? s0.date : null, by: s0 ? s0.by : '', reader: s0 ? (s0.reader || s0.by) : '', at: s0 ? s0.at : '', src: s0 ? (s0.src || 'hand') : '', file: s0 ? s0.file || '' : '',
-          mult: mlt, multCfg: pt.mult, digits: parseInt(r.gm.digits, 10) || 0, dec: parseInt(r.gm.dec, 10) || 0, step: 0, expect: null, kwh: s0 ? (s0.value - prv) * mlt : null, saved: !!s0, waiting: !s0 });
+          mult: mlt, multCfg: pt.mult, digits: parseInt(r.gm.digits, 10) || 0, dec: parseInt(r.gm.dec, 10) || 0, step: lastStep > 0 ? lastStep : 0, expect: null, kwh: s0 ? (s0.value - prv) * mlt : null, saved: !!s0, waiting: !s0 });
       }
       const wait = W.includes(r.key);
       const cur = s ? s.value : wait ? null : Math.round((prev + step) * 100) / 100;

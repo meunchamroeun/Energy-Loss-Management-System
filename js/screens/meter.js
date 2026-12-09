@@ -307,7 +307,7 @@ const MeterScreen = (() => {
     function save() {
       const raw = $('mf-val').value.replace(/,/g, '').trim(), v = parseFloat(raw), k = parseFloat($('mf-mult').value), reader = $('mf-reader').value.trim(), reason = $('mf-reason').value.trim();
       if (!r.waiting && raw !== '' && v === r.cur && k === r.mult) return true;   /* unchanged: just move on */
-      const err = isNaN(v) ? L('បញ្ចូលអំណាន', 'Enter the reading') : (r.digits ? !new RegExp('^\\d{1,' + r.digits + '}' + (r.dec ? '(\\.\\d{1,' + r.dec + '})?' : '') + '$').test(raw) : !/^\d+(\.\d{1,2})?$/.test(raw)) ? (r.digits ? L('អំណានយ៉ាងច្រើន ' + r.digits + ' ខ្ទង់ និងទសភាគ ' + r.dec + ' ខ្ទង់', 'At most ' + r.digits + ' digits and ' + r.dec + ' decimals') : L('ទសភាគយ៉ាងច្រើន ២ ខ្ទង់', 'At most 2 decimals')) : v < r.prev ? i18n.t('mn_low') : (v - r.prev) > r.step * 3 ? i18n.t('mn_high')
+      const err = isNaN(v) ? L('បញ្ចូលអំណាន', 'Enter the reading') : (r.digits ? !new RegExp('^\\d{1,' + r.digits + '}' + (r.dec ? '(\\.\\d{1,' + r.dec + '})?' : '') + '$').test(raw) : !/^\d+(\.\d{1,2})?$/.test(raw)) ? (r.digits ? L('អំណានយ៉ាងច្រើន ' + r.digits + ' ខ្ទង់ និងទសភាគ ' + r.dec + ' ខ្ទង់', 'At most ' + r.digits + ' digits and ' + r.dec + ' decimals') : L('ទសភាគយ៉ាងច្រើន ២ ខ្ទង់', 'At most 2 decimals')) : v < r.prev ? i18n.t('mn_low') : r.step > 0 && (v - r.prev) > r.step * 3 ? i18n.t('mn_high')
         : !(k > 0) ? L('បញ្ចូលមេគុណ', 'Enter the multiplier') : !reader ? L('បញ្ចូលឈ្មោះបុគ្គលិកដែលស្រង់', 'Enter the staff member who read it')
         : !r.waiting && !reason ? L('បញ្ចូលមូលហេតុនៃការកែប្រែ', 'Enter a reason for the correction') : '';
       const $e = bd.querySelector('.form-err');
@@ -508,7 +508,7 @@ const MeterScreen = (() => {
         const n = parseFloat(v.value);
         if (isNaN(n)) return L('សូមបញ្ចូលអំណាន', 'Enter the reading');
         if (n < r.prev) return i18n.t('mn_low');
-        if (n - r.prev > r.step * 3) return i18n.t('mn_high');
+        if (r.step > 0 && n - r.prev > r.step * 3) return i18n.t('mn_high');
         if (!r.waiting && !v.reason) return L('សូមបញ្ចូលមូលហេតុនៃការកែប្រែ', 'Enter a reason for the correction');
         return '';
       },
