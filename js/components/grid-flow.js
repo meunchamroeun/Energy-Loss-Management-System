@@ -45,6 +45,16 @@ const GridFlow = (() => {
   let _b = null;
   function html(b) {
     _b = b;
+    if (!b || !isFinite(b.aTrn)) {
+      const lm = DataService.latestDataMonth();
+      return `<div class="gf-card g2 mb-md">
+      <div class="gf-head"><div><div class="gf-title">${UI.icon('zap', { cls: 'ic-inline' })} ${L('លំហូរថាមពល', 'Energy flow')}</div>
+        <div class="gf-subt">${L('ពីរោងចក្រដល់អតិថិជន', 'From the plant to the customers')} · ${UI.monthLabel(b ? b.month : DataService.getMonth())}</div></div></div>
+      <div class="gf-empty">${UI.icon('clock', { size: 28 })}
+        <div><strong>${L('ខែ ', 'No figures yet for ')}${UI.monthLabel(b ? b.month : DataService.getMonth())}${L(' មិនទាន់មានទិន្នន័យ', '')}</strong>
+        <div class="muted-sm">${L('លំហូរថាមពលបង្ហាញពេលថាមពលចេញ A ពីផលិតកម្ម និងថាមពលនៅអនុស្ថានីយ៍មានរួច។ ខែចុងក្រោយដែលមានទិន្នន័យ៖ ', 'The flow shows once energy out A from Generation and the energy at the substations are in. Latest month with figures: ')}${UI.monthLabel(lm)}</div></div>
+        <button class="btn btn-primary btn-sm" data-go-latest="${lm}">${L('មើល ', 'View ')}${UI.monthLabel(lm)}</button></div></div>`;
+    }
     const wait = b.dst.sold === null;
     const wire = (d, col, cls = '') => `<path d="${d}" class="g2-w ${cls}" style="stroke:${col}"/><path d="${d}" class="g2-flow ${cls}" style="stroke:${col}"/>`;
     const motionOn = on();
@@ -159,6 +169,8 @@ const GridFlow = (() => {
   }
 
   function start($root) {
+    const go = $root.querySelector('[data-go-latest]');
+    if (go) go.onclick = () => { Storage.set('period_mode', ''); DataService.setMonth(go.dataset.goLatest); if (typeof Router !== 'undefined' && Router.reload) Router.reload(); };
     $root.querySelectorAll('.g2 [data-g2]').forEach(el => {
       el.addEventListener('click', e => { e.stopPropagation(); detail(el.dataset.g2); });
       el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); detail(el.dataset.g2); } });
