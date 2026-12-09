@@ -408,8 +408,8 @@ const GenerationScreen = (() => {
       const [ip, fp = ''] = n.toFixed(dc).split('.');
       return (dg ? ip.padStart(dg, '0') : ip) + (dc ? '.' + fp : '');
     };
-    /* how data comes in is not chosen here: it comes from the meter (a mechanical meter is entered by hand, others come from HES) */
-    const _dataOf = m => m ? (m.data || (m.type === 'Mechanical' ? 'manual' : 'HES')) : '';
+    /* how data comes in is not chosen here: it comes from the meter (entered by hand by default) */
+    const _dataOf = m => m ? (m.data || 'manual') : '';
     function render() {
       rows.forEach(x => { if (x.meterId && !x.data) x.data = _dataOf(GenMeter.find(x.meterId)); });
       const $e = bd.querySelector('#pm-err'); if ($e) $e.innerHTML = '';

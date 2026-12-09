@@ -56,7 +56,7 @@ const GenMeter = (() => {
     { id: 'MS3', serial: '218840015', plantId: 'P14', point: 'line_out', role: 'Main' },
     { id: 'MS4', serial: '218840016', plantId: 'P14', point: 'line_out', role: 'Backup' },
   ].map(x => { const d = OMMD.find(o => o.serial === x.serial);
-    return Object.assign({ src: 'OMMD', brand: d.brand, model: d.model, type: d.type, digits: 8, dec: 2, regs: ['2.8.0', '1.8.0'], data: 'HES', install: '2024-01-15', first: 0, seal: '' }, x); });
+    return Object.assign({ src: 'OMMD', brand: d.brand, model: d.model, type: d.type, digits: 8, dec: 2, regs: ['2.8.0', '1.8.0'], data: 'manual', install: '2024-01-15', first: 0, seal: '' }, x); });
   const SW_KEY = 'genmeter_swaps';
   /* five meters created in ELMS (not in OMMD), not yet mapped to a plant */
   const SEED_ELMS = [
@@ -78,7 +78,7 @@ const GenMeter = (() => {
     /* meters in OMMD come from OMMD (device list): they are listed for mapping, never created in ELMS */
     if (!Storage.get('genmeter_seed_ommd')) {
       const add = OMMD.filter(d => !v.some(m => m.serial === d.serial)).map(d => ({ id: 'MO' + d.serial, src: 'OMMD', serial: d.serial, brand: d.brand, model: d.model, type: d.type,
-        digits: 8, dec: 2, regs: ['2.8.0', '1.8.0'], regNotes: {}, data: 'HES', install: '2024-01-15', first: 0, seal: '', plantId: '', point: '', role: '' }));
+        digits: 8, dec: 2, regs: ['2.8.0', '1.8.0'], regNotes: {}, data: 'manual', install: '2024-01-15', first: 0, seal: '', plantId: '', point: '', role: '' }));
       if (add.length) { v = v.concat(add); Storage.set(KEY, v); }
       Storage.set('genmeter_seed_ommd', 1);
     }
@@ -88,11 +88,13 @@ const GenMeter = (() => {
         if (v.some(m => m.plantId === x.plantId && ptKey(m) === ptKey(x) && m.role === x.role)) return;   /* the plant already has its own */
         const had = v.find(m => m.serial === x.serial);
         if (had) { if (!had.plantId) Object.assign(had, { plantId: x.plantId, point: x.point, line: x.line || '', role: x.role }); return; }
-        v.push(Object.assign({ src: 'OMMD', type: 'SmartMeter', digits: 8, dec: 2, mult: 1, regs: ['2.8.0', '1.8.0'], regNotes: {}, data: 'HES', install: '2024-01-15', first: 0, seal: '' }, x));
+        v.push(Object.assign({ src: 'OMMD', type: 'SmartMeter', digits: 8, dec: 2, mult: 1, regs: ['2.8.0', '1.8.0'], regNotes: {}, data: 'manual', install: '2024-01-15', first: 0, seal: '' }, x));
       });
       Storage.set(KEY, v);
       Storage.set('genmeter_seed_mb', 1);
     }
+    /* how data comes in: entered by hand for every meter by default (once, also for a browser with saved meters) */
+    if (!Storage.get('genmeter_data_manual')) { v.forEach(m => { m.data = 'manual'; }); Storage.set(KEY, v); Storage.set('genmeter_data_manual', 1); }
     return v;
   };
   const save = v => Storage.set(KEY, v);
@@ -184,7 +186,7 @@ const GenMeter = (() => {
   }
   function add(x) {
     const e = check(x, null); if (e.length) return { errors: e };
-    const m = Object.assign({ id: 'M' + Date.now().toString(36) + Math.floor(Math.random() * 1e3), plantId: '', point: '', role: '', data: '', install: '', first: '' }, clean(x));
+    const m = Object.assign({ id: 'M' + Date.now().toString(36) + Math.floor(Math.random() * 1e3), plantId: '', point: '', role: '', data: 'manual', install: '', first: '' }, clean(x));
     save(list().concat(m));
     DataService.logAudit(L('បង្កើតនាឡិកាស្ទង់', 'Create meter'), m.serial, (m.src === 'OMMD' ? L('ពី OMMD', 'from OMMD') : L('បង្កើតក្នុង ELMS', 'created in ELMS')) + ' · ' + m.brand + ' · ' + m.type);
     return { errors: [], id: m.id };
