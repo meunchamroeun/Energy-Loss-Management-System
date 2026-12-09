@@ -156,7 +156,7 @@ const GenMeter = (() => {
     const e = [];
     const s = String(x.serial || '').trim();
     if (!s) e.push(L('ត្រូវបញ្ចូលលេខសេរី', 'Serial number is required'));
-    else if (!/^[A-Za-z0-9\-]{4,20}$/.test(s)) e.push(L('លេខសេរីមាន 4–20 តួ (អក្សរ លេខ ឬ -)', 'The serial has 4–20 characters (letters, digits or -)'));
+    else if (!/^[0-9]{4,20}$/.test(s)) e.push(L('លេខសេរីជាលេខ 4–20 ខ្ទង់', 'The serial is a number of 4–20 digits'));
     else {
       const other = bySerial(s);
       if (other && other.id !== id) e.push(L('លេខសេរីនេះមានក្នុងបញ្ជីរួចហើយ', 'This serial is already in the list'));
