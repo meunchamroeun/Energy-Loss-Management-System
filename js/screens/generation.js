@@ -668,24 +668,20 @@ const GenerationScreen = (() => {
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${L('បិទ', 'Close')}</button><button class="btn btn-primary" data-ok data-need="enter:gen">${L('រក្សាទុកការប្តូរ', 'Save the swap')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     const $ = q => bd.querySelector(q);
-    /* 1 plant → 2 meter → 3 its reading code → 4 Main or Backup → 5 add more; a meter already in a row is not offered again */
-    const _regTxt = c => GenConf.regLabel(c);
-    let rows = [{ id: '', role: '', reg: '' }];
+    /* 1 plant → 2 meter → 3 Main or Backup → 4 add more; a meter already in a row is not offered again */
+    let rows = [{ id: '', role: '' }];
     const draw = () => {
       const pid = $('#sw-plant').value, okPts = pid ? pts(pid) : [];
       const ms = pid ? GenMeter.byPlant(pid).filter(m => okPts.includes(GenMeter.ptKey(m))) : [];
       if (!pid) { $('#sw-list').innerHTML = `<div class="muted-sm">${L('ជ្រើសរោងចក្រសិន', 'Choose the plant first')}</div>`; $('#sw-now').innerHTML = ''; return; }
       const used = id => rows.some(r => r.id === id);
-      $('#sw-list').innerHTML = `<table class="pc-table pr-edit sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('លេខកូដស្រង់អំណាន', 'Reading code')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទីបច្ចុប្បន្ន', 'Role now')}</th><th class="ta-r">kWh</th><th class="ta-r">${L('ខុសពី Main %', 'vs Main %')}</th><th>${L('តួនាទីថ្មី', 'New role')}</th><th></th></tr></thead><tbody>` +
-        rows.map((r, i) => { const m = GenMeter.find(r.id), codes = m ? m.regs || [] : [];
-          if (m && !codes.includes(r.reg)) r.reg = codes.includes($('#sw-reg').value) ? $('#sw-reg').value : codes[0] || '';
-          const reg = r.reg;
+      $('#sw-list').innerHTML = `<table class="pc-table pr-edit sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទីបច្ចុប្បន្ន', 'Role now')}</th><th class="ta-r">kWh</th><th class="ta-r">${L('ខុសពី Main %', 'vs Main %')}</th><th>${L('តួនាទីថ្មី', 'New role')}</th><th></th></tr></thead><tbody>` +
+        rows.map((r, i) => { const m = GenMeter.find(r.id), reg = $('#sw-reg').value;
           const cur = m && ms.find(x => GenMeter.ptKey(x) === GenMeter.ptKey(m) && x.role === 'Main'), f = m && cur && m.id !== cur.id && (cur.regs || []).includes(reg) && (m.regs || []).includes(reg) ? _cmpFig(mo, pid, cur, m, reg) : null;
           const own = m && cur && m.id === cur.id ? (ms.find(x => GenMeter.ptKey(x) === GenMeter.ptKey(m) && x.role === 'Backup') || null) : null, fo = own ? _cmpFig(mo, pid, cur, own, reg) : null;
           const kwh = f ? UI.kwh(f.backup) : fo ? UI.kwh(fo.main) : '—';
           const vs = f ? `<span class="${f.over ? 'err-txt' : ''}">${UI.num(f.diff, 2)}%</span> ${f.over ? `<span class="badge badge-error">${L('លើស 0.4%', 'Over 0.4%')}</span>` : `<span class="badge badge-success">≤ 0.4%</span>`}` : m && cur && m.id === cur.id ? '<span class="muted-sm">Main</span>' : '—';
           return `<tr><td><select class="form-input" data-sw-m="${i}"><option value="">—</option>${ms.filter(x => x.id === r.id || !used(x.id)).map(x => `<option value="${x.id}"${x.id === r.id ? ' selected' : ''}>${UI.esc(x.serial)} · ${UI.esc(x.brand || '')}</option>`).join('')}</select></td>
-            <td>${m ? `<select class="form-input" data-sw-c="${i}">${codes.map(c => `<option value="${UI.esc(c)}"${c === reg ? ' selected' : ''}>${UI.esc(_regTxt(c))}</option>`).join('')}</select>` : '<span class="muted-sm">—</span>'}</td>
             <td class="muted-sm">${m ? GenMeter.pointName(GenMeter.ptKey(m)) : '—'}</td><td>${m ? m.role : '—'}</td><td class="ta-r num">${kwh}</td><td class="ta-r">${vs}</td>
             <td><select class="form-input" data-sw-r="${i}"${m ? '' : ' disabled'}><option value="">—</option>${['Main', 'Backup'].map(o => `<option${o === r.role ? ' selected' : ''}>${o}</option>`).join('')}</select></td>
             <td>${rows.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm pc-del" data-sw-del="${i}">✕</button>` : ''}</td></tr>`; }).join('') + '</tbody></table>' +
@@ -694,13 +690,12 @@ const GenerationScreen = (() => {
       const pts2 = [...new Set(rows.map(r => GenMeter.find(r.id)).filter(Boolean).map(GenMeter.ptKey))];
       $('#sw-now').innerHTML = pts2.map(pt => { const cur = ms.find(x => GenMeter.ptKey(x) === pt && x.role === 'Main'), nw = rows.filter(r => r.role === 'Main' && GenMeter.find(r.id) && GenMeter.ptKey(GenMeter.find(r.id)) === pt).map(r => GenMeter.find(r.id));
         return `<div class="sw-now"><span class="muted-sm">${GenMeter.pointName(pt)}</span><span>Main ${L('បច្ចុប្បន្ន', 'now')}: <strong>${cur ? UI.esc(cur.serial) : '—'}</strong></span><span class="sw-arrow">${UI.icon('arrow-right', { cls: 'ic-inline' })}</span><span>Main ${L('ថ្មី', 'new')}: <strong>${nw.length ? nw.map(x => UI.esc(x.serial)).join(', ') : '—'}</strong></span></div>`; }).join('');
-      bd.querySelectorAll('[data-sw-m]').forEach(el => el.onchange = () => { rows[+el.dataset.swM] = { id: el.value, role: '', reg: $('#sw-reg').value }; draw(); });
-      bd.querySelectorAll('[data-sw-c]').forEach(el => el.onchange = () => { rows[+el.dataset.swC].reg = el.value; draw(); });
+      bd.querySelectorAll('[data-sw-m]').forEach(el => el.onchange = () => { rows[+el.dataset.swM] = { id: el.value, role: '' }; draw(); });
       bd.querySelectorAll('[data-sw-r]').forEach(el => el.onchange = () => { rows[+el.dataset.swR].role = el.value; draw(); });
       bd.querySelectorAll('[data-sw-del]').forEach(el => el.onclick = () => { rows.splice(+el.dataset.swDel, 1); draw(); });
       const ad = bd.querySelector('[data-sw-add]'); if (ad) ad.onclick = () => { rows.push({ id: '', role: '' }); draw(); };
     };
-    $('#sw-plant').onchange = () => { rows = [{ id: '', role: '' }]; draw(); }; $('#sw-reg').onchange = () => { rows.forEach(r => { r.reg = $('#sw-reg').value; }); draw(); }; draw();   /* the top code sets every row at once; each row can then pick its own */
+    $('#sw-plant').onchange = () => { rows = [{ id: '', role: '' }]; draw(); }; $('#sw-reg').onchange = draw; draw();
     $('[data-x]').onclick = () => bd.remove();
     $('[data-ok]').onclick = () => {
       const pid = $('#sw-plant').value, from = $('#sw-from').value, reason = $('#sw-reason').value, e = [];
