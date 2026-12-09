@@ -500,8 +500,8 @@ const GenerationScreen = (() => {
       return `<div class="pt-mini"><div class="rg-table pt-table"><div class="rg-row rg-h"><span>${L('លេខកូដស្រង់អំណាន', 'Reading code')}</span><span>${L('តារាងតម្លៃ', 'Tariff')} <span class="req">*</span></span></div>` +
         list.map(([t, i]) => { const rg = GenConf.reg(t.reg);
           return `<div class="rg-row" data-pt="${i}">
-          <div class="form-input is-ro">${UI.esc(GenConf.regLabel(t.reg))}</div>
-          <select class="form-input pt-f" data-i="${i}" data-k="tariff"><option value="">—</option>${GenConf.tariffs().filter(x => !rg || x.unit === rg.unit).map(x => `<option value="${UI.esc(x.code)}"${x.code === t.tariff ? ' selected' : ''}>${UI.esc(x.code)} · ${UI.esc(x.name)}</option>`).join('')}</select></div>`; }).join('') + '</div></div>';
+          <div class="form-input is-ro"><span class="pt-unit">${UI.esc(rg ? rg.unit : '')}</span><code>${UI.esc(t.reg)}</code>${rg && rg.note ? '<span class="muted-sm">' + UI.esc(rg.note) + '</span>' : ''}</div>
+          <select class="form-input pt-f${t.tariff ? '' : ' tf-empty'}" data-i="${i}" data-k="tariff"><option value="">${L('ជ្រើសតារាងតម្លៃ', 'Choose a tariff')}</option>${GenConf.tariffs().filter(x => !rg || x.unit === rg.unit).map(x => `<option value="${UI.esc(x.code)}"${x.code === t.tariff ? ' selected' : ''}>${UI.esc(x.code)} · ${UI.esc(x.name)}</option>`).join('')}</select></div>`; }).join('') + '</div></div>';
     };
     bd.querySelector('#pm-own').onchange = () => render();
     const free = () => GenMeter.list().filter(m => !m.plantId || m.plantId === id || rows.some(x => x.meterId === m.id));
