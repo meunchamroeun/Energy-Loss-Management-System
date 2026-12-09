@@ -247,10 +247,14 @@ const SetupData = (() => {
     const W = MANUAL_WAIT[m] || [];
     const rows = [];
     /* Generation: every plant meter in ELMS whose data is entered by hand (Generation › Meters), mapped to a plant */
+    /* one line per reading code of the meter (kWh and kVar alike); Main and Backup are paired per line and per code */
     if (typeof GenMeter !== 'undefined') GenMeter.list().filter(x => x.data === 'manual' && x.plantId).forEach(x => {
       const p = (typeof GenReport !== 'undefined' && GenReport.find(x.plantId)) || {}, pk = GenMeter.ptKey(x), role = x.role || 'Main';
-      rows.push({ key: 'gen|m|' + x.id, dept: 'gen', node: p.name || x.plantId, code: p.code || '', name: x.serial, role, pair: 'gen|' + x.plantId + '|' + pk,
-        point: x.serial + ' · ' + GenMeter.pointName(pk) + ' · ' + role, kv: p.kv ? p.kv + ' kV' : '', gm: x });
+      (x.regs && x.regs.length ? x.regs : ['2.8.0']).forEach((c, j) => {
+        const g = typeof GenConf !== 'undefined' && GenConf.reg(c), unit = g ? g.unit : 'kWh';
+        rows.push({ key: 'gen|m|' + x.id + (j ? '|' + c : ''), dept: 'gen', node: p.name || x.plantId, code: p.code || '', name: x.serial, role, pair: 'gen|' + x.plantId + '|' + pk + '|' + c,
+          point: x.serial + ' · ' + c + ' (' + unit + ') · ' + GenMeter.pointName(pk) + ' · ' + role, kv: p.kv ? p.kv + ' kV' : '', gm: x, reg: c, unit });
+      });
     });
     TrnData.readings(m).forEach(r => {
       for (let i = 1; i <= r.offline; i++) {
@@ -273,7 +277,7 @@ const SetupData = (() => {
       const s = saved[r.key];
       /* Generation meters from ELMS: no sample figures. The previous reading is last month's entered reading, or the start reading set in the plant form; the month waits until a reading is entered */
       if (r.gm) {
-        const c0 = (r.gm.regs || [])[0], st = GenMeter.regStart(r.gm)[c0] || {}, ps = (Storage.get('manual_' + prevM) || {})[r.key];
+        const c0 = r.reg || (r.gm.regs || [])[0], st = GenMeter.regStart(r.gm)[c0] || {}, ps = (Storage.get('manual_' + prevM) || {})[r.key];
         const prv = ps ? +ps.value : +(st.first || 0), s0 = saved[r.key], mlt = s0 && s0.mult ? s0.mult : pt.mult;
         /* last month's register step, to warn on a reading over 3 times it; none yet for a new meter (no warning) */
         const pps = (Storage.get('manual_' + (DataService.MONTHS[DataService.MONTHS.indexOf(prevM) - 1] || '')) || {})[r.key], lastStep = ps && pps ? +ps.value - +pps.value : 0;
