@@ -1173,3 +1173,6 @@ html[data-motion="off"] .g2-flow { stroke-dasharray: none; opacity: .5; }
 .g2-hit { cursor: pointer; outline: none; }
 .g2-hit:hover > *, .g2-hit:focus-visible > * { filter: brightness(1.08) drop-shadow(0 0 6px rgba(124,155,255,.55)); }
 .g2-tag.g2-hit:hover rect, .g2-badge.g2-hit:hover rect, .g2-hit:focus-visible rect { stroke-width: 2.2; }
+
+/* plant form register list: next lines of a meter show line, type and role read-only */
+.fr-reg .is-ro { display: block; width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
