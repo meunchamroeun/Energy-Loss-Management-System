@@ -1030,3 +1030,7 @@ input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] 
 #pm-map .fr-u .pt-unit { display: inline-block; text-align: center; padding: 1px 0; border-radius: 9px; font-size: 0.72rem; font-weight: 600; background: var(--c-surface-2, #eef1f5); color: var(--c-text-2, #475467); }
 #pm-map .fr-u .form-input { text-align: right; min-height: 34px; }
 #pm-map .fr-u .form-input:disabled { background: var(--c-surface-2, #f2f4f7); }
+/* plant form · meter line: line name and type boxes the same width */
+#pm-map .fr-meter { width: 200px; min-width: 200px; }
+#pm-map .fr-line, #pm-map .fr-line + .ss-box, #pm-map .ss-box:has(> .fr-line) { width: 240px; min-width: 240px; max-width: 240px; }
+#pm-map .fr-role { width: 120px; min-width: 120px; }
