@@ -657,7 +657,7 @@ const GenerationScreen = (() => {
     const bd = document.createElement('div');
     bd.className = 'modal-backdrop';
     bd.innerHTML = `<div class="modal modal-wide sw-modal">
-      <div class="modal-header"><div class="modal-title">${L('ប្រៀបធៀប និងប្តូរ Main ↔ Backup', 'Compare and swap Main ↔ Backup')} · ${UI.monthLabel(mo)}</div></div>
+      <div class="modal-header"><div class="modal-title">${L('ប្រៀបធៀប Main និង Backup', 'Compare Main and Backup')} · ${UI.monthLabel(mo)}</div></div>
       <div class="modal-body">
         <div id="sw-err"></div>
         <div class="form-group"><label class="form-label">${i18n.t('plant')} <span class="req">*</span></label><select class="form-input" id="sw-plant"><option value="">—</option>${plants.map(p => `<option value="${p.id}"${p.id === pid0 ? ' selected' : ''}>${UI.esc(p.name)}</option>`).join('')}</select></div>
@@ -935,7 +935,7 @@ const GenerationScreen = (() => {
       x.applied ? '' : `<button class="btn btn-ghost btn-sm" data-swx="${x.id}" data-need="enter:gen" title="${L('លុប', 'Cancel')}">✕</button>`]);
 
     return {
-      actions: `<button class="btn btn-primary btn-sm" id="mb-swap">${UI.icon('arrow-left-right')} ${L('ប្រៀបធៀប និងប្តូរ Main ↔ Backup', 'Compare and swap Main ↔ Backup')}</button>`,
+      actions: `<button class="btn btn-primary btn-sm" id="mb-swap">${UI.icon('arrow-left-right')} ${L('ប្រៀបធៀប Main និង Backup', 'Compare Main and Backup')}</button>`,
       html: `<div class="kpi-grid">
           ${UI.kpi({ label: i18n.t('alert_threshold'), value: '0.4%', sub: L('Main ធៀប Backup តាម register', 'Main vs Backup per register'), badge: UI.studyBadge('5.A') })}
           ${UI.kpi({ label: i18n.t('mb_state_open'), value: open, sub: UI.monthLabel(m), tone: open ? 'warn' : '', badge: UI.sampleBadge() })}
