@@ -250,6 +250,9 @@ const SetupData = (() => {
     /* one line per reading code of the meter (kWh and kVar alike); Main and Backup are paired per line and per code */
     if (typeof GenMeter !== 'undefined') GenMeter.list().filter(x => x.data === 'manual' && x.plantId).forEach(x => {
       const p = (typeof GenReport !== 'undefined' && GenReport.find(x.plantId)) || {}, pk = GenMeter.ptKey(x), role = x.role || 'Main';
+      /* a meter is listed only from the month it was installed (install date in the plant form) */
+      const inst = (Object.values(GenMeter.regStart(x)).find(o => o.install) || {}).install || x.install || '';
+      if (inst && inst.slice(0, 7) > m) return;
       (x.regs && x.regs.length ? x.regs : ['2.8.0']).forEach((c, j) => {
         const g = typeof GenConf !== 'undefined' && GenConf.reg(c), unit = g ? g.unit : 'kWh';
         rows.push({ key: 'gen|m|' + x.id + (j ? '|' + c : ''), dept: 'gen', node: p.name || x.plantId, code: p.code || '', name: x.serial, role, pair: 'gen|' + x.plantId + '|' + pk + '|' + c,
