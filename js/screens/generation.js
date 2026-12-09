@@ -502,7 +502,7 @@ const GenerationScreen = (() => {
       const R = ' <span class="req">*</span>';
       /* one line per reading code (as the meter register list): meter, line, type, role and data once per meter; tariff, install date, start reading and unit per code */
       const head = [L('នាឡិកាស្ទង់', 'Meter'), L('ខ្សែបណ្តាញ', 'Line'), L('ប្រភេទ', 'Type') + R, L('តួនាទី', 'Role') + R, L('វិធីទទួលទិន្នន័យ', 'How data comes in') + R,
-        L('លេខកូដស្រង់អំណាន', 'Reading code'), L('តារាងតម្លៃ', 'Tariff') + R, L('ថ្ងៃដំឡើង', 'Install date') + R, L('អំណានចាប់ផ្តើម', 'Start reading') + R, L('ផ្ទាក់នាឡិកា', 'Meter unit'), ''];
+        L('ផ្ទាក់នាឡិកា', 'Meter unit'), L('លេខកូដស្រង់អំណាន', 'Reading code'), L('តារាងតម្លៃ', 'Tariff') + R, L('ថ្ងៃដំឡើង', 'Install date') + R, L('អំណានចាប់ផ្តើម', 'Start reading') + R, ''];
       let body = '';
       rows.forEach((x, i) => {
         const mt = GenMeter.find(x.meterId), codes = mt ? (mt.regs || []) : [];
@@ -531,11 +531,12 @@ const GenerationScreen = (() => {
         codes.forEach((c, j) => {
           const rg = GenConf.reg(c), ti = pt.findIndex(t => t.meterId === mt.id && t.reg === c), t = pt[ti] || {}, v = (x.regs || {})[c] || {};
           body += `<tr class="${j === 0 ? 'fr-first' : 'fr-next'}">${lead(j, c)}
+            <td><span class="pt-unit">${UI.esc(rg ? rg.unit : '')}</span></td>
             <td class="fr-code"><code>${UI.esc(c)}</code>${rg && rg.note ? ` <span class="muted-sm">${UI.esc(rg.note)}</span>` : ''}</td>
             <td><select class="form-input fr-tf pt-f${t.tariff ? '' : ' tf-empty'}" data-i="${ti}" data-k="tariff"><option value="">${L('ជ្រើសតារាងតម្លៃ', 'Choose a tariff')}</option>${GenConf.tariffs().filter(y => !rg || y.unit === rg.unit).map(y => `<option value="${UI.esc(y.code)}"${y.code === t.tariff ? ' selected' : ''}>${UI.esc(y.code)} · ${UI.esc(y.name)}</option>`).join('')}</select></td>
             <td><input class="form-input fr-date" type="date" data-rc="${i}" data-c="${UI.esc(c)}" data-f="install" value="${UI.esc(v.install || '')}"></td>
             <td><input class="form-input fr-num" inputmode="decimal" data-rc="${i}" data-c="${UI.esc(c)}" data-f="first" value="${v.first === undefined || v.first === null ? '' : UI.esc(String(v.first))}"></td>
-            <td><span class="pt-unit">${UI.esc(rg ? rg.unit : '')}</span></td>${j === 0 ? del : '<td></td>'}</tr>`;
+            ${j === 0 ? del : '<td></td>'}</tr>`;
         });
       });
       $map.innerHTML = `<div class="table-wrap"><table class="data-table fr-reg"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
