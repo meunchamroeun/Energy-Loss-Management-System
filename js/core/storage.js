@@ -76,5 +76,50 @@ const Storage = (() => {
   }
   const isShared = () => online;
 
+  /* ── live: new data from other people, and a new push of the prototype ──
+     Every 15 s: read the shared data; keys changed by someone else are written here and the open page is redrawn.
+     Every 60 s: ask which build is live; after a new push the page reloads itself (or shows a bar while a form is open). */
+  const busy = () => !!document.querySelector('.modal-backdrop, .modal.open') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+  let lastSeen = null, buildV = null;
+  function pullData() {
+    if (!online || document.hidden) return;
+    fetch(API, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+      if (!j || !j.rows) return;
+      let changed = false;
+      Object.keys(j.rows).forEach(k => {
+        if (k in pend) return;   /* our own change is on its way */
+        const v = JSON.stringify(j.rows[k]);
+        if (localStorage.getItem(_key(k)) !== v) { try { localStorage.setItem(_key(k), v); changed = true; } catch (e) {} }
+      });
+      if (changed && !busy() && typeof Router !== 'undefined' && Router.reload) {
+        Router.reload();
+        if (typeof Toast !== 'undefined') Toast.show(document.documentElement.lang === 'en' ? 'Updated with the latest data' : 'បានធ្វើបច្ចុប្បន្នភាពទិន្នន័យថ្មី', 'info');
+      }
+    }).catch(() => {});
+  }
+  function showBar(msg) {
+    if (document.getElementById('elms-upd')) return;
+    const b = document.createElement('div');
+    b.id = 'elms-upd';
+    b.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99999;background:#1f6f9c;color:#fff;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:14px;display:flex;gap:12px;align-items:center';
+    b.innerHTML = '<span>មានកំណែថ្មី' + (msg ? ' · ' + msg.replace(/</g, '&lt;') : '') + '</span><button style="background:#fff;color:#1f6f9c;border:0;border-radius:6px;padding:4px 10px;cursor:pointer;font-weight:600">ផ្ទុកឡើងវិញ</button>';
+    b.querySelector('button').onclick = () => location.reload();
+    document.body.appendChild(b);
+  }
+  function checkBuild() {
+    if (!online || document.hidden) return;
+    fetch('/api/version', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+      if (!j || !j.v) return;
+      if (buildV === null) { buildV = j.v; return; }
+      if (j.v !== buildV) { flush(); if (busy()) showBar(j.msg); else setTimeout(() => location.reload(), 300); }
+    }).catch(() => {});
+  }
+  if (online) {
+    checkBuild();
+    setInterval(pullData, 15000);
+    setInterval(checkBuild, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { pullData(); checkBuild(); } });
+  }
+
   return { get, set, remove, clear, isShared };
 })();
