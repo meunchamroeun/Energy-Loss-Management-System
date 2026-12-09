@@ -535,7 +535,7 @@ const GenerationScreen = (() => {
             <td class="fr-code"><code>${UI.esc(c)}</code>${rg && rg.note ? ` <span class="muted-sm">${UI.esc(rg.note)}</span>` : ''}</td>
             <td><select class="form-input fr-tf pt-f${t.tariff ? '' : ' tf-empty'}" data-i="${ti}" data-k="tariff"><option value="">${L('ជ្រើសតារាងតម្លៃ', 'Choose a tariff')}</option>${GenConf.tariffs().filter(y => !rg || y.unit === rg.unit).map(y => `<option value="${UI.esc(y.code)}"${y.code === t.tariff ? ' selected' : ''}>${UI.esc(y.code)} · ${UI.esc(y.name)}</option>`).join('')}</select></td>
             <td><input class="form-input fr-date" type="date" data-rc="${i}" data-c="${UI.esc(c)}" data-f="install" value="${UI.esc(v.install || '')}"></td>
-            <td><input class="form-input fr-num" inputmode="decimal" data-rc="${i}" data-c="${UI.esc(c)}" data-f="first" value="${v.first === undefined || v.first === null ? '' : UI.esc(String(v.first))}"></td>
+            <td><input class="form-input fr-num" inputmode="decimal" data-dig="${parseInt(mt.digits, 10) || ''}" data-dec="${parseInt(mt.dec, 10) || 0}" title="${parseInt(mt.digits, 10) ? L('យ៉ាងច្រើន ' + parseInt(mt.digits, 10) + ' ខ្ទង់ និងទសភាគ ' + (parseInt(mt.dec, 10) || 0) + ' ខ្ទង់', 'At most ' + parseInt(mt.digits, 10) + ' digits and ' + (parseInt(mt.dec, 10) || 0) + ' decimals') : ''}" data-rc="${i}" data-c="${UI.esc(c)}" data-f="first" value="${v.first === undefined || v.first === null ? '' : UI.esc(String(v.first))}"></td>
             ${j === 0 ? del : '<td></td>'}</tr>`;
         });
       });
@@ -543,6 +543,16 @@ const GenerationScreen = (() => {
       $map.querySelectorAll('[data-r]').forEach(el => el.onchange = () => { const x = rows[+el.dataset.r]; x[el.dataset.f] = el.value;
         if (el.dataset.f === 'meterId') { const m = GenMeter.find(el.value); x.data = m ? m.data || '' : ''; x.regs = m ? GenMeter.regStart(m) : {}; }
         if (['meterId', 'point', 'role'].includes(el.dataset.f)) render(); });
+      /* start reading: cannot be typed longer than the meter's reading digits and decimals */
+      $map.querySelectorAll('.fr-num[data-dig]').forEach(el => el.addEventListener('input', () => {
+        const dg = parseInt(el.dataset.dig, 10), dc = parseInt(el.dataset.dec, 10) || 0;
+        let v = el.value.replace(/[^\d.]/g, ''); const k = v.indexOf('.');
+        let ip = k < 0 ? v : v.slice(0, k), fp = k < 0 ? null : v.slice(k + 1).replace(/\./g, '');
+        if (dg) ip = ip.slice(0, dg);
+        fp = fp === null || !dc ? null : fp.slice(0, dc);
+        const nv = ip + (fp !== null ? '.' + fp : '');
+        if (nv !== el.value) el.value = nv;
+      }));
       $map.querySelectorAll('[data-rc]').forEach(el => el.onchange = () => { const x = rows[+el.dataset.rc]; x.regs = x.regs || {}; const c = el.dataset.c; x.regs[c] = Object.assign({}, x.regs[c], { [el.dataset.f]: el.value }); });
       $map.querySelectorAll('.pt-f').forEach(el => el.onchange = () => { const t = pt[+el.dataset.i]; if (t) { t.tariff = el.value; el.classList.toggle('tf-empty', !el.value); } });
       $map.querySelectorAll('[data-r-del]').forEach(el => el.onclick = () => { rows.splice(+el.dataset.rDel, 1); render(); });
