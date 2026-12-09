@@ -149,6 +149,8 @@ const MeterScreen = (() => {
   const bindMv = $c => $c.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { _mv = b.dataset.mv; Router.reload(); });
   /* departments whose offline readings this user may enter (enter:gen / enter:trn, admin) */
   const entryDepts = () => ['gen', 'trn'].filter(d => Access.can('enter', d));
+  /* a reading shown with the meter's own reading digits and decimals (e.g. 00000000.00) when the meter sets them */
+  const rd = (r, v) => { if (v === null || v === undefined || isNaN(v)) return '—'; if (!r || !r.digits) return UI.num(v, 2); const [ip, fp = ''] = (+v).toFixed(r.dec || 0).split('.'); return ip.padStart(r.digits, '0') + (r.dec ? '.' + fp : ''); };
   const srcLine = r => r.waiting ? '' : `<div class="sub-date">${r.src === 'import' ? i18n.t('mn_src_import') + ' · ' : ''}${i18n.t('mn_entered_by', { who: UI.esc(r.by || '—'), at: r.at || '—' })}</div>`;
 
   function _manualL12() {
@@ -158,8 +160,8 @@ const MeterScreen = (() => {
     const shown = ElmsPager.slice('mn', list);
     const wait = all.filter(r => r.waiting).length;
     const ED = entryDepts();
-    const rows = shown.map(r => ({ cls: r.waiting ? 'row-hl' : '', cells: [UI.deptChip(r.dept), `<strong>${UI.esc(r.node)}</strong>`, UI.esc(r.point), `${UI.num(r.prev, 2)}<div class="sub-date">${r.prevDate}</div>`,
-      r.cur === null ? UI.noData() : `${UI.num(r.cur, 2)}<div class="sub-date">${r.curDate}</div>`, `<span class="nw">×${UI.num(r.mult)}</span>`, r.kwh === null ? UI.noData() : UI.num(r.kwh),
+    const rows = shown.map(r => ({ cls: r.waiting ? 'row-hl' : '', cells: [UI.deptChip(r.dept), `<strong>${UI.esc(r.node)}</strong>`, UI.esc(r.point), `${rd(r, r.prev)}<div class="sub-date">${r.prevDate}</div>`,
+      r.cur === null ? UI.noData() : `${rd(r, r.cur)}<div class="sub-date">${r.curDate}</div>`, `<span class="nw">×${UI.num(r.mult)}</span>`, r.kwh === null ? UI.noData() : UI.num(r.kwh),
       UI.status(r.waiting ? 'missing' : 'manual') + srcLine(r),
       `<button class="btn ${r.waiting ? 'btn-primary' : 'btn-ghost'} btn-sm nw" data-mn="${r.key}" data-need="enter:${r.dept}">${r.waiting ? i18n.t('mn_enter') : i18n.t('mn_fix')}</button>`] }));
     const tools = ED.length ? `<div class="mn-tools"><button class="btn btn-primary btn-sm" id="mn-new">${UI.icon('plus')} ${i18n.t('mn_new')}</button>
@@ -255,7 +257,7 @@ const MeterScreen = (() => {
       r = all.find(x => x.key === k);
       if ($('mf-node').value !== r.node) { $('mf-node').value = r.node; sync('mf-node'); $('mf-key').innerHTML = optsMeter(r.dept, r.node); }
       $('mf-key').value = r.key; sync('mf-key');
-      $('mf-prev').textContent = UI.num(r.prev, 2);
+      $('mf-prev').textContent = rd(r, r.prev);
       $('mf-prev-d').textContent = r.prevDate;
       $('mf-val').value = r.cur === null ? '' : r.cur;
       $('mf-mult').value = r.mult;
@@ -291,7 +293,7 @@ const MeterScreen = (() => {
         mb = `<div class="muted-sm${over ? ' mf-over' : ''}">${UI.esc(mate.point)}: <strong>${UI.num(mate.kwh)} kWh</strong>${diff === null ? '' : ` · ${L('ខុសគ្នា', 'difference')} <strong>${UI.num(diff, 2)}%</strong> · ${L('កម្រិត', 'limit')} ${t.pct}%${over ? ' ⚠' : ' ✓'}`}</div>`;
       }
       $('mf-live').innerHTML = `<div class="mn-live-row"><span>${i18n.t('mn_energy_f')}</span><strong>${e === null ? '—' : UI.num(e) + ' kWh'}</strong></div>
-        <div class="muted-sm">${isNaN(v) ? '' : `(${UI.num(v, 2)} − ${UI.num(r.prev, 2)}) × ${UI.num(k)}`}</div>${mb}`;
+        <div class="muted-sm">${isNaN(v) ? '' : `(${rd(r, v)} − ${rd(r, r.prev)}) × ${UI.num(k)}`}</div>${mb}`;
     }
     const step = d => { const q = seq(), i = q.findIndex(x => x.key === r.key) + d; if (q[i]) setMeter(q[i].key); };
     function nextWaiting() {
@@ -303,7 +305,7 @@ const MeterScreen = (() => {
     function save() {
       const raw = $('mf-val').value.replace(/,/g, '').trim(), v = parseFloat(raw), k = parseFloat($('mf-mult').value), reader = $('mf-reader').value.trim(), reason = $('mf-reason').value.trim();
       if (!r.waiting && raw !== '' && v === r.cur && k === r.mult) return true;   /* unchanged: just move on */
-      const err = isNaN(v) ? L('បញ្ចូលអំណាន', 'Enter the reading') : !/^\d+(\.\d{1,2})?$/.test(raw) ? L('ទសភាគយ៉ាងច្រើន ២ ខ្ទង់', 'At most 2 decimals') : v < r.prev ? i18n.t('mn_low') : (v - r.prev) > r.step * 3 ? i18n.t('mn_high')
+      const err = isNaN(v) ? L('បញ្ចូលអំណាន', 'Enter the reading') : (r.digits ? !new RegExp('^\\d{1,' + r.digits + '}' + (r.dec ? '(\\.\\d{1,' + r.dec + '})?' : '') + '$').test(raw) : !/^\d+(\.\d{1,2})?$/.test(raw)) ? (r.digits ? L('អំណានយ៉ាងច្រើន ' + r.digits + ' ខ្ទង់ និងទសភាគ ' + r.dec + ' ខ្ទង់', 'At most ' + r.digits + ' digits and ' + r.dec + ' decimals') : L('ទសភាគយ៉ាងច្រើន ២ ខ្ទង់', 'At most 2 decimals')) : v < r.prev ? i18n.t('mn_low') : (v - r.prev) > r.step * 3 ? i18n.t('mn_high')
         : !(k > 0) ? L('បញ្ចូលមេគុណ', 'Enter the multiplier') : !reader ? L('បញ្ចូលឈ្មោះបុគ្គលិកដែលស្រង់', 'Enter the staff member who read it')
         : !r.waiting && !reason ? L('បញ្ចូលមូលហេតុនៃការកែប្រែ', 'Enter a reason for the correction') : '';
       const $e = bd.querySelector('.form-err');
@@ -459,7 +461,7 @@ const MeterScreen = (() => {
     const wait = all.filter(r => r.waiting).length;
     const T = DstData.PILOT_TOTAL;
     const rows = shown.map(r => ({ cls: r.waiting ? 'row-hl' : '', cells: [`<strong>${r.dp}</strong>`, r.feeder, i18n.t('ty_' + r.type), `<span class="nw">${r.brand} · ${r.serial}</span>`,
-      `${UI.num(r.prev, 2)}<div class="sub-date">${r.prevDate}</div>`, r.cur === null ? UI.noData() : `${UI.num(r.cur, 2)}<div class="sub-date">${r.curDate}</div>`,
+      `${rd(r, r.prev)}<div class="sub-date">${r.prevDate}</div>`, r.cur === null ? UI.noData() : `${rd(r, r.cur)}<div class="sub-date">${r.curDate}</div>`,
       `<span class="nw">×${UI.num(r.mult)}</span>`, r.kwh === null ? UI.noData() : UI.num(r.kwh), UI.status(r.waiting ? 'missing' : 'manual'),
       r.how ? i18n.t(r.how === 'handheld' ? 'ck_handheld' : 'ck_hand') : '—', UI.esc(r.by || '—'),
       `<button class="btn ${r.waiting ? 'btn-primary' : 'btn-ghost'} btn-sm" data-ck="${r.key}" data-need="enter:dst">${r.waiting ? i18n.t('mn_enter') : i18n.t('mn_fix')}</button>`] }));
@@ -493,7 +495,7 @@ const MeterScreen = (() => {
       title: (r.waiting ? i18n.t('mn_enter') : i18n.t('mn_fix')) + ' · ' + r.dp + ' · ' + r.serial,
       intro: i18n.t('mn_rule'),
       fields: [
-        { id: 'prev', label: i18n.t('mn_prev'), type: 'static', value: UI.num(r.prev, 2) + ' · ' + r.prevDate },
+        { id: 'prev', label: i18n.t('mn_prev'), type: 'static', value: rd(r, r.prev) + ' · ' + r.prevDate },
         { id: 'value', label: i18n.t('mn_cur') + ' 24:00 (kWh register)', type: 'number', step: '0.01', half: true, value: r.cur === null ? '' : r.cur },
         { id: 'date', label: i18n.t('mn_when'), type: 'datetime-local', half: true, value: end },
         { id: 'mult', label: i18n.t('mp_mult'), type: 'static', value: '×' + UI.num(r.mult) + ' · CT ' + r.ct },
