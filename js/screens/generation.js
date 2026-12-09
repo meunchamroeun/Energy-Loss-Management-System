@@ -103,7 +103,7 @@ const GenerationScreen = (() => {
   function mount(params, path) {
     const $c = document.getElementById('content');
     const page = {
-      '/gen/plants': _plants, '/gen/meters': _meters, '/gen/report': _report, '/gen/manual': _manualEntry, '/gen/main-backup': _mainBackup, '/gen/test-cod': _testCod,
+      '/gen/plants': _plants, '/gen/meters': _meters, '/gen/report': _report, '/gen/main-backup': _mainBackup, '/gen/test-cod': _testCod,
       '/gen/energy-out': _energyOut, '/gen/confirm': _monthConfirm,
     }[path] || _plants;
     const body = page();
@@ -135,109 +135,6 @@ const GenerationScreen = (() => {
       UI.detailModal({ id: UI.esc(cells[0].textContent.trim() || title), sub: UI.esc(title),
         sections: [{ title: L('ព័ត៌មានលម្អិត', 'Details'), html: `<table class="dt-kv">${rows.map(([h, v]) => `<tr><th>${UI.esc(h)}</th><td>${v}</td></tr>`).join('')}</table>` }] });
     });
-  }
-
-  /* ═══ Manual entry: many meters at once (meters without a network) ═══
-     One row for each manual meter and register, last month's reading filled in.
-     Enter saves the cell in the list and moves down; Shift+Enter goes back; F5 jumps
-     to the next row not yet entered; paste many cells from Excel; one "Save all".
-     Unsaved values stay as a draft. Each value gets the status "entered by hand". */
-  let _mnPlant = '';
-  const _mnKey = 'gen_manual_readings', _mnDraft = 'gen_manual_draft';
-  function _mnPrev(m) { const [y, mo] = m.split('-').map(Number); const d = new Date(Date.UTC(y, mo - 2, 1)); return d.toISOString().slice(0, 7); }
-  function _mnSeed(serial, reg, m) {   /* sample reading for months with no saved value */
-    let h = 0; for (const ch of serial + reg) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    const base = 10000 + (h % 900000), [y, mo] = m.split('-').map(Number), step = 300 + (h % 900);
-    return Math.round((base + ((y - 2025) * 12 + mo) * step) * 100) / 100;
-  }
-  function _mnRead(m, k) { const all = Storage.get(_mnKey) || {}; return (all[m] || {})[k]; }
-  function _mnLast(serial, reg, m) { const p = _mnPrev(m), r = _mnRead(p, serial + '|' + reg); return r ? r.v : _mnSeed(serial, reg, p); }
-  function _manualEntry() {
-    const m = DataService.getMonth(), locked = GenReport.locked(m);
-    const meters = GenMeter.list().filter(x => x.data === 'manual');
-    const plants = [...new Set(meters.map(x => x.plantId).filter(Boolean))].map(id => GenReport.find(id)).filter(Boolean);
-    const list = meters.filter(x => !_mnPlant || x.plantId === _mnPlant);
-    const drafts = (Storage.get(_mnDraft) || {})[m] || {};
-    const rows = [];
-    list.forEach(x => (x.regs || []).forEach(reg => {
-      const k = x.serial + '|' + reg, saved = _mnRead(m, k), p = GenReport.find(x.plantId);
-      rows.push({ k, x, reg, plant: p ? p.name : L('មិនទាន់ភ្ជាប់រោងចក្រ', 'Not mapped to a plant'), last: _mnLast(x.serial, reg, m), prevE: (_mnLast(x.serial, reg, m) - _mnLast(x.serial, reg, _mnPrev(m))) * (+x.mult || 1),
-        val: drafts[k] !== undefined ? drafts[k] : saved ? String(saved.v) : '', saved, draft: drafts[k] !== undefined });
-    }));
-    const done = rows.filter(r => r.saved).length;
-    const opts = `<option value="">${L('នាឡិកាស្ទង់បញ្ចូលដោយដៃទាំងអស់', 'All manual meters')}</option>` + plants.map(p => `<option value="${p.id}"${p.id === _mnPlant ? ' selected' : ''}>${UI.esc(p.name)}</option>`).join('');
-    const body = rows.map((r, i) => `<tr data-i="${i}">
-        <td><strong>${UI.esc(r.x.serial)}</strong>${r.x.role ? ' · ' + UI.esc(r.x.role) : ''}<div class="muted-sm">${UI.esc(r.plant)}</div></td>
-        <td>${UI.esc(GenConf.regLabel ? GenConf.regLabel(r.reg) : r.reg)}</td>
-        <td class="ta-r">${UI.num(r.last, 2)}</td>
-        <td><input class="form-input mn-in" data-i="${i}" inputmode="decimal" value="${UI.esc(r.val)}" ${locked ? 'disabled' : ''} style="min-width:140px;text-align:right"></td>
-        <td class="ta-r" data-e="${i}">—</td><td data-c="${i}">—</td>
-        <td>${r.saved ? `<span class="badge badge-info">${L('បញ្ចូលដោយដៃ', 'Entered by hand')}</span><div class="muted-sm">${UI.esc(r.saved.by)} · ${UI.esc(r.saved.at)}</div>` : r.draft ? `<span class="badge badge-warning">${L('សេចក្តីព្រាង', 'Draft')}</span>` : '—'}</td>
-        <td><label class="btn btn-ghost btn-sm" title="${L('រូបថតផ្ទាំងនាឡិកា (ស្រេចចិត្ត)', 'Photo of the meter display (optional)')}">📷<input type="file" accept="image/*" data-ph="${i}" hidden ${locked ? 'disabled' : ''}></label><span class="muted-sm" data-phn="${i}">${r.saved && r.saved.photo ? UI.esc(r.saved.photo) : ''}</span></td>
-      </tr>`).join('');
-    return {
-      bar: false,
-      actions: `<button class="btn btn-primary btn-sm" id="mn-save" data-need="enter:gen" ${locked ? 'disabled' : ''}>${L('រក្សាទុកទាំងអស់', 'Save all')}</button>`,
-      html: `<div class="kpi-grid">
-          ${UI.kpi({ label: L('នាឡិកាស្ទង់បញ្ចូលដោយដៃ', 'Manual meters'), value: list.length, sub: UI.monthLabel(m) })}
-          ${UI.kpi({ label: L('បានបញ្ចូល', 'Entered'), value: done + ' / ' + rows.length, sub: L('អំណាន × Register', 'reading × register'), tone: done < rows.length ? 'warn' : '' })}
-        </div>` +
-        UI.card({ title: L('បញ្ចូលអំណានដោយដៃ', 'Manual entry') + ' · ' + UI.monthLabel(m),
-          right: `<select class="form-input" id="mn-plant" style="min-width:220px">${opts}</select>`,
-          body: (locked ? `<div class="alert alert-error" style="margin-bottom:8px">${L('ថាមពលចេញខែនេះបានបញ្ជាក់រួច។ ចុច «កែប្រែក្រោយបញ្ជាក់» ក្នុងការបញ្ជាក់ប្រចាំខែ ដើម្បីកែ។', 'Energy out of this month is confirmed. Use “Change after confirming” in Monthly confirmation to change it.')}</div>` : '') +
-            `<div class="muted-sm" style="margin-bottom:8px">${L('Enter៖ ទៅនាឡិកាស្ទង់បន្ទាប់ · Shift+Enter៖ ត្រឡប់ក្រោយ · F5៖ ទៅជួរមិនទាន់បញ្ចូល · បិទភ្ជាប់ (Paste) ច្រើនក្រឡាពី Excel', 'Enter: next meter · Shift+Enter: back · F5: next row not yet entered · paste many cells from Excel')}</div>` +
-            `<div class="table-wrap"><table class="data-table"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>Register</th><th class="ta-r">${L('ខែមុន', 'Last month')}</th><th>${L('ខែនេះ', 'This month')}</th><th class="ta-r">${L('ថាមពល (kWh)', 'Energy (kWh)')}</th><th>${L('ពិនិត្យ', 'Check')}</th><th>${i18n.t('status')}</th><th>${L('រូបថត', 'Photo')}</th></tr></thead>
-            <tbody>${body || `<tr><td colspan="8" class="empty-cell">${L('គ្មាននាឡិកាស្ទង់បញ្ចូលដោយដៃ', 'No manual meter')}</td></tr>`}</tbody></table></div>`,
-        }),
-      bind($c) {
-        const ins = [...$c.querySelectorAll('.mn-in')], photos = {};
-        const warnPct = 20;
-        const calc = i => {
-          const r = rows[i], raw = ins[i].value.trim(), eC = $c.querySelector(`[data-e="${i}"]`), cC = $c.querySelector(`[data-c="${i}"]`);
-          if (raw === '') { eC.textContent = '—'; cC.innerHTML = '—'; return 'empty'; }
-          const v = +raw, mult = +r.x.mult || 1;
-          if (isNaN(v) || !/^\d+(\.\d{1,2})?$/.test(raw)) { eC.textContent = '—'; cC.innerHTML = `<span class="err-txt">${L('លេខ ទសភាគយ៉ាងច្រើន ២ ខ្ទង់', 'Number, at most 2 decimals')}</span>`; return 'err'; }
-          let d = v - r.last;
-          if (d < 0) {
-            const max = GenMeter.rollover(r.x.digits, r.x.dec);
-            if (max !== null && r.last > max * 0.9) d = max - r.last + v;   /* register passed its maximum and started again from 0 */
-            else { eC.textContent = '—'; cC.innerHTML = `<span class="err-txt">${L('តិចជាងខែមុន', 'Smaller than last month')}</span>`; return 'err'; }
-          }
-          const e = d * mult; eC.textContent = UI.num(e, 2);
-          if (r.prevE > 0 && Math.abs(e - r.prevE) / r.prevE * 100 > warnPct) { cC.innerHTML = `<span class="warn-txt">${L('ប្រែប្រួលលើស ±' + warnPct + '% ធៀបខែមុន', 'Change over ±' + warnPct + '% against last month')}</span>`; return 'warn'; }
-          cC.innerHTML = `<span class="ok-txt">${L('ត្រឹមត្រូវ', 'OK')}</span>`; return 'ok';
-        };
-        const draft = () => { const all = Storage.get(_mnDraft) || {}; all[m] = {}; ins.forEach((x, i) => { const r = rows[i]; if (x.value.trim() !== (r.saved ? String(r.saved.v) : '')) all[m][r.k] = x.value.trim(); }); Storage.set(_mnDraft, all); };
-        ins.forEach((x, i) => {
-          calc(i);
-          x.addEventListener('input', () => { calc(i); draft(); });
-          x.addEventListener('keydown', ev => {
-            if (ev.key === 'Enter') { ev.preventDefault(); const n = ins[i + (ev.shiftKey ? -1 : 1)]; if (n) { n.focus(); n.select(); } }
-            else if (ev.key === 'F5') { ev.preventDefault(); const n = ins.find((y, j) => j > i && !y.value.trim()) || ins.find(y => !y.value.trim()); if (n) n.focus(); else Toast.show(L('បានបញ្ចូលគ្រប់ជួរ', 'Every row is entered'), 'success'); }
-          });
-          x.addEventListener('paste', ev => {
-            const t = (ev.clipboardData || window.clipboardData).getData('text'); const vals = t.split(/\r?\n/).map(l => l.split('\t')[0].trim().replace(/,/g, '')).filter(v => v !== '');
-            if (vals.length < 2) return; ev.preventDefault();
-            vals.forEach((v, j) => { if (ins[i + j]) { ins[i + j].value = v; calc(i + j); } }); draft();
-          });
-        });
-        $c.querySelectorAll('[data-ph]').forEach(f => f.onchange = () => { const i = +f.dataset.ph; photos[i] = f.files[0] ? f.files[0].name : ''; $c.querySelector(`[data-phn="${i}"]`).textContent = photos[i]; });
-        const ps = $c.querySelector('#mn-plant'); if (ps) ps.onchange = () => { _mnPlant = ps.value; Router.reload(); };
-        const sb = $c.querySelector('#mn-save'); if (sb) sb.onclick = () => {
-          if (GenReport.locked(m)) return;
-          const res = ins.map((x, i) => calc(i)); const bad = res.filter(r => r === 'err').length;
-          if (bad) { Toast.show(L(`មាន ${bad} ជួរពណ៌ក្រហម ត្រូវកែមុនរក្សាទុក`, `${bad} red rows to fix before saving`), 'error'); const j = res.indexOf('err'); ins[j].focus(); return; }
-          const all = Storage.get(_mnKey) || {}; all[m] = all[m] || {}; const who = (AuthService.getUser && AuthService.getUser() || {}).name || 'generation';
-          const at = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Phnom_Penh', hour12: false }).slice(0, 17); let n = 0;
-          ins.forEach((x, i) => { const v = x.value.trim(), r = rows[i]; if (v === '' || (r.saved && String(r.saved.v) === v && !photos[i])) return;
-            all[m][r.k] = { v: +v, by: who, at, src: 'hand', photo: photos[i] || (r.saved && r.saved.photo) || '' }; n++;
-            DataService.logAudit(L('បញ្ចូលអំណានដោយដៃ', 'Manual reading'), r.x.serial + ' · ' + r.reg, UI.monthLabel(m) + ' · ' + v); });
-          Storage.set(_mnKey, all); const d = Storage.get(_mnDraft) || {}; delete d[m]; Storage.set(_mnDraft, d);
-          Toast.show(L(`បានរក្សាទុក ${n} អំណាន`, `${n} readings saved`), 'success'); Router.reload();
-        };
-        const first = ins.find(y => !y.value.trim()); if (first && !locked) first.focus();
-      },
-    };
   }
 
   /* ═══ 1. Plants & meters ═══════════════════════════════ */
