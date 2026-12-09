@@ -23,10 +23,13 @@ const Chart = (() => {
 
   /* ── Line chart (multi series, negatives allowed) ─────── */
   function line(container, datasets, xLabels, { unit = '%', refLines = [], height = 220 } = {}) {
+    /* a month with no figure (null, undefined or not a number) is a gap, never drawn */
+    datasets = datasets.map(d => Object.assign({}, d, { data: xLabels.map((_, i) => Number.isFinite(d.data[i]) ? d.data[i] : null) }));
     const W = 600, H = height, padL = 44, padR = 16, padT = 16, padB = 30;
     const cw = W - padL - padR, ch = H - padT - padB;
     const vals = datasets.flatMap(d => d.data).filter(v => v !== null && v !== undefined)
       .concat(refLines.map(r => r.value));
+    if (!vals.length) vals.push(0, 1);
     const ticks = _ticks(Math.min(0, ...vals), Math.max(...vals) * 1.1);
     const yMin = ticks[0], yMax = ticks[ticks.length - 1];
     const n = xLabels.length;
@@ -64,13 +67,15 @@ const Chart = (() => {
 
   /* ── Bar chart (grouped or stacked) ────────────────────── */
   function bar(container, datasets, xLabels, { unit = '', stacked = false, height = 220 } = {}) {
+    /* a month with no figure (null, undefined or not a number) is a gap, never drawn */
+    datasets = datasets.map(d => Object.assign({}, d, { data: xLabels.map((_, i) => Number.isFinite(d.data[i]) ? d.data[i] : null) }));
     const W = 600, H = height, padL = 48, padR = 12, padT = 14, padB = 30;
     const cw = W - padL - padR, ch = H - padT - padB;
     const n = xLabels.length;
     const sums = xLabels.map((_, i) => datasets.reduce((s, d) => s + Math.max(0, d.data[i] || 0), 0));
     const maxV = stacked ? Math.max(...sums) : Math.max(...datasets.flatMap(d => d.data.filter(v => v !== null)));
     const minV = Math.min(0, ...datasets.flatMap(d => d.data.filter(v => v !== null)));
-    const ticks = _ticks(minV, maxV * 1.08);
+    const ticks = _ticks(minV, (Number.isFinite(maxV) && maxV > 0 ? maxV : 1) * 1.08);
     const yMin = ticks[0], yMax = ticks[ticks.length - 1];
     const toY = v => padT + ch - ((v - yMin) / (yMax - yMin)) * ch;
     const slot = cw / n, gw = slot * 0.62;
@@ -144,6 +149,7 @@ const Chart = (() => {
     tech = tech.map(v => ok(v) ? v : null); ntl = ntl.map(v => ok(v) ? v : null);
     const tot = tech.map((t, i) => t === null || ntl[i] === null ? null : t + ntl[i]);
     const vals = tot.filter(v => v !== null).concat(tech.filter(v => v !== null), plan !== null ? [plan] : [], ntl.filter(v => v !== null));
+    if (!vals.length) vals.push(0, 1);
     const ticks = _ticks(Math.min(0, ...vals), Math.max(...vals) * 1.15);
     const yMin = ticks[0], yMax = ticks[ticks.length - 1];
     const toX = i => padL + (n === 1 ? cw / 2 : i * cw / (n - 1));

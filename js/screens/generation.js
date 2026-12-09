@@ -1161,7 +1161,8 @@ const GenerationScreen = (() => {
     const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
     const cutoff = m + '-' + String(last).padStart(2, '0') + ' 24:00';
     if (!p.offline) return { date: cutoff, cutoff, how: 'rd_hes', off: 0 };
-    const rows = SetupData.manualRows(m).filter(r => r.dept === 'gen' && r.node === code);
+    const rows = SetupData.manualRows(m).filter(r => r.dept === 'gen' && (r.node === code || r.code === code));
+    if (!rows.length) return { date: cutoff, cutoff, how: 'rd_manual', off: 0 };   /* no meter entered by hand for this plant this month */
     if (rows.some(r => r.waiting || !r.curDate)) return { date: null, cutoff, how: 'rd_manual', waiting: true };
     const date = rows.map(r => r.curDate).sort()[0];
     return { date, cutoff, how: 'rd_manual', off: last - +date.slice(8, 10) };

@@ -113,7 +113,7 @@ const DashboardScreen = (() => {
     const v = vals.filter(x => x !== null && !isNaN(x));
     if (v.length < 2) return '';
     const lo = Math.min(...v), hi = Math.max(...v), W = 120, H = 32;
-    const pts = vals.map((x, i) => x === null ? null : [i / (vals.length - 1) * W, H - 3 - (hi === lo ? .5 : (x - lo) / (hi - lo)) * (H - 6)]).filter(Boolean);
+    const pts = vals.map((x, i) => x === null || x === undefined || isNaN(x) ? null : [i / (vals.length - 1) * W, H - 3 - (hi === lo ? .5 : (x - lo) / (hi - lo)) * (H - 6)]).filter(Boolean);
     const d = 'M' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' L');
         return `<svg class="db-spark ${cls || ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}"/></svg>`;
   }
