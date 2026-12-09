@@ -132,7 +132,7 @@ const GridFlow = (() => {
           { title: '', html: go('/gen/energy-out', L('មើលថាមពលចេញ', 'Open energy out')) + ' ' + go('/gen/plants', L('មើលរោងចក្រ', 'Open plants')) }] }),
       meters: () => ({ id: L('នាឡិកាស្ទង់ Main / Backup', 'Main / Backup meters'), sub: m,
         kpis: [{ label: 'Main', value: UI.num(GenMeter.list().filter(x => x.plantId && x.role === 'Main').length) }, { label: 'Backup', value: UI.num(GenMeter.list().filter(x => x.plantId && x.role === 'Backup').length) }, { label: L('កម្រិតជូនដំណឹង', 'Alert threshold'), value: '0.4%' }],
-        sections: [{ title: L('ច្បាប់', 'Rules'), html: kv([
+        sections: [{ title: L('គោលការណ៍', 'Rules'), html: kv([
           [L('ផ្គូ', 'Pairing'), L('Main និង Backup នៅខ្សែបណ្តាញដដែល តាមលេខកូដស្រង់អំណាននីមួយៗ', 'Main and Backup on the same line, for each reading code')],
           [L('ជូនដំណឹង', 'Alert'), L('ពេលខុសគ្នាលើស 0.4% និង kWh អប្បបរមា', 'When over 0.4% apart and over the minimum kWh')],
           [L('Main គ្មានទិន្នន័យ', 'Main has no data'), L('ប្រើ Backup «ពី Backup»', 'Use Backup, “from Backup”')]]) },
@@ -151,7 +151,7 @@ const GridFlow = (() => {
         sections: [{ title: L('ប្រភព', 'Source'), html: kv([[L('ថាមពលលក់', 'Energy sold'), L('ពីប្រព័ន្ធ Billing ក្រោយបិទវិក្កយបត្រប្រចាំខែ', 'From billing, after the monthly bills')]]) }] }),
       ds: () => ({ id: 'A(DS) · ' + L('ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV', 'Direct supply 22/35 kV'), sub: m,
         kpis: [{ label: 'A(DS)', value: g(b.direct) + ' GWh', color: C.ds }, { label: L('ចំណែកក្នុង A', 'Share of A'), value: b.A ? UI.num(b.direct / b.A * 100, 1) + '%' : '—' }],
-        sections: [{ title: L('ច្បាប់', 'Rules'), html: kv([[L('វាស់', 'Measured'), L('នាឡិកាស្ទង់ខ្សែប្រភេទ «ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV» ក្នុងទម្រង់រោងចក្រ', 'Meters on lines of type “direct supply 22/35 kV” in the plant form')], ['L1', L('ដកចេញ', 'Taken out')], ['L3', L('បូកចូលវិញ', 'Added back')]]) }] }),
+        sections: [{ title: L('គោលការណ៍', 'Rules'), html: kv([[L('វាស់', 'Measured'), L('នាឡិកាស្ទង់ខ្សែប្រភេទ «ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV» ក្នុងទម្រង់រោងចក្រ', 'Meters on lines of type “direct supply 22/35 kV” in the plant form')], ['L1', L('ដកចេញ', 'Taken out')], ['L3', L('បូកចូលវិញ', 'Added back')]]) }] }),
     };
     if (!D[key]) return;
     const bd = UI.detailModal(D[key]());
