@@ -151,6 +151,8 @@ const MeterScreen = (() => {
   const entryDepts = () => ['gen', 'trn'].filter(d => Access.can('enter', d));
   /* a reading shown with the meter's own reading digits and decimals (e.g. 00000000.00) when the meter sets them */
   const rd = (r, v) => { if (v === null || v === undefined || isNaN(v)) return '—'; if (!r || !r.digits) return UI.num(v, 2); const [ip, fp = ''] = (+v).toFixed(r.dec || 0).split('.'); return ip.padStart(r.digits, '0') + (r.dec ? '.' + fp : ''); };
+  /* reading time: the current date and time by default (local time) */
+  const _nowLocal = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
   const srcLine = r => r.waiting ? '' : `<div class="sub-date">${r.src === 'import' ? i18n.t('mn_src_import') + ' · ' : ''}${i18n.t('mn_entered_by', { who: UI.esc(r.by || '—'), at: r.at || '—' })}</div>`;
 
   function _manualL12() {
@@ -228,7 +230,7 @@ const MeterScreen = (() => {
         <div class="form-group" id="mf-reason-g"><label class="form-label">${i18n.t('reason')} <span class="req">*</span></label><input class="form-input" id="mf-reason"></div>
         <div class="form-row">
           <div class="form-group"><label class="form-label">${i18n.t('mn_reader')} <span class="req">*</span></label><input class="form-input" id="mf-reader" value="${UI.esc(me)}"></div>
-          <div class="form-group"><label class="form-label">${i18n.t('mn_when')}</label><input class="form-input" id="mf-date" type="datetime-local" value="${end}T23:59"></div>
+          <div class="form-group"><label class="form-label">${i18n.t('mn_when')}</label><input class="form-input" id="mf-date" type="datetime-local" value="${_nowLocal()}"></div>
         </div>
         <div class="mf-saved" id="mf-saved" hidden></div>
         <div class="mf-keys"><span><kbd>Enter</kbd> ${L('រក្សាទុក និងទៅបន្ទាប់', 'save and next')}</span><span><kbd>Shift</kbd>+<kbd>Enter</kbd> ${L('ត្រឡប់ក្រោយ', 'back')}</span><span><kbd>Alt</kbd>+<kbd>↓</kbd> ${L('ទៅដែលមិនទាន់បញ្ចូល', 'next not entered')}</span><span><kbd>Esc</kbd> ${L('បិទ', 'close')}</span></div>
@@ -497,7 +499,7 @@ const MeterScreen = (() => {
       fields: [
         { id: 'prev', label: i18n.t('mn_prev'), type: 'static', value: rd(r, r.prev) + ' · ' + r.prevDate },
         { id: 'value', label: i18n.t('mn_cur') + ' 24:00 (kWh register)', type: 'number', step: '0.01', half: true, value: r.cur === null ? '' : r.cur },
-        { id: 'date', label: i18n.t('mn_when'), type: 'datetime-local', half: true, value: end },
+        { id: 'date', label: i18n.t('mn_when'), type: 'datetime-local', half: true, value: _nowLocal() },
         { id: 'mult', label: i18n.t('mp_mult'), type: 'static', value: '×' + UI.num(r.mult) + ' · CT ' + r.ct },
         { id: 'by', label: i18n.t('mn_by'), half: true, value: (AuthService.getUser() || {}).name || '' },
         { id: 'reason', label: i18n.t('reason'), half: true, value: r.waiting ? L('ស្រង់លេខនៅនឹងកន្លែង', 'Read on site') : '' },
