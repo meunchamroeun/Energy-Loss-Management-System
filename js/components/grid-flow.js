@@ -128,7 +128,7 @@ const GridFlow = (() => {
           [L('ថាមពលចេញ', 'Energy out'), L('Export − Import − ថាមពលប្រើក្នុងរោងចក្រ − Wheeling តាមរូបមន្តរោងចក្រ', 'Export − Import − auxiliary − wheeling, by the plant formula')],
           [L('ថាមពលតេស្ត', 'Test energy'), L('ដកចេញ', 'Taken out')],
           [L('ថាមពលមុន COD', 'Energy before COD'), L('បង្ហាញដាច់ដោយឡែក ព្រោះតម្លៃភ្លើងខុសគ្នា', 'Shown separately, because the tariff differs')],
-          [L('ប្រគល់ទៅ', 'Handed to'), L('នាយកដ្ឋានបញ្ជូន (កម្រិត L1) ពេលបញ្ជាក់', 'Transmission Dept (level L1) on confirmation')]]) },
+          [L('ប្រគល់ទៅ', 'Handed to'), L('នាយកដ្ឋានបញ្ជូន (កម្រិត L1) ពេលផ្ទៀងផ្ទាត់', 'Transmission Dept (level L1) on confirmation')]]) },
           { title: '', html: go('/gen/energy-out', L('មើលថាមពលចេញ', 'Open energy out')) + ' ' + go('/gen/plants', L('មើលរោងចក្រ', 'Open plants')) }] }),
       meters: () => ({ id: L('នាឡិកាស្ទង់ Main / Backup', 'Main / Backup meters'), sub: m,
         kpis: [{ label: 'Main', value: UI.num(GenMeter.list().filter(x => x.plantId && x.role === 'Main').length) }, { label: 'Backup', value: UI.num(GenMeter.list().filter(x => x.plantId && x.role === 'Backup').length) }, { label: L('កម្រិតជូនដំណឹង', 'Alert threshold'), value: '0.4%' }],

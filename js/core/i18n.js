@@ -170,6 +170,7 @@ const i18n = (() => {
     cf_not_ready:       { en: 'Data not complete',                   km: 'ទិន្នន័យមិនទាន់គ្រប់' },
     cf_confirm_btn:     { en: 'Confirm month',                       km: 'បញ្ជាក់ខែ' },
     cf_confirmed_by:    { en: 'Confirmed by {{who}} on {{date}}',     km: 'បញ្ជាក់ដោយ {{who}} ថ្ងៃ {{date}}' },
+    gen_verified_by:    { en: 'Verified by {{who}} on {{date}}',      km: 'ផ្ទៀងផ្ទាត់ដោយ {{who}} ថ្ងៃ {{date}}' },
 
     /* ── Dashboard ───────────────────────────────────────── */
     dash_title:         { en: 'Energy balance · Dashboard',          km: 'Energy balance · Dashboard' },
@@ -284,9 +285,9 @@ const i18n = (() => {
     import_term:        { en: 'Import',                              km: 'Import' },
     aux_term:           { en: 'Auxiliary',                           km: 'Auxiliary' },
     wheeling_term:      { en: 'Wheeling',                            km: 'Wheeling' },
-    gen_confirm_q:      { en: 'Confirm energy out of all plants for {{month}} and hand it to Transmission?', km: 'បញ្ជាក់ថាមពលចេញនៃរោងចក្រទាំងអស់ សម្រាប់ {{month}} ហើយប្រគល់ទៅប្រព័ន្ធបញ្ជូន?' },
+    gen_confirm_q:      { en: 'Confirm energy out of all plants for {{month}} and hand it to Transmission?', km: 'ផ្ទៀងផ្ទាត់ថាមពលចេញនៃរោងចក្រទាំងអស់ សម្រាប់ {{month}} ហើយប្រគល់ទៅប្រព័ន្ធបញ្ជូន?' },
     gen_confirm_block:  { en: 'Open Main/Backup alerts or estimated values must be reviewed first.', km: 'ត្រូវពិនិត្យការជូនដំណឹង Main/Backup ដែលនៅបើក ឬតម្លៃប៉ាន់ស្មាន ជាមុនសិន។' },
-    gen_confirmed:      { en: 'Energy out confirmed and handed to Transmission', km: 'បានបញ្ជាក់ថាមពលចេញ ហើយប្រគល់ទៅប្រព័ន្ធបញ្ជូន' },
+    gen_confirmed:      { en: 'Energy out confirmed and handed to Transmission', km: 'បានផ្ទៀងផ្ទាត់ថាមពលចេញ ហើយប្រគល់ទៅប្រព័ន្ធបញ្ជូន' },
     plan_vs_actual:     { en: 'Plan vs actual',                      km: 'ផែនការធៀបជាក់ស្តែង' },
     saved_ok:           { en: 'Saved',                               km: 'បានរក្សាទុក' },
   };
