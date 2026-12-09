@@ -1197,3 +1197,7 @@ html[data-motion="off"] .g2-flow { stroke-dasharray: none; opacity: .5; }
 .mf-code { font-weight: 600; color: var(--c-primary, #1f6f9c); margin-left: 4px; }
 .mf-read2 { margin-top: 0; }
 .mf-read2 .mf-mult-ro { justify-content: center; background: var(--c-surface-2, #f3f4f6); border-radius: 8px; color: var(--c-muted, #667085); }
+
+/* compare Main and Backup: one card per reading code */
+.sw-card { border: 1px solid var(--c-border-2, #e4e7ec); border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: var(--c-surface, #fff); }
+.sw-card-h { font-weight: 600; margin-bottom: 6px; color: var(--c-primary, #1f6f9c); }

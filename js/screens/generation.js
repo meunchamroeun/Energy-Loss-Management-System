@@ -661,7 +661,7 @@ const GenerationScreen = (() => {
       <div class="modal-body">
         <div id="sw-err"></div>
         <div class="form-group"><label class="form-label">${i18n.t('plant')} <span class="req">*</span></label><select class="form-input" id="sw-plant"><option value="">—</option>${plants.map(p => `<option value="${p.id}"${p.id === pid0 ? ' selected' : ''}>${UI.esc(p.name)}</option>`).join('')}</select></div>
-        <div class="sw-step"><span>${L('ប្រៀបធៀប', 'Compare')}</span><span class="sw-reg"><label class="muted-sm">${L('លេខកូដស្រង់អំណាន', 'Reading code')}</label><select class="form-input" id="sw-reg"><option value="2.8.0">kWh · 2.8.0 · Export</option><option value="1.8.0">kWh · 1.8.0 · Import</option></select></span></div>
+        <div class="sw-step"><span>${L('នាឡិកាស្ទង់', 'Meters')}</span></div>
         <div id="sw-list"></div>
       </div>
       <div class="modal-footer"><button class="btn btn-primary" data-x>${L('បិទ', 'Close')}</button></div></div>`;
@@ -674,21 +674,33 @@ const GenerationScreen = (() => {
       const ms = pid ? GenMeter.byPlant(pid).filter(m => okPts.includes(GenMeter.ptKey(m))) : [];
       if (!pid) { $('#sw-list').innerHTML = `<div class="muted-sm">${L('ជ្រើសរោងចក្រសិន', 'Choose the plant first')}</div>`; return; }
       const used = id => rows.some(r => r.id === id);
-      $('#sw-list').innerHTML = `<table class="pc-table pr-edit sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទីបច្ចុប្បន្ន', 'Role now')}</th><th class="ta-r">kWh</th><th class="ta-r">${L('ខុសពី Main %', 'vs Main %')}</th><th></th></tr></thead><tbody>` +
-        rows.map((r, i) => { const m = GenMeter.find(r.id), reg = $('#sw-reg').value;
-          const cur = m && ms.find(x => GenMeter.ptKey(x) === GenMeter.ptKey(m) && x.role === 'Main'), f = m && cur && m.id !== cur.id && (cur.regs || []).includes(reg) && (m.regs || []).includes(reg) ? _cmpFig(mo, pid, cur, m, reg) : null;
-          const own = m && cur && m.id === cur.id ? (ms.find(x => GenMeter.ptKey(x) === GenMeter.ptKey(m) && x.role === 'Backup') || null) : null, fo = own ? _cmpFig(mo, pid, cur, own, reg) : null;
-          const kwh = f ? UI.kwh(f.backup) : fo ? UI.kwh(fo.main) : '—';
-          const vs = f ? `<span class="${f.over ? 'err-txt' : ''}">${UI.num(f.diff, 2)}%</span> ${f.over ? `<span class="badge badge-error">${L('លើស 0.4%', 'Over 0.4%')}</span>` : `<span class="badge badge-success">≤ 0.4%</span>`}` : m && cur && m.id === cur.id ? '<span class="muted-sm">Main</span>' : '—';
-          return `<tr><td><select class="form-input" data-sw-m="${i}"><option value="">—</option>${ms.filter(x => x.id === r.id || !used(x.id)).map(x => `<option value="${x.id}"${x.id === r.id ? ' selected' : ''}>${UI.esc(x.serial)} · ${UI.esc(x.brand || '')}</option>`).join('')}</select></td>
-            <td class="muted-sm">${m ? GenMeter.pointName(GenMeter.ptKey(m)) : '—'}</td><td>${m ? m.role : '—'}</td><td class="ta-r num">${kwh}</td><td class="ta-r">${vs}</td>
-            <td>${rows.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm pc-del" data-sw-del="${i}">✕</button>` : ''}</td></tr>`; }).join('') + '</tbody></table>' +
-        (ms.some(x => !used(x.id)) ? `<button type="button" class="btn btn-ghost btn-sm" data-sw-add style="margin-top:8px">${UI.icon('plus')} ${L('បន្ថែមនាឡិកាស្ទង់', 'Add a meter')}</button>` : `<div class="muted-sm" style="margin-top:8px">${L('នាឡិកាស្ទង់ទាំងអស់របស់រោងចក្រនេះ ត្រូវបានជ្រើសរួចហើយ', 'All meters of this plant are already picked')}</div>`);
+      /* 1 pick the meters; 2 one card per reading code they have (kWh and kVar), each comparing Main and Backup on that code */
+      const pickRows = rows.map((r, i) => { const m = GenMeter.find(r.id);
+        return `<tr><td><select class="form-input" data-sw-m="${i}"><option value="">—</option>${ms.filter(x => x.id === r.id || !used(x.id)).map(x => `<option value="${x.id}"${x.id === r.id ? ' selected' : ''}>${UI.esc(x.serial)} · ${UI.esc(x.brand || '')}</option>`).join('')}</select></td>
+          <td class="muted-sm">${m ? GenMeter.pointName(GenMeter.ptKey(m)) : '—'}</td><td>${m ? m.role : '—'}</td><td class="muted-sm">${m ? (m.regs || []).join(', ') : ''}</td>
+          <td>${rows.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm pc-del" data-sw-del="${i}">✕</button>` : ''}</td></tr>`; }).join('');
+      const sel = rows.map(r => GenMeter.find(r.id)).filter(Boolean);
+      const order = GenConf.regs().map(x => x.code), codes = [...new Set(sel.flatMap(m => m.regs || []))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+      const card = c => {
+        const unit = (GenConf.reg(c) || {}).unit || 'kWh';
+        const lines = sel.filter(m => (m.regs || []).includes(c)).map(m => {
+          const cur = ms.find(x => GenMeter.ptKey(x) === GenMeter.ptKey(m) && x.role === 'Main' && (x.regs || []).includes(c));
+          const f = cur && m.id !== cur.id ? _cmpFig(mo, pid, cur, m, c) : null;
+          const own = cur && m.id === cur.id ? (ms.find(x => GenMeter.ptKey(x) === GenMeter.ptKey(m) && x.role === 'Backup' && (x.regs || []).includes(c)) || null) : null, fo = own ? _cmpFig(mo, pid, cur, own, c) : null;
+          const val = f ? UI.kwh(f.backup) : fo ? UI.kwh(fo.main) : '—';
+          const vs = f ? `<span class="${f.over ? 'err-txt' : ''}">${UI.num(f.diff, 2)}%</span> ${f.over ? `<span class="badge badge-error">${L('លើស 0.4%', 'Over 0.4%')}</span>` : `<span class="badge badge-success">≤ 0.4%</span>`}` : cur && m.id === cur.id ? '<span class="muted-sm">Main</span>' : `<span class="muted-sm">${L('គ្មាន Main លើលេខកូដនេះ', 'no Main on this code')}</span>`;
+          return `<tr><td><strong>${UI.esc(m.serial)}</strong> · ${UI.esc(m.brand || '')}</td><td class="muted-sm">${GenMeter.pointName(GenMeter.ptKey(m))}</td><td>${m.role}</td><td class="ta-r num">${val}</td><td class="ta-r">${vs}</td></tr>`;
+        }).join('');
+        return `<div class="sw-card"><div class="sw-card-h">${UI.esc(GenConf.regLabel(c))}</div><table class="pc-table sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទីបច្ចុប្បន្ន', 'Role now')}</th><th class="ta-r">${unit}</th><th class="ta-r">${L('ខុសពី Main %', 'vs Main %')}</th></tr></thead><tbody>${lines}</tbody></table></div>`;
+      };
+      $('#sw-list').innerHTML = `<table class="pc-table pr-edit sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទីបច្ចុប្បន្ន', 'Role now')}</th><th>Register</th><th></th></tr></thead><tbody>${pickRows}</tbody></table>` +
+        (ms.some(x => !used(x.id)) ? `<button type="button" class="btn btn-ghost btn-sm" data-sw-add style="margin-top:8px">${UI.icon('plus')} ${L('បន្ថែមនាឡិកាស្ទង់', 'Add a meter')}</button>` : `<div class="muted-sm" style="margin-top:8px">${L('នាឡិកាស្ទង់ទាំងអស់របស់រោងចក្រនេះ ត្រូវបានជ្រើសរួចហើយ', 'All meters of this plant are already picked')}</div>`) +
+        (codes.length ? `<div class="sw-step" style="margin-top:14px"><span>${L('ប្រៀបធៀបតាមលេខកូដស្រង់អំណាន', 'Compare by reading code')}</span></div>${codes.map(card).join('')}` : '');
       bd.querySelectorAll('[data-sw-m]').forEach(el => el.onchange = () => { rows[+el.dataset.swM] = { id: el.value, role: '' }; draw(); });
             bd.querySelectorAll('[data-sw-del]').forEach(el => el.onclick = () => { rows.splice(+el.dataset.swDel, 1); draw(); });
       const ad = bd.querySelector('[data-sw-add]'); if (ad) ad.onclick = () => { rows.push({ id: '', role: '' }); draw(); };
     };
-    $('#sw-plant').onchange = () => { rows = [{ id: '', role: '' }]; draw(); }; $('#sw-reg').onchange = draw; draw();
+    $('#sw-plant').onchange = () => { rows = [{ id: '', role: '' }]; draw(); }; draw();
     $('[data-x]').onclick = () => bd.remove();
   }
 
