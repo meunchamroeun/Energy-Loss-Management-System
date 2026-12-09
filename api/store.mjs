@@ -6,7 +6,10 @@
 import { neon } from '@neondatabase/serverless';
 
 const KEY_RE = /^[A-Za-z0-9_\-:.|]{1,200}$/;
-const json = (code, body) => new Response(JSON.stringify(body), { status: code, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+/* the Netlify deploy preview may send its saved data once, to move it here */
+const CORS = { 'access-control-allow-origin': 'https://deploy-preview-1--elms-ui-prototype.netlify.app', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type' };
+const json = (code, body) => new Response(JSON.stringify(body), { status: code, headers: Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store' }, CORS) });
+export function OPTIONS() { return new Response(null, { status: 204, headers: CORS }); }
 const db = () => (process.env.DATABASE_URL ? neon(process.env.DATABASE_URL) : null);
 
 export async function GET() {
