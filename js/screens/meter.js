@@ -369,7 +369,7 @@ const MeterScreen = (() => {
     }
     setDept(r.dept);
     SearchKit.searchSelect($('mf-node'));
-    setNode(r.node); setMeter(r.key);
+    { const k0 = r.key; setNode(r.node); setMeter(k0); }   /* open on the meter clicked, not the first one waiting at that location */
     $('mf-dept').onchange = () => { setDept($('mf-dept').value); setNode(nodes($('mf-dept').value)[0]); };
     $('mf-node').onchange = () => setNode($('mf-node').value);
     $('mf-key').onchange = () => setMeter($('mf-key').value);
