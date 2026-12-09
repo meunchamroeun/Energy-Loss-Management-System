@@ -25,7 +25,7 @@ i18n.add({
   nv_cabin:       { en: 'Cabin Loss',            km: 'Loss កាប៊ីន' },
   nv_levels:      { en: 'Loss Levels',           km: 'កម្រិត Loss' },
   nv_tlntl:       { en: 'TL & NTL',              km: 'TL និង NTL' },
-  nv_confirm:     { en: 'Period Confirmation',   km: 'ការបញ្ជាក់ប្រចាំខែ' },
+  nv_confirm:     { en: 'Period Confirmation',   km: 'ការផ្ទៀងផ្ទាត់ប្រចាំខែ' },
   nv_tree:        { en: 'Network Tree',          km: 'មែកធាងបណ្តាញ' },
   nv_stations:    { en: 'Substations & Feeders', km: 'អនុស្ថានីយ៍ និង Feeder' },
   nv_alerts:      { en: 'Alerts',                km: 'ការជូនដំណឹង' },

@@ -34,12 +34,12 @@ i18n.add({
   tl_method:      { en: 'TL is estimated from line lengths, conductor types and transformer sizes. NTL = total loss − TL, shown as an estimate.', km: 'TL ប៉ាន់ស្មានពីប្រវែងខ្សែ ប្រភេទខ្សែ និងទំហំត្រង់ស្វូ។ NTL = Loss សរុប − TL ហើយបង្ហាញជាតម្លៃប៉ាន់ស្មាន។' },
   ntl_review:     { en: 'NTL below zero: review the period and the meters', km: 'NTL តិចជាងសូន្យ៖ ពិនិត្យរយៈពេល និងនាឡិកាស្ទង់' },
   ntl_cabins:     { en: 'Cabins with the highest estimated NTL', km: 'កាប៊ីនដែល NTL ប៉ាន់ស្មានខ្ពស់បំផុត' },
-  cf_matrix:      { en: 'Confirmation by month and department', km: 'ការបញ្ជាក់តាមខែ និងនាយកដ្ឋាន' },
-  cf_check:       { en: 'Checks before confirming',             km: 'ការពិនិត្យមុនបញ្ជាក់' },
-  cf_locked:      { en: 'Confirmed',     km: 'បានបញ្ជាក់' },
+  cf_matrix:      { en: 'Confirmation by month and department', km: 'ការផ្ទៀងផ្ទាត់តាមខែ និងនាយកដ្ឋាន' },
+  cf_check:       { en: 'Checks before confirming',             km: 'ការពិនិត្យមុនផ្ទៀងផ្ទាត់' },
+  cf_locked:      { en: 'Confirmed',     km: 'បានផ្ទៀងផ្ទាត់' },
   cf_request:     { en: 'Reopen',                       km: 'បើកវិញ' },
   cf_request_msg: { en: 'Reason for reopening. It is written to the audit log.', km: 'មូលហេតុនៃការបើកវិញ។ កត់ក្នុង Audit log។' },
-  cf_requested:   { en: 'Reopened · confirm again',     km: 'បានបើកវិញ · ត្រូវបញ្ជាក់ម្តងទៀត' },
+  cf_requested:   { en: 'Reopened · confirm again',     km: 'បានបើកវិញ · ត្រូវផ្ទៀងផ្ទាត់ម្តងទៀត' },
   cf_go:          { en: 'Open',                                 km: 'បើក' },
   cf_order:       { en: 'Order of work each month',             km: 'លំដាប់ការងារប្រចាំខែ' },
   audit_recent:   { en: 'Recent activity',                      km: 'សកម្មភាពថ្មីៗ' },
@@ -133,7 +133,7 @@ const BalanceScreen = (() => {
           body: UI.table([{ label: 'Loss' }, { label: L('ពី → ទៅ', 'From → to') }, { label: i18n.t('department') },
             { label: i18n.t('energy_in') + ' (GWh)', align: 'r' }, { label: i18n.t('energy_out') + ' (GWh)', align: 'r' }, { label: 'Loss', align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('status') }], lv),
           cls: 'mb-md' }) +
-        UI.card({ title: i18n.t('monthly_table'), sub: L('ចុចខែ ដើម្បីមើល · ', 'Click a month to open it · ') + UI.icon('check', { cls: 'ic-inline' }) + L(' = បានបញ្ជាក់ (ផលិតកម្ម · បញ្ជូន · ចែកចាយ)', ' = confirmed (Generation · Transmission · Distribution)'),
+        UI.card({ title: i18n.t('monthly_table'), sub: L('ចុចខែ ដើម្បីមើល · ', 'Click a month to open it · ') + UI.icon('check', { cls: 'ic-inline' }) + L(' = បានផ្ទៀងផ្ទាត់ (ផលិតកម្ម · បញ្ជូន · ចែកចាយ)', ' = confirmed (Generation · Transmission · Distribution)'),
           body: UI.table([{ label: i18n.t('month') }, { label: L('ថាមពលចេញ (GWh)', 'Energy out (GWh)'), align: 'r' }, { label: i18n.t('nm_l1'), align: 'r' }, { label: i18n.t('nm_l2'), align: 'r' }, { label: i18n.t('dash_kpi_trn'), align: 'r' },
             { label: i18n.t('dash_kpi_dst'), align: 'r' }, { label: i18n.t('status') }, { label: i18n.t('pg_bal_confirm') }], mrows) }),
       bind($c) {
@@ -262,8 +262,8 @@ const BalanceScreen = (() => {
       [L('ក្នុងខែ', 'During the month'), 'HES, EDC‑ICT', L('Load Profile និងអំណានចូល OMMD', 'Load profile and readings come into OMMD')],
       [L('ថ្ងៃស្រង់លេខ', 'Reading day'), L('បុគ្គលិករោងចក្រ និង GS', 'Plant and GS staff'), L('បញ្ចូលអំណាននាឡិកាស្ទង់ Offline', 'Enter readings of offline meters')],
       [L('ចុងខែ ២៤:០០', 'Month end 24:00'), 'Oone Billing', L('ចេញវិក្កយបត្រស្វ័យប្រវត្តិ', 'Automatic billing')],
-      [L('ក្រោយចុងខែ', 'After month end'), i18n.t('role_gen'), L('បញ្ជាក់ថាមពលចេញពីរោងចក្រ', 'Confirm energy out of plants')],
-      [L('ក្រោយចុងខែ', 'After month end'), i18n.t('role_trn'), L('បញ្ជាក់ថាមពលនៅអនុស្ថានីយ៍ និង Loss បញ្ជូន', 'Confirm substation energy and transmission loss')],
+      [L('ក្រោយចុងខែ', 'After month end'), i18n.t('role_gen'), L('ផ្ទៀងផ្ទាត់ថាមពលចេញពីរោងចក្រ', 'Confirm energy out of plants')],
+      [L('ក្រោយចុងខែ', 'After month end'), i18n.t('role_trn'), L('ផ្ទៀងផ្ទាត់ថាមពលនៅអនុស្ថានីយ៍ និង Loss បញ្ជូន', 'Confirm substation energy and transmission loss')],
       [L('ក្រោយ Upload', 'After the upload'), i18n.t('role_dst'), L('Loss Feeder កាប៊ីន និងត្រង់ស្វូ', 'Feeder, cabin and transformer loss')],
       [L('ចុងវដ្ត', 'End of cycle'), L('ខេត្ត ថ្នាក់ដឹកនាំ', 'Provinces, management'), L('ការជូនដំណឹងទៅខេត្ត · Dashboard', 'Alerts to provinces · Dashboard')],
     ];
@@ -283,7 +283,7 @@ const BalanceScreen = (() => {
         $c.querySelectorAll('[data-go]').forEach(b2 => b2.onclick = () => Router.go(b2.dataset.go));
         $c.querySelectorAll('[data-m]').forEach(a => a.onclick = () => { DataService.setMonth(a.dataset.m); Router.reload(); });
         const $d = $c.querySelector('[data-cfdst]');
-        if ($d) $d.onclick = () => Modal.confirm({ title: i18n.t('cf_confirm_btn'), message: L(`បញ្ជាក់ Loss ចែកចាយ សម្រាប់ ${UI.monthLabel(m)}?`, `Confirm distribution loss for ${UI.monthLabel(m)}?`), confirmText: i18n.t('confirm'),
+        if ($d) $d.onclick = () => Modal.confirm({ title: i18n.t('cf_confirm_btn'), message: L(`ផ្ទៀងផ្ទាត់ Loss ចែកចាយ សម្រាប់ ${UI.monthLabel(m)}?`, `Confirm distribution loss for ${UI.monthLabel(m)}?`), confirmText: i18n.t('confirm'),
           onConfirm: () => { const u = AuthService.getUser(); DataService.setConfirmed(m, 'dst', u ? u.name : 'role_dst'); DataService.logAudit(i18n.t('pg_bal_confirm'), i18n.t('role_dst'), UI.monthLabel(m)); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload(); } });
         $c.querySelectorAll('[data-req]').forEach(b2 => b2.onclick = () => UI.prompt({ title: i18n.t('cf_request') + ' · ' + UI.deptLabel(b2.dataset.req) + ' · ' + UI.monthLabel(m),
           message: i18n.t('cf_request_msg'), confirmText: i18n.t('cf_request'),

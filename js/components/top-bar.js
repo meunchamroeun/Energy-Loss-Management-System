@@ -13,7 +13,7 @@ i18n.add({
   wn_2:       { en: 'Network tree GS → Feeder → Cabin → customers', km: 'មែកធាងបណ្តាញ GS → Feeder → កាប៊ីន → អតិថិជន' },
   wn_3:       { en: 'System configuration hub: network, meters, thresholds, users & roles, audit log', km: 'ទំព័រការកំណត់ប្រព័ន្ធ៖ បណ្តាញ នាឡិកាស្ទង់ កម្រិតជូនដំណឹង អ្នកប្រើ និងតួនាទី Audit log' },
   wn_4:       { en: 'Rights from Users & roles apply to menus and buttons', km: 'សិទ្ធិពី អ្នកប្រើ និងតួនាទី អនុវត្តលើ Menu និងប៊ូតុង' },
-  wn_5:       { en: 'Energy balance: five levels, TL and NTL, monthly confirmation', km: 'តុល្យភាពថាមពល៖ ៥ កម្រិត TL និង NTL ការបញ្ជាក់ប្រចាំខែ' },
+  wn_5:       { en: 'Energy balance: five levels, TL and NTL, monthly confirmation', km: 'តុល្យភាពថាមពល៖ ៥ កម្រិត TL និង NTL ការផ្ទៀងផ្ទាត់ប្រចាំខែ' },
   wn_6:       { en: 'Setup, meter data and billing data pages', km: 'ទំព័រ ការកំណត់ ទិន្នន័យនាឡិកាស្ទង់ និងទិន្នន័យ Billing' },
 });
 

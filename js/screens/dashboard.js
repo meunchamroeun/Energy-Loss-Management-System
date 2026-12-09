@@ -144,7 +144,7 @@ const DashboardScreen = (() => {
         badge: t.dstPct === null ? '' : `<span class="db-kpi-badge ${over ? 'bad' : 'ok'}">${over ? i18n.t('db_over_plan') : i18n.t('db_on_plan')}</span>`,
         sub: t.dstPct === null ? i18n.t('db_no_dst') : `${L('ផែនការ', 'Plan')} ${PLAN_TXT()}`,
         bar: t.dstPct === null ? 0 : t.dstPct / 10 * 100, mark: PLAN_V() / 10 * 100 }),
-      card(4, { key: 'cov', label: L('ភាពពេញលេញទិន្នន័យ', 'Data completeness'), color: '#7C3AED', value: covPct, dec: 0, unit: '%', sub: `${L('នាឡិកាស្ទង់ HES', 'meters on HES')} ${cov.h}/${cov.n} · ${L('បានបញ្ជាក់', 'confirmed')} ${nConf}/${DataService.DEPTS.length}`, bar: covPct }),
+      card(4, { key: 'cov', label: L('ភាពពេញលេញទិន្នន័យ', 'Data completeness'), color: '#7C3AED', value: covPct, dec: 0, unit: '%', sub: `${L('នាឡិកាស្ទង់ HES', 'meters on HES')} ${cov.h}/${cov.n} · ${L('បានផ្ទៀងផ្ទាត់', 'confirmed')} ${nConf}/${DataService.DEPTS.length}`, bar: covPct }),
     ].join('');
   }
 
@@ -157,7 +157,7 @@ const DashboardScreen = (() => {
         <div class="db-rail-body"><div class="db-rail-where">${UI.esc(a.where)}</div><div class="db-rail-meta">${UI.deptChip(a.dept)} ${i18n.L(a.type_km, a.type_en)}</div></div>
         <div class="db-rail-val">${a.pct === null ? '' : UI.num(a.pct, 2) + '%'}<div class="db-rail-kwh">${a.kwh === null ? '' : UI.num(a.kwh) + ' kWh'}</div></div></div>`).join('')}
       ${conf.map((d, i) => `<div class="db-rail-row" style="--i:${alerts.length + i}"><span class="db-rail-dot warn"></span>
-        <div class="db-rail-body"><div class="db-rail-where">${UI.deptLabel(d)}</div><div class="db-rail-meta">${L('មិនទាន់បញ្ជាក់ខែ', 'Month not confirmed')}</div></div>
+        <div class="db-rail-body"><div class="db-rail-where">${UI.deptLabel(d)}</div><div class="db-rail-meta">${L('មិនទាន់ផ្ទៀងផ្ទាត់ខែ', 'Month not confirmed')}</div></div>
         <div class="db-rail-val"><span class="badge badge-warning">${cf[d].state === 'pending' ? i18n.t('cf_pending') : i18n.t('cf_not_ready')}</span></div></div>`).join('')}
       ${Access.canRoute('/bal/confirm') ? `<div class="card-action db-rail-more" data-go="/bal/confirm">${i18n.t('details')} →</div>` : ''}</div>`;
   }

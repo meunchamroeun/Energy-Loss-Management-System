@@ -101,7 +101,7 @@ const ModuleTop = (() => {
         UI.kpi({ icon: 'zap', label: i18n.t('mt_billable'), value: UI.gwh(b.A) + ' <small>GWh</small>', sub: L('ប្រគល់ទៅប្រព័ន្ធបញ្ជូន', 'handed to Transmission') }),
         UI.kpi({ icon: 'gauge', label: L('នាឡិកាស្ទង់រោងចក្រ', 'Plant meters'), value: 324, sub: L(`${hes} ភ្ជាប់ HES`, `${hes} on HES`), ring: hes / 324 * 100, tone: 'ok' }),
         UI.kpi({ icon: 'alert-triangle', label: i18n.t('pg_gen_mb'), value: open, sub: L('លើសកម្រិត 0.4%', 'above the 0.4% limit'), tone: open ? 'warn' : 'ok', ring: open / Math.max(1, mb.length) * 100 }),
-        UI.kpi({ icon: 'activity', label: L('តម្លៃប៉ាន់ស្មាន', 'Estimated values'), value: est, sub: L('ត្រូវពិនិត្យមុនបញ្ជាក់', 'to check before confirming'), tone: est ? 'warn' : 'ok', ring: est ? 50 : 100 }),
+        UI.kpi({ icon: 'activity', label: L('តម្លៃប៉ាន់ស្មាន', 'Estimated values'), value: est, sub: L('ត្រូវពិនិត្យមុនផ្ទៀងផ្ទាត់', 'to check before confirming'), tone: est ? 'warn' : 'ok', ring: est ? 50 : 100 }),
       ]);
     },
     main: m => {

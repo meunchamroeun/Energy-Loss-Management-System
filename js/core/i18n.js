@@ -15,7 +15,7 @@ const i18n = (() => {
     cancel:             { en: 'Cancel',                              km: 'បោះបង់' },
     save:               { en: 'Save',                                km: 'រក្សាទុក' },
     close:              { en: 'Close',                               km: 'បិទ' },
-    confirm:            { en: 'Confirm',                             km: 'បញ្ជាក់' },
+    confirm:            { en: 'Confirm',                             km: 'ផ្ទៀងផ្ទាត់' },
     export_csv:         { en: 'Export CSV',                          km: 'នាំចេញ CSV' },
     export_excel:       { en: 'Excel',                               km: 'Excel' },
     export_pdf:         { en: 'PDF',                                 km: 'PDF' },
@@ -121,7 +121,7 @@ const i18n = (() => {
 
     pg_bal_levels:      { en: 'Five levels',                         km: '៥ កម្រិត' },
     pg_bal_tlntl:       { en: 'TL and NTL',                          km: 'TL និង NTL' },
-    pg_bal_confirm:     { en: 'Monthly confirmation',                km: 'ការបញ្ជាក់ប្រចាំខែ' },
+    pg_bal_confirm:     { en: 'Monthly confirmation',                km: 'ការផ្ទៀងផ្ទាត់ប្រចាំខែ' },
 
     pg_bill_upload:     { en: 'Upload status',                       km: 'ស្ថានភាព Upload' },
     pg_bill_links:      { en: 'Customer code links',                 km: 'ការភ្ជាប់កូដអតិថិជន' },
@@ -165,11 +165,11 @@ const i18n = (() => {
     cutoff_month_end:   { en: 'Cut-off: month end 24:00',            km: 'ថ្ងៃកត់៖ ចុងខែ ២៤:០០' },
 
     /* ── Confirmation states ─────────────────────────────── */
-    cf_confirmed:       { en: 'Confirmed',                           km: 'បានបញ្ជាក់' },
-    cf_pending:         { en: 'Waiting to confirm',                  km: 'រង់ចាំបញ្ជាក់' },
+    cf_confirmed:       { en: 'Confirmed',                           km: 'បានផ្ទៀងផ្ទាត់' },
+    cf_pending:         { en: 'Waiting to confirm',                  km: 'រង់ចាំផ្ទៀងផ្ទាត់' },
     cf_not_ready:       { en: 'Data not complete',                   km: 'ទិន្នន័យមិនទាន់គ្រប់' },
-    cf_confirm_btn:     { en: 'Confirm month',                       km: 'បញ្ជាក់ខែ' },
-    cf_confirmed_by:    { en: 'Confirmed by {{who}} on {{date}}',     km: 'បញ្ជាក់ដោយ {{who}} ថ្ងៃ {{date}}' },
+    cf_confirm_btn:     { en: 'Confirm month',                       km: 'ផ្ទៀងផ្ទាត់ខែ' },
+    cf_confirmed_by:    { en: 'Confirmed by {{who}} on {{date}}',     km: 'ផ្ទៀងផ្ទាត់ដោយ {{who}} ថ្ងៃ {{date}}' },
     gen_verified_by:    { en: 'Verified by {{who}} on {{date}}',      km: 'ផ្ទៀងផ្ទាត់ដោយ {{who}} ថ្ងៃ {{date}}' },
 
     /* ── Dashboard ───────────────────────────────────────── */
@@ -184,7 +184,7 @@ const i18n = (() => {
     dash_levels:        { en: 'Loss by level',                       km: 'Loss តាមកម្រិត' },
     dash_trend:         { en: 'Monthly loss, 2026',                  km: 'Loss ប្រចាំខែ ឆ្នាំ ២០២៦' },
     dash_trend_sub:     { en: 'Transmission and distribution · % of energy in', km: 'បញ្ជូន និងចែកចាយ · % នៃថាមពលចូល' },
-    dash_confirm:       { en: 'Monthly confirmation by department',  km: 'ការបញ្ជាក់ប្រចាំខែតាមនាយកដ្ឋាន' },
+    dash_confirm:       { en: 'Monthly confirmation by department',  km: 'ការផ្ទៀងផ្ទាត់ប្រចាំខែតាមនាយកដ្ឋាន' },
     dash_top_alerts:    { en: 'Top alerts by kWh',                   km: 'ការជូនដំណឹងធំបំផុតតាម kWh' },
     dash_coverage:      { en: 'Meter data coverage',                 km: 'ភាពពេញលេញទិន្នន័យនាឡិកាស្ទង់' },
     dash_ytd:           { en: 'Jan–{{m}} 2026',                      km: 'មករា–{{m}} ២០២៦' },

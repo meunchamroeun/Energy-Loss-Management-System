@@ -66,7 +66,7 @@ i18n.add({
   us_n:           { en: 'Users',                       km: 'អ្នកប្រើ' },
   pm_view:        { en: 'View',                        km: 'មើល' },
   pm_enter:       { en: 'Enter',                       km: 'បញ្ចូល' },
-  pm_confirm:     { en: 'Confirm',                     km: 'បញ្ជាក់' },
+  pm_confirm:     { en: 'Confirm',                     km: 'ផ្ទៀងផ្ទាត់' },
   pm_thresh:      { en: 'Edit alert thresholds',       km: 'កែប្រែកម្រិតជូនដំណឹង' },
   us_menus:       { en: 'Access by menu',              km: 'សិទ្ធិតាម Menu' },
   us_list:        { en: 'Users',                       km: 'អ្នកប្រើ' },
@@ -81,7 +81,7 @@ i18n.add({
   us_enable:      { en: 'Enable',                      km: 'បើក' },
   us_changerole:  { en: 'Change role',                 km: 'ប្តូរតួនាទី' },
   us_hq:          { en: 'Head office',                 km: 'ទីស្នាក់ការកណ្តាល' },
-  us_rule:        { en: 'Click a mark to change a right; it applies at once. Enter, Confirm and Edit thresholds need View. The OMMD administrator has every right. Each change is recorded in the audit log.', km: 'ចុចលើសញ្ញា ដើម្បីប្តូរសិទ្ធិ ហើយអនុវត្តភ្លាម។ បញ្ចូល បញ្ជាក់ និងកែប្រែកម្រិតជូនដំណឹង ត្រូវមានសិទ្ធិមើលជាមុន។ អ្នកគ្រប់គ្រង OMMD មានសិទ្ធិទាំងអស់។ ការប្តូរនីមួយៗកត់ត្រាក្នុង Audit log។' },
+  us_rule:        { en: 'Click a mark to change a right; it applies at once. Enter, Confirm and Edit thresholds need View. The OMMD administrator has every right. Each change is recorded in the audit log.', km: 'ចុចលើសញ្ញា ដើម្បីប្តូរសិទ្ធិ ហើយអនុវត្តភ្លាម។ បញ្ចូល ផ្ទៀងផ្ទាត់ និងកែប្រែកម្រិតជូនដំណឹង ត្រូវមានសិទ្ធិមើលជាមុន។ អ្នកគ្រប់គ្រង OMMD មានសិទ្ធិទាំងអស់។ ការប្តូរនីមួយៗកត់ត្រាក្នុង Audit log។' },
   sc_gen:         { en: 'Plants, Main/Backup, test period and COD, formulas, energy out', km: 'រោងចក្រ Main/Backup រយៈពេលសាកល្បង និង COD រូបមន្ត ថាមពលចេញ' },
   sc_trn:         { en: 'Substations, line/transformer/busbar loss, network changes, energy at substations', km: 'អនុស្ថានីយ៍ Loss ខ្សែ/ត្រង់ស្វូ/busbar ការប្រែប្រួលបណ្តាញ ថាមពលនៅអនុស្ថានីយ៍' },
   sc_dst:         { en: 'Feeders, cabins, EDC CHECK, cabin loss, alerts to provinces', km: 'Feeder កាប៊ីន EDC CHECK Loss កាប៊ីន ការជូនដំណឹងទៅខេត្ត' },
@@ -102,7 +102,7 @@ i18n.add({
   au_manual:      { en: 'Manual reading entered',      km: 'បញ្ចូលអំណានដោយដៃ' },
   au_ack:         { en: 'Alert acknowledged',          km: 'ទទួលស្គាល់ការជូនដំណឹង' },
   au_recalc:      { en: 'Recalculated',                km: 'គណនាឡើងវិញ' },
-  au_confirm:     { en: 'Monthly confirmation',        km: 'ការបញ្ជាក់ប្រចាំខែ' },
+  au_confirm:     { en: 'Monthly confirmation',        km: 'ការផ្ទៀងផ្ទាត់ប្រចាំខែ' },
   au_meter:       { en: 'Meter replaced',              km: 'ប្តូរនាឡិកាស្ទង់' },
   au_thresh:      { en: 'Threshold changed',           km: 'កែប្រែកម្រិតជូនដំណឹង' },
   au_mult:        { en: 'Multiplier changed',          km: 'កែប្រែមេគុណ' },
@@ -111,7 +111,7 @@ i18n.add({
   au_d_ack:       { en: 'Backup meter CT checked, values agree after correction', km: 'ពិនិត្យ CT នាឡិកាស្ទង់ Backup តម្លៃត្រូវគ្នាក្រោយកែប្រែ' },
   au_d_recalc:    { en: 'After a multiplier change on GS10', km: 'ក្រោយកែប្រែមេគុណនៅ GS10' },
   au_d_pending:   { en: 'Waiting for the Main vs Backup checks', km: 'រង់ចាំការពិនិត្យ Main ធៀប Backup' },
-  au_d_ok:        { en: 'Confirmed',        km: 'បានបញ្ជាក់' },
+  au_d_ok:        { en: 'Confirmed',        km: 'បានផ្ទៀងផ្ទាត់' },
   au_d_replace:   { en: 'Mitsubishi 31512044 → EDMI 31588210', km: 'Mitsubishi 31512044 → EDMI 31588210' },
   au_d_thresh:    { en: 'Cabin loss 5% · 1,000 kWh',   km: 'Loss កាប៊ីន 5% · 1,000 kWh' },
   au_d_mult:      { en: '1500/5 → 2500/5 · ×300 → ×500', km: '1500/5 → 2500/5 · ×300 → ×500' },
@@ -153,7 +153,7 @@ const SetupScreen = (() => {
     { route: '/setup/registers',  icon: 'gauge',     label: 'pg_setup_regs',       desc: ['ថ្នាក់នាឡិកា kWh ឬ kVar និងលេខកូដ', 'Meter register kWh or kVar and its code'] },
     { route: '/setup/tariffs',    icon: 'clipboard', label: 'pg_setup_tariffs',    desc: ['តារាងតម្លៃ និងតម្លៃតាមថ្ងៃ', 'Tariff tables and rates by date'] },
     { route: '/setup/thresholds', icon: 'sliders',   label: 'pg_setup_thresh', desc: ['កម្រិតជូនដំណឹង % និង kWh តាមកម្រិត', 'Alert limits in % and kWh by level'] },
-    { route: '/setup/users',      icon: 'users',     label: 'pg_setup_users',      desc: ['សិទ្ធិ មើល បញ្ចូល បញ្ជាក់ និងកែប្រែកម្រិត តាមតួនាទី', 'View, enter, confirm and threshold rights by role'] },
+    { route: '/setup/users',      icon: 'users',     label: 'pg_setup_users',      desc: ['សិទ្ធិ មើល បញ្ចូល ផ្ទៀងផ្ទាត់ និងកែប្រែកម្រិត តាមតួនាទី', 'View, enter, confirm and threshold rights by role'] },
   ];
   /* Generation Dept: settings in the order of its work; the audit log shows its own changes */
   const _isGen = () => !Access.isAdmin() && (Access.me() || {}).role === 'role_gen';
@@ -918,7 +918,7 @@ const SetupScreen = (() => {
       actions: `<button class="btn btn-ghost btn-sm" id="au-csv">${i18n.t('export_csv')}</button>`,
       html: `<div class="filter-bar"><div class="filter-controls">${_isGen() ? UI.deptChip('gen') : deptSel('au-dept', _auDept)}
           <select class="filter-select" id="au-act"><option value="all">${i18n.t('all_actions')}</option>${acts.map(a => `<option value="${UI.esc(a)}" ${_auAct === a ? 'selected' : ''}>${UI.esc(tr(a))}</option>`).join('')}</select></div></div>` +
-        UI.card({ title: i18n.t('pg_setup_audit'), sub: L('ការបញ្ចូលដោយដៃ ការ Upload ការគណនាឡើងវិញ ការកែប្រែ និងការបញ្ជាក់ទាំងអស់ ត្រូវកត់ត្រា', 'Every manual entry, upload, recalculation, change and confirmation is recorded'),
+        UI.card({ title: i18n.t('pg_setup_audit'), sub: L('ការបញ្ចូលដោយដៃ ការ Upload ការគណនាឡើងវិញ ការកែប្រែ និងការផ្ទៀងផ្ទាត់ទាំងអស់ ត្រូវកត់ត្រា', 'Every manual entry, upload, recalculation, change and confirmation is recorded'),
           body: UI.table([{ label: i18n.t('au_time') }, { label: i18n.t('au_user') }, { label: i18n.t('department') }, { label: i18n.t('au_action') }, { label: i18n.t('au_object') }, { label: i18n.t('au_detail') }, { label: '' }],
             shown.map((a, i) => ({ attrs: `data-au="${i}" style="cursor:pointer"`, cells: [`<span class="muted-sm" style="white-space:nowrap">${a.at}</span>`, UI.esc(a.user), a.dept ? UI.deptChip(a.dept) : '—', `<strong>${UI.esc(tr(a.what))}</strong>`, UI.esc(a.target), `<span class="muted-sm">${UI.esc(a.seed ? tr(a.detail) : a.detail)}</span>`, `<button class="btn btn-ghost btn-sm" data-au="${i}">${L('លម្អិត', 'Details')} →</button>`] })))
             + ElmsPager.foot('au', shown.length, list.length) }),
