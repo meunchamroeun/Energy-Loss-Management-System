@@ -761,7 +761,7 @@ const GenerationScreen = (() => {
       <div class="modal-header"><div class="modal-title">${UI.esc(r.name)} · ${UI.monthLabel(m)}</div></div>
       <div class="modal-body">
         <div class="muted-sm" style="margin-bottom:8px">${r.src} · ${UI.esc(r.type)} · ${L('តម្លៃបច្ចុប្បន្ន', 'Current value')}: <strong>${v === null ? '—' : UI.kwh(v) + ' kWh'}</strong>${GenReport.locked(m) ? ' · ' + UI.icon('lock', { cls: 'ic-inline' }) + ' ' + L('ថាមពលចេញបានផ្ទៀងផ្ទាត់', 'Energy out confirmed') : ''}</div>
-        <div class="form-group"><label class="form-label">${L('ថាមពលបញ្ចេញសុទ្ធ (kWh)', 'Net energy dispatched (kWh)')}</label><input class="form-input" id="vm-v" inputmode="decimal" value="${v === null ? '' : v}"></div>
+        <div class="form-group"><label class="form-label">${L('ថាមពលបញ្ចេញសុទ្ធ (kWh)', 'Net energy dispatched (kWh)')} <span class="req">*</span></label><input class="form-input" id="vm-v" inputmode="decimal" value="${v === null ? '' : v}"></div>
         <div id="vm-msg"></div>
       </div>
       <div class="modal-footer">${GenReport.entered(r, m) ? `<button class="btn btn-ghost" data-clear style="margin-right:auto">${L('លុបតម្លៃ', 'Delete value')}</button>` : ''}<button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-need="enter:gen" data-ok>${i18n.t('save')}</button></div></div>`;
@@ -1347,12 +1347,12 @@ const GenerationScreen = (() => {
     bd.innerHTML = `<div class="modal">
       <div class="modal-header"><div class="modal-title">${cur ? L('កែប្រែថ្ងៃស្ថានភាព', 'Edit status date') : i18n.t('st_add')}</div></div>
       <div class="modal-body">
-        <div class="form-group"><label class="form-label">${L('រោងចក្រ', 'Plant')}</label>
+        <div class="form-group"><label class="form-label">${L('រោងចក្រ', 'Plant')} <span class="req">*</span></label>
           <select class="form-input" id="sd-src"${name0 ? ' disabled' : ''}><option value="">—</option>${GenReport.rows().map(r => `<option${r.name === name0 ? ' selected' : ''}>${UI.esc(r.name)}</option>`).join('')}</select></div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label">${i18n.t('st_now')}</label>
+          <div class="form-group"><label class="form-label">${i18n.t('st_now')} <span class="req">*</span></label>
             <select class="form-input" id="sd-st"><option value="">—</option>${['st_testing', 'st_commercial', 'st_suspended', 'st_retired'].map(o => `<option value="${o}"${cur && cur.st === o ? ' selected' : ''}>${i18n.t(o)}</option>`).join('')}</select></div>
-          <div class="form-group"><label class="form-label">${i18n.t('st_since')}</label><input class="form-input" id="sd-from" type="date" value="${cur ? cur.from : ''}"></div>
+          <div class="form-group"><label class="form-label">${i18n.t('st_since')} <span class="req">*</span></label><input class="form-input" id="sd-from" type="date" value="${cur ? cur.from : ''}"></div>
         </div>
         <div id="sd-err"></div>
         

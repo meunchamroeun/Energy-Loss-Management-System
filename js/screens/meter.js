@@ -235,7 +235,7 @@ const MeterScreen = (() => {
           <div class="mf-arrow">→</div>
           <div class="form-group mf-cur"><label class="form-label">${i18n.t('mn_cur')} 24:00 <span class="req">*</span></label><input class="form-input mf-val" id="mf-val" inputmode="decimal" autocomplete="off"></div>
           <div class="mf-arrow">×</div>
-          <div class="form-group mf-mult"><label class="form-label">${i18n.t('mp_mult')}</label><input class="form-input" id="mf-mult" inputmode="decimal"><div class="form-hint" id="mf-mult-hint"></div></div>
+          <div class="form-group mf-mult"><label class="form-label">${i18n.t('mp_mult')} <span class="req">*</span></label><input class="form-input" id="mf-mult" inputmode="decimal"><div class="form-hint" id="mf-mult-hint"></div></div>
         </div>
         <div id="mf-more"></div>
         <div class="mn-live" id="mf-live"></div>
