@@ -366,7 +366,7 @@ const KnowledgeScreen = (() => {
           `<strong>${L('ទិន្នន័យនាឡិកាស្ទង់ចូល', 'Meter data comes in')}</strong> — ${L(`នាឡិកាស្ទង់ភ្ជាប់ HES បញ្ជូនទិន្នន័យដោយស្វ័យប្រវត្តិ។ នាឡិកាស្ទង់ Offline បញ្ចូលអំណាននៅចុងខែ ម៉ោង ២៤:០០។ បើគ្មានអំណានលើស ${miss.days} ថ្ងៃ ប្រព័ន្ធលើកការជូនដំណឹង។`, `Meters on HES send their data automatically. Offline meters are read at month end, 24:00. With no reading after ${miss.days} days an alert is raised.`)} ${go('/meter/manual')}`,
           `<strong>${L('បញ្ចូលថាមពលបញ្ចេញសុទ្ធ', 'Enter net energy dispatched')}</strong> — ${L('មួយតម្លៃ kWh ក្នុងមួយរោងចក្រ ក្នុងមួយខែ។ ប្រព័ន្ធព្រមាន បើតម្លៃខុសពីខែមុន ឬផែនការច្រើន។', 'One kWh value per plant per month. The system warns when a value is far from last month or the plan.')} ${go('/gen/report')}`,
           `<strong>${L('ពិនិត្យ Main/Backup', 'Check Main/Backup')}</strong> — ${L(`ខុសគ្នាលើស ${mb.pct}% និង ${n0(mb.kwh)} kWh លើកការជូនដំណឹង។ ដោះស្រាយ ហើយបិទការជូនដំណឹង មុនផ្ទៀងផ្ទាត់ថាមពលចេញ។`, `A difference above ${mb.pct}% and ${n0(mb.kwh)} kWh raises an alert. Clear it and close the alert before confirming energy out.`)} ${go('/gen/main-backup')}`,
-          `<strong>${L('ពិនិត្យស្ថានភាពតាមថ្ងៃ', 'Check status by date')}</strong> — ${L('រោងចក្រកំពុងតេស្ត ឬមុនថ្ងៃ COD៖ ថាមពលនៃថ្ងៃទាំងនោះត្រូវដកចេញពីថាមពលចេញ។', 'A plant in testing or before its COD: the energy of those days is taken out of energy out.')} ${go('/gen/test-cod')}`,
+          `<strong>${L('ពិនិត្យស្ថានភាពតាមថ្ងៃ', 'Check status by date')}</strong> — ${L('រោងចក្រកំពុងដំណើរការសាកល្បង ឬមុនថ្ងៃ COD៖ ថាមពលនៃថ្ងៃទាំងនោះត្រូវដកចេញពីថាមពលចេញ។', 'A plant in testing or before its COD: the energy of those days is taken out of energy out.')} ${go('/gen/test-cod')}`,
           `<strong>${L('ពិនិត្យថាមពលចេញ', 'Check energy out')}</strong> — ${L('ថាមពលចេញតាមរូបមន្តរោងចក្រ និង «ពិនិត្យនៅ GS» ធៀបថាមពលទទួលនៅចំណុចភ្ជាប់ GS (កម្រិត 0.4%)។', 'Energy out by the plant formula, and "Check at GS" against the energy received at the GS connection point (0.4% limit).')} ${go('/gen/energy-out')}`,
           `<strong>${L('ផ្ទៀងផ្ទាត់ថាមពលចេញ', 'Confirm energy out')}</strong> — ${L('ពិនិត្យជួររោងចក្រនីមួយៗ ហើយចុច «ផ្ទៀងផ្ទាត់ថាមពលចេញ»។ ប្រព័ន្ធកត់ឈ្មោះ និងពេល ហើយប្រគល់ថាមពលចេញទៅនាយកដ្ឋានបញ្ជូន។', 'Review each plant row and click "Confirm energy out". The system records who and when, and hands energy out to the Transmission Dept.')} ${go('/gen/confirm')}`,
         ]) +
@@ -391,7 +391,7 @@ const KnowledgeScreen = (() => {
           L('Main និង Backup នៃចំណុចវាស់នីមួយៗ ភាពខុសគ្នា kWh និង % ជាមួយពណ៌ស្ថានភាព។', 'Main and Backup of each metering point, the difference in kWh and %, with a status colour.'),
           L(`ពិនិត្យជួរលើស ${mb.pct}% និង ${n0(mb.kwh)} kWh៖ រកមូលហេតុ (មេគុណ Register វិលខួប ឬនាឡិកាស្ទង់ខូច) ទទួលស្គាល់ ហើយបិទការជូនដំណឹង។`, `Check rows above ${mb.pct}% and ${n0(mb.kwh)} kWh: find the cause (multiplier, register rollover or a faulty meter), acknowledge and close the alert.`)) +
         pcard('/gen/test-cod', i18n.t('pg_gen_test'),
-          L('ប្រវត្តិស្ថានភាពរោងចក្រ៖ តេស្ត → ដំណើរការពាណិជ្ជកម្ម (COD) → ផ្អាក → ឈប់ប្រើ ជាមួយថ្ងៃចាប់ផ្តើម។', 'Plant status history: testing → commercial operation (COD) → suspended → retired, with start dates.'),
+          L('ប្រវត្តិស្ថានភាពរោងចក្រ៖ ដំណើរការសាកល្បង → ដំណើរការពាណិជ្ជកម្ម (COD) → ផ្អាក → ឈប់ប្រើ ជាមួយថ្ងៃចាប់ផ្តើម។', 'Plant status history: testing → commercial operation (COD) → suspended → retired, with start dates.'),
           L('បន្ថែមស្ថានភាពថ្មី និងថ្ងៃ។ ELMS ប្រើស្ថានភាពដែលមានប្រសិទ្ធភាពនៅថ្ងៃនីមួយៗ ដើម្បីដកថាមពលតេស្ត និងបង្ហាញថាមពលមុន COD ដាច់ដោយឡែក។', 'Add a new status and date. ELMS uses the status in force on each day to take out test energy and to show energy before COD separately.')) +
         pcard('/gen/energy-out', i18n.t('pg_gen_out'),
           L('ថាមពលចេញរបស់រោងចក្រនីមួយៗ តាមរូបមន្ត ថាមពលតេស្ត មុន COD ថ្ងៃអំណាន និង «ពិនិត្យនៅ GS»។', 'Each plant\'s energy out by its formula, test energy, before COD, reading date and "Check at GS".'),
@@ -450,7 +450,7 @@ const KnowledgeScreen = (() => {
         </div>` +
         h3(L('ស្ថានភាពរោងចក្រ', 'Plant status')) +
         table([L('ស្ថានភាព', 'Status'), L('អត្ថន័យ', 'Meaning'), L('ថាមពលចេញ', 'Energy out')], [
-          [i18n.t('st_testing'), L('រោងចក្រកំពុងតេស្ត មុនដំណើរការពាណិជ្ជកម្ម។', 'The plant is testing, before commercial operation.'), L('ដកចេញ', 'Taken out')],
+          [i18n.t('st_testing'), L('រោងចក្រកំពុងដំណើរការសាកល្បង មុនដំណើរការពាណិជ្ជកម្ម។', 'The plant is testing, before commercial operation.'), L('ដកចេញ', 'Taken out')],
           [i18n.t('st_commercial'), L('ចាប់ពីថ្ងៃ COD។', 'From the COD date.'), L('រាប់បញ្ចូល', 'Counted')],
           [i18n.t('st_suspended'), L('ផ្អាកដំណើរការ។', 'Operation suspended.'), L('គ្មាន', 'None')],
           [i18n.t('st_retired'), L('ឈប់ប្រើជាស្ថាពរ។', 'Retired for good.'), L('គ្មាន', 'None')],

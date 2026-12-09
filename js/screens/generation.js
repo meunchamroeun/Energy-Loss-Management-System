@@ -49,7 +49,7 @@ i18n.add({
   t_bess:        { en: 'Battery storage (BESS)',      km: 'ប្រព័ន្ធស្តុកថាមពល (BESS)' },
   t_import:      { en: 'Import',                      km: 'នាំចូល' },
   t_ipp:         { en: 'IPP purchase',                km: 'ទិញពី IPP' },
-  st_testing:    { en: 'Testing',                     km: 'តេស្ត' },
+  st_testing:    { en: 'Testing',                     km: 'ដំណើរការសាកល្បង' },
   st_commercial: { en: 'Commercial Operations Date (COD)', km: 'Commercial Operations Date (COD)' },
   st_suspended:  { en: 'Suspended',                   km: 'ផ្អាក' },
   st_retired:    { en: 'Retired',                     km: 'ឈប់ប្រើ' },
