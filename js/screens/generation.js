@@ -379,7 +379,7 @@ const GenerationScreen = (() => {
       <div class="modal-header"><div class="modal-title">${L('ភ្ជាប់នាឡិកាស្ទង់', 'Map meter')} · ${UI.esc(mt.serial)}</div></div>
       <div class="modal-body"><div class="form-group"><label class="form-label">${L('រោងចក្រ', 'Plant')} <span class="req">*</span></label>
         <select class="form-input" id="pp-plant"><option value="">—</option>${GenReport.rows().map(p => `<option value="${p.id}">${UI.esc(p.name)}${p.code ? ' · ' + UI.esc(p.code) : ''}</option>`).join('')}</select></div>
-        <div class="muted-sm">${L('បន្ទាប់មក ទម្រង់រោងចក្របើក ដើម្បីកំណត់ចំណុចវាស់ និង Main/Backup។', 'The plant form then opens to set the metering point and Main/Backup.')}</div></div>
+        <div class="muted-sm">${L('បន្ទាប់មក ទម្រង់រោងចក្របើក ដើម្បីកំណត់ខ្សែបណ្តាញ និង Main/Backup។', 'The plant form then opens to set the metering point and Main/Backup.')}</div></div>
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${L('បន្ទាប់', 'Next')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     bd.querySelector('[data-x]').onclick = () => bd.remove();
@@ -486,25 +486,30 @@ const GenerationScreen = (() => {
     /* reading codes and tariffs, as before (Add / Delete, one row per reading code), now inside each meter's line */
     let pt = (r.tariffs || []).map(t => Object.assign({}, t)), ptSel = null;
     pt.filter(t => !t.meterId).forEach(t => { const m = rows.map(x => GenMeter.find(x.meterId)).find(m => m && (m.regs || []).includes(t.reg)) || GenMeter.find((rows[0] || {}).meterId); if (m) t.meterId = m.id; });
+    /* reading codes come from the meter form (one row per code, shown automatically); the user chooses a tariff for each */
+    const ptSync = () => {
+      const keep = [];
+      rows.forEach(x => { const mt = GenMeter.find(x.meterId); if (!mt) return;
+        (mt.regs || []).forEach(c => { const old = pt.find(t => t.meterId === mt.id && t.reg === c); keep.push(old || { meterId: mt.id, reg: c, tariff: '' }); }); });
+      pt = keep;
+    };
     const tfCell = mt => {
       if (!mt) return '<span class="muted-sm">' + L('ជ្រើសនាឡិកាស្ទង់សិន', 'Choose the meter first') + '</span>';
       const list = pt.map((t, i) => [t, i]).filter(([t]) => t.meterId === mt.id);
-      return `<div class="pt-mini"><div class="rg-top"><span></span><span class="rg-acts"><a class="link" data-pt-add="${mt.id}">${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម', 'Add')}</a><a class="link" data-pt-del="${mt.id}">${UI.icon('x', { cls: 'ic-inline' })} ${L('លុប', 'Delete')}</a></span></div>
-        <div class="rg-table pt-table"><div class="rg-row rg-h"><span>${L('លេខកូដស្រង់អំណាន', 'Reading code')} *</span><span>${L('តារាងតម្លៃ', 'Tariff')} *</span><span>${L('តម្លៃបច្ចុប្បន្ន', 'Current rate')}</span></div>` +
-        (list.length ? list.map(([t, i]) => { const rg = GenConf.reg(t.reg), tf = GenConf.tariff(t.tariff), rn = tf && GenConf.rateNow(tf);
-          return `<div class="rg-row${i === ptSel ? ' sel' : ''}" data-pt="${i}">
-          <select class="form-input pt-f" data-i="${i}" data-k="reg"><option value="">—</option>${(mt.regs || []).map(c => `<option value="${c}"${c === t.reg ? ' selected' : ''}>${UI.esc(GenConf.regLabel(c))}</option>`).join('')}</select>
-          <select class="form-input pt-f" data-i="${i}" data-k="tariff"><option value="">—</option>${GenConf.tariffs().filter(x => !rg || x.unit === rg.unit).map(x => `<option value="${UI.esc(x.code)}"${x.code === t.tariff ? ' selected' : ''}>${UI.esc(x.code)} · ${UI.esc(x.name)}</option>`).join('')}</select>
-          <div class="form-input is-ro">${rn ? rn.rate + ' ' + tf.currency + '/' + tf.unit + ' · ' + L('ពី', 'from') + ' ' + rn.from : '—'}</div></div>`; }).join('')
-        : `<div class="rg-empty">${L('ចុច «បន្ថែម» ដើម្បីភ្ជាប់តារាងតម្លៃ', 'Click “Add” to link a tariff')}</div>`) + '</div></div>';
+      if (!list.length) return '<span class="muted-sm">' + L('នាឡិកាស្ទង់នេះមិនទាន់មានលេខកូដស្រង់អំណាន៖ បន្ថែមក្នុងទម្រង់នាឡិកាស្ទង់', 'This meter has no reading code yet: add it in the meter form') + '</span>';
+      return `<div class="pt-mini"><div class="rg-table pt-table"><div class="rg-row rg-h"><span>${L('លេខកូដស្រង់អំណាន', 'Reading code')}</span><span>${L('តារាងតម្លៃ', 'Tariff')} <span class="req">*</span></span></div>` +
+        list.map(([t, i]) => { const rg = GenConf.reg(t.reg);
+          return `<div class="rg-row" data-pt="${i}">
+          <div class="form-input is-ro">${UI.esc(GenConf.regLabel(t.reg))}</div>
+          <select class="form-input pt-f" data-i="${i}" data-k="tariff"><option value="">—</option>${GenConf.tariffs().filter(x => !rg || x.unit === rg.unit).map(x => `<option value="${UI.esc(x.code)}"${x.code === t.tariff ? ' selected' : ''}>${UI.esc(x.code)} · ${UI.esc(x.name)}</option>`).join('')}</select></div>`; }).join('') + '</div></div>';
     };
     bd.querySelector('#pm-own').onchange = () => render();
     const free = () => GenMeter.list().filter(m => !m.plantId || m.plantId === id || rows.some(x => x.meterId === m.id));
     function render() {
       const $e = bd.querySelector('#pm-err'); if ($e) $e.innerHTML = '';
       if (!rows.length) { $map.innerHTML = `<div class="muted-sm" style="padding:10px;border:1px dashed var(--c-border,#ccc);border-radius:8px">${L('មិនទាន់មាននាឡិកាស្ទង់', 'No meter yet')}</div>`; return; }
-      const meters = free();
-      $map.innerHTML = UI.table([{ label: L('នាឡិកាស្ទង់', 'Meter') }, { label: L('ចំណុចវាស់', 'Metering point') }, { label: L('ប្រភេទ', 'Type') + ' <span class="req">*</span>' }, { label: L('តួនាទី', 'Role') }, { label: L('លេខកូដស្រង់អំណាន និងតារាងតម្លៃ', 'Reading codes and tariffs') + (bd.querySelector('#pm-own').value === 'IPP' && !id ? ' <span class="req">*</span>' : '') }, { label: L('វិធីទទួលទិន្នន័យ', 'How data comes in') + ' <span class="req">*</span>' }, { label: L('ថ្ងៃដំឡើង', 'Install date') + ' <span class="req">*</span>' }, { label: L('អំណានដំបូង', 'First reading') + ' <span class="req">*</span>' }, { label: L('ព័ត៌មាន', 'Details') }, { label: '' }],
+      const meters = free(); ptSync();
+      $map.innerHTML = UI.table([{ label: L('នាឡិកាស្ទង់', 'Meter') }, { label: L('ខ្សែបណ្តាញ', 'Line') }, { label: L('ប្រភេទ', 'Type') + ' <span class="req">*</span>' }, { label: L('តួនាទី', 'Role') }, { label: L('លេខកូដស្រង់អំណាន និងតារាងតម្លៃ', 'Reading codes and tariffs') + ' <span class="req">*</span>' }, { label: L('វិធីទទួលទិន្នន័យ', 'How data comes in') + ' <span class="req">*</span>' }, { label: L('ថ្ងៃដំឡើង', 'Install date') + ' <span class="req">*</span>' }, { label: L('អំណានចាប់ផ្តើម', 'Start reading') + ' <span class="req">*</span>' }, { label: '' }],
         rows.map((x, i) => {
           const mt = GenMeter.find(x.meterId);
           return [
@@ -516,7 +521,6 @@ const GenerationScreen = (() => {
             `<select class="form-input" style="min-width:150px" data-r="${i}" data-f="data"><option value="">—</option>${[['HES', 'HES'], ['manual', L('បញ្ចូលដោយដៃ', 'Entered by hand')]].map(([v, t]) => `<option value="${v}"${v === x.data ? ' selected' : ''}>${t}</option>`).join('')}</select>`,
             `<input class="form-input" style="min-width:150px" type="date" data-r="${i}" data-f="install" value="${x.install || ''}">`,
             `<input class="form-input" style="min-width:130px" inputmode="decimal" data-r="${i}" data-f="first" value="${x.first === undefined ? '' : x.first}">`,
-            mt ? `<span class="muted-sm">${mt.src === 'OMMD' ? 'OMMD' : 'ELMS'} · ${UI.esc(mt.brand)} · ${mt.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')}</span>` : '',
             `<button class="btn btn-ghost btn-sm" data-r-del="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button>`,
           ];
         }));
@@ -550,10 +554,11 @@ const GenerationScreen = (() => {
     bd.querySelector('[data-ok]').onclick = () => {
       const v = k => bd.querySelector('#pm-' + k).value;
       const x = { code: v('code'), src: v('own') === 'EDC' ? 'EDC' : v('own') ? 'IPPs' : '', own: v('own'), kind: v('kind'), type: v('type'), name: v('name'), prov: v('prov'), mw: v('mw'), kv: v('kv'), direct: v('direct'),
-        owner: v('owner'), site: v('site'), cod: v('cod'), plan: v('plan'), note: v('note'), planWhy: id ? v('planWhy') : '', tariffs: pt.filter(t => rows.some(x => x.meterId === t.meterId)), lat: r.lat, lng: r.lng };
+        owner: v('owner'), site: v('site'), cod: v('cod'), plan: v('plan'), note: v('note'), planWhy: id ? v('planWhy') : '', tariffs: (ptSync(), pt.filter(t => rows.some(x => x.meterId === t.meterId))), lat: r.lat, lng: r.lng };
       const fx = bd.querySelector('#pm-fx').value;
       const codOld = r.cod || _codOf(r.name) || '';
-      const e = GenReport.check(x, id || null).concat(x.cod !== codOld && [x.cod, codOld].some(d => d && _lockedDate(d)) ? [L('COD ស្ថិតក្នុងខែដែលថាមពលចេញបានបញ្ជាក់រួច', 'COD is in a month whose energy out is already confirmed')] : []).concat(GenMeter.checkMap(rows, !id)).concat(!id && !fx ? [L('ត្រូវជ្រើសរូបមន្តថាមពលចេញ', 'Choose the energy-out formula')] : []);
+      const tfMiss = x.tariffs.filter(t => !t.tariff).map(t => (GenMeter.find(t.meterId) || {}).serial + ' · ' + t.reg);
+      const e = (tfMiss.length ? [L('ត្រូវជ្រើសតារាងតម្លៃ៖ ', 'Choose a tariff: ') + tfMiss.join(', ')] : []).concat(GenReport.check(x, id || null)).concat(x.cod !== codOld && [x.cod, codOld].some(d => d && _lockedDate(d)) ? [L('COD ស្ថិតក្នុងខែដែលថាមពលចេញបានបញ្ជាក់រួច', 'COD is in a month whose energy out is already confirmed')] : []).concat(GenMeter.checkMap(rows, !id)).concat(!id && !fx ? [L('ត្រូវជ្រើសរូបមន្តថាមពលចេញ', 'Choose the energy-out formula')] : []);
       if (e.length) { bd.querySelector('#pm-err').innerHTML = _msg(e, 'err'); _markReq(bd); return; }
       const e2 = id ? GenReport.edit(id, x) : GenReport.add(x);
       if (e2.length) { bd.querySelector('#pm-err').innerHTML = _msg(e2, 'err'); return; }
@@ -641,7 +646,7 @@ const GenerationScreen = (() => {
     const plantName = (pid, mid) => { const p = pid && GenReport.find(pid); return p ? `<a class="link" data-gm-plant="${p.id}">${UI.esc(p.name)}</a>` : `<span class="warn-txt">${L('មិនទាន់ភ្ជាប់', 'Not mapped')}</span> <a class="link" data-gm-map="${mid}" data-need="enter:gen">${L('ភ្ជាប់', 'Map')}</a>`; };
     return UI.table([
       { label: L('លេខសេរី', 'Serial') }, { label: L('ប្រភព', 'Source') }, { label: L('ម៉ាក · ប្រភេទ', 'Brand · type') }, { label: L('រោងចក្រ', 'Plant') },
-      { label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') },
+      { label: L('ខ្សែបណ្តាញ', 'Line') }, { label: L('តួនាទី', 'Role') },
       { label: L('ទិន្នន័យ', 'Data') }, { label: '' },
     ], list.map(m => [
       `<strong>${UI.esc(m.serial)}</strong>`, `<span class="badge ${m.src === 'OMMD' ? 'badge-neutral' : 'badge-info'}">${m.src}</span>`, UI.esc(m.brand) + (m.model ? ' ' + UI.esc(m.model) : '') + ' · ' + (m.type === 'Mechanical' ? L('មេកានិច', 'Mechanical') : m.type),
@@ -699,7 +704,7 @@ const GenerationScreen = (() => {
       const ms = pid ? GenMeter.byPlant(pid).filter(m => okPts.includes(GenMeter.ptKey(m))) : [];
       if (!pid) { $('#sw-list').innerHTML = `<div class="muted-sm">${L('ជ្រើសរោងចក្រសិន', 'Choose the plant first')}</div>`; $('#sw-now').innerHTML = ''; return; }
       const used = id => rows.some(r => r.id === id);
-      $('#sw-list').innerHTML = `<table class="pc-table pr-edit sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ចំណុចវាស់', 'Metering point')}</th><th>${L('តួនាទីបច្ចុប្បន្ន', 'Role now')}</th><th class="ta-r">kWh</th><th class="ta-r">${L('ខុសពី Main %', 'vs Main %')}</th><th>${L('តួនាទីថ្មី', 'New role')}</th><th></th></tr></thead><tbody>` +
+      $('#sw-list').innerHTML = `<table class="pc-table pr-edit sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទីបច្ចុប្បន្ន', 'Role now')}</th><th class="ta-r">kWh</th><th class="ta-r">${L('ខុសពី Main %', 'vs Main %')}</th><th>${L('តួនាទីថ្មី', 'New role')}</th><th></th></tr></thead><tbody>` +
         rows.map((r, i) => { const m = GenMeter.find(r.id), reg = $('#sw-reg').value;
           const cur = m && ms.find(x => GenMeter.ptKey(x) === GenMeter.ptKey(m) && x.role === 'Main'), f = m && cur && m.id !== cur.id && (cur.regs || []).includes(reg) && (m.regs || []).includes(reg) ? _cmpFig(mo, pid, cur, m, reg) : null;
           const own = m && cur && m.id === cur.id ? (ms.find(x => GenMeter.ptKey(x) === GenMeter.ptKey(m) && x.role === 'Backup') || null) : null, fo = own ? _cmpFig(mo, pid, cur, own, reg) : null;
@@ -732,8 +737,8 @@ const GenerationScreen = (() => {
       const changes = [];
       Object.keys(byPt).forEach(pt => {
         const mains = byPt[pt].filter(x => x.role === 'Main');
-        if (mains.length > 1) e.push(L('ចំណុចវាស់ «' + GenMeter.pointName(pt) + '» មាន Main ច្រើនជាងមួយ', 'Point “' + GenMeter.pointName(pt) + '” has more than one Main'));
-        else if (!mains.length) e.push(L('ចំណុចវាស់ «' + GenMeter.pointName(pt) + '» ត្រូវមាន Main ថ្មីមួយ', 'Point “' + GenMeter.pointName(pt) + '” needs one new Main'));
+        if (mains.length > 1) e.push(L('ខ្សែបណ្តាញ «' + GenMeter.pointName(pt) + '» មាន Main ច្រើនជាងមួយ', 'Point “' + GenMeter.pointName(pt) + '” has more than one Main'));
+        else if (!mains.length) e.push(L('ខ្សែបណ្តាញ «' + GenMeter.pointName(pt) + '» ត្រូវមាន Main ថ្មីមួយ', 'Point “' + GenMeter.pointName(pt) + '” needs one new Main'));
         else if (mains[0].m.role !== 'Main') changes.push({ point: pt, newMainId: mains[0].m.id });
       });
       if (!e.length && !changes.length) e.push(L('គ្មានការផ្លាស់ប្តូរ៖ Main ថ្មី ដូច Main បច្ចុប្បន្ន', 'Nothing changes: the new Main is the Main now'));
@@ -750,7 +755,7 @@ const GenerationScreen = (() => {
     bd.className = 'modal-backdrop';
     bd.innerHTML = `<div class="modal modal-wide">
       <div class="modal-header"><div class="modal-title">${UI.esc(p.name)} · ${i18n.t('meters')}</div></div>
-      <div class="modal-body">${UI.table([{ label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: L('លេខសេរី', 'Serial') }, { label: L('ប្រភព', 'Source') }, { label: L('ម៉ាក', 'Brand') }, { label: 'Register' }, { label: L('ទិន្នន័យ', 'Data') }],
+      <div class="modal-body">${UI.table([{ label: L('ខ្សែបណ្តាញ', 'Line') }, { label: L('តួនាទី', 'Role') }, { label: L('លេខសេរី', 'Serial') }, { label: L('ប្រភព', 'Source') }, { label: L('ម៉ាក', 'Brand') }, { label: 'Register' }, { label: L('ទិន្នន័យ', 'Data') }],
         ms.map(m => [GenMeter.pointName(GenMeter.ptKey(m)), m.role, `<strong>${UI.esc(m.serial)}</strong>`, m.src, UI.esc(m.brand), m.regs.map(c => GenConf.regLabel(c)).join(', '), m.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')]))}</div>
       <div class="modal-footer"><button class="btn btn-ghost" data-sw data-need="enter:gen">${UI.icon('arrow-left-right')} ${L('ប្តូរ Main ↔ Backup', 'Swap Main ↔ Backup')}</button><button class="btn btn-ghost" data-ed data-need="enter:gen">${L('កែប្រែការភ្ជាប់', 'Edit mapping')}</button><button class="btn btn-primary" data-x>${i18n.t('close')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
@@ -885,7 +890,7 @@ const GenerationScreen = (() => {
     if (_cmp.reg && !regs.includes(_cmp.reg)) _cmp.reg = '';
     const chip = (x, k) => x ? `<span class="cmp-chip"><strong>${UI.esc(x.serial)}</strong> <span class="muted-sm">${UI.esc(x.brand || '')} · ${x.role || '—'}</span><button type="button" class="cmp-x" data-cmp-clear="${k}" title="${L('ដកចេញ', 'Remove')}">✕</button></span>`
       : `<span class="cmp-chip cmp-empty">${L('ជ្រើសពីបញ្ជីខាងក្រោម', 'Pick from the list below')}</span>`;
-    const avail = !_cmp.pid ? '' : free.length ? UI.table([{ label: L('នាឡិកាស្ទង់', 'Meter') }, { label: L('ចំណុចវាស់', 'Metering point') }, { label: L('តួនាទី', 'Role') }, { label: L('លេខកូដស្រង់អំណាន', 'Reading codes') }, { label: L('ទិន្នន័យ', 'Data') }, { label: '' }],
+    const avail = !_cmp.pid ? '' : free.length ? UI.table([{ label: L('នាឡិកាស្ទង់', 'Meter') }, { label: L('ខ្សែបណ្តាញ', 'Line') }, { label: L('តួនាទី', 'Role') }, { label: L('លេខកូដស្រង់អំណាន', 'Reading codes') }, { label: L('ទិន្នន័យ', 'Data') }, { label: '' }],
         free.map(x => [`<strong>${UI.esc(x.serial)}</strong> <span class="muted-sm">${UI.esc(x.brand || '')}</span>`, x.point ? GenMeter.pointName(GenMeter.ptKey(x)) : '—', x.role || '—', (x.regs || []).map(c => GenConf.regLabel(c)).join(', ') || '—', x.data === 'HES' ? 'HES' : x.data === 'manual' ? L('ដោយដៃ', 'Manual') : '—',
           `<span style="white-space:nowrap">${_cmp.main ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-cmp-pick="main" data-id="${x.id}">${L('ជ្រើសជា Main', 'Set as Main')}</button>`} ${_cmp.backup ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-cmp-pick="backup" data-id="${x.id}">${L('ជ្រើសជា Backup', 'Set as Backup')}</button>`}</span>`]))
       : `<div class="muted-sm">${L('នាឡិកាស្ទង់ទាំងអស់របស់រោងចក្រនេះ ត្រូវបានជ្រើសរួចហើយ', 'All meters of this plant are already picked')}</div>`;
@@ -977,7 +982,7 @@ const GenerationScreen = (() => {
           cls: 'mb-md',
         }) +
         UI.card({ title: L('ប្រវត្តិប្តូរ Main ↔ Backup', 'Main ↔ Backup swaps'),
-          body: UI.table([{ label: L('ចាប់ពីថ្ងៃ', 'From') }, { label: i18n.t('plant') }, { label: L('ចំណុចវាស់', 'Metering point') }, { label: 'Main' }, { label: i18n.t('reason') }, { label: L('ដោយ', 'By') }, { label: i18n.t('status') }, { label: '' }],
+          body: UI.table([{ label: L('ចាប់ពីថ្ងៃ', 'From') }, { label: i18n.t('plant') }, { label: L('ខ្សែបណ្តាញ', 'Line') }, { label: 'Main' }, { label: i18n.t('reason') }, { label: L('ដោយ', 'By') }, { label: i18n.t('status') }, { label: '' }],
             swRows, { empty: L('មិនទាន់មានការប្តូរ', 'No swap yet') }) }),
       bind($c) {
         const sb = $c.querySelector('#mb-swap'); if (sb) sb.onclick = () => _swapModal('');
@@ -1087,7 +1092,7 @@ const GenerationScreen = (() => {
       if (!ms.length) { $m.innerHTML = `<div class="form-group"><label class="form-label">${L('នាឡិកាស្ទង់ដែលតេស្ត', 'Meters tested')}${req}</label><div class="muted-sm">${L('រោងចក្រនេះមិនទាន់មាននាឡិកាស្ទង់ភ្ជាប់ទេ៖ ភ្ជាប់ក្នុងទម្រង់រោងចក្រសិន', 'This plant has no mapped meter yet: map it in the plant form first')}</div></div>`; return; }
       mrows = mrows.filter(id => !id || ms.some(x => x.id === id)); if (!mrows.length) mrows = [''];
       $m.innerHTML = `<div class="form-group"><label class="form-label">${L('នាឡិកាស្ទង់ដែលតេស្ត', 'Meters tested')}${req}${val('reason') === 'test_machine' ? ` <span class="muted-sm">(${L('តេស្តម៉ាស៊ីន៖ មិនបង្ខំ', 'machine test: optional')})</span>` : ''}</label>
-        <table class="pc-table pr-edit tp-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ចំណុចវាស់', 'Metering point')}</th><th>${L('តួនាទី', 'Role')}</th><th></th></tr></thead><tbody>` +
+        <table class="pc-table pr-edit tp-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទី', 'Role')}</th><th></th></tr></thead><tbody>` +
         mrows.map((id, i) => { const x = GenMeter.find(id);
           return `<tr><td><select class="form-input" data-tp-m="${i}"><option value="">—</option>${ms.filter(o => o.id === id || !mrows.includes(o.id)).map(o => `<option value="${o.id}"${o.id === id ? ' selected' : ''}>${UI.esc(o.serial)} · ${UI.esc(o.brand || '')}</option>`).join('')}</select></td>
             <td class="muted-sm">${x && x.point ? GenMeter.pointName(GenMeter.ptKey(x)) : '—'}</td><td>${x ? x.role || '—' : '—'}</td>

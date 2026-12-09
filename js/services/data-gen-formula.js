@@ -83,13 +83,13 @@ const GenFormula = (() => {
     T.forEach((y, i) => {
       const n = '#' + (i + 1);
       if (!String(y.name || '').trim()) e.push(L('ធាតុ ' + n + '៖ ត្រូវមានឈ្មោះ', 'Term ' + n + ': a name is needed'));
-      if (!String(y.meter || '').trim()) e.push(L('ធាតុ ' + n + '៖ ត្រូវជ្រើសចំណុចវាស់', 'Term ' + n + ': choose the metering point type'));
+      if (!String(y.meter || '').trim()) e.push(L('ធាតុ ' + n + '៖ ត្រូវជ្រើសខ្សែបណ្តាញ', 'Term ' + n + ': choose the metering point type'));
       if (!y.reg) e.push(L('ធាតុ ' + n + '៖ ត្រូវជ្រើស Register', 'Term ' + n + ': choose a register'));
     });
     const names = T.map(y => String(y.name || '').trim()).filter(Boolean);
     if (new Set(names).size !== names.length) e.push(L('ឈ្មោះធាតុមិនអាចស្ទួន', 'Term names must be unique'));
     const ch = T.map(y => y.meter + '|' + String(y.line || '').trim() + '|' + y.reg);
-    if (new Set(ch).size !== ch.length) e.push(L('ចំណុចវាស់ និង Register ដូចគ្នាប្រើពីរដង', 'The same metering point and register is used twice'));
+    if (new Set(ch).size !== ch.length) e.push(L('ខ្សែបណ្តាញ និង Register ដូចគ្នាប្រើពីរដង', 'The same metering point and register is used twice'));
     return e;
   }
   function checkVersion(fxId, x, vid) {

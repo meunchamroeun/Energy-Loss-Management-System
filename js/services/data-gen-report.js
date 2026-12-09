@@ -166,12 +166,11 @@ const GenReport = (() => {
       const n = '#' + (i + 1);
       if (!t.reg || !GenConf.reg(t.reg)) e.push(i18n.L('តារាងតម្លៃ ' + n + '៖ ត្រូវជ្រើសលេខកូដស្រង់អំណាន', 'Tariff ' + n + ': choose the reading code'));
       const tf = t.tariff && GenConf.tariff(t.tariff);
-      if (!tf) e.push(i18n.L('តារាងតម្លៃ ' + n + '៖ ត្រូវជ្រើសតារាងតម្លៃ', 'Tariff ' + n + ': choose the tariff'));
+      if (!tf) { if (t.tariff) e.push(i18n.L('តារាងតម្លៃ ' + n + '៖ រកមិនឃើញ', 'Tariff ' + n + ': not found')); }   /* an empty tariff is reported by the plant form, by meter and reading code */
       else if (GenConf.reg(t.reg) && tf.unit !== GenConf.reg(t.reg).unit) e.push(i18n.L('តារាងតម្លៃ ' + n + '៖ ឯកតាមិនត្រូវនឹង Register (' + tf.unit + ')', 'Tariff ' + n + ': the unit does not match the register (' + tf.unit + ')'));
     });
     const tregs = tl.filter(t => t.reg).map(t => (t.meterId || '') + '|' + t.reg);
     if (new Set(tregs).size !== tregs.length) e.push(i18n.L('លេខកូដស្រង់អំណានមួយ មានតារាងតម្លៃតែមួយ ក្នុងនាឡិកាស្ទង់នីមួយៗ', 'A reading code has one tariff only on each meter'));
-    if ((x.own ? x.own === 'IPP' : x.src === 'IPPs') && isNew && !tl.some(t => t.tariff)) e.push(i18n.L('IPP៖ ត្រូវភ្ជាប់តារាងតម្លៃយ៉ាងតិចមួយ', 'IPP: link at least one tariff'));
     const p = String(x.plan).replace(/,/g, '').trim();
     if (p === '' || isNaN(+p) || +p < 0 || !Number.isInteger(+p)) e.push(i18n.L('ផែនការប្រចាំឆ្នាំ ២០២៦ ត្រូវជាចំនួនគត់ kWh មិនអវិជ្ជមាន', 'Annual plan 2026 must be a whole kWh number, not negative'));
     return e;

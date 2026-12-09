@@ -135,8 +135,8 @@ const GenMeter = (() => {
     if (!['HES', 'manual'].includes(x.data)) e.push(pre + L('ត្រូវជ្រើសវិធីទទួលទិន្នន័យ', 'Choose how data comes in'));
     if (!x.install) e.push(pre + L('ត្រូវបញ្ចូលថ្ងៃដំឡើង', 'Install date is required'));
     else if (x.install > today()) e.push(pre + L('ថ្ងៃដំឡើងមិនអាចលើសថ្ងៃនេះ', 'Install date cannot be after today'));
-    if (!isNum(x.first) || num(x.first) < 0) e.push(pre + L('អំណានដំបូងត្រូវជាលេខមិនអវិជ្ជមាន', 'First reading must be a number, not negative'));
-    else { const r = rollover(x.digits, x.dec); if (r !== null && num(x.first) > r) e.push(pre + L('អំណានដំបូងលើសអំណានខ្ពស់បំផុត ' + r + ' តាមខ្ទង់អំណាន និងខ្ទង់ទសភាគ', 'First reading is above the highest reading ' + r + ' for these digits and decimals')); }
+    if (!isNum(x.first) || num(x.first) < 0) e.push(pre + L('អំណានចាប់ផ្តើមត្រូវជាលេខមិនអវិជ្ជមាន', 'First reading must be a number, not negative'));
+    else { const r = rollover(x.digits, x.dec); if (r !== null && num(x.first) > r) e.push(pre + L('អំណានចាប់ផ្តើមលើសអំណានខ្ពស់បំផុត ' + r + ' តាមខ្ទង់អំណាន និងខ្ទង់ទសភាគ', 'First reading is above the highest reading ' + r + ' for these digits and decimals')); }
     if (x.type === 'Mechanical' && x.data === 'HES') e.push(pre + L('នាឡិកាស្ទង់មេកានិចមិនភ្ជាប់ HES ទេ', 'A mechanical meter has no HES'));
     return e;
   }
@@ -203,15 +203,15 @@ const GenMeter = (() => {
     if (rows.some(r => !r.meterId)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសនាឡិកាស្ទង់', 'Each row needs a meter'));
     rows.forEach((r, i) => { const m = find(r.meterId); if (m) e.push(...dataCheck({ data: r.data, install: r.install, first: r.first, digits: m.digits, dec: m.dec, type: m.type }, m.serial + '៖ ')); });
     if (rows.some(r => !r.role)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសតួនាទី (Main ឬ Backup)', 'Each row needs a role (Main or Backup)'));
-    if (rows.some(r => !r.point)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសប្រភេទចំណុចវាស់', 'Each row needs a metering point type'));
-    if (rows.some(r => String(r.line || '').length > 40)) e.push(L('ឈ្មោះចំណុចវាស់យ៉ាងច្រើន 40 តួ', 'Metering point name: at most 40 characters'));
+    if (rows.some(r => !r.point)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសប្រភេទខ្សែបណ្តាញ', 'Each row needs a metering point type'));
+    if (rows.some(r => String(r.line || '').length > 40)) e.push(L('ឈ្មោះខ្សែបណ្តាញយ៉ាងច្រើន 40 តួ', 'Metering point name: at most 40 characters'));
     const ids = used.map(r => r.meterId);
     if (new Set(ids).size !== ids.length) e.push(L('នាឡិកាស្ទង់មួយមិនអាចភ្ជាប់ពីរដង', 'A meter cannot be mapped twice'));
     [...new Set(used.filter(r => r.point).map(ptKey))].forEach(k => {
       const at = used.filter(r => ptKey(r) === k), nm = pointName(k);
       const mains = at.filter(r => r.role === 'Main').length;
-      if (mains > 1) e.push(L('ចំណុចវាស់ «' + nm + '» មាន Main ច្រើនជាងមួយ', 'Point “' + nm + '” has more than one Main'));
-      if (at.length && !mains) e.push(L('ចំណុចវាស់ «' + nm + '» ត្រូវមាន Main មួយ', 'Point “' + nm + '” needs one Main'));
+      if (mains > 1) e.push(L('ខ្សែបណ្តាញ «' + nm + '» មាន Main ច្រើនជាងមួយ', 'Point “' + nm + '” has more than one Main'));
+      if (at.length && !mains) e.push(L('ខ្សែបណ្តាញ «' + nm + '» ត្រូវមាន Main មួយ', 'Point “' + nm + '” needs one Main'));
     });
     if (isNew && !used.some(r => r.role === 'Main' && point(r.point) && point(r.point).out))
       e.push(L('រោងចក្រថ្មីត្រូវភ្ជាប់នាឡិកាស្ទង់ Main យ៉ាងតិចមួយ នៅចំណុចថាមពលចេញ (ខ្សែបណ្តាញចេញ ផ្គត់ផ្គង់ផ្ទាល់ ឬនាំចូលព្រំដែន)', 'A new plant needs at least one Main meter at an energy-out point (line out, direct supply or border import)'));
@@ -233,14 +233,14 @@ const GenMeter = (() => {
     const at = byPlant(x.pid).filter(m => ptKey(m) === x.point);
     const main = at.find(m => m.role === 'Main'), nm = at.find(m => m.id === x.newMainId);
     if (!x.pid) e.push(L('ត្រូវជ្រើសរោងចក្រ', 'Choose the plant'));
-    if (!x.point) e.push(L('ត្រូវជ្រើសចំណុចវាស់', 'Choose the metering point'));
-    else if (!main || !at.some(m => m.role === 'Backup')) e.push(L('ចំណុចវាស់នេះត្រូវមានទាំង Main និង Backup', 'This point needs both a Main and a Backup'));
+    if (!x.point) e.push(L('ត្រូវជ្រើសខ្សែបណ្តាញ', 'Choose the metering point'));
+    else if (!main || !at.some(m => m.role === 'Backup')) e.push(L('ខ្សែបណ្តាញនេះត្រូវមានទាំង Main និង Backup', 'This point needs both a Main and a Backup'));
     if (!nm || nm.role !== 'Backup') e.push(L('ត្រូវជ្រើសនាឡិកាស្ទង់ Backup ដែលនឹងក្លាយជា Main', 'Choose the Backup meter that becomes Main'));
     if (!x.from) e.push(L('ត្រូវបញ្ចូលថ្ងៃចាប់ផ្តើម', 'Start date is required'));
     else {
       const mo = x.from.slice(0, 7);
       if (DataService.MONTHS.includes(mo) && DataService.confirmation(mo).gen.state === 'confirmed') e.push(L('ថ្ងៃនេះស្ថិតក្នុងខែដែលថាមពលចេញបានបញ្ជាក់រួច៖ ចុច «កែប្រែក្រោយបញ្ជាក់» សិន ឬជ្រើសថ្ងៃក្រោយ', 'This date is in a month whose energy out is confirmed: use “Change after confirming” first or pick a later date'));
-      if (swaps().some(w => w.pid === x.pid && w.point === x.point && !w.applied)) e.push(L('ចំណុចវាស់នេះមានការប្តូរដែលនឹងអនុវត្តរួចហើយ៖ លុបវាសិន', 'This point already has a swap waiting: cancel it first'));
+      if (swaps().some(w => w.pid === x.pid && w.point === x.point && !w.applied)) e.push(L('ខ្សែបណ្តាញនេះមានការប្តូរដែលនឹងអនុវត្តរួចហើយ៖ លុបវាសិន', 'This point already has a swap waiting: cancel it first'));
     }
     if (!String(x.reason || '').trim()) e.push(L('ត្រូវបញ្ចូលមូលហេតុ', 'Reason is required'));
     return e;

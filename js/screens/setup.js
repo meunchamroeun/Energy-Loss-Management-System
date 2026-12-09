@@ -352,8 +352,8 @@ const SetupScreen = (() => {
             right: F ? newBtn('fx-new') : '',
             body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: i18n.t('valid_from') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }, { label: '' }], verRows, { empty: L('មិនទាន់មានរូបមន្ត', 'No formula yet') }) })}</div>` +
         `<div class="dashboard-grid-2">
-          ${UI.card({ title: L('ធាតុរូបមន្ត', 'Formula terms'), sub: show ? show.ver + ' · ' + L('ចំណុចវាស់ និង Register នៃធាតុនីមួយៗ', 'metering point and register of each term') : '',
-            body: UI.table([{ label: L('ធាតុ', 'Term') }, { label: L('សញ្ញា', 'Sign') }, { label: L('ចំណុចវាស់', 'Metering point') }, { label: 'Register' }], termRows) })}
+          ${UI.card({ title: L('ធាតុរូបមន្ត', 'Formula terms'), sub: show ? show.ver + ' · ' + L('ខ្សែបណ្តាញ និង Register នៃធាតុនីមួយៗ', 'metering point and register of each term') : '',
+            body: UI.table([{ label: L('ធាតុ', 'Term') }, { label: L('សញ្ញា', 'Sign') }, { label: L('ខ្សែបណ្តាញ', 'Metering point') }, { label: 'Register' }], termRows) })}
           ${UI.card({ title: L('រោងចក្រដែលប្រើរូបមន្តនេះ', 'Plants using this formula'), sub: L('រោងចក្រជ្រើសរូបមន្តនៅពេលបង្កើត ឬកែប្រែរោងចក្រ', 'A plant chooses its formula when the plant is created or edited'),
           body: UI.table([{ label: i18n.t('plant') }, { label: L('លេខកូដ', 'Code') }, { label: L('ប្រភព', 'Source') }, { label: L('ប្រភេទ', 'Type') }], plantRows, { empty: L('មិនទាន់មានរោងចក្រប្រើ', 'No plant uses it yet') }) })}
         </div>`,
@@ -401,7 +401,7 @@ const SetupScreen = (() => {
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     const render = () => {
-      bd.querySelector('#fe-terms').innerHTML = UI.table([{ label: L('ធាតុ', 'Term') }, { label: L('សញ្ញា', 'Sign') }, { label: L('ប្រភេទចំណុចវាស់', 'Metering point type') }, { label: L('ឈ្មោះខ្សែ', 'Line name') }, { label: 'Register' }, { label: '' }],
+      bd.querySelector('#fe-terms').innerHTML = UI.table([{ label: L('ធាតុ', 'Term') }, { label: L('សញ្ញា', 'Sign') }, { label: L('ប្រភេទខ្សែបណ្តាញ', 'Metering point type') }, { label: L('ខ្សែបណ្តាញ', 'Line') }, { label: 'Register' }, { label: '' }],
         T.map((y, i) => [
           `<input class="form-input" data-t="${i}" data-k="name" value="${UI.esc(y.name)}">`,
           `<select class="form-input" data-t="${i}" data-k="sign" data-ss-off><option value="+"${y.sign !== '-' ? ' selected' : ''}>+</option><option value="-"${y.sign === '-' ? ' selected' : ''}>−</option></select>`,
