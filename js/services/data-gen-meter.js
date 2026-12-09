@@ -21,6 +21,7 @@ const GenMeter = (() => {
     { id: 'aux',      km: 'ថាមពលប្រើក្នុងរោងចក្រ', en: 'Auxiliary' },
     { id: 'bess_c',   km: 'BESS សាក', en: 'BESS charge' },
     { id: 'bess_d',   km: 'BESS បញ្ចេញ', en: 'BESS discharge' },
+    { id: 'wheeling', km: 'Wheeling', en: 'Wheeling' },
   ];
   const TYPES = ['SmartMeter', 'IoT', 'Gateway', 'Mechanical'];
   const BRANDS = ['Landis+Gyr', 'EDMI', 'Mitsubishi', 'CEWE', 'Other'];
@@ -46,7 +47,7 @@ const GenMeter = (() => {
   /* more sample pairs (Main + Backup at the line out) for the plants in Main vs Backup */
   const MB_PLANTS = [['P20', 'Landis+Gyr', 'E650'], ['P18', 'EDMI', 'Mk10E'], ['P19', 'EDMI', 'Mk10E'], ['P17', 'Landis+Gyr', 'E650'], ['P26', 'CEWE', 'Prometer 100'],
     ['P27', 'CEWE', 'Prometer 100'], ['P28', 'Landis+Gyr', 'E650'], ['P30', 'EDMI', 'Mk10E'], ['P34', 'Landis+Gyr', 'E650']];
-  const MB_SEED = MB_PLANTS.flatMap(([pid, brand, model], i) => ['Main', 'Backup'].map((role, j) => ({ id: 'MB' + (i * 2 + j + 1), serial: String(33010101 + i * 10 + j), plantId: pid, point: 'line_out', role, brand, model })));
+  const MB_SEED = MB_PLANTS.flatMap(([pid, brand, model], i) => ['Main', 'Backup'].map((role, j) => ({ id: 'MB' + (i * 2 + j + 1), serial: String(33010101 + i * 10 + j), plantId: pid, point: 'line_out', line: pid === 'P20' ? 'IP GS-Stung Treng' : '', role, brand, model })));
   MB_SEED.forEach(x => OMMD.push({ serial: x.serial, brand: x.brand, model: x.model, type: 'SmartMeter', company: 'EDC' }));
 
   /* sample meters mapped to two plants, so Main/Backup and the swap can be shown (OMMD sample serials) */
@@ -85,9 +86,9 @@ const GenMeter = (() => {
     /* the Main vs Backup sample pairs, once, also for a browser that already has saved meters */
     if (!Storage.get('genmeter_seed_mb')) {
       MB_SEED.forEach(x => {
-        if (v.some(m => m.plantId === x.plantId && m.point === x.point && m.role === x.role)) return;   /* the plant already has its own */
+        if (v.some(m => m.plantId === x.plantId && ptKey(m) === ptKey(x) && m.role === x.role)) return;   /* the plant already has its own */
         const had = v.find(m => m.serial === x.serial);
-        if (had) { if (!had.plantId) Object.assign(had, { plantId: x.plantId, point: x.point, role: x.role }); return; }
+        if (had) { if (!had.plantId) Object.assign(had, { plantId: x.plantId, point: x.point, line: x.line || '', role: x.role }); return; }
         v.push(Object.assign({ src: 'OMMD', type: 'SmartMeter', digits: 8, dec: 2, mult: 1, regs: ['2.8.0', '1.8.0'], regNotes: {}, data: 'HES', install: '2024-01-15', first: 0, seal: '' }, x));
       });
       Storage.set(KEY, v);
@@ -104,7 +105,7 @@ const GenMeter = (() => {
     if (!due.length) return;
     const all = raw();
     due.forEach(x => {
-      all.forEach(m => { if (m.plantId === x.pid && m.point === x.point) { if (m.id === x.newMainId) m.role = 'Main'; else if (m.role === 'Main') m.role = 'Backup'; } });
+      all.forEach(m => { if (m.plantId === x.pid && ptKey(m) === x.point) { if (m.id === x.newMainId) m.role = 'Main'; else if (m.role === 'Main') m.role = 'Backup'; } });
       x.applied = true;
     });
     save(all); Storage.set(SW_KEY, sw);
@@ -114,8 +115,10 @@ const GenMeter = (() => {
   const bySerial = s => list().find(m => m.serial === String(s).trim()) || null;
   const byPlant = pid => list().filter(m => m.plantId === pid);
   const ommdFree = keep => OMMD.filter(d => d.serial === keep || !bySerial(d.serial));
-  const point = id => POINTS.find(p => p.id === id);
-  const pointName = id => { const p = point(id); return p ? L(p.km, p.en) : '—'; };
+  const point = id => POINTS.find(p => p.id === String(id || '').split('|')[0]);
+  /* a metering point of a plant = its type + the line name typed in the plant form (for example “Line A”); the key pairs Main with Backup */
+  const ptKey = m => (m.point || '') + (m.line ? '|' + String(m.line).trim() : '');
+  const pointName = (id, line) => { const [t, ln] = String(id || '').split('|'); const p = point(t), nm = line !== undefined ? line : ln; const tl = p ? L(p.km, p.en) : '—'; return nm ? nm + ' · ' + tl : tl; };
   const num = v => +String(v === undefined || v === null ? '' : v).replace(/,/g, '').trim();
   const isNum = v => String(v === undefined || v === null ? '' : v).replace(/,/g, '').trim() !== '' && !isNaN(num(v));
   function rollover(digits, dec) {
@@ -200,14 +203,15 @@ const GenMeter = (() => {
     if (rows.some(r => !r.meterId)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសនាឡិកាស្ទង់', 'Each row needs a meter'));
     rows.forEach((r, i) => { const m = find(r.meterId); if (m) e.push(...dataCheck({ data: r.data, install: r.install, first: r.first, digits: m.digits, dec: m.dec, type: m.type }, m.serial + '៖ ')); });
     if (rows.some(r => !r.role)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសតួនាទី (Main ឬ Backup)', 'Each row needs a role (Main or Backup)'));
-    if (rows.some(r => !r.point)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសចំណុចវាស់', 'Each row needs a metering point'));
+    if (rows.some(r => !r.point)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសប្រភេទចំណុចវាស់', 'Each row needs a metering point type'));
+    if (rows.some(r => String(r.line || '').length > 40)) e.push(L('ឈ្មោះចំណុចវាស់យ៉ាងច្រើន 40 តួ', 'Metering point name: at most 40 characters'));
     const ids = used.map(r => r.meterId);
     if (new Set(ids).size !== ids.length) e.push(L('នាឡិកាស្ទង់មួយមិនអាចភ្ជាប់ពីរដង', 'A meter cannot be mapped twice'));
-    POINTS.forEach(p => {
-      const at = used.filter(r => r.point === p.id);
+    [...new Set(used.filter(r => r.point).map(ptKey))].forEach(k => {
+      const at = used.filter(r => ptKey(r) === k), nm = pointName(k);
       const mains = at.filter(r => r.role === 'Main').length;
-      if (mains > 1) e.push(L('ចំណុចវាស់ «' + p.km + '» មាន Main ច្រើនជាងមួយ', 'Point “' + p.en + '” has more than one Main'));
-      if (at.length && !mains) e.push(L('ចំណុចវាស់ «' + p.km + '» ត្រូវមាន Main មួយ', 'Point “' + p.en + '” needs one Main'));
+      if (mains > 1) e.push(L('ចំណុចវាស់ «' + nm + '» មាន Main ច្រើនជាងមួយ', 'Point “' + nm + '” has more than one Main'));
+      if (at.length && !mains) e.push(L('ចំណុចវាស់ «' + nm + '» ត្រូវមាន Main មួយ', 'Point “' + nm + '” needs one Main'));
     });
     if (isNew && !used.some(r => r.role === 'Main' && point(r.point) && point(r.point).out))
       e.push(L('រោងចក្រថ្មីត្រូវភ្ជាប់នាឡិកាស្ទង់ Main យ៉ាងតិចមួយ នៅចំណុចថាមពលចេញ (ខ្សែបណ្តាញចេញ ផ្គត់ផ្គង់ផ្ទាល់ ឬនាំចូលព្រំដែន)', 'A new plant needs at least one Main meter at an energy-out point (line out, direct supply or border import)'));
@@ -216,8 +220,8 @@ const GenMeter = (() => {
   function assign(pid, plantName, rows) {
     const all = list();
     const before = all.filter(m => m.plantId === pid).map(m => m.serial + ' ' + m.role).sort().join(', ');
-    all.forEach(m => { if (m.plantId === pid) { m.plantId = ''; m.point = ''; m.role = ''; } });
-    rows.forEach(r => { const m = all.find(x => x.id === r.meterId); if (m) { m.plantId = pid; m.point = r.point; m.role = r.role; if (r.data !== undefined) { m.data = r.data; m.install = r.install; m.first = num(r.first); } } });
+    all.forEach(m => { if (m.plantId === pid) { m.plantId = ''; m.point = ''; m.line = ''; m.role = ''; } });
+    rows.forEach(r => { const m = all.find(x => x.id === r.meterId); if (m) { m.plantId = pid; m.point = r.point; m.line = String(r.line || '').trim(); m.role = r.role; if (r.data !== undefined) { m.data = r.data; m.install = r.install; m.first = num(r.first); } } });
     save(all);
     const after = all.filter(m => m.plantId === pid).map(m => m.serial + ' ' + m.role).sort().join(', ');
     if (before !== after) DataService.logAudit(L('ភ្ជាប់នាឡិកាស្ទង់ទៅរោងចក្រ', 'Map meters to plant'), plantName, (before || '—') + ' → ' + (after || '—'));
@@ -226,7 +230,7 @@ const GenMeter = (() => {
   /* Main ↔ Backup at one metering point of a plant, from a date (no approval; written to the audit log) */
   function swapCheck(x) {
     const e = [];
-    const at = byPlant(x.pid).filter(m => m.point === x.point);
+    const at = byPlant(x.pid).filter(m => ptKey(m) === x.point);
     const main = at.find(m => m.role === 'Main'), nm = at.find(m => m.id === x.newMainId);
     if (!x.pid) e.push(L('ត្រូវជ្រើសរោងចក្រ', 'Choose the plant'));
     if (!x.point) e.push(L('ត្រូវជ្រើសចំណុចវាស់', 'Choose the metering point'));
@@ -243,7 +247,7 @@ const GenMeter = (() => {
   }
   function swap(x, plantName) {
     const e = swapCheck(x); if (e.length) return e;
-    const at = byPlant(x.pid).filter(m => m.point === x.point);
+    const at = byPlant(x.pid).filter(m => ptKey(m) === x.point);
     const oldMain = at.find(m => m.role === 'Main'), nm = at.find(m => m.id === x.newMainId);
     const me = typeof AuthService !== 'undefined' ? AuthService.getUser() : null;
     const rec = { id: 'SW' + Date.now().toString(36), pid: x.pid, plant: plantName, point: x.point, from: x.from, oldMain: oldMain.serial, newMain: nm.serial, newMainId: nm.id,
@@ -261,5 +265,5 @@ const GenMeter = (() => {
     return [];
   }
 
-  return { POINTS, TYPES, BRANDS, REGS, OMMD, swaps, swapCheck, swap, cancelSwap, list, find, bySerial, byPlant, ommdFree, pointName, point, rollover, check, add, edit, remove, checkMap, assign };
+  return { POINTS, TYPES, BRANDS, REGS, OMMD, swaps, swapCheck, swap, cancelSwap, list, find, bySerial, byPlant, ommdFree, pointName, point, ptKey, rollover, check, add, edit, remove, checkMap, assign };
 })();

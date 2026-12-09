@@ -22,17 +22,12 @@ const GenFormula = (() => {
     { id: '3.8.0', km: 'Import varh (3.8.0)', en: 'Import varh (3.8.0)' },
     { id: '4.8.0', km: 'Export varh (4.8.0)', en: 'Export varh (4.8.0)' },
   ];
-  /* metering points a term can read from; a plant's meter at that point gives the value */
-  const POINTS = [
-    { id: 'Main', km: 'នាឡិកាស្ទង់ Main', en: 'Main meter' },
-    { id: 'Auxiliary', km: 'នាឡិកាស្ទង់ប្រើក្នុងរោងចក្រ', en: 'Auxiliary meter' },
-    { id: 'Wheeling', km: 'នាឡិកាស្ទង់ Wheeling', en: 'Wheeling meter' },
-    { id: 'IP GS-Stung Treng', km: 'IP GS-Stung Treng', en: 'IP GS-Stung Treng' },
-    { id: 'IP Line 35 kV', km: 'IP ខ្សែ 35 kV', en: 'IP Line 35 kV' },
-    { id: 'IP GS-Ratanakiri', km: 'IP GS-Ratanakiri', en: 'IP GS-Ratanakiri' },
-  ];
-  const pointLabel = id => { const p = POINTS.find(x => x.id === id); return p ? L(p.km, p.en) : (id || '—'); };
-  const t = (name, sign, meter, reg) => ({ name, sign, meter, reg });
+  /* a term reads a metering point of the plant: its type (the same list as the plant form) and, when the plant has
+     several lines of that type, the line name typed in the plant form (for example “IP GS-Stung Treng”) */
+  const POINTS = GenMeter.POINTS;
+  const OLD = { Main: ['line_out', ''], Auxiliary: ['aux', ''], Wheeling: ['wheeling', ''], 'IP GS-Stung Treng': ['line_out', 'IP GS-Stung Treng'], 'IP Line 35 kV': ['line_out', 'IP Line 35 kV'], 'IP GS-Ratanakiri': ['line_out', 'IP GS-Ratanakiri'] };
+  const pointLabel = (id, line) => GenMeter.pointName(id, line || '');
+  const t = (name, sign, meter, reg) => { const o = OLD[meter] || [meter, '']; return { name, sign, meter: o[0], line: o[1], reg }; };
   const SEED = [
     { id: 'FX-01', name: 'Export − Import − Auxiliary', versions: [
       { from: '2015-01-01', ref: '—', reason: 'Sample', terms: [t('Export', '+', 'Main', '2.8.0'), t('Import', '-', 'Main', '1.8.0'), t('Auxiliary', '-', 'Auxiliary', '1.8.0')] }], sample: true },
@@ -55,6 +50,9 @@ const GenFormula = (() => {
       v = SEED.map(f => Object.assign({}, f, { versions: f.versions.map((x, i) => Object.assign({ id: f.id + '-v' + (i + 1), by: 'Generation Dept', at: x.from + ' 08:00' }, x)) }));
       Storage.set(KEY, v);
     }
+    let ch = false;   /* libraries saved before the line name: map the old point names */
+    v.forEach(f => f.versions.forEach(x => (x.terms || []).forEach(y => { if (OLD[y.meter]) { const o = OLD[y.meter]; y.meter = o[0]; y.line = o[1]; ch = true; } })));
+    if (ch) Storage.set(KEY, v);
     return v;
   }
   const saveLib = v => Storage.set(KEY, v);
@@ -85,12 +83,12 @@ const GenFormula = (() => {
     T.forEach((y, i) => {
       const n = '#' + (i + 1);
       if (!String(y.name || '').trim()) e.push(L('ធាតុ ' + n + '៖ ត្រូវមានឈ្មោះ', 'Term ' + n + ': a name is needed'));
-      if (!String(y.meter || '').trim()) e.push(L('ធាតុ ' + n + '៖ ត្រូវជ្រើសចំណុចវាស់', 'Term ' + n + ': choose the metering point'));
+      if (!String(y.meter || '').trim()) e.push(L('ធាតុ ' + n + '៖ ត្រូវជ្រើសចំណុចវាស់', 'Term ' + n + ': choose the metering point type'));
       if (!y.reg) e.push(L('ធាតុ ' + n + '៖ ត្រូវជ្រើស Register', 'Term ' + n + ': choose a register'));
     });
     const names = T.map(y => String(y.name || '').trim()).filter(Boolean);
     if (new Set(names).size !== names.length) e.push(L('ឈ្មោះធាតុមិនអាចស្ទួន', 'Term names must be unique'));
-    const ch = T.map(y => y.meter + '|' + y.reg);
+    const ch = T.map(y => y.meter + '|' + String(y.line || '').trim() + '|' + y.reg);
     if (new Set(ch).size !== ch.length) e.push(L('ចំណុចវាស់ និង Register ដូចគ្នាប្រើពីរដង', 'The same metering point and register is used twice'));
     return e;
   }
@@ -103,7 +101,7 @@ const GenFormula = (() => {
     if (!String(x.reason || '').trim()) e.push(L('ត្រូវបញ្ចូលមូលហេតុ', 'Reason is required'));
     return e.concat(checkTerms(x.terms || []));
   }
-  const cleanTerms = T => T.map(y => ({ name: String(y.name).trim(), sign: y.sign === '-' ? '-' : '+', meter: y.meter, reg: y.reg }));
+  const cleanTerms = T => T.map(y => ({ name: String(y.name).trim(), sign: y.sign === '-' ? '-' : '+', meter: y.meter, line: String(y.line || '').trim(), reg: y.reg }));
   const cleanVer = x => ({ from: x.from, ref: String(x.ref).trim(), reason: String(x.reason).trim(), terms: cleanTerms(x.terms) });
 
   /* new formula with its first version */
@@ -164,7 +162,7 @@ const GenFormula = (() => {
   function diff(fxId, vid) {
     const vs = fxVersions(fxId), i = vs.findIndex(v => v.id === vid);
     if (i <= 0) return null;
-    const k = y => y.sign + y.name + '@' + y.meter + '|' + y.reg, a = vs[i - 1].terms.map(k), b = vs[i].terms.map(k);
+    const k = y => y.sign + y.name + '@' + y.meter + '|' + (y.line || '') + '|' + y.reg, a = vs[i - 1].terms.map(k), b = vs[i].terms.map(k);
     return { add: vs[i].terms.filter(y => !a.includes(k(y))), del: vs[i - 1].terms.filter(y => !b.includes(k(y))) };
   }
   return { REGS, POINTS, pointLabel, TODAY, lib, get, fxVersions, fxCurrent, state, usedBy, useOf, versions, current, expr, calc,

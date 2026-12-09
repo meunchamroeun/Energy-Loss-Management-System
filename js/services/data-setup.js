@@ -72,7 +72,7 @@ const SetupData = (() => {
       const r = GenReport.find(m.plantId); if (!r) return null;
       const code = GenReport.METER_CODE[r.name] || r.name;
       if (DataService.PLANTS.some(p => p.code === code)) return null;
-      return { id: 'GM‑' + m.id, dept: 'gen', node: r.name, point: GenMeter.pointName(m.point) + ' · ' + m.role, role: m.role, meter: m.brand + ' ' + m.serial, brand: m.brand,
+      return { id: 'GM‑' + m.id, dept: 'gen', node: r.name, point: GenMeter.pointName(GenMeter.ptKey(m)) + ' · ' + m.role, role: m.role, meter: m.brand + ' ' + m.serial, brand: m.brand,
         kv: r.kv ? r.kv + ' kV' : '—', ct: '—', mult: 1, dir: 'exp', type: m.data === 'HES' ? 'hes' : 'offline', since: m.install, reg: (m.regs || [])[0] || '' };
     }).filter(Boolean);
   }

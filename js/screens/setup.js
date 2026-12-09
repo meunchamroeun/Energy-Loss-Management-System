@@ -308,7 +308,7 @@ const SetupScreen = (() => {
         canEdit ? `<button class="btn btn-ghost btn-sm" data-fx-edit="${v.id}">${L('កែប្រែ', 'Edit')}</button>` : '',
       ] }; });
     const termRows = show ? show.terms.map(y => [
-      `<strong>${UI.esc(y.name)}</strong>`, y.sign === '-' ? '−' : '+', UI.esc(GenFormula.pointLabel(y.meter)), `<code>${UI.esc(y.reg)}</code>`,
+      `<strong>${UI.esc(y.name)}</strong>`, y.sign === '-' ? '−' : '+', UI.esc(GenFormula.pointLabel(y.meter, y.line)), `<code>${UI.esc(y.reg)}</code>`,
     ]) : [];
     const plantRows = plants.map(p => [`<strong>${UI.esc(p.name)}</strong>`, UI.esc(p.code || GenReport.METER_CODE[p.name] || '—'), UI.esc(p.src || ''), UI.esc(p.type || '')]);
     const opts = `<option value=""${!_fxSel ? ' selected' : ''}>${L('រូបមន្តទាំងអស់', 'All formulas')} (${list.length})</option>` + list.map(f => `<option value="${f.id}"${f.id === _fxSel ? ' selected' : ''}>${UI.esc(f.name)} (${GenFormula.usedBy(f.id).length})</option>`).join('');
@@ -401,11 +401,12 @@ const SetupScreen = (() => {
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     const render = () => {
-      bd.querySelector('#fe-terms').innerHTML = UI.table([{ label: L('ធាតុ', 'Term') }, { label: L('សញ្ញា', 'Sign') }, { label: L('ចំណុចវាស់', 'Metering point') }, { label: 'Register' }, { label: '' }],
+      bd.querySelector('#fe-terms').innerHTML = UI.table([{ label: L('ធាតុ', 'Term') }, { label: L('សញ្ញា', 'Sign') }, { label: L('ប្រភេទចំណុចវាស់', 'Metering point type') }, { label: L('ឈ្មោះខ្សែ', 'Line name') }, { label: 'Register' }, { label: '' }],
         T.map((y, i) => [
           `<input class="form-input" data-t="${i}" data-k="name" value="${UI.esc(y.name)}">`,
           `<select class="form-input" data-t="${i}" data-k="sign" data-ss-off><option value="+"${y.sign !== '-' ? ' selected' : ''}>+</option><option value="-"${y.sign === '-' ? ' selected' : ''}>−</option></select>`,
           `<select class="form-input" data-t="${i}" data-k="meter"><option value="">—</option>${GenFormula.POINTS.map(p => `<option value="${UI.esc(p.id)}"${p.id === y.meter ? ' selected' : ''}>${L(p.km, p.en)}</option>`).join('')}</select>`,
+          `<input class="form-input" data-t="${i}" data-k="line" maxlength="40" value="${UI.esc(y.line || '')}" title="${L('ទុកទទេ៖ គ្រប់ខ្សែនៃប្រភេទនេះ', 'Blank: every line of this type')}">`,
           `<select class="form-input" data-t="${i}" data-k="reg"><option value="">—</option>${GenConf.regs().map(r => `<option value="${r.code}"${r.code === y.reg ? ' selected' : ''}>${UI.esc(GenConf.regLabel(r.code))}</option>`).join('')}</select>`,
           `<button class="btn btn-ghost btn-sm" data-tdel="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button>`,
         ]));
@@ -417,7 +418,7 @@ const SetupScreen = (() => {
       bd.querySelectorAll('[data-tdel]').forEach(el => el.onclick = () => { T.splice(+el.dataset.tdel, 1); render(); });
     };
     render();
-    bd.querySelector('#fe-add').onclick = () => { T.push({ name: '', sign: '+', meter: 'Main', reg: '' }); render(); };
+    bd.querySelector('#fe-add').onclick = () => { T.push({ name: '', sign: '+', meter: 'line_out', line: '', reg: '' }); render(); };
     bd.querySelector('[data-x]').onclick = () => bd.remove();
     bd.querySelector('[data-ok]').onclick = () => {
       const x = { from: bd.querySelector('#fe-from').value, ref: bd.querySelector('#fe-ref').value, reason: bd.querySelector('#fe-reason').value, terms: T };
