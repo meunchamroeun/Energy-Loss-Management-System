@@ -135,8 +135,8 @@ const GenMeter = (() => {
   function dataCheck(x, pre) {
     const e = [];
     if (!['HES', 'manual'].includes(x.data)) e.push(pre + L('ត្រូវជ្រើសវិធីទទួលទិន្នន័យ', 'Choose how data comes in'));
-    if (!x.install) e.push(pre + L('ត្រូវបញ្ចូលថ្ងៃដំឡើង', 'Install date is required'));
-    else if (x.install > today()) e.push(pre + L('ថ្ងៃដំឡើងមិនអាចលើសថ្ងៃនេះ', 'Install date cannot be after today'));
+    if (!x.install) e.push(pre + L('ត្រូវបញ្ចូលថ្ងៃដំឡើង kWh', 'Install date kWh is required'));
+    else if (x.install > today()) e.push(pre + L('ថ្ងៃដំឡើង kWh មិនអាចលើសថ្ងៃនេះ', 'Install date kWh cannot be after today'));
     /* start reading: kWh always; kVar too when the meter has a kVar reading code */
     const r = rollover(x.digits, x.dec);
     const one = (v, u) => {
@@ -144,7 +144,11 @@ const GenMeter = (() => {
       else if (r !== null && num(v) > r) e.push(pre + L('អំណានចាប់ផ្តើម ' + u + ' លើសអំណានខ្ពស់បំផុត ' + r + ' តាមខ្ទង់អំណាន', 'Start reading ' + u + ' is above the highest reading ' + r + ' for the reading digits'));
     };
     one(x.first, 'kWh');
-    if (x.kvar) one(x.firstKvar, 'kVar');
+    if (x.kvar) {
+      one(x.firstKvar, 'kVar');
+      if (!x.installKvar) e.push(pre + L('ត្រូវបញ្ចូលថ្ងៃដំឡើង kVar', 'Install date kVar is required'));
+      else if (x.installKvar > today()) e.push(pre + L('ថ្ងៃដំឡើង kVar មិនអាចលើសថ្ងៃនេះ', 'Install date kVar cannot be after today'));
+    }
     if (x.type === 'Mechanical' && x.data === 'HES') e.push(pre + L('នាឡិកាស្ទង់មេកានិចមិនភ្ជាប់ HES ទេ', 'A mechanical meter has no HES'));
     return e;
   }
@@ -209,7 +213,7 @@ const GenMeter = (() => {
     const e = [];
     const used = rows.filter(r => r.meterId);
     if (rows.some(r => !r.meterId)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសនាឡិកាស្ទង់', 'Each row needs a meter'));
-    rows.forEach((r, i) => { const m = find(r.meterId); if (m) e.push(...dataCheck({ data: r.data, install: r.install, first: r.first, firstKvar: r.firstKvar, kvar: hasKvar(m), digits: m.digits, dec: m.dec, type: m.type }, m.serial + '៖ ')); });
+    rows.forEach((r, i) => { const m = find(r.meterId); if (m) e.push(...dataCheck({ data: r.data, install: r.install, first: r.first, firstKvar: r.firstKvar, installKvar: r.installKvar, kvar: hasKvar(m), digits: m.digits, dec: m.dec, type: m.type }, m.serial + '៖ ')); });
     if (rows.some(r => !r.role)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសតួនាទី (Main ឬ Backup)', 'Each row needs a role (Main or Backup)'));
     if (rows.some(r => !r.point)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសប្រភេទខ្សែបណ្តាញ', 'Each row needs a metering point type'));
     if (rows.some(r => String(r.line || '').length > 40)) e.push(L('ឈ្មោះខ្សែបណ្តាញយ៉ាងច្រើន 40 តួ', 'Metering point name: at most 40 characters'));
@@ -229,7 +233,7 @@ const GenMeter = (() => {
     const all = list();
     const before = all.filter(m => m.plantId === pid).map(m => m.serial + ' ' + m.role).sort().join(', ');
     all.forEach(m => { if (m.plantId === pid) { m.plantId = ''; m.point = ''; m.line = ''; m.role = ''; } });
-    rows.forEach(r => { const m = all.find(x => x.id === r.meterId); if (m) { m.plantId = pid; m.point = r.point; m.line = String(r.line || '').trim(); m.role = r.role; if (r.data !== undefined) { m.data = r.data; m.install = r.install; m.first = num(r.first); m.firstKvar = hasKvar(m) ? num(r.firstKvar) : ''; } } });
+    rows.forEach(r => { const m = all.find(x => x.id === r.meterId); if (m) { m.plantId = pid; m.point = r.point; m.line = String(r.line || '').trim(); m.role = r.role; if (r.data !== undefined) { m.data = r.data; m.install = r.install; m.first = num(r.first); m.firstKvar = hasKvar(m) ? num(r.firstKvar) : ''; m.installKvar = hasKvar(m) ? r.installKvar : ''; } } });
     save(all);
     const after = all.filter(m => m.plantId === pid).map(m => m.serial + ' ' + m.role).sort().join(', ');
     if (before !== after) DataService.logAudit(L('ភ្ជាប់នាឡិកាស្ទង់ទៅរោងចក្រ', 'Map meters to plant'), plantName, (before || '—') + ' → ' + (after || '—'));

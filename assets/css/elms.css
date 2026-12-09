@@ -1034,3 +1034,7 @@ input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] 
 #pm-map .fr-meter { width: 200px; min-width: 200px; }
 #pm-map .fr-line, #pm-map .fr-line + .ss-box, #pm-map .ss-box:has(> .fr-line) { width: 240px; min-width: 240px; max-width: 240px; }
 #pm-map .fr-role { width: 120px; min-width: 120px; }
+/* plant form · install date in kWh / kVar rows, like the start reading */
+#pm-map .fr-2:has(.fr-date) { width: 220px; }
+#pm-map .fr-u .fr-date { width: 100%; min-width: 0; text-align: left; }
+#pm-map .pt-mini .pt-table .rg-row:first-child { border-top: 0; }
