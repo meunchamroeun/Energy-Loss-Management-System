@@ -496,14 +496,13 @@ const GenerationScreen = (() => {
     pIn.addEventListener('input', pChk); pChk();
     const fxSync = () => { const c = GenFormula.fxCurrent(bd.querySelector('#pm-fx').value); const ex = bd.querySelector('#pm-fx-expr'); ex.textContent = c ? L('ថាមពលចេញ', 'Energy out') + ' = ' + GenFormula.expr(c.terms) + ' · ' + c.ver + ' · ' + L('ពី', 'from') + ' ' + c.from : '—'; ex.title = ex.textContent; };
     bd.querySelector('#pm-fx').addEventListener('change', fxSync); fxSync();
-    /* unique plant name and code: checked while typing, not only on save */
+    /* unique plant code: checked while typing, not only on save (plant names may repeat) */
     const dupChk = (f, msg) => {
       const inp = bd.querySelector('#pm-' + f); const box = document.createElement('div'); box.className = 'muted-sm dup-msg'; box.style.color = '#e03131'; inp.after(box);
       const run = () => { const v = inp.value.trim().toLowerCase(); const dup = !!v && GenReport.rows().some(p => p.id !== id && String(p[f] || '').trim().toLowerCase() === v);
         inp.classList.toggle('is-invalid', dup); box.textContent = dup ? msg : ''; };
       inp.addEventListener('input', run); run();
     };
-    dupChk('name', L('ឈ្មោះរោងចក្រនេះមានរួចហើយ', 'This plant name is already used'));
     dupChk('code', L('លេខកូដរោងចក្រនេះមានរួចហើយ', 'This plant code is already used'));
     bd.querySelector('[data-ok]').onclick = () => {
       const v = k => bd.querySelector('#pm-' + k).value;
@@ -516,7 +515,7 @@ const GenerationScreen = (() => {
       if (e.length) { bd.querySelector('#pm-err').innerHTML = _msg(e, 'err'); _markReq(bd); return; }
       const e2 = id ? GenReport.edit(id, x) : GenReport.add(x);
       if (e2.length) { bd.querySelector('#pm-err').innerHTML = _msg(e2, 'err'); return; }
-      const pid = id || (GenReport.rows().find(p => p.name === x.name.trim()) || {}).id;
+      const pid = id || (GenReport.rows().find(p => (p.code || '').toLowerCase() === x.code.trim().toLowerCase()) || {}).id;
       GenMeter.assign(pid, x.name.trim(), rows);
       GenFormula.setUse(pid, fx, x.name.trim());
       bd.remove(); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
