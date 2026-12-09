@@ -1,9 +1,8 @@
 'use strict';
 /* ═══════════════════════════════════════════════════════════
    GenMeter — plant meters of the Generation Department.
-   A meter is either picked from OMMD (serial, brand, model, type are
-   read from OMMD) or created in ELMS when OMMD does not have it
-   (for example a mechanical meter). ELMS adds what the Generation
+   Every meter is created and kept in ELMS: the serial number, brand,
+   model and device type are typed here and do not depend on OMMD. ELMS adds what the Generation
    Department needs: plant, metering point, Main/Backup,
    reading digits/decimals (rollover), registers.
    Field names follow OMMD staging (device, channel) and Oone
@@ -161,7 +160,6 @@ const GenMeter = (() => {
     else {
       const other = bySerial(s);
       if (other && other.id !== id) e.push(L('លេខសេរីនេះមានក្នុងបញ្ជីរួចហើយ', 'This serial is already in the list'));
-      if (x.src === 'ELMS' && OMMD.some(d => d.serial === s)) e.push(L('លេខសេរីនេះមានក្នុង OMMD រួចហើយ៖ សូមជ្រើស «ពី OMMD»', 'This serial is already in OMMD: choose “From OMMD”'));
     }
     if (!BRANDS.includes(x.brand)) e.push(L('ត្រូវជ្រើសម៉ាក', 'Choose the brand'));
     if (!TYPES.includes(x.type)) e.push(L('ត្រូវជ្រើសប្រភេទឧបករណ៍', 'Choose the device type'));
@@ -180,7 +178,7 @@ const GenMeter = (() => {
     return e;
   }
   function clean(x) {
-    return { serial: String(x.serial).trim(), src: x.src === 'OMMD' ? 'OMMD' : 'ELMS', brand: x.brand, model: String(x.model || '').trim(), type: x.type,
+    return { serial: String(x.serial).trim(), src: 'ELMS', brand: x.brand, model: String(x.model || '').trim(), type: x.type,
       mult: x.mult === undefined ? 1 : num(x.mult), digits: parseInt(x.digits, 10), dec: parseInt(x.dec, 10),
       regs: x.regs.slice(), regNotes: Object.assign({}, x.regNotes || {}), seal: String(x.seal || '').trim() };
   }

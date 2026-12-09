@@ -205,10 +205,10 @@ const GenerationScreen = (() => {
   function _meters() {
     const all = GenMeter.list();
     const T = DataService.GEN_TOTALS, inv = DataService.GEN_INVENTORY;
-    const mapped = all.filter(m => m.plantId).length, manual = all.filter(m => m.data === 'manual').length, fromO = all.filter(m => m.src === 'OMMD').length;
+    const mapped = all.filter(m => m.plantId).length, manual = all.filter(m => m.data === 'manual').length;
     const plants = GenReport.rows().filter(p => all.some(m => m.plantId === p.id));
     const kpis = `<div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-      ${UI.kpi({ icon: 'gauge', label: L('នាឡិកាស្ទង់ក្នុង ELMS', 'Meters in ELMS'), value: all.length, sub: 'OMMD ' + fromO + ' · ELMS ' + (all.length - fromO) })}
+      ${UI.kpi({ icon: 'gauge', label: L('នាឡិកាស្ទង់ក្នុង ELMS', 'Meters in ELMS'), value: all.length })}
       ${UI.kpi({ icon: 'network', label: L('ភ្ជាប់នឹងរោងចក្រ', 'Mapped to a plant'), value: mapped + ' / ' + all.length, sub: all.length - mapped ? L('មិនទាន់ភ្ជាប់ ', 'not mapped ') + (all.length - mapped) : L('ភ្ជាប់ទាំងអស់', 'all mapped'), tone: all.length - mapped ? 'warn' : 'ok', ring: all.length ? mapped / all.length * 100 : 0 })}
       ${UI.kpi({ icon: 'wrench', label: L('បញ្ចូលដោយដៃ', 'Entered by hand'), value: manual, sub: L('នាឡិកាស្ទង់គ្មាន HES', 'meters without HES') })}
     </div>`;
@@ -216,7 +216,6 @@ const GenerationScreen = (() => {
     const filters = `<div class="gm-filters">
       <input class="form-input gm-f" id="gmf-q" placeholder="${L('ស្វែងរកលេខសេរី ម៉ាក ម៉ូដែល…', 'Search serial, brand, model…')}">
       ${sel('gmf-plant', [['', L('រោងចក្រទាំងអស់', 'All plants')], ['-', L('មិនទាន់ភ្ជាប់', 'Not mapped')]].concat(plants.map(p => [p.id, UI.esc(p.name)])))}
-      ${sel('gmf-src', [['', L('ប្រភពទាំងអស់', 'All sources')], ['OMMD', 'OMMD'], ['ELMS', 'ELMS']])}
       ${sel('gmf-role', [['', L('តួនាទីទាំងអស់', 'All roles')], ['Main', 'Main'], ['Backup', 'Backup']])}
       ${sel('gmf-data', [['', L('ទិន្នន័យទាំងអស់', 'All data')], ['HES', 'HES'], ['manual', L('ដោយដៃ', 'Manual')]])}
     </div>`;
@@ -240,7 +239,7 @@ const GenerationScreen = (() => {
         function draw() {
           const q = v('gmf-q').trim().toLowerCase(), pl = v('gmf-plant');
           const list = GenMeter.list().filter(m => (!q || [m.serial, m.brand, m.model].join(' ').toLowerCase().includes(q)) &&
-            (!pl || (pl === '-' ? !m.plantId : m.plantId === pl)) && (!v('gmf-src') || m.src === v('gmf-src')) &&
+            (!pl || (pl === '-' ? !m.plantId : m.plantId === pl)) &&
             (!v('gmf-role') || m.role === v('gmf-role')) && (!v('gmf-data') || m.data === v('gmf-data')));
           $t.innerHTML = _meterTable(list, GenMeter.list().length);
           $c.querySelector('#gm-count').textContent = list.length === GenMeter.list().length ? list.length : list.length + ' / ' + GenMeter.list().length;
@@ -522,11 +521,10 @@ const GenerationScreen = (() => {
     };
   }
 
-  /* ── meter form: create a meter in ELMS (meters in OMMD come from OMMD and are only mapped, not created) ── */
+  /* ── meter form: create a meter in ELMS (serial, brand, model and device type are typed here, not taken from OMMD) ── */
   function _gmModal(mid, opts) {
     opts = opts || {};
     const m = mid ? GenMeter.find(mid) : { src: 'ELMS', serial: '', brand: '', model: '', type: '', digits: '', dec: '', regs: [], data: '', install: '', first: '', seal: '' };
-    const fromOmmd = m.src === 'OMMD';   /* an OMMD meter: device fields come from OMMD and are shown read-only */
     const bd = document.createElement('div');
     bd.className = 'modal-backdrop';
     const sel = (id, list, v) => `<select class="form-input" id="${id}"><option value="">—</option>${list.map(o => { const [val, lab] = Array.isArray(o) ? o : [o, o]; return `<option value="${val}"${String(val) === String(v) ? ' selected' : ''}>${lab}</option>`; }).join('')}</select>`;
@@ -536,7 +534,7 @@ const GenerationScreen = (() => {
       <div class="modal-body">
         <div class="gm-step">${L('ឧបករណ៍', 'Device')}</div>
         <div class="form-row" style="grid-template-columns:1fr">
-          <div class="form-group"><label class="form-label">${L('លេខសេរី', 'Serial number')} <span class="req">*</span></label>${inp('gm-serial', m.serial, '', fromOmmd ? ' readonly' : '')}</div>
+          <div class="form-group"><label class="form-label">${L('លេខសេរី', 'Serial number')} <span class="req">*</span></label>${inp('gm-serial', m.serial, '')}</div>
         </div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('ម៉ាក', 'Brand')} <span class="req">*</span></label>${sel('gm-brand', GenMeter.BRANDS, m.brand)}</div>
@@ -556,7 +554,6 @@ const GenerationScreen = (() => {
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     const $ = s => bd.querySelector(s);
-    function syncSrc() { ['#gm-brand', '#gm-model', '#gm-type'].forEach(k => { $(k).disabled = fromOmmd; }); }
     function syncCalc() {
       const r = GenMeter.rollover($('#gm-dig').value, $('#gm-dec').value);
       return r;
@@ -579,10 +576,10 @@ const GenerationScreen = (() => {
     $('[data-rg-del]').onclick = () => { if (rgSel < 0 || rgSel >= rg.length) { Toast.show(L('ចុចលើជួរ Register ដែលចង់លុបសិន', 'Click the register row to delete first'), 'info'); return; } rg.splice(rgSel, 1); rgSel = Math.min(rgSel, rg.length - 1); rgRender(); };
     rgRender();
     ['#gm-dig', '#gm-dec'].forEach(k => $(k).addEventListener('input', syncCalc));
-    syncSrc(); syncCalc();
+    syncCalc();
     $('[data-x]').onclick = () => bd.remove();
     $('[data-ok]').onclick = () => {
-      const x = { src: fromOmmd ? 'OMMD' : 'ELMS', serial: $('#gm-serial').value, brand: $('#gm-brand').value, model: $('#gm-model').value, type: $('#gm-type').value,
+      const x = { src: 'ELMS', serial: $('#gm-serial').value, brand: $('#gm-brand').value, model: $('#gm-model').value, type: $('#gm-type').value,
         mult: $('#gm-mult').value, digits: $('#gm-dig').value, dec: $('#gm-dec').value, regs: rg.map(r => r.code), regNotes: rg.reduce((o, r) => { if (r.code && r.note.trim()) o[r.code] = r.note.trim(); return o; }, {}),
         seal: $('#gm-seal').value };
       const res = mid ? GenMeter.edit(mid, x) : GenMeter.add(x);
@@ -594,15 +591,15 @@ const GenerationScreen = (() => {
 
   /* ── meter table (Meters tab) ── */
   function _meterTable(list, total) {
-    if (!total) return `<div class="gm-empty">${UI.icon('gauge')}<div><strong>${L('មិនទាន់មាននាឡិកាស្ទង់ក្នុង ELMS', 'No meter in ELMS yet')}</strong><div class="muted-sm">${L('នាឡិកាស្ទង់ពី OMMD បង្ហាញដោយស្វ័យប្រវត្តិ · បង្កើតក្នុង ELMS តែនាឡិកាស្ទង់ដែលគ្មានក្នុង OMMD', 'Meters in OMMD appear by themselves · create in ELMS only meters that are not in OMMD')}</div></div><button class="btn btn-primary btn-sm" data-gm-new data-need="enter:gen">${UI.icon('plus')} ${L('បង្កើតនាឡិកាស្ទង់', 'Create meter')}</button></div>`;
+    if (!total) return `<div class="gm-empty">${UI.icon('gauge')}<div><strong>${L('មិនទាន់មាននាឡិកាស្ទង់ក្នុង ELMS', 'No meter in ELMS yet')}</strong><div class="muted-sm">${L('ចុច «បង្កើតនាឡិកាស្ទង់» ដើម្បីបន្ថែមនាឡិកាស្ទង់', 'Click “Create meter” to add a meter')}</div></div><button class="btn btn-primary btn-sm" data-gm-new data-need="enter:gen">${UI.icon('plus')} ${L('បង្កើតនាឡិកាស្ទង់', 'Create meter')}</button></div>`;
     if (!list.length) return `<div class="muted-sm" style="padding:12px 0">${L('គ្មាននាឡិកាស្ទង់ត្រូវនឹងការច្រោះ', 'No meter matches the filter')}</div>`;
     const plantName = (pid, mid) => { const p = pid && GenReport.find(pid); return p ? `<a class="link" data-gm-plant="${p.id}">${UI.esc(p.name)}</a>` : `<span class="warn-txt">${L('មិនទាន់ភ្ជាប់', 'Not mapped')}</span> <a class="link" data-gm-map="${mid}" data-need="enter:gen">${L('ភ្ជាប់', 'Map')}</a>`; };
     return UI.table([
-      { label: L('លេខសេរី', 'Serial') }, { label: L('ប្រភព', 'Source') }, { label: L('ម៉ាក · ប្រភេទ', 'Brand · type') }, { label: L('រោងចក្រ', 'Plant') },
+      { label: L('លេខសេរី', 'Serial') }, { label: L('ម៉ាក · ប្រភេទ', 'Brand · type') }, { label: L('រោងចក្រ', 'Plant') },
       { label: L('ខ្សែបណ្តាញ', 'Line') }, { label: L('តួនាទី', 'Role') },
       { label: L('ទិន្នន័យ', 'Data') }, { label: '' },
     ], list.map(m => [
-      `<strong>${UI.esc(m.serial)}</strong>`, `<span class="badge ${m.src === 'OMMD' ? 'badge-neutral' : 'badge-info'}">${m.src}</span>`, UI.esc(m.brand) + (m.model ? ' ' + UI.esc(m.model) : '') + ' · ' + (m.type === 'Mechanical' ? L('មេកានិច', 'Mechanical') : m.type),
+      `<strong>${UI.esc(m.serial)}</strong>`, UI.esc(m.brand) + (m.model ? ' ' + UI.esc(m.model) : '') + ' · ' + (m.type === 'Mechanical' ? L('មេកានិច', 'Mechanical') : m.type),
       plantName(m.plantId, m.id), m.point ? GenMeter.pointName(m.point, m.line || '') : '—', m.role || '—',
       m.data === 'HES' ? 'HES' : m.data === 'manual' ? L('ដោយដៃ', 'Manual') : '—',
       `<span style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-gm-edit="${m.id}" data-need="enter:gen">${L('កែប្រែ', 'Edit')}</button> <button class="btn btn-ghost btn-sm" data-gm-del="${m.id}" data-need="enter:gen">${L('លុប', 'Delete')}</button></span>`,
@@ -708,8 +705,8 @@ const GenerationScreen = (() => {
     bd.className = 'modal-backdrop';
     bd.innerHTML = `<div class="modal modal-wide">
       <div class="modal-header"><div class="modal-title">${UI.esc(p.name)} · ${i18n.t('meters')}</div></div>
-      <div class="modal-body">${UI.table([{ label: L('ខ្សែបណ្តាញ', 'Line') }, { label: L('តួនាទី', 'Role') }, { label: L('លេខសេរី', 'Serial') }, { label: L('ប្រភព', 'Source') }, { label: L('ម៉ាក', 'Brand') }, { label: 'Register' }, { label: L('ទិន្នន័យ', 'Data') }],
-        ms.map(m => [GenMeter.pointName(GenMeter.ptKey(m)), m.role, `<strong>${UI.esc(m.serial)}</strong>`, m.src, UI.esc(m.brand), m.regs.map(c => GenConf.regLabel(c)).join(', '), m.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')]))}</div>
+      <div class="modal-body">${UI.table([{ label: L('ខ្សែបណ្តាញ', 'Line') }, { label: L('តួនាទី', 'Role') }, { label: L('លេខសេរី', 'Serial') }, { label: L('ម៉ាក', 'Brand') }, { label: 'Register' }, { label: L('ទិន្នន័យ', 'Data') }],
+        ms.map(m => [GenMeter.pointName(GenMeter.ptKey(m)), m.role, `<strong>${UI.esc(m.serial)}</strong>`, UI.esc(m.brand), m.regs.map(c => GenConf.regLabel(c)).join(', '), m.data === 'HES' ? 'HES' : L('ដោយដៃ', 'Manual')]))}</div>
       <div class="modal-footer"><button class="btn btn-ghost" data-sw data-need="enter:gen">${UI.icon('arrow-left-right')} ${L('ប្តូរ Main ↔ Backup', 'Swap Main ↔ Backup')}</button><button class="btn btn-ghost" data-ed data-need="enter:gen">${L('កែប្រែការភ្ជាប់', 'Edit mapping')}</button><button class="btn btn-primary" data-x>${i18n.t('close')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     if (typeof Access !== 'undefined' && Access.apply) Access.apply(bd);
