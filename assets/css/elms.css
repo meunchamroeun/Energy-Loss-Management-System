@@ -1176,3 +1176,19 @@ html[data-motion="off"] .g2-flow { stroke-dasharray: none; opacity: .5; }
 
 /* plant form register list: next lines of a meter show line, type and role read-only */
 .fr-reg .is-ro { display: block; width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
+
+/* plant form: one card per line (Main + Backup together) */
+#pm-map .fr-reg tbody.fr-gap td { height: 10px; padding: 0; border: 0 !important; background: transparent; }
+#pm-map .fr-reg tbody.fr-group td { background: var(--c-surface-2, #f7f8fa); }
+#pm-map .fr-reg tbody.fr-group tr:first-child td { border-top: 1px solid var(--c-border-2, #e4e7ec) !important; }
+#pm-map .fr-reg tbody.fr-group tr:last-child td { border-bottom: 1px solid var(--c-border-2, #e4e7ec); }
+#pm-map .fr-reg tbody.fr-group td:first-child { border-left: 1px solid var(--c-border-2, #e4e7ec); }
+#pm-map .fr-reg tbody.fr-group td:last-child { border-right: 1px solid var(--c-border-2, #e4e7ec); }
+#pm-map .fr-reg tbody.fr-group tr:first-child td:first-child { border-top-left-radius: 10px; }
+#pm-map .fr-reg tbody.fr-group tr:first-child td:last-child { border-top-right-radius: 10px; }
+#pm-map .fr-reg tbody.fr-group tr:last-child td:first-child { border-bottom-left-radius: 10px; }
+#pm-map .fr-reg tbody.fr-group tr:last-child td:last-child { border-bottom-right-radius: 10px; }
+#pm-map .fr-reg tr.fr-ghead td { padding: 8px 10px 4px; font-size: 0.8rem; }
+#pm-map .fr-reg tr.fr-ghead + tr.fr-first td { border-top: 0; }
+#pm-map .fr-reg .fr-gname { font-weight: 600; margin-right: 6px; }
+#pm-map .fr-reg .fr-ghead .badge { font-size: 0.72rem; }

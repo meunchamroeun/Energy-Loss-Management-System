@@ -419,15 +419,16 @@ const GenerationScreen = (() => {
       /* a meter has one line, type and role: every reading code of it uses the first line's values */
       rows.forEach(x => Object.keys(x.regs || {}).forEach(k => { ['line', 'point', 'role'].forEach(f => { delete x.regs[k][f]; }); }));
       /* Main once per line: when another meter on the same line is Main, this meter can only be Backup */
-      const mainOwner = x => rows.findIndex(y => y.meterId && y.point && y.role === 'Main' && GenMeter.ptKey(y) === GenMeter.ptKey(x));
-      const mainTaken = i => { const x = rows[i], o = x.point ? mainOwner(x) : -1; return o >= 0 && o !== i; };
+      const gKey = x => (x.point || '') + '|' + String(x.line || '').trim();
+      const mainOwner = x => rows.findIndex(y => y.meterId && y.role === 'Main' && gKey(y) === gKey(x));
+      const mainTaken = i => { const o = mainOwner(rows[i]); return o >= 0 && o !== i; };
       rows.forEach((x, i) => { if (mainTaken(i)) x.role = 'Backup'; });
       const R = ' <span class="req">*</span>';
       /* one line per reading code (as the meter register list): meter, line, type, role and data once per meter; tariff, install date, start reading and unit per code */
       const head = [L('នាឡិកាស្ទង់', 'Meter'), L('ខ្សែបណ្តាញ', 'Line'), L('ប្រភេទ', 'Type') + R, L('តួនាទី', 'Role') + R,
         L('ថ្នាក់នាឡិកា', 'Meter unit'), L('លេខកូដស្រង់អំណាន', 'Reading code'), L('តារាងតម្លៃ', 'Tariff') + R, L('ថ្ងៃដំឡើង', 'Install date') + R, L('អំណានចាប់ផ្តើម', 'Start reading') + R, ''];
-      let body = '';
-      rows.forEach((x, i) => {
+      const rowHtml = [];
+      rows.forEach((x, i) => { let body = '';
         const mt = GenMeter.find(x.meterId), codes = mt ? (mt.regs || []) : [];
         const ptOpts = v => `<option value="">—</option>${GenMeter.POINTS.map(p => `<option value="${p.id}"${p.id === v ? ' selected' : ''}>${L(p.km, p.en)}</option>`).join('')}`;
         const roleOpts = v => `<option value="">—</option>${(mainTaken(i) ? ['Backup'] : ['Main', 'Backup']).map(o => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}`;
@@ -446,7 +447,7 @@ const GenerationScreen = (() => {
         const del = `<td class="fr-del"><button class="btn btn-ghost btn-sm" data-r-del="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button></td>`;
         if (!codes.length) {
           body += `<tr class="fr-first">${lead(0)}<td colspan="5" class="muted-sm">${mt ? L('នាឡិកាស្ទង់នេះមិនទាន់មានលេខកូដស្រង់អំណាន៖ បន្ថែមក្នុងទម្រង់នាឡិកាស្ទង់', 'This meter has no reading code yet: add it in the meter form') : L('ជ្រើសនាឡិកាស្ទង់សិន', 'Choose the meter first')}</td>${del}</tr>`;
-          return;
+          rowHtml[i] = body; return;
         }
         codes.forEach((c, j) => {
           const rg = GenConf.reg(c), ti = pt.findIndex(t => t.meterId === mt.id && t.reg === c), t = pt[ti] || {}, v = (x.regs || {})[c] || {};
@@ -458,8 +459,21 @@ const GenerationScreen = (() => {
             <td><input class="form-input fr-num" inputmode="decimal" data-dig="${parseInt(mt.digits, 10) || ''}" data-dec="${parseInt(mt.dec, 10) || 0}" title="${parseInt(mt.digits, 10) ? L('យ៉ាងច្រើន ' + parseInt(mt.digits, 10) + ' ខ្ទង់ និងទសភាគ ' + (parseInt(mt.dec, 10) || 0) + ' ខ្ទង់', 'At most ' + parseInt(mt.digits, 10) + ' digits and ' + (parseInt(mt.dec, 10) || 0) + ' decimals') : ''}" data-rc="${i}" data-c="${UI.esc(c)}" data-f="first" value="${UI.esc(padRead(v.first, mt.digits, mt.dec))}"></td>
             ${j === 0 ? del : '<td></td>'}</tr>`;
         });
+        rowHtml[i] = body;
       });
-      $map.innerHTML = `<div class="table-wrap"><table class="data-table fr-reg"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+      /* one card per line: the Main meter and its Backup meter(s) of the same type and line sit together */
+      const groups = [];
+      rows.forEach((x, i) => { const k = gKey(x); let g = groups.find(o => o.k === k); if (!g) groups.push(g = { k, idx: [] }); g.idx.push(i); });
+      const roleRank = r => r === 'Main' ? 0 : r === 'Backup' ? 1 : 2;
+      const tbodies = groups.map(g => {
+        const idx = g.idx.slice().sort((a, b) => roleRank(rows[a].role) - roleRank(rows[b].role) || a - b);
+        const x0 = rows[idx[0]], p0 = GenMeter.POINTS.find(p => p.id === x0.point);
+        const name = (p0 ? L(p0.km, p0.en) : L('មិនទាន់ជ្រើសប្រភេទ', 'Type not chosen')) + (String(x0.line || '').trim() ? ' · ' + UI.esc(String(x0.line).trim()) : '');
+        const hasM = idx.some(i => rows[i].role === 'Main'), nB = idx.filter(i => rows[i].role === 'Backup').length;
+        const tag = (ok, t) => `<span class="badge ${ok ? 'badge-success' : 'badge-neutral'}">${t}</span>`;
+        return `<tbody class="fr-group"><tr class="fr-ghead"><td colspan="${head.length}"><span class="fr-gname">${name}</span> ${tag(hasM, 'Main ' + (hasM ? '✓' : '—'))} ${tag(nB > 0, 'Backup ' + (nB ? '✓' : '—'))}</td></tr>${idx.map(i => rowHtml[i] || '').join('')}</tbody>`;
+      }).join(`<tbody class="fr-gap"><tr><td colspan="${head.length}"></td></tr></tbody>`);
+      $map.innerHTML = `<div class="table-wrap"><table class="data-table fr-reg"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>${tbodies}</table></div>`;
       $map.querySelectorAll('[data-r]').forEach(el => el.onchange = () => { const x = rows[+el.dataset.r]; x[el.dataset.f] = el.value;
         if (el.dataset.f === 'meterId') { const m = GenMeter.find(el.value); x.data = _dataOf(m); x.regs = m ? GenMeter.regStart(m) : {}; }
         if (['meterId', 'line', 'point', 'role'].includes(el.dataset.f)) render(); });
