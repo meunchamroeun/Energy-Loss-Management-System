@@ -12,7 +12,10 @@
 const DataService = (() => {
 
   /* ── Months (data is monthly) ────────────────────────── */
-  const MONTHS = ['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10'];
+  /* Jan 2026 up to the current month (at least Oct 2026); months after Oct 2026 have no sample figures yet: they fill as data is entered */
+  const MONTHS = (() => { const now = new Date(), cur = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'), last = cur > '2026-10' ? cur : '2026-10', out = [];
+    for (let y = 2026, mo = 1; ; mo++) { if (mo > 12) { y++; mo = 1; } const k = y + '-' + String(mo).padStart(2, '0'); out.push(k); if (k >= last) break; }
+    return out; })();
   const DEFAULT_MONTH = '2026-09'; /* L1–L5 all have data in Sep 2026 */
 
   function getMonth() { const m = Storage.get('month'); return MONTHS.includes(m) ? m : DEFAULT_MONTH; }

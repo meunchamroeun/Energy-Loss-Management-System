@@ -25,13 +25,13 @@ const UI = (() => {
 
   /* ── Numbers ───────────────────────────────────────────── */
   function num(v, dec = 0) {
-    if (v === null || v === undefined || Number.isNaN(v)) return null;
+    if (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))) return '—';   /* a missing value never prints as "null" or "NaN" */
     return Number(v).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
   }
   /* A missing value is shown as "No data", never as 0 */
-  function kwh(v, dec = 0)  { const s = num(v, dec); return s === null ? noData() : s; }
-  function gwh(v, dec = 1)  { return v === null || v === undefined ? noData() : num(v / 1e6, dec); }
-  function pct(v, dec = 2)  { return v === null || v === undefined ? noData() : num(v, dec) + '%'; }
+  function kwh(v, dec = 0)  { const s = num(v, dec); return s === '—' ? noData() : s; }
+  function gwh(v, dec = 1)  { return v === null || v === undefined || !Number.isFinite(Number(v)) ? noData() : num(v / 1e6, dec); }
+  function pct(v, dec = 2)  { return v === null || v === undefined || !Number.isFinite(Number(v)) ? noData() : num(v, dec) + '%'; }
   function noData() { return `<span class="nodata" title="${esc(i18n.t('no_data_hint'))}">${i18n.t('no_data')}</span>`; }
 
   function lossPct(v, { warn = 3, crit = 5 } = {}) {

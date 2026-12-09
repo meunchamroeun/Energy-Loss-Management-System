@@ -140,6 +140,8 @@ const Chart = (() => {
     const W = 580, H = 220, padL = 40, padR = 70, padT = 20, padB = 34;
     const cw = W - padL - padR, ch = H - padT - padB;
     const n = months.length;
+    const ok = v => v !== null && v !== undefined && Number.isFinite(v);   /* undefined (a month with no figures yet) counts as missing */
+    tech = tech.map(v => ok(v) ? v : null); ntl = ntl.map(v => ok(v) ? v : null);
     const tot = tech.map((t, i) => t === null || ntl[i] === null ? null : t + ntl[i]);
     const vals = tot.filter(v => v !== null).concat(tech.filter(v => v !== null), plan !== null ? [plan] : [], ntl.filter(v => v !== null));
     const ticks = _ticks(Math.min(0, ...vals), Math.max(...vals) * 1.15);
