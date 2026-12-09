@@ -496,6 +496,15 @@ const GenerationScreen = (() => {
     pIn.addEventListener('input', pChk); pChk();
     const fxSync = () => { const c = GenFormula.fxCurrent(bd.querySelector('#pm-fx').value); const ex = bd.querySelector('#pm-fx-expr'); ex.textContent = c ? L('ថាមពលចេញ', 'Energy out') + ' = ' + GenFormula.expr(c.terms) + ' · ' + c.ver + ' · ' + L('ពី', 'from') + ' ' + c.from : '—'; ex.title = ex.textContent; };
     bd.querySelector('#pm-fx').addEventListener('change', fxSync); fxSync();
+    /* unique plant name and code: checked while typing, not only on save */
+    const dupChk = (f, msg) => {
+      const inp = bd.querySelector('#pm-' + f); const box = document.createElement('div'); box.className = 'muted-sm dup-msg'; box.style.color = '#e03131'; inp.after(box);
+      const run = () => { const v = inp.value.trim().toLowerCase(); const dup = !!v && GenReport.rows().some(p => p.id !== id && String(p[f] || '').trim().toLowerCase() === v);
+        inp.classList.toggle('is-invalid', dup); box.textContent = dup ? msg : ''; };
+      inp.addEventListener('input', run); run();
+    };
+    dupChk('name', L('ឈ្មោះរោងចក្រនេះមានរួចហើយ', 'This plant name is already used'));
+    dupChk('code', L('លេខកូដរោងចក្រនេះមានរួចហើយ', 'This plant code is already used'));
     bd.querySelector('[data-ok]').onclick = () => {
       const v = k => bd.querySelector('#pm-' + k).value;
       const x = { code: v('code'), src: v('own') === 'EDC' ? 'EDC' : v('own') ? 'IPPs' : '', own: v('own'), kind: v('kind'), type: v('type'), name: v('name'), prov: v('prov'), mw: v('mw'), kv: v('kv'), direct: v('direct'),
