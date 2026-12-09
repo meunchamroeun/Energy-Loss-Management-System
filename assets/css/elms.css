@@ -1042,3 +1042,21 @@ input.form-input[type="date"]:disabled, input.form-input[type="date"][readonly] 
 #pm-map .fr-2:has(.fr-line) { width: 300px; }
 #pm-map .fr-2:has(.fr-role) { width: 190px; }
 #pm-map .fr-u .fr-line, #pm-map .fr-u .fr-role, #pm-map .fr-u .ss-box { width: 100% !important; min-width: 0 !important; max-width: none !important; text-align: left; }
+/* plant form · meters of the plant: one line per reading code (as a meter register list) */
+#pm-map .fr-reg { border-collapse: separate; border-spacing: 0; }
+#pm-map .fr-reg th { white-space: nowrap; font-size: 0.78rem; }
+#pm-map .fr-reg td { padding: 6px 8px; vertical-align: middle; white-space: nowrap; border-bottom: 0; }
+#pm-map .fr-reg tr.fr-first td { border-top: 1px solid var(--c-border-2, #e4e7ec); }
+#pm-map .fr-reg tbody tr:first-child td { border-top: 0; }
+#pm-map .fr-reg tr.fr-next td { border-top: 1px dashed var(--c-border, #eef0f3); }
+#pm-map .fr-reg td[rowspan] { background: var(--c-surface, #fff); }
+#pm-map .fr-reg .fr-meter { width: 200px; min-width: 200px; }
+#pm-map .fr-reg .fr-line, #pm-map .fr-reg .ss-box:has(> .fr-line) { width: 200px !important; min-width: 200px !important; max-width: 200px !important; }
+#pm-map .fr-reg .fr-role { width: 120px; min-width: 120px; }
+#pm-map .fr-reg .fr-data { width: 150px; min-width: 150px; }
+#pm-map .fr-reg .fr-tf { width: 240px; min-width: 240px; }
+#pm-map .fr-reg .fr-date { width: 160px; min-width: 160px; }
+#pm-map .fr-reg .fr-num { width: 130px; min-width: 130px; text-align: right; }
+#pm-map .fr-reg .fr-code code { font-size: 0.85rem; }
+#pm-map .fr-reg .pt-unit { display: inline-block; padding: 1px 8px; border-radius: 9px; font-size: 0.72rem; font-weight: 600; background: var(--c-surface-2, #eef1f5); color: var(--c-text-2, #475467); }
+#pm-map .fr-reg .tf-empty { color: var(--c-text-3, #98a2b3); }
