@@ -659,7 +659,7 @@ const GenerationScreen = (() => {
           const vs = f
             ? `${f.testOut ? `<span class="badge badge-info">${L('ដកថាមពលតេស្ត', 'Test energy excluded')}</span> ` : ''}<span class="${f.over ? 'err-txt' : ''}">${f.diff === null ? '—' : UI.num(f.diff, 2) + '%'}</span> <span class="badge badge-${f.over ? 'error' : 'success'}">${f.over ? '>' : '≤'} ${f.limit}%</span>`
             : fo ? 'Main' : `<span class="muted-sm">${L('រង់ចាំអំណាន', 'Waiting for readings')}</span>`;
-          return `<tr><td><strong>${UI.esc(m.serial)}</strong> · ${UI.esc(m.brand || '')}</td><td class="muted-sm">${GenMeter.pointName(GenMeter.ptKey(m))}</td><td>${m.role}</td><td class="ta-r num">${val}${(f || fo)?.practice ? ` <span class="muted-sm">${L('អំណានសាកល្បង', 'Practice reading')}</span>` : ''}</td><td class="ta-r">${vs}</td></tr>`;
+          return `<tr><td><strong>${UI.esc(m.serial)}</strong> · ${UI.esc(m.brand || '')}</td><td class="muted-sm">${GenMeter.pointName(GenMeter.ptKey(m))}</td><td>${m.role}</td><td class="ta-r num">${val}${(f || fo)?.practice ? ` <span class="muted-sm">${L('កំណត់ត្រា ELMS', 'ELMS records')}</span>` : ''}</td><td class="ta-r">${vs}</td></tr>`;
         }).join('');
         return `<div class="sw-card"><div class="sw-card-h">${UI.esc(GenConf.regLabel(c))}</div><table class="pc-table sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទីបច្ចុប្បន្ន', 'Role now')}</th><th class="ta-r">${unit}</th><th class="ta-r">${L('ខុសពី Main %', 'vs Main %')}</th></tr></thead><tbody>${lines}</tbody></table></div>`;
       };
@@ -866,7 +866,7 @@ const GenerationScreen = (() => {
       cells: [
         r.plantName ? `<strong>${UI.esc(r.plantName)}</strong>` : _pname(r.plant),
         UI.esc(r.pair) + (r.line ? `<div class="muted-sm">${UI.esc(r.line)}</div>` : ''), r.reg,
-        r.practice ? `<span class="badge badge-neutral">${L('អំណានសាកល្បង', 'Practice readings')}</span>` : UI.status(r.status),
+        r.practice ? `<span class="badge badge-neutral">${L('កំណត់ត្រា ELMS', 'ELMS records')}</span>` : UI.status(r.status),
         energy(r.main, r), energy(r.backup, r),
         `<span class="${r.over ? 'err-txt' : ''}">${r.diff == null ? '—' : UI.num(r.diff, 2) + '%'}</span>`, energy(r.gap, r),
         stBadge(r) + (r.reason ? `<div class="muted-sm">${UI.esc(r.reason)}</div>` : ''),
