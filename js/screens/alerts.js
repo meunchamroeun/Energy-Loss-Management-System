@@ -8,6 +8,7 @@
 
 i18n.add({
   al_sub:        { en: 'Alerts of all departments by the limits in Configuration › Thresholds, ranked by kWh', km: 'ការជូនដំណឹងនៃគ្រប់នាយកដ្ឋាន តាមកម្រិតក្នុង ការកំណត់ › កម្រិតជូនដំណឹង តម្រៀបតាម kWh' },
+  al_example: { en: 'Sample alert', km: 'ការជូនដំណឹងគំរូ' },
   al_total:      { en: 'All alerts',            km: 'ការជូនដំណឹងទាំងអស់' },
   al_prog:       { en: 'In progress',           km: 'កំពុងដោះស្រាយ' },
   al_sev_critical: { en: 'Critical',            km: 'ធ្ងន់ធ្ងរ' },
@@ -66,7 +67,7 @@ const AlertsScreen = (() => {
         <div class="alr-card-desc">${i18n.t(a.type)}${a.reason ? ' · ' + i18n.t(a.reason) : ''}</div>
         ${flowLine(a)}
         ${notes.length ? `<div class="alr-card-notes">${notes.join('<br>')}</div>` : ''}
-        <div class="alr-card-foot">${UI.deptChip(a.dept)}${a.province ? `<span class="alr-zone-chip">${i18n.t('pv_' + a.province)}</span>` : ''}${stBadge(a.state)}
+        <div class="alr-card-foot">${UI.deptChip(a.dept)}${a.province ? `<span class="alr-zone-chip">${i18n.t('pv_' + a.province)}</span>` : ''}${stBadge(a.state)}${a.example ? `<span class="badge badge-neutral">${i18n.t('al_example')}</span>` : ''}
           <span class="alr-foot-gap"></span>
           ${nx ? `<button class="btn btn-primary btn-sm" data-step="${nx}">${i18n.t('al_do_' + nx)}</button>` : ''}
           <button class="alr-view-btn" data-go="${a.link}">${pageName(a.link)} ${UI.icon('arrow-right')}</button></div>
@@ -81,7 +82,7 @@ const AlertsScreen = (() => {
     const D = AlertService.depts();
     if (_dept !== 'all' && !D.includes(_dept)) _dept = 'all';
     if (D.length === 1) _dept = D[0];
-    const all = AlertService.list(m);
+    const all = AlertService.list(m, true);
     const inDept = all.filter(a => _dept === 'all' || a.dept === _dept);
     const shown = inDept.filter(a => _st === 'all' || AlertService.group(a.state) === _st);
     const cnt = g => inDept.filter(a => AlertService.group(a.state) === g).length;

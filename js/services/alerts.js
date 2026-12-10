@@ -32,8 +32,49 @@ const AlertService = (() => {
 
   function th(key) { return SetupData.thresholds().find(t => t.key === key) || {}; }
 
+  function archivedExamples(m) {
+    const out = [];
+    /* Generation: Offline meter readings still waiting at month end */
+    SetupData.manualRows(m).filter(r => r.dept === 'gen' && r.waiting).forEach(r => out.push({
+      key: 'gen|miss|' + m + '|' + r.key, dept: 'gen', type: 'al_missing', where: r.node + ' · ' + r.point,
+      pct: null, kwh: null, month: m, link: '/gen/main-backup', src: 'sample' }));
+
+    /* Generation and Transmission: Main / Backup check run when an offline reading is saved (Meter data › Manual) */
+    const mm = SetupData.manualChecks(m);
+    Object.keys(mm).forEach(k => {
+      const c = mm[k];
+      if (!c.raise) return;
+      out.push({ key: c.dept + '|mbm|' + m + '|' + k, dept: c.dept, type: 'al_mb', where: c.node + ' · ' + c.name, pct: c.diff, kwh: c.gap, month: m,
+        limit: th(c.dept + '_mb').pct, link: c.dept === 'gen' ? '/gen/main-backup' : '/trn/loss', src: 'manual' });
+    });
+
+    /* Transmission: Main vs Backup, negative or too large balance, missing reading */
+    const TYPE = { 'Main vs Backup': 'al_mb', 'Missing reading': 'al_missing', 'Negative loss': 'al_balance' };
+    TrnData.alerts(m).forEach(a => out.push({ key: 'trn|' + m + '|' + a.where, dept: 'trn', type: TYPE[a.type_en] || 'al_balance', where: a.where,
+      pct: a.pct, kwh: a.kwh, month: a.month, limit: TYPE[a.type_en] === 'al_mb' ? th('trn_mb').pct : null, link: '/trn/loss', src: a.src }));
+
+    /* Distribution: cabin loss, negative loss and no EDC CHECK data, by province */
+    const dstSt = Storage.get('dst_alert_state') || {};
+    DstData.alerts(m).forEach(a => {
+      const type = a.raised ? 'al_cabin' : a.negative ? 'al_negative' : a.noData ? 'al_nocheck' : null;
+      if (!type) return;
+      const old = dstSt[a.key];
+      out.push({ key: 'dst|' + a.key, dept: 'dst', type, where: a.cabin, province: a.province, reason: a.grp,
+        pct: a.pct, kwh: a.kwh, month: a.month, limit: type === 'al_cabin' ? th('dst_cab').pct : null,
+        link: '/dst/cabin', src: a.src, legacy: old === 'sent' ? { st: 'sent' } : old === 'ack' ? { st: 'inspected' } : null });
+    });
+    /* Distribution: feeder pair loss over the limit */
+    const fd = th('dst_fd');
+    DstData.month(m).pairs.forEach(p => {
+      if (p.pct === null || p.loss === null || !(p.pct >= fd.pct && p.loss >= fd.kwh)) return;
+      out.push({ key: 'dst|fd|' + m + '|' + p.id, dept: 'dst', type: 'al_feeder', where: p.id + ' · ' + p.a + ' / ' + p.b, province: 'pp',
+        pct: p.pct, kwh: p.loss, month: m, limit: fd.pct, link: '/dst/feeders', src: p.src || 'sample' });
+    });
+    return out.map(alert => ({ ...alert, example: true }));
+  }
+
   /* ── Collect the alerts of a month ── */
-  function collect(m) {
+  function collect(m, includeExamples = false) {
     const out = [];
 
     DataService.mainBackup(m).filter(r => r.raise).forEach(r => {
@@ -63,6 +104,10 @@ const AlertService = (() => {
       }
     }
 
+    if (includeExamples) {
+      const existing = new Set(out.map(alert => alert.key));
+      out.push(...archivedExamples(m).filter(alert => !existing.has(alert.key)));
+    }
     const saved = Storage.get(KEY) || {};
     out.forEach(a => {
       const s = saved[a.key] || a.legacy || {};
@@ -111,13 +156,14 @@ const AlertService = (() => {
   }
   /* the next step this user may take on an alert, or null */
   function nextStep(a) {
+    if (a.example) return null;
     const f = FLOW[a.dept], i = f.indexOf(a.state), nx = f[i + 1];
     if (!nx) return null;
     if (nx === 'inspected') return canInspect(a) ? nx : null;
     return inCharge(a) ? nx : null;
   }
 
-  function list(m) { return collect(m).filter(visible); }
+  function list(m, includeExamples = false) { return collect(m, includeExamples).filter(visible); }
   function openCount(m) { return list(m).filter(a => a.state !== 'closed').length; }
   function isClosed(key) { const s = (Storage.get(KEY) || {})[key]; return !!(s && s.st === 'closed'); }
 
