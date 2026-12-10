@@ -1321,8 +1321,7 @@ const GenerationScreen = (() => {
             <select class="form-input" id="sd-st"><option value="">—</option>${['st_testing', 'st_commercial', 'st_suspended', 'st_retired'].map(o => `<option value="${o}"${cur && cur.st === o ? ' selected' : ''}>${i18n.t(o)}</option>`).join('')}</select></div>
           <div class="form-group"><label class="form-label">${i18n.t('st_since')} <span class="req">*</span></label><input class="form-input" id="sd-from" type="date" value="${cur ? cur.from : ''}"></div>
         </div>
-        <div class="form-group" id="sd-rd-wrap" hidden><label class="form-label">${L('អំណាននៅថ្ងៃ COD (ម៉ោង 00:00)', 'Readings on the COD day (00:00)')}</label>
-          <div class="muted-sm" style="margin-bottom:6px">${L('បែងចែកថាមពលនៃខែ COD៖ មុន COD = អំណាននៅថ្ងៃ COD − អំណានដើមខែ (តម្លៃមុន COD); ក្រោយ COD = អំណានចុងខែ − អំណាននៅថ្ងៃ COD (តម្លៃ COD)។', 'Splits the energy of the COD month: before COD = COD-day reading − month-start reading (pre-COD price); after COD = month-end reading − COD-day reading (COD tariff).')}</div>
+        <div class="form-group" id="sd-rd-wrap" hidden>
           <div id="sd-reads"></div></div>
         <div id="sd-err"></div>
         
