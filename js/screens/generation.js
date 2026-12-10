@@ -998,17 +998,45 @@ const GenerationScreen = (() => {
     if (!list.length) return `<div class="muted-sm">${L('រោងចក្រនេះមិនទាន់មាននាឡិកាស្ទង់ Main ក្នុង ELMS ទេ', 'This plant has no Main meter in ELMS yet')}</div>`;
     const step = x => 10 ** -(Number(x.dec) || 0);
     const rows = list.flatMap(o => _allCodes(o.m).map(c => { const k = o.m.id + '|' + c, r = GenConf.reg(c), v = (keep || {})[k] || {};
-      const max = two ? null : GenMeter.rollover(o.m.digits, o.m.dec);
       const decimals = Number(o.m.dec) || 0;
-      const placeholder = two ? '' : '0'.repeat(Number(o.m.digits) || 1) + (decimals ? '.' + '0'.repeat(decimals) : '');
+      const placeholder = '0'.repeat(Number(o.m.digits) || 1) + (decimals ? '.' + '0'.repeat(decimals) : '');
+      const readingAttributes = two ? `type="number" min="0" step="${step(o.m)}"`
+        : `type="text" inputmode="${decimals ? 'decimal' : 'numeric'}" placeholder="${placeholder}"`;
       return `<tr><td>${UI.esc(o.m.serial)} <span class="muted-sm">· ${o.m.line ? UI.esc(o.m.line) + ' · ' : ''}${o.m.role}${o.viaBackup ? ' · ' + L('ជំនួស Main កំពុងតេស្ត', 'instead of the Main under test') : ''}${o.noBackup ? ' · ' + L('គ្មាន Backup', 'no Backup') : ''}</span></td>
         <td>${UI.esc(c)}${r && r.note ? ` <span class="muted-sm">${UI.esc(r.note)}</span>` : ''}</td>
-        <td><input class="form-input" type="number" min="0" step="${step(o.m)}"${max === null ? '' : ` max="${max}"`}${placeholder ? ` placeholder="${placeholder}"` : ''} data-rd-a="${k}" value="${v.a === undefined ? '' : v.a}"></td>
+        <td><input class="form-input" ${readingAttributes} data-rd-a="${k}" value="${v.a === undefined ? '' : v.a}"></td>
         ${two ? `<td><input class="form-input" type="number" min="0" step="${step(o.m)}" data-rd-b="${k}" value="${v.b === undefined ? '' : v.b}"></td><td class="num" data-rd-e="${k}">—</td><td class="muted-sm">${_unitOf(c) === 'kVar' ? 'kVarh' : 'kWh'}</td>` : ''}</tr>`; }));
     return `<table class="pc-table pr-edit rd-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('លេខកូដស្រង់អំណាន', 'Reading code')}</th>
       <th>${two ? L('អំណានពេលចាប់ផ្តើម', 'Reading at start') : L('អំណាននៅថ្ងៃ COD', 'Reading on the COD day')} <span class="req">*</span></th>
       ${two ? `<th>${L('អំណានពេលបញ្ចប់', 'Reading at end')} <span class="req">*</span></th><th class="num">${L('ថាមពល', 'Energy')}</th><th></th>` : ''}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
   }
+  function _codReadingError(value, meter, editing = false) {
+    const digits = Number(meter.digits), decimals = Number(meter.dec) || 0;
+    const [whole, fraction = ''] = value.split('.');
+    if (!/^\d+(?:\.\d*)?$/.test(value) || !Number.isFinite(Number(value)) || (!editing && value.endsWith('.'))) {
+      return L('អំណានត្រូវជាលេខមិនអវិជ្ជមាន', 'Enter a non-negative reading');
+    }
+    if (digits > 0 && whole.length > digits) return L('ខ្ទង់អំណានអតិបរមា ', 'Maximum reading digits: ') + digits;
+    if (fraction.length > decimals || (!decimals && value.includes('.'))) {
+      return L('ខ្ទង់ទសភាគអតិបរមា ', 'Maximum decimal places: ') + decimals;
+    }
+    return '';
+  }
+
+  function _limitCodReading(input, meter) {
+    let previous = input.value;
+    let selection = [previous.length, previous.length];
+    input.addEventListener('beforeinput', () => { selection = [input.selectionStart, input.selectionEnd]; });
+    input.addEventListener('input', () => {
+      if (input.value && _codReadingError(input.value, meter, true)) {
+        input.value = previous;
+        input.setSelectionRange(...selection);
+      } else {
+        previous = input.value;
+      }
+    });
+  }
+
   /* reads the table; returns { vals, kwh, errs } */
   function _readCollect(root, list, two) {
     const vals = {}, errs = [], kvar = {}, byMeter = {}; let full = true, exp = 0, imp = 0, hasExp = false;
@@ -1019,12 +1047,7 @@ const GenerationScreen = (() => {
       const lim = GenMeter.rollover(o.m.digits, o.m.dec);
       if (a === '' || (two && b === '')) { full = false; return; }
       if (!two) {
-        const [whole, fraction = ''] = a.split('.');
-        const digits = Number(o.m.digits), decimals = Number(o.m.dec) || 0;
-        let error = '';
-        if (!/^\d+(?:\.\d+)?$/.test(a) || !Number.isFinite(+a)) error = L('អំណានត្រូវជាលេខមិនអវិជ្ជមាន', 'Enter a non-negative reading');
-        else if (digits > 0 && whole.length > digits) error = L('ខ្ទង់អំណានអតិបរមា ', 'Maximum reading digits: ') + digits;
-        else if (fraction.length > decimals) error = L('ខ្ទង់ទសភាគអតិបរមា ', 'Maximum decimal places: ') + decimals;
+        const error = _codReadingError(a, o.m);
         if (error) errs.push(o.m.serial + ' · ' + c + '៖ ' + error);
         return;
       }
@@ -1347,7 +1370,10 @@ const GenerationScreen = (() => {
       if (rlist.length) rkeep = _readCollect(bd, rlist, false).vals;
       const plant = st === 'st_commercial' ? GenReport.rows().find(r => r.name === name) : null;
       rlist = plant ? _energyMeters(plant, []) : []; $w.hidden = !plant;
-      bd.querySelector('#sd-reads').innerHTML = plant ? _readTable(rlist, false, rkeep) : ''; };
+      const $reads = bd.querySelector('#sd-reads');
+      $reads.innerHTML = plant ? _readTable(rlist, false, rkeep) : '';
+      rlist.forEach(({ m }) => _allCodes(m).forEach(c => _limitCodReading($reads.querySelector(`[data-rd-a="${m.id}|${c}"]`), m)));
+    };
     ['#sd-src', '#sd-st'].forEach(q => bd.querySelector(q).addEventListener('change', drawR)); drawR();
     bd.querySelector('[data-ok]').onclick = () => {
       const name = bd.querySelector('#sd-src').value, st = bd.querySelector('#sd-st').value, from = bd.querySelector('#sd-from').value;
