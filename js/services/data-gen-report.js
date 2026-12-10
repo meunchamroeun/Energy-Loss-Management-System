@@ -114,7 +114,14 @@ const GenReport = (() => {
     const v = (st('val') || {})[r.id];
     if (v && v[m] !== undefined) return v[m];
     const i = MONTHS.indexOf(m);
-    return i >= 0 && r.m && r.m.length ? r.m[i] : null;   /* null = no value yet */
+    if (i >= 0) return r.m && r.m.length ? r.m[i] : null;   /* null = no value yet */
+    /* after the report (Oct 2026 up to the current month): sample from September, so each month shows figures */
+    if (r.m && r.m.length && DataService.MONTHS.includes(m) && m > MONTHS[MONTHS.length - 1]) {
+      const last = r.m[MONTHS.length - 1]; if (!last) return 0;
+      let h = 2166136261; const k = r.id + m; for (let j = 0; j < k.length; j++) { h ^= k.charCodeAt(j); h = Math.imul(h, 16777619); }
+      return Math.round(last * (0.94 + ((h >>> 0) % 1000) / 1000 * 0.12));
+    }
+    return null;
   }
   function entered(r, m) { const v = (st('val') || {})[r.id]; return !!(v && v[m] !== undefined); }
   function ytd(r, m) { return DataService.MONTHS.filter(x => x <= m).reduce((s, x) => s + (value(r, x) || 0), 0); }

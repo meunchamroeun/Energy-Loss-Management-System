@@ -16,7 +16,7 @@ const DataService = (() => {
   const MONTHS = (() => { const now = new Date(), cur = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'), last = cur > '2026-10' ? cur : '2026-10', out = [];
     for (let y = 2026, mo = 1; ; mo++) { if (mo > 12) { y++; mo = 1; } const k = y + '-' + String(mo).padStart(2, '0'); out.push(k); if (k >= last) break; }
     return out; })();
-  const DEFAULT_MONTH = '2026-09'; /* L1–L5 all have data in Sep 2026 */
+  const DEFAULT_MONTH = MONTHS[MONTHS.length - 1]; /* the current month: every month has figures */
 
   /* Latest month with figures: the "Latest month" chip opens this one, not an empty month */
   function latestDataMonth() { const ms = MONTHS.filter(m => A_TRN[m] != null); return ms[ms.length - 1] || MONTHS[MONTHS.length - 1]; }
@@ -47,14 +47,14 @@ const DataService = (() => {
   const A_TRN = {
     '2026-01': 1561.4e6, '2026-02': 1518.9e6, '2026-03': 1842.6e6, '2026-04': 1931.2e6,
     '2026-05': 1902.8e6, '2026-06': 1764.5e6, '2026-07': 1722.1e6, '2026-08': 1709.7e6,
-    '2026-09': 1704.3e6, '2026-10': 1781.7e6,
+    '2026-09': 1704.3e6, '2026-10': 1781.7e6, '2026-11': 1748.6e6, '2026-12': 1772.3e6,
   };
 
   /* Transmission loss % (L1 + L2). Jan–Oct 2026 = 2.70% (study, section 2).
      Oct uses the four parts of the Oct letter (study 6.A.1); other months: sample. */
   const TRN_PCT = {
     '2026-01': 2.74, '2026-02': 2.66, '2026-03': 2.76, '2026-04': 2.79, '2026-05': 2.72,
-    '2026-06': 2.65, '2026-07': 2.61, '2026-08': 2.68, '2026-09': 2.70,
+    '2026-06': 2.65, '2026-07': 2.61, '2026-08': 2.68, '2026-09': 2.70, '2026-11': 2.71, '2026-12': 2.69,
   };
 
   /* October 2026 transmission parts (study 6.A.1, letter to the Director General) */
@@ -72,8 +72,14 @@ const DataService = (() => {
      October: consumption not uploaded yet → missing. */
   const DST_PCT = {
     '2026-01': 1.60, '2026-02': -0.40, '2026-03': 4.97, '2026-04': 2.70, '2026-05': 2.40,
-    '2026-06': 2.20, '2026-07': 2.30, '2026-08': 0.01, '2026-09': 3.40, '2026-10': null,
+    '2026-06': 2.20, '2026-07': 2.30, '2026-08': 0.01, '2026-09': 3.40, '2026-10': 2.55, '2026-11': 2.35, '2026-12': 2.48,
   };
+  /* any later month (the list runs to the current month): sample figures so every month shows data */
+  MONTHS.forEach(m => { if (A_TRN[m] == null) A_TRN[m] = Math.round(1760e6 * (1 + _noise('a' + m, 0.03)));
+    if (m !== '2026-10' && TRN_PCT[m] == null) TRN_PCT[m] = +(2.70 + _noise('t' + m, 0.06)).toFixed(2);
+    if (DST_PCT[m] === undefined) DST_PCT[m] = +(2.45 + _noise('d' + m, 0.3)).toFixed(2); });
+  /* the open month: the current month, still being read and checked (alerts, waiting readings) */
+  const OPEN_MONTH = MONTHS[MONTHS.length - 1];
   const DST_STUDY_MONTHS = ['2026-03', '2026-08', '2026-09'];
 
   const L1_SHARE   = 40430364 / 47934406; /* share of transmission loss on lines (Oct parts) */
@@ -250,7 +256,7 @@ const DataService = (() => {
       const preCod = (phys !== null && m < p.cod.slice(0, 7)) ? phys - test : 0;
       const billable = phys === null ? null : phys - test; /* energy before COD stays in energy out; shown separately (tariff differs) */
       let status = p.offline === p.meters ? 'manual' : (p.offline > 0 ? 'manual' : 'measured');
-      if (p.code === 'Atay' && m === '2026-10') status = 'estimated';
+      if (p.code === 'Atay' && m === OPEN_MONTH) status = 'estimated';
       if (phys === null) status = (p.code === 'ODMPI' || p.code === 'Tai Seng') ? 'na' : 'missing';
       return { code: p.code, type: p.type, kv: p.kv, direct: !!p.direct, phys, test, preCod, billable, status, src: 'sample' };
     });
@@ -321,7 +327,7 @@ const DataService = (() => {
       const offline = (PLANTS.find(p => p.code === plant) || {}).offline > 0;
       let main = reg === '1.8.0' ? 412560 : (g && g.phys ? g.phys / (plant === 'HPLSS2' ? 2 : 1) : null);
       let diff = _noise(plant + pair + reg + m, 0.18);
-      if (m === '2026-10') {
+      if (m === OPEN_MONTH) {
         if (plant === 'HPLSS2' && pair === 'M2/B2') diff = 0.62;
         if (plant === 'Atay') diff = -0.47;
         if (plant === 'HSPGC' && reg === '1.8.0') diff = 1.85; /* small register */
@@ -383,7 +389,7 @@ const DataService = (() => {
   }
 
   return {
-    MONTHS, latestDataMonth, getMonth, setMonth,
+    MONTHS, OPEN_MONTH, latestDataMonth, getMonth, setMonth,
     balance, ytd, TRN_OCT_PARTS, TRN_OCT_LETTER_TOTAL, PILOT_LEVELS,
     DEPTS, confirmation, setConfirmed,
     GEN_INVENTORY, GEN_TOTALS, GEN_OFFLINE_METERS, PLANTS, IMPORT_SOURCES, statusPeriods, statusAt, addStatus, genEnergy, TEST_PERIODS, COD_TARIFF, FORMULAS,

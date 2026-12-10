@@ -110,7 +110,7 @@ const DstData = (() => {
     if (_cache[m]) return _cache[m];
     const fe = TrnData.feederE(m);
     const E = k => (fe.find(f => f.key === k) || {}).kwh || null;
-    const billingUploaded = m !== '2026-10';
+    const billingUploaded = m !== DataService.OPEN_MONTH;
     const pairs = PAIRS.map(p => {
       const e = E(p.a) + E(p.b);
       const set = SETS.find(s => s.id === p.set);

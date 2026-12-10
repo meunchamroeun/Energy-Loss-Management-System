@@ -581,7 +581,7 @@ const SetupScreen = (() => {
     const ta = TrnData.alerts(m);
     const da = DstData.alerts(m);
     const now = {
-      gen_mb: mb, gen_miss: m === '2026-10' ? 3 : 1, trn_mb: ta.filter(a => a.type_en === 'Main vs Backup').length, trn_miss: ta.filter(a => a.type_en === 'Missing reading').length,
+      gen_mb: mb, gen_miss: m === DataService.OPEN_MONTH ? 3 : 1, trn_mb: ta.filter(a => a.type_en === 'Main vs Backup').length, trn_miss: ta.filter(a => a.type_en === 'Missing reading').length,
       trn_neg: ta.filter(a => a.type_en === 'Negative loss').length, dst_cab: da.filter(a => a.raised).length, dst_fd: 0,
       dst_neg: DstData.month(m).cabins.filter(c => c.lossPct !== null && c.lossPct < 0).length, dst_miss: DstData.month(m).cabins.filter(c => c.type === 'check' && c.kwh === null).length,
     };

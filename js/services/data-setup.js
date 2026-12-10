@@ -214,7 +214,7 @@ const SetupData = (() => {
     const d = DstData.month(m);
     const pilot = d.cabins.filter(c => c.hasMeter);
     /* meters connected to HES that sent no data this month */
-    const silent = pts.filter(p => p.type === 'hes').filter(p => _u('sil' + p.id + m) < (m === '2026-10' ? 0.035 : 0.015)).slice(0, 12).map(p => {
+    const silent = pts.filter(p => p.type === 'hes').filter(p => _u('sil' + p.id + m) < (m === DataService.OPEN_MONTH ? 0.035 : 0.015)).slice(0, 12).map(p => {
       const days = 1 + Math.floor(_u('sd' + p.id + m) * 9);
       return Object.assign({}, p, { last: m + '-' + pad(30 - days, 2) + ' ' + pad(Math.floor(_u('h' + p.id) * 24), 2) + ':00', days });
     });
@@ -230,7 +230,7 @@ const SetupData = (() => {
      Offline meters come in Main / Backup pairs (Main odd, Backup even); an odd last meter has no Backup.
      In the open month (Oct 2026) six readings are left waiting so the entry flow can be shown:
      three plant meters and three GS meters (GS05 Line 1, GS Takeo Line 272, Line 172 → GS 10). */
-  const MANUAL_WAIT = { '2026-10': ['gen|K1|1', 'gen|C7|1', 'gen|IED|1', 'trn|GS05|1', 'trn|GS Takeo|1', 'trn|GS10|1'] };
+  const MANUAL_WAIT = { [DataService.OPEN_MONTH]: ['gen|K1|1', 'gen|C7|1', 'gen|IED|1', 'trn|GS05|1', 'trn|GS Takeo|1', 'trn|GS10|1'] };
   const READ_DAYS = 2;   /* reading window after month end 24:00 (Configuration › Thresholds, missing reading) */
   function trnPairName(code, p) {
     if (code === 'GS Takeo' && p === 1) return 'Line 272';
@@ -361,7 +361,7 @@ const SetupData = (() => {
   function uploads(m) {
     const us = units();
     const extra = (Storage.get('bill_up') || []).filter(x => x.m === m);
-    const oct = m === '2026-10';
+    const oct = m === DataService.OPEN_MONTH;
     return us.map((u, i) => {
       const cyc = cycleOf(u);
       const [y, mo] = m.split('-').map(Number);
@@ -427,14 +427,14 @@ const SetupData = (() => {
     const genMiss = g[0].nodata;
     const r = TrnData.readings(m);
     const trnManual = r.reduce((s, x) => s + x.manualIn, 0);
-    const trnMiss = r.reduce((s, x) => s + (x.offline - x.manualIn), 0) + (m === '2026-10' ? 2 : 0);
+    const trnMiss = r.reduce((s, x) => s + (x.offline - x.manualIn), 0) + (m === DataService.OPEN_MONTH ? 2 : 0);
     const d = DstData.month(m);
     const pilot = d.cabins.filter(c => c.hasMeter);
     const cnt = st => pilot.filter(c => c.status === st).length;
     const mk = (tot, manual, est, miss) => ({ total: tot, manual, est, miss, measured: tot - manual - est - miss });
     return {
       gen: mk(324, genManual, genEst, genMiss),
-      trn: mk(r.reduce((s, x) => s + x.meters, 0), trnManual, m === '2026-10' ? 3 : 1, trnMiss),
+      trn: mk(r.reduce((s, x) => s + x.meters, 0), trnManual, m === DataService.OPEN_MONTH ? 3 : 1, trnMiss),
       dst: mk(pilot.length, cnt('manual'), 0, cnt('missing')),
     };
   }
