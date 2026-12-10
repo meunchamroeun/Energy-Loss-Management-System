@@ -144,7 +144,7 @@ const GridFlow = (() => {
         kpis: [{ label: 'Main', value: UI.num(GenMeter.list().filter(x => x.plantId && x.role === 'Main').length) }, { label: 'Backup', value: UI.num(GenMeter.list().filter(x => x.plantId && x.role === 'Backup').length) }, { label: L('កម្រិតជូនដំណឹង', 'Alert threshold'), value: '0.4%' }],
         sections: [{ title: L('គោលការណ៍', 'Rules'), html: kv([
           [L('ផ្គូ', 'Pairing'), L('Main និង Backup នៅខ្សែបណ្តាញដដែល តាមលេខកូដស្រង់អំណាននីមួយៗ', 'Main and Backup on the same line, for each reading code')],
-          [L('ជូនដំណឹង', 'Alert'), L('ពេលខុសគ្នាលើស 0.4% និង kWh អប្បបរមា', 'When over 0.4% apart and over the minimum kWh')],
+          [L('ជូនដំណឹង', 'Alert'), L('ពេលខុសគ្នាលើស 0.4%', 'When over 0.4% apart')],
           [L('Main គ្មានទិន្នន័យ', 'Main has no data'), L('ប្រើ Backup «ពី Backup»', 'Use Backup, “from Backup”')]]) },
           { title: '', html: go('/gen/main-backup', L('ប្រៀបធៀប Main / Backup', 'Compare Main / Backup')) }] }),
       line: () => ({ id: L('ខ្សែបញ្ជូន · Loss L1', 'Transmission line · Loss L1'), sub: m,

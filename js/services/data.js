@@ -330,14 +330,13 @@ const DataService = (() => {
       if (m === OPEN_MONTH) {
         if (plant === 'HPLSS2' && pair === 'M2/B2') diff = 0.62;
         if (plant === 'Atay') diff = -0.47;
-        if (plant === 'HSPGC' && reg === '1.8.0') diff = 1.85; /* small register */
+        if (plant === 'HSPGC' && reg === '1.8.0') diff = 1.85;
         if (plant === 'KEP') diff = 0.44;
       }
       const backup = main === null ? null : main * (1 - diff / 100);
       const gap = main === null ? null : Math.abs(main - backup);
       const over = Math.abs(diff) > 0.4;
-      const minKwh = 10000; /* sample minimum gap (BR‑09, to confirm) */
-      const raise = over && gap >= minKwh;
+      const raise = over; /* alert on the 0.4% threshold alone (study: only 0.4% requested; no minimum kWh) */
       const key = plant + pair + reg;
       let state = raise ? 'mb_state_open' : 'mb_state_ok';
       if (raise && acked[key]) state = 'mb_state_ack';

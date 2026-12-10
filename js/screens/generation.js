@@ -933,7 +933,6 @@ const GenerationScreen = (() => {
     const list = _mbFilter === 'open' ? all.filter(r => r.state === 'mb_state_open') : _mbFilter === 'alerts' ? all.filter(r => r.raise) : all;
     const open = all.filter(r => r.state === 'mb_state_open').length;
     const ack = all.filter(r => r.state === 'mb_state_ack').length;
-    const small = all.filter(r => r.over && !r.raise).length;
 
     const stBadge = r => r.state === 'mb_state_open' ? `<span class="badge badge-error">${i18n.t('mb_state_open')}</span>`
       : r.state === 'mb_state_ack' ? `<span class="badge badge-info">${i18n.t('mb_state_ack')}</span>`
@@ -960,7 +959,7 @@ const GenerationScreen = (() => {
           ${UI.kpi({ label: i18n.t('alert_threshold'), value: '0.4%', sub: L('Main ធៀប Backup តាម register', 'Main vs Backup per register'), badge: UI.studyBadge('5.A') })}
           ${UI.kpi({ label: i18n.t('mb_state_open'), value: open, sub: UI.monthLabel(m), tone: open ? 'warn' : '', badge: UI.sampleBadge() })}
           ${UI.kpi({ label: i18n.t('mb_state_ack'), value: ack, sub: L('មានមូលហេតុកត់ត្រា', 'reason recorded'), badge: UI.sampleBadge() })}
-          ${UI.kpi({ label: L('លើស 0.4% តែគម្លាតតូច', 'Over 0.4% but small gap'), value: small, sub: L('មិនជូនដំណឹង (kWh អប្បបរមា)', 'no alert (minimum kWh)'), badge: UI.confirmBadge() })}
+          ${UI.kpi({ label: L('បានប្រៀបធៀប', 'Compared'), value: all.length, sub: L('Main/Backup · register', 'Main/Backup · register') + ' · ' + UI.monthLabel(m) })}
         </div>` +
         UI.card({
           title: i18n.t('pg_gen_mb'),

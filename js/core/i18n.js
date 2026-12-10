@@ -249,7 +249,7 @@ const i18n = (() => {
     backup_kwh:         { en: 'Backup kWh',                          km: 'Backup kWh' },
     diff_pct:           { en: 'Difference',                          km: 'ភាពខុសគ្នា' },
     register:           { en: 'Register',                            km: 'Register' },
-    mb_rule:            { en: 'Alert when |Main − Backup| ÷ Main > 0.4% and the gap is above the minimum kWh.', km: 'ជូនដំណឹងពេល |Main − Backup| ÷ Main > 0.4% ហើយគម្លាតលើស kWh អប្បបរមា។' },
+    mb_rule:            { en: 'Alert when |Main − Backup| ÷ Main > 0.4%.', km: 'ជូនដំណឹងពេល |Main − Backup| ÷ Main > 0.4%។' },
     mb_state_open:      { en: 'Open',                                km: 'នៅបើក' },
     mb_state_ack:       { en: 'Acknowledged',                        km: 'បានទទួលស្គាល់' },
     mb_state_ok:        { en: 'Within threshold',                    km: 'ក្នុងកម្រិត' },

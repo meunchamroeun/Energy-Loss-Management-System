@@ -137,7 +137,7 @@ const SetupData = (() => {
 
   /* ── 3. Alert thresholds per department ──────────────── */
   const THRESH_BASE = [
-    { key: 'gen_mb',   dept: 'gen', alert: 'al_mb',       pct: 0.4, kwh: 10000, to: 'role_gen', ch: 'ch_inapp', since: '2026-01-01' },
+    { key: 'gen_mb',   dept: 'gen', alert: 'al_mb',       pct: 0.4, /* Generation: 0.4% only, no minimum kWh (study: only 0.4% requested) */ to: 'role_gen', ch: 'ch_inapp', since: '2026-01-01' },
     { key: 'gen_miss', dept: 'gen', alert: 'al_missing',  days: 2, to: 'role_gen', ch: 'ch_inapp', since: '2026-01-01' },
     { key: 'trn_mb',   dept: 'trn', alert: 'al_mb',       pct: 0.4, kwh: 10000, to: 'role_trn', ch: 'ch_inapp', since: '2026-01-01' },
     { key: 'trn_miss', dept: 'trn', alert: 'al_missing',  days: 2, to: 'role_trn', ch: 'ch_inapp', since: '2026-01-01' },
@@ -149,7 +149,7 @@ const SetupData = (() => {
   ];
   function thresholds() {
     const ed = Storage.get('setup_thresh') || {};
-    return THRESH_BASE.map(t => ed[t.key] ? Object.assign({}, t, ed[t.key]) : t);
+    return THRESH_BASE.map(t => { const x = ed[t.key] ? Object.assign({}, t, ed[t.key]) : t; if (x.key === 'gen_mb' && x.kwh !== undefined) { const y = Object.assign({}, x); delete y.kwh; return y; } return x; });
   }
   function saveThreshold(key, v) {
     const ed = Storage.get('setup_thresh') || {};
@@ -321,7 +321,7 @@ const SetupData = (() => {
     if (main.kwh === null || bk.kwh === null) return Object.assign(out, { state: 'pending' });
     const t = thresholds().find(x => x.key === r.dept + '_mb') || { pct: 0.4, kwh: 10000 };
     const diff = main.kwh ? (main.kwh - bk.kwh) / main.kwh * 100 : 0, gap = Math.abs(main.kwh - bk.kwh);
-    const raise = Math.abs(diff) > t.pct && gap >= t.kwh;
+    const raise = Math.abs(diff) > t.pct && (t.kwh === undefined || gap >= t.kwh);
     const all = Storage.get('mb_manual_' + m) || {};
     all[r.pair] = { dept: r.dept, node: r.node, name: r.name, diff, gap, raise };
     Storage.set('mb_manual_' + m, all);
