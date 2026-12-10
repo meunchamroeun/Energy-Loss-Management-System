@@ -241,7 +241,7 @@ const i18n = (() => {
     diff_pct:           { en: 'Difference',                          km: 'ភាពខុសគ្នា' },
     register:           { en: 'Register',                            km: 'Register' },
     mb_rule:            { en: 'Alert when |Main − Backup| ÷ Main > 0.4%.', km: 'ជូនដំណឹងពេល |Main − Backup| ÷ Main > 0.4%។' },
-    mb_state_open:      { en: 'Open',                                km: 'រង់ចាំពិនិត្យ' },
+    mb_state_open:      { en: 'Open',                                km: 'ត្រូវត្រួតពិនិត្យ' },
     mb_state_ack:       { en: 'Acknowledged',                        km: 'បានទទួលស្គាល់' },
     mb_state_ok:        { en: 'Within threshold',                    km: 'ក្នុងកម្រិត' },
     mb_ack_btn:         { en: 'Acknowledge',                         km: 'ទទួលស្គាល់' },
