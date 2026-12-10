@@ -84,9 +84,9 @@ const ModuleTop = (() => {
   const TYPE_COL = { t_hydro: '#3B82F6', t_coal: '#64748B', t_fuel: '#F59E0B', t_biomass: '#10B981', t_solar: '#F97316' };
   const gen = {
     id: 'gen',
-    routes: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'],
+    routes: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out'],
     /* these views open on their own table, so the plant cards are not repeated */
-    noMain: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'],
+    noMain: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out'],
     filters: () => [
       { id: 'type', options: opts('mt_all_types', Object.keys(TYPE_COL).map(t => [t, i18n.t(t)])) },
       { id: 'kv', options: opts('mt_all_kv', [['230 kV', '230 kV'], ['115 kV', '115 kV'], ['22 kV', '22 kV']]) },
@@ -101,7 +101,7 @@ const ModuleTop = (() => {
         UI.kpi({ icon: 'zap', label: i18n.t('mt_billable'), value: UI.gwh(b.A) + ' <small>GWh</small>', sub: L('ប្រគល់ទៅប្រព័ន្ធបញ្ជូន', 'handed to Transmission') }),
         UI.kpi({ icon: 'gauge', label: L('នាឡិកាស្ទង់រោងចក្រ', 'Plant meters'), value: 324, sub: L(`${hes} ភ្ជាប់ HES`, `${hes} on HES`), ring: hes / 324 * 100, tone: 'ok' }),
         UI.kpi({ icon: 'alert-triangle', label: i18n.t('pg_gen_mb'), value: open, sub: L('លើសកម្រិត 0.4%', 'above the 0.4% limit'), tone: open ? 'warn' : 'ok', ring: open / Math.max(1, mb.length) * 100 }),
-        UI.kpi({ icon: 'activity', label: L('តម្លៃប៉ាន់ស្មាន', 'Estimated values'), value: est, sub: L('ត្រូវពិនិត្យមុនផ្ទៀងផ្ទាត់', 'to check before confirming'), tone: est ? 'warn' : 'ok', ring: est ? 50 : 100 }),
+        UI.kpi({ icon: 'activity', label: L('តម្លៃប៉ាន់ស្មាន', 'Estimated values'), value: est, sub: L('ត្រូវពិនិត្យ', 'to check'), tone: est ? 'warn' : 'ok', ring: est ? 50 : 100 }),
       ]);
     },
     main: m => {
@@ -324,14 +324,13 @@ const ModuleTop = (() => {
     ];
   };
   const balAtt = m => {
-    const cf = DataService.confirmation(m);
-    const out = ['gen', 'trn', 'dst'].filter(d => cf[d].state !== 'confirmed').map(d => ({ id: UI.deptLabel(d), val: i18n.t(cf[d].state === 'pending' ? 'cf_pending' : 'cf_not_ready'), sub: i18n.t('pg_bal_confirm'), sev: cf[d].state === 'pending' ? 'warning' : 'error' }));
+    const out = [];
     levelsOf(m).filter(l => l.pct === null).forEach(l => out.push({ key: l.k, id: l.n, val: i18n.t('st_missing'), sub: l.f, sev: 'warning' }));
     return out;
   };
   const bal = {
     id: 'bal',
-    routes: ['/bal/levels', '/bal/tl-ntl', '/bal/confirm'],
+    routes: ['/bal/levels', '/bal/tl-ntl'],
     filters: () => [{ id: 'dept', options: opts('mt_all_depts', [['trn', UI.deptLabel('trn')], ['dst', UI.deptLabel('dst')]]) }],
     kpis: m => {
       const b = DataService.balance(m);

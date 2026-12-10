@@ -57,7 +57,6 @@ const DashboardScreen = (() => {
       _dept = r && !Access.isAdmin() && DataService.DEPTS.includes(r.dept) ? r.dept : 'all';
     }
     const alerts = DataService.alerts(m).filter(a => Access.alertVisible(a) && (_dept === 'all' || a.dept === _dept));
-    const cf = DataService.confirmation(m);
     const t = _agg(m);
 
     const $c = document.getElementById('content');
@@ -65,7 +64,7 @@ const DashboardScreen = (() => {
       UI.pageHeader({ title: UI.titleFor('/dashboard'), sub: i18n.t('dash_sub', { month: '' }).replace(/\s·\s*$/, ''), ytd: true }) +
       `<div class="db2">` +
       /* 1 ── hero KPI strip */
-      `<div class="db-hero">${_hero(t, m, cf)}</div>` +
+      `<div class="db-hero">${_hero(t, m)}</div>` +
       /* 2 ── energy-flow strip: A → B → Distribution → customers, losses peel off */
       GridFlow.html(b) +
       /* 3 ── trend (2/3) + attention rail (1/3) */
@@ -76,7 +75,7 @@ const DashboardScreen = (() => {
             <div class="trend-legend-item"><div class="trend-legend-swatch" style="background:#EF4444;"></div><span>NTL</span></div>
             <div class="trend-legend-item"><div class="trend-legend-line" style="border-color:#10B981;"></div><span style="color:#10B981;font-weight:600;">${i18n.t('db_plan_line', { p: PLAN_TXT() })}</span></div></div>`,
           body: '<div id="dash-trend"></div>' })}
-        ${UI.card({ title: UI.icon('alert-triangle') + ' ' + L('ត្រូវយកចិត្តទុកដាក់', 'Needs attention'), sub: UI.monthLabel(m), right: `<span class="badge ${alerts.length ? 'badge-error' : 'badge-success'}">${alerts.length}</span>`, body: _rail(alerts, cf) })}
+        ${UI.card({ title: UI.icon('alert-triangle') + ' ' + L('ត្រូវយកចិត្តទុកដាក់', 'Needs attention'), sub: UI.monthLabel(m), right: `<span class="badge ${alerts.length ? 'badge-error' : 'badge-success'}">${alerts.length}</span>`, body: _rail(alerts) })}
       </div>` +
       /* 4 ── levels table */
       UI.card({ title: i18n.t('dash_levels'), sub: UI.monthLabel(m), body: _levelsTable(b), cls: 'mb-md db-reveal' }) +
@@ -117,7 +116,7 @@ const DashboardScreen = (() => {
     const d = 'M' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' L');
         return `<svg class="db-spark ${cls || ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}"/></svg>`;
   }
-  function _hero(t, m, cf) {
+  function _hero(t, m) {
     const ms = DataService.MONTHS.slice(0, DataService.MONTHS.indexOf(m) + 1);
     const bs = ms.map(x => DataService.balance(x));
     const prev = bs.length > 1 ? bs[bs.length - 2] : null, cur = bs[bs.length - 1];
@@ -128,7 +127,6 @@ const DashboardScreen = (() => {
     };
     const cov = DataService.COVERAGE.reduce((a, c) => ({ h: a.h + c.hes, n: a.n + c.total }), { h: 0, n: 0 });
     const covPct = cov.n ? cov.h / cov.n * 100 : 0;
-    const nConf = DataService.DEPTS.filter(d => cf[d].state === 'confirmed').length;
     const over = t.dstPct !== null && t.dstPct > PLAN_V();
     const card = (i, o) => `<div class="db-kpi${o.tone ? ' ' + o.tone : ''}" style="--i:${i}">
       <div class="db-kpi-top"><span class="db-kpi-dot" style="background:${o.color}"></span><span class="db-kpi-label" title="${UI.esc(o.label)}">${o.label}</span></div>
@@ -144,22 +142,18 @@ const DashboardScreen = (() => {
         badge: t.dstPct === null ? '' : `<span class="db-kpi-badge ${over ? 'bad' : 'ok'}">${over ? i18n.t('db_over_plan') : i18n.t('db_on_plan')}</span>`,
         sub: t.dstPct === null ? i18n.t('db_no_dst') : `${L('ផែនការ', 'Plan')} ${PLAN_TXT()}`,
         bar: t.dstPct === null ? 0 : t.dstPct / 10 * 100, mark: PLAN_V() / 10 * 100 }),
-      card(4, { key: 'cov', label: L('ភាពពេញលេញទិន្នន័យ', 'Data completeness'), color: '#7C3AED', value: covPct, dec: 0, unit: '%', sub: `${L('នាឡិកាស្ទង់ HES', 'meters on HES')} ${cov.h}/${cov.n} · ${L('បានផ្ទៀងផ្ទាត់', 'confirmed')} ${nConf}/${DataService.DEPTS.length}`, bar: covPct }),
+      card(4, { key: 'cov', label: L('ភាពពេញលេញទិន្នន័យ', 'Data completeness'), color: '#7C3AED', value: covPct, dec: 0, unit: '%', sub: `${L('នាឡិកាស្ទង់ HES', 'meters on HES')} ${cov.h}/${cov.n}`, bar: covPct }),
     ].join('');
   }
 
-  /* attention rail: alerts first, then confirmations not done */
-  function _rail(alerts, cf) {
-    const conf = DataService.DEPTS.filter(d => (_dept === 'all' || d === _dept) && cf[d].state !== 'confirmed');
-    if (!alerts.length && !conf.length) return `<div class="db-rail-ok">${UI.icon('check-circle')} ${L('គ្មានអ្វីត្រូវយកចិត្តទុកដាក់', 'Nothing needs attention')}</div>`;
+  /* attention rail: the open alerts */
+  function _rail(alerts) {
+    if (!alerts.length) return `<div class="db-rail-ok">${UI.icon('check-circle')} ${L('គ្មានអ្វីត្រូវយកចិត្តទុកដាក់', 'Nothing needs attention')}</div>`;
     return `<div class="db-rail">${alerts.slice(0, 5).map((a, i) => `
       <div class="db-rail-row" style="--i:${i}"><span class="db-rail-dot bad"></span>
         <div class="db-rail-body"><div class="db-rail-where">${UI.esc(a.where)}</div><div class="db-rail-meta">${UI.deptChip(a.dept)} ${i18n.L(a.type_km, a.type_en)}</div></div>
         <div class="db-rail-val">${a.pct === null ? '' : UI.num(a.pct, 2) + '%'}<div class="db-rail-kwh">${a.kwh === null ? '' : UI.num(a.kwh) + ' kWh'}</div></div></div>`).join('')}
-      ${conf.map((d, i) => `<div class="db-rail-row" style="--i:${alerts.length + i}"><span class="db-rail-dot warn"></span>
-        <div class="db-rail-body"><div class="db-rail-where">${UI.deptLabel(d)}</div><div class="db-rail-meta">${L('មិនទាន់ផ្ទៀងផ្ទាត់ខែ', 'Month not confirmed')}</div></div>
-        <div class="db-rail-val"><span class="badge badge-warning">${cf[d].state === 'pending' ? i18n.t('cf_pending') : i18n.t('cf_not_ready')}</span></div></div>`).join('')}
-      ${Access.canRoute('/bal/confirm') ? `<div class="card-action db-rail-more" data-go="/bal/confirm">${i18n.t('details')} →</div>` : ''}</div>`;
+      ${Access.canRoute('/dst/alerts') ? `<div class="card-action db-rail-more" data-go="/dst/alerts">${i18n.t('details')} →</div>` : ''}</div>`;
   }
 
   /* count-up numbers, staggered entrance, draw-in — once per render; off when motion is off */

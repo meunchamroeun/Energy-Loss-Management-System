@@ -18,7 +18,7 @@
   Router.register('/dashboard', DashboardScreen);
 
   /* Generation menu */
-  ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm']
+  ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out']
     .forEach(r => Router.register(r, GenerationScreen));
 
   /* Transmission menu */
@@ -36,7 +36,7 @@
   Router.register('/dst/alerts', AlertsScreen);
 
   /* Energy balance menu (the Dashboard is its first page) */
-  ['/bal/levels', '/bal/tl-ntl', '/bal/confirm']
+  ['/bal/levels', '/bal/tl-ntl']
     .forEach(r => Router.register(r, BalanceScreen));
 
   /* Setup, Meter data and Billing data menus */

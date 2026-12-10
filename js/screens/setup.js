@@ -66,7 +66,6 @@ i18n.add({
   us_n:           { en: 'Users',                       km: 'អ្នកប្រើ' },
   pm_view:        { en: 'View',                        km: 'មើល' },
   pm_enter:       { en: 'Enter',                       km: 'បញ្ចូល' },
-  pm_confirm:     { en: 'Confirm',                     km: 'ផ្ទៀងផ្ទាត់' },
   pm_thresh:      { en: 'Edit alert thresholds',       km: 'កែប្រែកម្រិតជូនដំណឹង' },
   us_menus:       { en: 'Access by menu',              km: 'សិទ្ធិតាម Menu' },
   us_list:        { en: 'Users',                       km: 'អ្នកប្រើ' },
@@ -81,7 +80,7 @@ i18n.add({
   us_enable:      { en: 'Enable',                      km: 'បើក' },
   us_changerole:  { en: 'Change role',                 km: 'ប្តូរតួនាទី' },
   us_hq:          { en: 'Head office',                 km: 'ទីស្នាក់ការកណ្តាល' },
-  us_rule:        { en: 'Click a mark to change a right; it applies at once. Enter, Confirm and Edit thresholds need View. The OMMD administrator has every right. Each change is recorded in the audit log.', km: 'ចុចលើសញ្ញា ដើម្បីប្តូរសិទ្ធិ ហើយអនុវត្តភ្លាម។ បញ្ចូល ផ្ទៀងផ្ទាត់ និងកែប្រែកម្រិតជូនដំណឹង ត្រូវមានសិទ្ធិមើលជាមុន។ អ្នកគ្រប់គ្រង OMMD មានសិទ្ធិទាំងអស់។ ការប្តូរនីមួយៗកត់ត្រាក្នុង Audit log។' },
+  us_rule:        { en: 'Click a mark to change a right; it applies at once. Enter and Edit thresholds need View. The OMMD administrator has every right. Each change is recorded in the audit log.', km: 'ចុចលើសញ្ញា ដើម្បីប្តូរសិទ្ធិ ហើយអនុវត្តភ្លាម។ បញ្ចូល និងកែប្រែកម្រិតជូនដំណឹង ត្រូវមានសិទ្ធិមើល។ អ្នកគ្រប់គ្រង OMMD មានសិទ្ធិទាំងអស់។ ការផ្លាស់ប្តូរនីមួយៗត្រូវកត់ក្នុង Audit log។' },
   sc_gen:         { en: 'Plants, Main/Backup, test period and COD, formulas, energy out', km: 'រោងចក្រ Main/Backup រយៈពេលសាកល្បង និង COD រូបមន្ត ថាមពលចេញ' },
   sc_trn:         { en: 'Substations, line/transformer/busbar loss, network changes, energy at substations', km: 'អនុស្ថានីយ៍ Loss ខ្សែ/ត្រង់ស្វូ/busbar ការប្រែប្រួលបណ្តាញ ថាមពលនៅអនុស្ថានីយ៍' },
   sc_dst:         { en: 'Feeders, cabins, EDC CHECK, cabin loss, alerts to provinces', km: 'Feeder កាប៊ីន EDC CHECK Loss កាប៊ីន ការជូនដំណឹងទៅខេត្ត' },
@@ -102,7 +101,6 @@ i18n.add({
   au_manual:      { en: 'Manual reading entered',      km: 'បញ្ចូលអំណានដោយដៃ' },
   au_ack:         { en: 'Alert acknowledged',          km: 'ទទួលស្គាល់ការជូនដំណឹង' },
   au_recalc:      { en: 'Recalculated',                km: 'គណនាឡើងវិញ' },
-  au_confirm:     { en: 'Monthly confirmation',        km: 'ការផ្ទៀងផ្ទាត់ប្រចាំខែ' },
   au_meter:       { en: 'Meter replaced',              km: 'ប្តូរនាឡិកាស្ទង់' },
   au_thresh:      { en: 'Threshold changed',           km: 'កែប្រែកម្រិតជូនដំណឹង' },
   au_mult:        { en: 'Multiplier changed',          km: 'កែប្រែមេគុណ' },
@@ -111,7 +109,6 @@ i18n.add({
   au_d_ack:       { en: 'Backup meter CT checked, values agree after correction', km: 'ពិនិត្យ CT នាឡិកាស្ទង់ Backup តម្លៃត្រូវគ្នាក្រោយកែប្រែ' },
   au_d_recalc:    { en: 'After a multiplier change on GS10', km: 'ក្រោយកែប្រែមេគុណនៅ GS10' },
   au_d_pending:   { en: 'Waiting for the Main vs Backup checks', km: 'រង់ចាំការពិនិត្យ Main ធៀប Backup' },
-  au_d_ok:        { en: 'Confirmed',        km: 'បានផ្ទៀងផ្ទាត់' },
   au_d_replace:   { en: 'Mitsubishi 31512044 → EDMI 31588210', km: 'Mitsubishi 31512044 → EDMI 31588210' },
   au_d_thresh:    { en: 'Cabin loss 5% · 1,000 kWh',   km: 'Loss កាប៊ីន 5% · 1,000 kWh' },
   au_d_mult:      { en: '1500/5 → 2500/5 · ×300 → ×500', km: '1500/5 → 2500/5 · ×300 → ×500' },
@@ -153,7 +150,7 @@ const SetupScreen = (() => {
     { route: '/setup/registers',  icon: 'gauge',     label: 'pg_setup_regs',       desc: ['ថ្នាក់នាឡិកា kWh ឬ kVar និងលេខកូដ', 'Meter register kWh or kVar and its code'] },
     { route: '/setup/tariffs',    icon: 'clipboard', label: 'pg_setup_tariffs',    desc: ['តារាងតម្លៃ និងតម្លៃតាមថ្ងៃ', 'Tariff tables and rates by date'] },
     { route: '/setup/thresholds', icon: 'sliders',   label: 'pg_setup_thresh', desc: ['កម្រិតជូនដំណឹង % និង kWh តាមកម្រិត', 'Alert limits in % and kWh by level'] },
-    { route: '/setup/users',      icon: 'users',     label: 'pg_setup_users',      desc: ['សិទ្ធិ មើល បញ្ចូល ផ្ទៀងផ្ទាត់ និងកែប្រែកម្រិត តាមតួនាទី', 'View, enter, confirm and threshold rights by role'] },
+    { route: '/setup/users',      icon: 'users',     label: 'pg_setup_users',      desc: ['សិទ្ធិ មើល បញ្ចូល និងកែប្រែកម្រិត តាមតួនាទី', 'View, enter and threshold rights by role'] },
   ];
   /* Generation Dept: settings in the order of its work; the audit log shows its own changes */
   const _isGen = () => !Access.isAdmin() && (Access.me() || {}).role === 'role_gen';
@@ -834,8 +831,8 @@ const SetupScreen = (() => {
     const unitName = u => u === 'HQ' ? i18n.t('us_hq') : (SetupData.units().find(x => x.ab === u) ? L(SetupData.units().find(x => x.ab === u).km, SetupData.units().find(x => x.ab === u).en) : u);
     const tg = (r, p) => `<button class="perm-tg ${r[p] ? 'on' : ''}" data-role="${r.role}" data-perm="${p}" data-need="enter:setup" title="${i18n.t('pm_' + p)}">${UI.icon(r[p] ? 'check' : 'minus')}</button>`;
     const roleRows = R.map(r => [`<strong>${i18n.t(r.role)}</strong>`, `<span class="muted-sm">${i18n.t('sc_' + r.role.slice(5))}</span>`,
-      tg(r, 'view'), tg(r, 'enter'), tg(r, 'confirm'), tg(r, 'thresh'), U.filter(u => u.role === r.role && u.active).length]);
-    /* access by menu: View when the menu is in scope; Enter / Confirm on the role's own menus */
+      tg(r, 'view'), tg(r, 'enter'), tg(r, 'thresh'), U.filter(u => u.role === r.role && u.active).length]);
+    /* access by menu: View when the menu is in scope; Enter on the role's own menus */
     const MENUS = ['setup', 'meter', 'gen', 'trn', 'dst', 'bal', 'bill'];
     const RT = SetupData.RIGHTS;
     const cell = (r, mn) => {
@@ -845,7 +842,6 @@ const SetupScreen = (() => {
       if (!r.view || !r.menus.includes(mn)) return '<span class="muted-sm">—</span>';
       const lv = [i18n.t('pm_view')];
       if (has('enter')) lv.push(i18n.t('pm_enter'));
-      if (has('confirm')) lv.push(i18n.t('pm_confirm'));
       if (has('thresh')) lv.push(i18n.t('pm_thresh'));
       const pages = r.pages && mn === 'dst' ? `<div class="sub-date">${r.pages.map(pg => i18n.t(Sidebar.findItem(pg).label)).join(' · ')} · ${L('តែខេត្តខ្លួន', 'own province')}</div>` : '';
       return `<span class="pm-lv pm-${lv.length}">${lv.join(' · ')}</span>${pages}`;
@@ -861,7 +857,7 @@ const SetupScreen = (() => {
       actions: `<button class="btn btn-primary btn-sm" id="us-add" data-need="enter:setup">${UI.icon('plus')} ${i18n.t('us_add')}</button>`,
       html: `<div class="note-box mb-md">${i18n.t('us_sub')}</div>` +
         UI.card({ title: i18n.t('us_roles'), sub: i18n.t('us_rule'),
-          body: UI.table([{ label: i18n.t('us_role') }, { label: i18n.t('us_scope') }, { label: i18n.t('pm_view'), cls: 'ta-c' }, { label: i18n.t('pm_enter'), cls: 'ta-c' }, { label: i18n.t('pm_confirm'), cls: 'ta-c' }, { label: i18n.t('pm_thresh'), cls: 'ta-c' }, { label: i18n.t('us_n'), align: 'r' }], roleRows, { cls: 'perm-table' }), cls: 'mb-md' }) +
+          body: UI.table([{ label: i18n.t('us_role') }, { label: i18n.t('us_scope') }, { label: i18n.t('pm_view'), cls: 'ta-c' }, { label: i18n.t('pm_enter'), cls: 'ta-c' }, { label: i18n.t('pm_thresh'), cls: 'ta-c' }, { label: i18n.t('us_n'), align: 'r' }], roleRows, { cls: 'perm-table' }), cls: 'mb-md' }) +
         UI.card({ title: i18n.t('us_menus'),
           body: UI.table([{ label: i18n.t('us_role') }].concat(MENUS.map(mn => ({ label: i18n.t('nav_' + mn) }))), menuRows), cls: 'mb-md' }) +
         UI.card({ title: i18n.t('us_list'), body: UI.table([{ label: i18n.t('us_login') }, { label: i18n.t('us_name') }, { label: i18n.t('us_role') }, { label: i18n.t('us_unit') }, { label: i18n.t('us_last') }, { label: i18n.t('status') }, { label: '' }], userRows) }),
@@ -921,7 +917,7 @@ const SetupScreen = (() => {
       actions: `<button class="btn btn-ghost btn-sm" id="au-csv">${i18n.t('export_csv')}</button>`,
       html: `<div class="filter-bar"><div class="filter-controls">${_isGen() ? UI.deptChip('gen') : deptSel('au-dept', _auDept)}
           <select class="filter-select" id="au-act"><option value="all">${i18n.t('all_actions')}</option>${acts.map(a => `<option value="${UI.esc(a)}" ${_auAct === a ? 'selected' : ''}>${UI.esc(tr(a))}</option>`).join('')}</select></div></div>` +
-        UI.card({ title: i18n.t('pg_setup_audit'), sub: L('ការបញ្ចូលដោយដៃ ការ Upload ការគណនាឡើងវិញ ការកែប្រែ និងការផ្ទៀងផ្ទាត់ទាំងអស់ ត្រូវកត់ត្រា', 'Every manual entry, upload, recalculation, change and confirmation is recorded'),
+        UI.card({ title: i18n.t('pg_setup_audit'), sub: L('ការបញ្ចូលដោយដៃ ការ Upload ការគណនាឡើងវិញ និងការកែប្រែទាំងអស់ ត្រូវកត់ត្រា', 'Every manual entry, upload, recalculation and change is recorded'),
           body: UI.table([{ label: i18n.t('au_time') }, { label: i18n.t('au_user') }, { label: i18n.t('department') }, { label: i18n.t('au_action') }, { label: i18n.t('au_object') }, { label: i18n.t('au_detail') }, { label: '' }],
             shown.map((a, i) => ({ attrs: `data-au="${i}" style="cursor:pointer"`, cells: [`<span class="muted-sm" style="white-space:nowrap">${a.at}</span>`, UI.esc(a.user), a.dept ? UI.deptChip(a.dept) : '—', `<strong>${UI.esc(tr(a.what))}</strong>`, UI.esc(a.target), `<span class="muted-sm">${UI.esc(a.seed ? tr(a.detail) : a.detail)}</span>`, `<button class="btn btn-ghost btn-sm" data-au="${i}">${L('លម្អិត', 'Details')} →</button>`] })))
             + ElmsPager.foot('au', shown.length, list.length) }),

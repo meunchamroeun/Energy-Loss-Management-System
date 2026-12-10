@@ -54,12 +54,12 @@ const ReportsScreen = (() => {
     const rows = DataService.genEnergy(m);
     const plants = rows.filter(r => !r.agg);
     const mb = DataService.mainBackup(m);
-    const cf = DataService.confirmation(m).gen;
+    const ho = GenerationScreen.handover(m);
     const max = Math.max(...plants.map(r => r.billable || 0));
     const rank = plants.filter(r => r.billable !== null).sort((a, c) => c.billable - a.billable).slice(0, 10)
       .map(r => ({ id: r.code, sub: `${i18n.t(r.type)} · ${r.direct ? '22 kV' : r.kv}`, val: UI.gwh(r.billable, 1), bar: Math.max(0, r.billable) / max * 100, color: 'var(--c-primary)', right: i18n.t('st_' + r.status) }));
     const items = mb.filter(r => r.state === 'mb_state_open').map(r => ({ id: `${r.plant} · ${r.pair}`, val: UI.num(r.diff, 2) + '%', sub: L('Main ធៀប Backup លើស 0.4%', 'Main vs Backup above 0.4%'), sev: 'error' }))
-      .concat(plants.filter(r => r.status === 'estimated' || r.status === 'missing').map(r => ({ id: r.code, val: i18n.t('st_' + r.status), sub: i18n.t('mc_title'), sev: 'warning' })));
+      .concat(plants.filter(r => r.status === 'estimated' || r.status === 'missing').map(r => ({ id: r.code, val: i18n.t('st_' + r.status), sub: i18n.t('pg_gen_out'), sev: 'warning' })));
     const gs = r => { const g = GenerationScreen.gsCheck(r, m); return r.direct ? i18n.t('direct_supply') : g ? `${UI.num(-g.pct, 2)}% <span class="badge ${g.over ? 'badge-warning' : 'badge-success'}" style="font-size:0.625rem;padding:1px 6px;">${i18n.t(g.over ? 'gs_over' : 'gs_ok')}</span>` : '—'; };
     const name = r => r.agg === 'imports' ? L('នាំចូល (វៀតណាម EVN, ឡាវ EDL)', 'Imports (Vietnam EVN, Laos EDL)') : r.agg === 'other_trn' ? L('រោងចក្រផ្សេងទៀត (230/115 kV)', 'Other plants (230/115 kV)') : r.agg === 'other_direct' ? L('រោងចក្រផ្សេងទៀត (ផ្គត់ផ្គង់ផ្ទាល់)', 'Other plants (direct supply)') : `<strong>${r.code}</strong>`;
     return {
@@ -68,7 +68,7 @@ const ReportsScreen = (() => {
           ${UI.kpi({ icon: 'zap', label: i18n.t('rp_phys_inj'), value: UI.gwh(b.A) + ' <small>GWh</small>', sub: UI.monthLabel(m) })}
           ${UI.kpi({ icon: 'activity', label: i18n.t('out_a') + ' (230/115 kV)', value: UI.gwh(b.aTrn) + ' <small>GWh</small>', sub: L('ទៅបណ្តាញបញ្ជូន', 'into transmission') })}
           ${UI.kpi({ icon: 'split', label: i18n.t('direct_supply'), value: UI.gwh(b.direct) + ' <small>GWh</small>', sub: L('ជួរដាច់ដោយឡែក', 'separate line') })}
-          ${UI.kpi({ icon: 'check-circle', label: i18n.t('pg_gen_confirm'), value: cf.state === 'confirmed' ? i18n.t('cf_confirmed') : i18n.t('cf_pending'), sub: cf.state === 'confirmed' ? UI.who(cf.by) + ' · ' + cf.date : UI.monthLabel(m), tone: cf.state === 'confirmed' ? 'ok' : 'warn' })}
+          ${UI.kpi({ icon: ho.ready ? 'check-circle' : 'clock', label: L('ប្រគល់ A ទៅកម្រិត L1', 'A handed to level L1'), value: ho.ready ? L('រួចរាល់', 'Done') : L('រង់ចាំទិន្នន័យ', 'Waiting for data'), sub: L('ស្វ័យប្រវត្តិ ពេលទិន្នន័យគ្រប់', 'automatic, once the data is in'), tone: ho.ready ? 'ok' : 'warn' })}
         </div>` +
         row(rankCard(UI.icon('zap') + ' ' + i18n.t('rp_gen_rank'), 'GWh · ' + UI.monthLabel(m) + ' · ' + L('១០ ខ្ពស់បំផុត', 'top 10'), rank), att(items)) +
         UI.card({ title: i18n.t('rp_gen_title') + ' · ' + UI.monthLabel(m), sub: L('ថាមពលចេញ = Export − Import − Auxiliary − Wheeling តាមរូបមន្តរោងចក្រ', 'Energy out = Export − Import − Auxiliary − Wheeling by plant formula'),

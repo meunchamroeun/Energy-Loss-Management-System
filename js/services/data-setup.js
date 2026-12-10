@@ -163,11 +163,7 @@ const SetupData = (() => {
     ['2026-11-17 16:40', 'Dara', 'au_manual', 'GS39 · Transformer 4', 'au_d_reading', 'trn'],
     ['2026-11-17 10:05', 'Vanna', 'au_ack', 'HPLSS2 · M2/B2', 'au_d_ack', 'gen'],
     ['2026-11-12 14:22', 'System', 'au_recalc', ['2026-10 · Loss បញ្ជូន', '2026-10 · Transmission loss'], 'au_d_recalc', 'trn'],
-    ['2026-11-06 08:51', 'Vanna', 'au_confirm', ['2026-10 · ថាមពលចេញ', '2026-10 · Energy out'], 'au_d_pending', 'gen'],
-    ['2026-10-18 15:30', 'Sokha', 'au_confirm', ['2026-09 · Loss ចែកចាយ', '2026-09 · Distribution loss'], 'au_d_ok', 'dst'],
     ['2026-10-14 11:02', 'Dara', 'au_meter', 'GS10 · Feeder 5', 'au_d_replace', 'trn'],
-    ['2026-10-12 17:45', 'Dara', 'au_confirm', ['2026-09 · ថាមពលទទួល និងចេញនៅអនុស្ថានីយ៍', '2026-09 · Energy in and out at substations'], 'au_d_ok', 'trn'],
-    ['2026-10-06 09:20', 'Vanna', 'au_confirm', ['2026-09 · ថាមពលចេញ', '2026-09 · Energy out'], 'au_d_ok', 'gen'],
     ['2026-09-02 10:10', 'Sophea · EDC‑ICT', 'au_thresh', 'dst_cab', 'au_d_thresh', 'dst'],
     ['2026-08-03 13:15', 'Sophea · EDC‑ICT', 'au_mult', 'P415', 'au_d_mult', 'dst'],
   ].map(r => ({ at: r[0], user: r[1], what: r[2], get target() { return Array.isArray(r[3]) ? i18n.L(r[3][0], r[3][1]) : r[3]; }, detail: r[4], dept: r[5], seed: true }))
@@ -177,8 +173,6 @@ const SetupData = (() => {
       before: ['បាត់អំណាន ២ ថ្ងៃ (HES)', 'Missing 2 days (HES)'], after: ['Export 2.8.0 = 12,451,020 kWh', 'Export 2.8.0 = 12,451,020 kWh'], reason: ['HES មិនបានទាញអំណានថ្ងៃ ៣០–៣១', 'HES did not read on the 30th and 31st'], ref: ['សន្លឹកអំណានរោងចក្រ', 'Plant reading sheet'] },
     { at: '2026-11-10 10:30', user: 'Chanthou', what: ['កែប្រែផែនការ', 'Plan changed'], target: ['LSCR · ផែនការ ២០២៦', 'LSCR · 2026 plan'],
       before: ['1,250,000,000 kWh', '1,250,000,000 kWh'], after: ['1,180,000,000 kWh', '1,180,000,000 kWh'], reason: ['រដូវប្រាំង ទឹកតិច', 'Dry season, low water'], ref: ['BR‑12', 'BR‑12'] },
-    { at: '2026-11-07 11:15', user: 'Vanna', what: ['កែប្រែក្រោយផ្ទៀងផ្ទាត់', 'Change after confirming'], target: ['2026-10 · ថាមពលចេញ', '2026-10 · Energy out'],
-      before: ['បានផ្ទៀងផ្ទាត់ 2026-11-06', 'Confirmed 2026-11-06'], after: ['អាចកែប្រែបាន', 'Open for changes'], reason: ['កែប្រែអំណាន Kirirom III', 'Correct the Kirirom III reading'], ref: [''] },
     { at: '2026-11-03 08:45', user: 'System', what: ['គណនាថាមពលចេញ', 'Energy out calculated'], target: ['2026-10 · រោងចក្រ ៤៨', '2026-10 · 48 plants'],
       before: ['—', '—'], after: ['1,764.0 GWh', '1,764.0 GWh'], reason: ['អំណាន OMMD ម៉ោង 24:00 ថ្ងៃចុងខែ', 'OMMD readings at 24:00 on the last day'], ref: ['OMMD'] },
     { at: '2026-10-28 16:20', user: 'Vanna', what: ['កែប្រែតារាងតម្លៃ', 'Tariff changed'], target: ['IPP-HYD · LSCR', 'IPP-HYD · LSCR'],
@@ -441,20 +435,19 @@ const SetupData = (() => {
   /* ── 10. Users and roles ─────────────────────────────
      Users sign in with OMMD (ELMS does not rebuild user management);
      this sets what each role can do in Loss Management. Sample users. */
-  const PERMS = ['view', 'enter', 'confirm', 'thresh'];
+  const PERMS = ['view', 'enter', 'thresh'];
   const ROLE_BASE = [
-    { role: 'role_gen',  dept: 'gen', view: true, enter: true,  confirm: true,  thresh: true,  menus: ['gen', 'meter', 'bal'] },
-    { role: 'role_trn',  dept: 'trn', view: true, enter: true,  confirm: true,  thresh: true,  menus: ['trn', 'meter', 'bal'] },
-    { role: 'role_dst',  dept: 'dst', view: true, enter: true,  confirm: true,  thresh: true,  menus: ['dst', 'meter', 'bill', 'bal'] },
-    { role: 'role_prov', dept: 'dst', view: true, enter: false, confirm: false, thresh: false, menus: ['dst'], own: true, pages: ['/dst/alerts', '/dst/province'] },
-    { role: 'role_loss', dept: '',    view: true, enter: false, confirm: false, thresh: false, menus: ['trn', 'meter', 'bal'], setupPages: ['/setup/thresholds'] },
-    { role: 'role_mgmt', dept: '',    view: true, enter: false, confirm: false, thresh: false, menus: ['bal'] },
-    { role: 'role_ict',  dept: '',    view: true, enter: true,  confirm: false, thresh: true,  menus: ['setup', 'meter', 'bill'] },
+    { role: 'role_gen',  dept: 'gen', view: true, enter: true, thresh: true,  menus: ['gen', 'meter', 'bal'] },
+    { role: 'role_trn',  dept: 'trn', view: true, enter: true, thresh: true,  menus: ['trn', 'meter', 'bal'] },
+    { role: 'role_dst',  dept: 'dst', view: true, enter: true, thresh: true,  menus: ['dst', 'meter', 'bill', 'bal'] },
+    { role: 'role_prov', dept: 'dst', view: true, enter: false, thresh: false, menus: ['dst'], own: true, pages: ['/dst/alerts', '/dst/province'] },
+    { role: 'role_loss', dept: '',    view: true, enter: false, thresh: false, menus: ['trn', 'meter', 'bal'], setupPages: ['/setup/thresholds'] },
+    { role: 'role_mgmt', dept: '',    view: true, enter: false, thresh: false, menus: ['bal'] },
+    { role: 'role_ict',  dept: '',    view: true, enter: true, thresh: true,  menus: ['setup', 'meter', 'bill'] },
   ];
   /* Where each right applies, by role and menu. View follows ROLE_BASE.menus. */
   const RIGHTS = {
     enter:   { role_gen: ['gen', 'meter'], role_trn: ['trn', 'meter'], role_dst: ['dst', 'meter', 'bill'], role_prov: ['dst'], role_loss: ['dst'], role_mgmt: [], role_ict: ['setup', 'meter', 'bill'] },
-    confirm: { role_gen: ['gen', 'bal'], role_trn: ['trn', 'bal'], role_dst: ['dst', 'bal'], role_prov: [], role_loss: [], role_mgmt: ['bal'], role_ict: [] },
     thresh:  { role_gen: ['gen'], role_trn: ['trn'], role_dst: ['dst'], role_prov: [], role_loss: ['gen', 'trn', 'dst'], role_mgmt: [], role_ict: ['gen', 'trn', 'dst'] },
   };
   function roles() {
@@ -464,7 +457,7 @@ const SetupData = (() => {
   function setPerm(role, perm, on) {
     const ed = Storage.get('setup_roles') || {};
     ed[role] = Object.assign({}, ed[role], { [perm]: on });
-    if (perm === 'view' && !on) Object.assign(ed[role], { enter: false, confirm: false, thresh: false });
+    if (perm === 'view' && !on) Object.assign(ed[role], { enter: false, thresh: false });
     if (perm !== 'view' && on) ed[role].view = true;
     Storage.set('setup_roles', ed);
   }

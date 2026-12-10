@@ -3,7 +3,6 @@
    Access — applies Setup › Users & roles to the UI.
    View    : which menus and pages a role can open (sidebar, tabs, URL guard)
    Enter   : add / save / record / correct / upload / send buttons
-   Confirm : monthly confirmation and change requests
    Thresh  : alert thresholds of the role's own department
    The OMMD administrator account has every right.
    A provincial role sees only its own province (unit of the user).
@@ -70,7 +69,7 @@ const Access = (() => {
     return true;
   }
 
-  /* Enter, confirm, thresh on a menu or department */
+  /* Enter, thresh on a menu or department */
   function can(perm, menu) {
     if (isAdmin()) return true;
     const r = role();

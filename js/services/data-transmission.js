@@ -284,13 +284,8 @@ const TrnData = (() => {
     return out;
   }
 
-  function confirmTrn(m, who) {
-    DataService.setConfirmed(m, 'trn', who);
-    DataService.logAudit('Monthly confirmation', 'Transmission Dept · B, E', m);
-  }
-
   return {
     TOTALS, GS, ZONES, gsLoss, SEGMENTS, lineLoss, lossByZone, SOURCE_GROUPS, sources,
-    changes, addChange, splitMonth, FORMULAS, CD, cdEnergy, FEEDERS, feederE, readings, sld, alerts, confirmTrn,
+    changes, addChange, splitMonth, FORMULAS, CD, cdEnergy, FEEDERS, feederE, readings, sld, alerts,
   };
 })();

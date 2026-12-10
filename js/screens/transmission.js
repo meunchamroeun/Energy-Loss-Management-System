@@ -75,9 +75,7 @@ i18n.add({
   feeder_key:       { en: 'Key: GS code + feeder number',                  km: 'កូដ៖ កូដ GS + លេខ Feeder' },
   pilot_set:        { en: 'Pilot',                                         km: 'សាកល្បង' },
   other_feeders:    { en: 'Other feeders',                                 km: 'Feeder ផ្សេងទៀត' },
-  trn_confirm_q:    { en: 'Confirm substation energy and transmission loss for {{month}}?', km: 'ផ្ទៀងផ្ទាត់ថាមពលនៅអនុស្ថានីយ៍ និង Loss បញ្ជូន សម្រាប់ {{month}}?' },
   trn_confirm_block:{ en: 'Some readings are still missing; their values show the status Missing.', km: 'អំណានខ្លះនៅបាត់ ហើយតម្លៃទាំងនោះបង្ហាញស្ថានភាព «បាត់ទិន្នន័យ»។' },
-  trn_confirmed:    { en: 'Substation energy confirmed and handed over',   km: 'បានផ្ទៀងផ្ទាត់ថាមពលនៅអនុស្ថានីយ៍ ហើយប្រគល់' },
   sld_title:        { en: 'Single line diagram · GS05',                    km: 'Diagram ខ្សែតែមួយ · GS05' },
   sld_sub:          { en: 'Energy on each point and the balance results of the GS.', km: 'ថាមពលលើចំណុចនីមួយៗ និងលទ្ធផល Balance របស់ GS។' },
   sld_other:        { en: 'No single line diagram for this GS yet',      km: 'មិនទាន់មាន Diagram ខ្សែតែមួយ សម្រាប់ GS នេះ' },
@@ -352,7 +350,6 @@ const TransmissionScreen = (() => {
     const cd = TrnData.cdEnergy(m);
     const rd = TrnData.readings(m);
     const fe = TrnData.feederE(m);
-    const cf = DataService.confirmation(m).trn;
     const incomplete = rd.filter(r => !r.complete);
     const [y, mo] = m.split('-').map(Number);
     const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
@@ -364,9 +361,7 @@ const TransmissionScreen = (() => {
     const feRows = fe.map(f => ({ cls: f.agg ? 'row-agg' : '', cells: [f.agg ? i18n.t('other_feeders') : `<strong>${f.key}</strong>`, f.agg ? '' : f.gs, f.agg ? '' : f.f,
       f.pilot ? `<span class="badge badge-info">${i18n.t('pilot_set')} ${f.pilot}</span>` : '', mwh(f.kwh), UI.status(f.status)] }));
 
-    const cfHtml = cf.state === 'confirmed'
-      ? `<span class="badge badge-success">${UI.icon('check')} ${i18n.t('cf_confirmed_by', { who: UI.who(cf.by), date: cf.date })}</span>`
-      : `<button class="btn btn-primary btn-sm" id="trn-confirm" data-need="confirm:trn">${i18n.t('cf_confirm_btn')}</button>`;
+    const cfHtml = `<span class="badge ${incomplete.length ? 'badge-warning' : 'badge-success'}">${UI.icon(incomplete.length ? 'clock' : 'check')} ${incomplete.length ? L('រង់ចាំអំណាន', 'Waiting for readings') : L('ប្រគល់ដោយស្វ័យប្រវត្តិ', 'Handed over automatically')}</span>`;
 
     return {
       html: UI.card({ title: L('រយៈពេលពីរ ពី Load Profile ដដែល', 'Two periods from the same load profile'), sub: i18n.t('cut_same_lp'), cls: 'mb-md',
@@ -398,11 +393,6 @@ const TransmissionScreen = (() => {
           UI.table([{ label: L('Feeder (GS + លេខ Feeder)', 'Feeder (GS + feeder no.)') }, { label: i18n.t('gs') }, { label: 'Feeder' }, { label: '' }, { label: 'MWh', align: 'r' }, { label: i18n.t('status') }], feRows) +
           `<div class="note-line">${i18n.t('feeder_key')}</div>` }),
       bind($c) {
-        const $b = $c.querySelector('#trn-confirm');
-        if ($b) $b.onclick = () => {
-          Modal.confirm({ title: i18n.t('cf_confirm_btn'), message: i18n.t('trn_confirm_q', { month: UI.monthLabel(m) }) + (incomplete.length ? '<br><br>' + UI.icon('alert-triangle', { cls: 'ic-inline warn' }) + ' ' + i18n.t('trn_confirm_block') + ' (' + incomplete.map(r => r.code).join(', ') + ')' : ''), confirmText: i18n.t('confirm'),
-            onConfirm: () => { const u = AuthService.getUser(); TrnData.confirmTrn(m, u ? u.name : 'Transmission Dept'); Toast.show(i18n.t('trn_confirmed'), 'success'); Router.reload(); } });
-        };
       },
     };
   }

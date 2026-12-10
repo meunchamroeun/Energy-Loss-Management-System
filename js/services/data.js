@@ -148,29 +148,7 @@ const DataService = (() => {
     l5: { pct: null, kwh: null,   status: 'missing',  note_km: 'កាប៊ីន EDC CHECK លើ GS11‑F9 · Billing មិនទាន់ស្ថិតក្នុងរយៈពេលដូចគ្នា', note_en: 'EDC CHECK cabins on GS11‑F9 · billing not yet in the same period' },
   };
 
-  /* ── Monthly confirmation by department ──────────────── */
   const DEPTS = ['gen', 'trn', 'dst'];
-  function confirmation(m) {
-    const saved = Storage.get('confirm_' + m) || {};
-    const idx = MONTHS.indexOf(m);
-    const last = MONTHS.indexOf(OPEN_MONTH);
-    const base = {
-      gen: idx < last ? { state: 'confirmed', by: 'role_gen', date: _confirmDate(m, 6) } : { state: 'pending' },
-      trn: idx < last ? { state: 'confirmed', by: 'role_trn', date: _confirmDate(m, 12) } : { state: 'pending' },
-      dst: idx < last ? { state: 'confirmed', by: 'role_dst', date: _confirmDate(m, 18) } : { state: 'not_ready' },
-    };
-    return Object.assign(base, saved);
-  }
-  function setConfirmed(m, dept, who) {
-    const saved = Storage.get('confirm_' + m) || {};
-    saved[dept] = { state: 'confirmed', by: who, date: new Date().toISOString().slice(0, 10) };
-    Storage.set('confirm_' + m, saved);
-  }
-  function _confirmDate(m, addDays) {
-    const [y, mo] = m.split('-').map(Number);
-    const d = new Date(Date.UTC(y, mo, addDays)); /* next month + N days */
-    return d.toISOString().slice(0, 10);
-  }
 
   /* ════════════════════════════════════════════════════════
      GENERATION
@@ -390,7 +368,7 @@ const DataService = (() => {
   return {
     MONTHS, OPEN_MONTH, latestDataMonth, getMonth, setMonth,
     balance, ytd, TRN_OCT_PARTS, TRN_OCT_LETTER_TOTAL, PILOT_LEVELS,
-    DEPTS, confirmation, setConfirmed,
+    DEPTS,
     GEN_INVENTORY, GEN_TOTALS, GEN_OFFLINE_METERS, PLANTS, IMPORT_SOURCES, statusPeriods, statusAt, addStatus, genEnergy, TEST_PERIODS, COD_TARIFF, FORMULAS,
     mainBackup, ackMainBackup,
     alerts, alertCount, COVERAGE, logAudit,

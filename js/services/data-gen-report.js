@@ -127,7 +127,6 @@ const GenReport = (() => {
   function ytd(r, m) { return DataService.MONTHS.filter(x => x <= m).reduce((s, x) => s + (value(r, x) || 0), 0); }
   function hasData(r) { return DataService.MONTHS.some(m => { const v = value(r, m); return v !== null && v !== 0; }); }
   function total(list, m) { return list.reduce((s, r) => s + (value(r, m) || 0), 0); }
-  function locked(m) { return DataService.confirmation(m).gen.state === 'confirmed'; }
 
   /* ── validation ── */
   /* owner and kind: an import source (type Import or Laos) is owned by “Import” unless set */
@@ -230,7 +229,6 @@ const GenReport = (() => {
   function checkValue(r, m, raw) {
     const errors = [], warnings = [];
     const s = String(raw).replace(/,/g, '').trim();
-    if (locked(m)) errors.push(i18n.L('ថាមពលចេញខែនេះបានផ្ទៀងផ្ទាត់រួច។ ចុច «កែប្រែក្រោយផ្ទៀងផ្ទាត់» នៅ «ការផ្ទៀងផ្ទាត់ប្រចាំខែ» ដើម្បីកែប្រែ។', 'Energy out for this month is confirmed. Use “Change after confirming” in Monthly confirmation to edit.'));
     if (s === '' || isNaN(+s)) errors.push(i18n.L('តម្លៃត្រូវជាលេខ kWh', 'The value must be a kWh number'));
     else if (!/^-?\d+(\.\d{1,2})?$/.test(s)) errors.push(i18n.L('ទសភាគយ៉ាងច្រើន ២ ខ្ទង់', 'At most 2 decimal places'));
     if (!errors.length) {
@@ -259,5 +257,5 @@ const GenReport = (() => {
     DataService.logAudit(i18n.L('លុបតម្លៃដែលបានបញ្ចូល', 'Delete entered value'), r.name + ' · ' + m, old === null ? '' : fmt(old) + ' kWh');
   }
 
-  return { ownOf, kindOf, MONTHS, SRCS, TYPES, KVS, PROVINCES, OMMD_SITES, TOTALS, METER_CODE, rows, find, value, entered, ytd, hasData, total, locked, check, planFlags, add, edit, remove, checkValue, setValue, clearValue };
+  return { ownOf, kindOf, MONTHS, SRCS, TYPES, KVS, PROVINCES, OMMD_SITES, TOTALS, METER_CODE, rows, find, value, entered, ytd, hasData, total, check, planFlags, add, edit, remove, checkValue, setValue, clearValue };
 })();
