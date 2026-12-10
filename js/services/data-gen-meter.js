@@ -283,5 +283,7 @@ const GenMeter = (() => {
     return [];
   }
 
-  return { POINTS, TYPES, BRANDS, REGS, OMMD, swaps, swapCheck, swap, cancelSwap, list, find, bySerial, byPlant, ommdFree, pointName, point, ptKey, hasKvar, regStart, rollover, check, add, edit, remove, checkMap, assign };
+  /* dropdown text for a meter: serial · brand · role · line, e.g. 01010101 · EDMI · Main · L126 */
+  const label = m => m ? [m.serial, m.brand, m.role, m.line].filter(Boolean).join(' · ') : '—';
+  return { label, POINTS, TYPES, BRANDS, REGS, OMMD, swaps, swapCheck, swap, cancelSwap, list, find, bySerial, byPlant, ommdFree, pointName, point, ptKey, hasKvar, regStart, rollover, check, add, edit, remove, checkMap, assign };
 })();

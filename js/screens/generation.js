@@ -434,7 +434,7 @@ const GenerationScreen = (() => {
         const ptOpts = v => `<option value="">—</option>${GenMeter.POINTS.map(p => `<option value="${p.id}"${p.id === v ? ' selected' : ''}>${L(p.km, p.en)}</option>`).join('')}`;
         /* the first line edits the meter; each next line shows the same meter, line, type, role and data read-only */
         const lead = (j, c) => {
-          if (j === 0) return `<td><select class="form-input fr-meter" data-r="${i}" data-f="meterId"><option value="">—</option>${meters.filter(m => m.id === x.meterId || !rows.some(y => y.meterId === m.id)).map(m => `<option value="${m.id}"${m.id === x.meterId ? ' selected' : ''}>${UI.esc(m.serial)} · ${m.brand}</option>`).join('')}</select></td>
+          if (j === 0) return `<td><select class="form-input fr-meter" data-r="${i}" data-f="meterId"><option value="">—</option>${meters.filter(m => m.id === x.meterId || !rows.some(y => y.meterId === m.id)).map(m => `<option value="${m.id}"${m.id === x.meterId ? ' selected' : ''}>${UI.esc(GenMeter.label(m))}</option>`).join('')}</select></td>
             ${isLead(x) ? `<td><input class="form-input fr-line" maxlength="40" data-r="${i}" data-f="line" value="${UI.esc(x.line || '')}" title="${L('ឈ្មោះខ្សែ ទុកទទេបានពេលមានខ្សែតែមួយ', 'Line name; may stay blank when there is one line')}"></td>
             <td><select class="form-input fr-line" data-r="${i}" data-f="point">${ptOpts(x.point)}</select></td>` : `<td><div class="form-input is-ro fr-line">${UI.esc(x.line || '') || '—'}</div></td>
             <td><div class="form-input is-ro fr-line">${(p0 => p0 ? UI.esc(L(p0.km, p0.en)) : '—')(GenMeter.POINTS.find(p => p.id === x.point))}</div></td>`}
@@ -676,7 +676,7 @@ const GenerationScreen = (() => {
       const used = id => rows.some(r => r.id === id);
       /* 1 pick the meters; 2 one card per reading code they have (kWh and kVar), each comparing Main and Backup on that code */
       const pickRows = rows.map((r, i) => { const m = GenMeter.find(r.id);
-        return `<tr><td><select class="form-input" data-sw-m="${i}"><option value="">—</option>${ms.filter(x => x.id === r.id || !used(x.id)).map(x => `<option value="${x.id}"${x.id === r.id ? ' selected' : ''}>${UI.esc(x.serial)} · ${UI.esc(x.brand || '')}</option>`).join('')}</select></td>
+        return `<tr><td><select class="form-input" data-sw-m="${i}"><option value="">—</option>${ms.filter(x => x.id === r.id || !used(x.id)).map(x => `<option value="${x.id}"${x.id === r.id ? ' selected' : ''}>${UI.esc(GenMeter.label(x))}</option>`).join('')}</select></td>
           <td class="muted-sm">${m ? GenMeter.pointName(GenMeter.ptKey(m)) : '—'}</td><td>${m ? m.role : '—'}</td><td class="muted-sm">${m ? (m.regs || []).join(', ') : ''}</td>
           <td>${rows.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm pc-del" data-sw-del="${i}">✕</button>` : ''}</td></tr>`; }).join('');
       const sel = rows.map(r => GenMeter.find(r.id)).filter(Boolean);
@@ -1095,7 +1095,7 @@ const GenerationScreen = (() => {
       $m.innerHTML = `<div class="form-group"><label class="form-label">${L('នាឡិកាស្ទង់ដែលតេស្ត', 'Meters tested')}${req}${val('reason') === 'test_machine' ? ` <span class="muted-sm">(${L('តេស្តម៉ាស៊ីន៖ មិនបង្ខំ', 'machine test: optional')})</span>` : ''}</label>
         <table class="pc-table pr-edit tp-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទី', 'Role')}</th><th></th></tr></thead><tbody>` +
         mrows.map((id, i) => { const x = GenMeter.find(id);
-          return `<tr><td><select class="form-input" data-tp-m="${i}"><option value="">—</option>${ms.filter(o => o.id === id || !mrows.includes(o.id)).map(o => `<option value="${o.id}"${o.id === id ? ' selected' : ''}>${UI.esc(o.serial)} · ${UI.esc(o.brand || '')}</option>`).join('')}</select></td>
+          return `<tr><td><select class="form-input" data-tp-m="${i}"><option value="">—</option>${ms.filter(o => o.id === id || !mrows.includes(o.id)).map(o => `<option value="${o.id}"${o.id === id ? ' selected' : ''}>${UI.esc(GenMeter.label(o))}</option>`).join('')}</select></td>
             <td class="muted-sm">${x && x.point ? GenMeter.pointName(GenMeter.ptKey(x)) : '—'}</td><td>${x ? x.role || '—' : '—'}</td>
             <td>${mrows.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm pc-del" data-tp-del="${i}">✕</button>` : ''}</td></tr>`; }).join('') + '</tbody></table>' +
         (ms.some(o => !mrows.includes(o.id)) ? `<button type="button" class="btn btn-ghost btn-sm" data-tp-add style="margin-top:8px">${UI.icon('plus')} ${L('បន្ថែមនាឡិកាស្ទង់', 'Add a meter')}</button>` : `<div class="muted-sm" style="margin-top:8px">${L('នាឡិកាស្ទង់ទាំងអស់របស់រោងចក្រនេះ ត្រូវបានជ្រើសរួចហើយ', 'All meters of this plant are already picked')}</div>`) + '</div>';
