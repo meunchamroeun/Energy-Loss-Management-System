@@ -1013,7 +1013,7 @@ const GenerationScreen = (() => {
   }
   /* reads the table; returns { vals, kwh, errs } */
   function _readCollect(root, list, two) {
-    const vals = {}, errs = [], kvar = {}, byMeter = {}; let kwh = 0, full = true;
+    const vals = {}, errs = [], kvar = {}, byMeter = {}; let full = true, exp = 0, imp = 0, hasExp = false;
     list.forEach(o => _allCodes(o.m).forEach(c => {
       const k = o.m.id + '|' + c, ia = root.querySelector(`[data-rd-a="${k}"]`), ib = root.querySelector(`[data-rd-b="${k}"]`);
       const a = ia ? ia.value.trim() : '', b = ib ? ib.value.trim() : '';
@@ -1021,11 +1021,13 @@ const GenerationScreen = (() => {
       const lim = GenMeter.rollover(o.m.digits, o.m.dec);
       if (a === '' || (two && b === '')) { full = false; return; }
       if (+a < 0 || (two && +b < 0) || (lim !== null && (+a > lim || (two && +b > lim)))) { errs.push(o.m.serial + ' · ' + c + '៖ ' + L('អំណានលើសខ្ទង់អំណាន', 'reading beyond the reading digits')); return; }
-      if (two) { let d = +b - +a; if (d < 0 && lim !== null) d += lim + Math.pow(10, -(o.m.dec || 0)); const q = d * (o.m.mult || 1), e = _unitOf(c) === 'kVar' ? q : q * _codeSign(c); (byMeter[o.m.id] = byMeter[o.m.id] || {})[c] = Math.round(q); if (o.forA) { if (_unitOf(c) === 'kVar') kvar[c] = (kvar[c] || 0) + q; else kwh += e; }
+      if (two) { let d = +b - +a; if (d < 0 && lim !== null) d += lim + Math.pow(10, -(o.m.dec || 0)); const q = d * (o.m.mult || 1), e = _unitOf(c) === 'kVar' ? q : q * _codeSign(c); (byMeter[o.m.id] = byMeter[o.m.id] || {})[c] = Math.round(q); if (o.forA) { if (_unitOf(c) === 'kVar') kvar[c] = (kvar[c] || 0) + q; else if (_codeSign(c) > 0) { exp += q; hasExp = true; } else imp += q; }
         const td = root.querySelector(`[data-rd-e="${k}"]`); if (td) { td.textContent = UI.num(q, 0); td.title = `(${b} − ${a}) × ${o.m.mult || 1}`; } }
     }));
     if (!full) errs.unshift(two ? L('ត្រូវបញ្ចូលអំណានពេលចាប់ផ្តើម និងពេលបញ្ចប់ គ្រប់ជួរ', 'Enter the start and end reading in every row') : L('ត្រូវបញ្ចូលអំណាននៅថ្ងៃ COD គ្រប់ជួរ', 'Enter the reading on the COD day in every row'));
     Object.keys(kvar).forEach(c => kvar[c] = Math.round(kvar[c]));
+    /* kWh: Export − Import when the meter has an Export code; with Import codes only, the energy measured on them */
+    const kwh = hasExp ? exp - imp : imp;
     return { vals, kwh: Math.round(kwh), kvar, byMeter, full, errs };
   }
   function _addTestModal() {
@@ -1106,7 +1108,6 @@ const GenerationScreen = (() => {
       else if (e0 <= s0) e.push(L('ពេលបញ្ចប់ត្រូវនៅក្រោយពេលចាប់ផ្តើម', 'The end must be after the start'));
       const rd = calcR();
       if (val('plant') && mrows.some(Boolean)) { if (!rlist.length) e.push(L('រោងចក្រនេះត្រូវមាននាឡិកាស្ទង់ Main ដើម្បីគណនាថាមពលតេស្ត', 'The plant needs a Main meter to work out the test energy')); else e.push(...rd.errs); }
-      if (!e.length && rd.kwh < 0) e.push(L('ថាមពលតេស្តតិចជាង 0៖ សូមពិនិត្យអំណាន', 'Test energy is below 0: check the readings'));
       if (e.length) { bd.querySelector('#tp-err').innerHTML = _msg(e, 'err'); return; }
       const extra = Storage.get('test_extra') || [];
       const t = { id: 'TP‑' + String(5 + extra.length).padStart(2, '0'), plant: bd.querySelector('#tp-plant').value, reason: bd.querySelector('#tp-reason').value,
