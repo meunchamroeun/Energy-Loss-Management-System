@@ -791,19 +791,7 @@ const GenerationScreen = (() => {
   /* Compare: pick a plant, then pick its mapped meters as Main and Backup; a meter already picked is not offered again.
      Several comparisons can be added for one plant. */
   function _cmpFig(m, pid, mn, bk, reg) {
-    const r = GenReport.find(pid), base = Math.abs(GenReport.value(r, m) || 1250000);
-    const h = str => { let x = 0; for (const c of str) x = (x * 31 + c.charCodeAt(0)) % 100000; return x / 100000; };
-    /* the same figures as the Main vs Backup list below when this plant and reading code are in it */
-    const code = GenReport.METER_CODE[r.name], row = code && DataService.mainBackup(m).find(x => x.plant === code && x.reg === reg && x.main !== null);
-    const main = row ? Math.round(row.main) : Math.round(base * (reg === '2.8.0' ? 1 : 0.03));
-    const diff = row ? row.diff : (h(mn.serial + bk.serial + reg + m) - 0.5) * 1.2;
-    let mainV = main, backup = Math.round(main * (1 - diff / 100));
-    /* tests of this month: the test energy of each meter is left out of the comparison, on both */
-    const tests = (Storage.get('test_extra') || []).filter(t => String(t.start || '').slice(0, 7) === m && t.byMeter);
-    const tm = tests.reduce((s, t) => s + ((t.byMeter[mn.id] || {})[reg] || 0), 0), tb = tests.reduce((s, t) => s + ((t.byMeter[bk.id] || {})[reg] || 0), 0);
-    if (tm || tb) { mainV = main - tm; backup = backup - tb; }
-    const d2 = mainV ? (mainV - backup) / mainV * 100 : 0;
-    return { main: mainV, backup, diff: tm || tb ? d2 : diff, gap: Math.abs(mainV - backup), over: Math.abs(tm || tb ? d2 : diff) > 0.4, testOut: tm + tb };
+    return DataService.compareMainBackup(m, GenReport.find(pid), mn, bk, reg);
   }
   function _cmpCard(m) {
     const plants = GenReport.rows().filter(r => GenMeter.byPlant(r.id).length);
@@ -860,7 +848,8 @@ const GenerationScreen = (() => {
   }
   function _mainBackup() {
     const m = DataService.getMonth();
-    const all = DataService.mainBackup(m);
+    const samples = DataService.mainBackup(m);
+    const all = samples.concat(DataService.mappedMainBackup(m, samples));
     const list = _mbFilter === 'open' ? all.filter(r => r.state === 'mb_state_open') : _mbFilter === 'alerts' ? all.filter(r => r.raise) : all;
     const open = all.filter(r => r.state === 'mb_state_open').length;
     const ack = all.filter(r => r.state === 'mb_state_ack').length;
@@ -869,12 +858,15 @@ const GenerationScreen = (() => {
       : r.state === 'mb_state_ack' ? `<span class="badge badge-info">${i18n.t('mb_state_ack')}</span>`
       : `<span class="badge badge-success">${i18n.t('mb_state_ok')}</span>`;
 
+    const energy = (value, r) => value == null ? UI.kwh(value) : `${UI.kwh(value)} <span class="muted-sm">${r.reactive ? 'kVarh' : 'kWh'}</span>`;
     const rows = list.sort((a, b) => (b.gap || 0) - (a.gap || 0)).map(r => ({
       cls: r.raise ? 'row-alert' : '',
       cells: [
-        _pname(r.plant), r.pair, r.reg, `${i18n.t(r.source)} ${UI.status(r.status)}`,
-        UI.kwh(r.main), UI.kwh(r.backup),
-        `<span class="${r.over ? 'err-txt' : ''}">${UI.num(r.diff, 2)}%</span>`, UI.kwh(r.gap),
+        r.plantName ? `<strong>${UI.esc(r.plantName)}</strong>` : _pname(r.plant),
+        UI.esc(r.pair) + (r.line ? `<div class="muted-sm">${UI.esc(r.line)}</div>` : ''), r.reg,
+        (r.source ? i18n.t(r.source) + ' ' : '') + UI.status(r.status),
+        energy(r.main, r), energy(r.backup, r),
+        `<span class="${r.over ? 'err-txt' : ''}">${UI.num(r.diff, 2)}%</span>`, energy(r.gap, r),
         stBadge(r) + (r.reason ? `<div class="muted-sm">${UI.esc(r.reason)}</div>` : ''),
         r.state === 'mb_state_open' ? `<button class="btn btn-ghost btn-sm" data-ack="${UI.esc(r.key)}" data-need="enter:gen">${i18n.t('mb_ack_btn')}</button>` : '',
       ],
@@ -895,8 +887,8 @@ const GenerationScreen = (() => {
             <button class="view-btn${_mbFilter === 'all' ? ' active' : ''}" data-f="all">${i18n.t('all')}</button></div>`,
           body: UI.table([
             { label: i18n.t('plant') }, { label: 'Main / Backup' }, { label: i18n.t('register') }, { label: i18n.t('source') },
-            { label: i18n.t('main_kwh'), align: 'r' }, { label: i18n.t('backup_kwh'), align: 'r' }, { label: i18n.t('diff_pct'), align: 'r' },
-            { label: L('គម្លាត kWh', 'Gap kWh'), align: 'r' }, { label: i18n.t('status') }, { label: '' },
+            { label: 'Main', align: 'r' }, { label: 'Backup', align: 'r' }, { label: i18n.t('diff_pct'), align: 'r' },
+            { label: L('គម្លាត', 'Gap'), align: 'r' }, { label: i18n.t('status') }, { label: '' },
           ], rows, { empty: _mbFilter === 'open' ? `${UI.icon('check-circle', { cls: 'ic-inline' })} ${L('គ្មានការជូនដំណឹងនៅបើក', 'No alert open')}` : L('គ្មានការជូនដំណឹងខែនេះ', 'No alerts this month') }) +
           ``,
           cls: 'mb-md',

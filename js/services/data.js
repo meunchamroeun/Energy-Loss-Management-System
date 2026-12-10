@@ -322,6 +322,69 @@ const DataService = (() => {
         source: offline ? 'src_manual' : 'src_hes', status: offline ? 'manual' : 'measured' };
     });
   }
+  function mainBackupTestReadings(m) {
+    const totals = new Map();
+    for (const test of Storage.get('test_extra') || []) {
+      if (String(test.start || '').slice(0, 7) !== m) continue;
+      for (const [meter, readings] of Object.entries(test.byMeter || {})) {
+        if (!totals.has(meter)) totals.set(meter, {});
+        const registers = totals.get(meter);
+        for (const [reg, value] of Object.entries(readings)) {
+          registers[reg] = (registers[reg] || 0) + Number(value);
+        }
+      }
+    }
+    return totals;
+  }
+
+  function compareMainBackup(m, plant, mainMeter, backupMeter, reg, samples = mainBackup(m), testReadings = mainBackupTestReadings(m)) {
+    const code = GenReport.METER_CODE[plant.name];
+    const sample = code && samples.find(row => row.plant === code && row.reg === reg && row.main !== null);
+    const base = Math.abs(GenReport.value(plant, m) || 1250000);
+    const reference = sample ? Math.round(sample.main) : Math.round(base * (reg === '2.8.0' ? 1 : 0.03));
+    let hash = 0;
+    for (const ch of mainMeter.serial + backupMeter.serial + reg + m) hash = (hash * 31 + ch.charCodeAt(0)) % 100000;
+    const referenceDiff = sample ? sample.diff : (hash / 100000 - 0.5) * 1.2;
+    const mainTest = testReadings.get(mainMeter.id)?.[reg] || 0;
+    const backupTest = testReadings.get(backupMeter.id)?.[reg] || 0;
+    const main = reference - mainTest;
+    const backup = Math.round(reference * (1 - referenceDiff / 100)) - backupTest;
+    const diff = mainTest || backupTest ? (main ? (main - backup) / main * 100 : 0) : referenceDiff;
+    return { main, backup, diff, gap: Math.abs(main - backup), over: Math.abs(diff) > 0.4, testOut: mainTest + backupTest };
+  }
+
+  function mappedMainBackup(m, samples) {
+    const readings = mainBackupTestReadings(m);
+    if (!readings.size) return [];
+    const acked = Storage.get('mb_ack_' + m) || {};
+    const mapped = GenMeter.list().filter(meter => meter.point && meter.plantId);
+    const testedPlants = new Set(mapped.filter(meter => readings.has(meter.id)).map(meter => meter.plantId));
+    const rows = [];
+    for (const plant of GenReport.rows().filter(plant => testedPlants.has(plant.id))) {
+      const meters = mapped.filter(meter => meter.plantId === plant.id);
+      for (const main of meters.filter(meter => meter.role === 'Main')) {
+        const point = GenMeter.ptKey(main);
+        const backup = meters.find(meter => meter.role === 'Backup' && GenMeter.ptKey(meter) === point);
+        if (!backup) continue;
+        const mainReadings = readings.get(main.id) || {};
+        const backupReadings = readings.get(backup.id) || {};
+        for (const reg of main.regs || []) {
+          if (!(backup.regs || []).includes(reg)) continue;
+          if (!Object.hasOwn(mainReadings, reg) && !Object.hasOwn(backupReadings, reg)) continue;
+          const figures = compareMainBackup(m, plant, main, backup, reg, samples, readings);
+          const key = ['mapped', plant.id, main.id, backup.id, reg].join('|');
+          const reason = acked[key] || '';
+          const state = figures.over ? (reason ? 'mb_state_ack' : 'mb_state_open') : 'mb_state_ok';
+          rows.push({
+            ...figures, key, plantName: plant.name, pair: main.serial + ' / ' + backup.serial, reg,
+            line: main.line, reactive: GenConf.reg(reg)?.unit === 'kVar', raise: figures.over, state, reason, status: 'estimated',
+          });
+        }
+      }
+    }
+    return rows;
+  }
+
   function ackMainBackup(m, key, reason) {
     const acked = Storage.get('mb_ack_' + m) || {};
     acked[key] = reason || '—';
@@ -370,7 +433,7 @@ const DataService = (() => {
     balance, ytd, TRN_OCT_PARTS, TRN_OCT_LETTER_TOTAL, PILOT_LEVELS,
     DEPTS,
     GEN_INVENTORY, GEN_TOTALS, GEN_OFFLINE_METERS, PLANTS, IMPORT_SOURCES, statusPeriods, statusAt, addStatus, genEnergy, TEST_PERIODS, COD_TARIFF, FORMULAS,
-    mainBackup, ackMainBackup,
+    mainBackup, mappedMainBackup, compareMainBackup, ackMainBackup,
     alerts, alertCount, COVERAGE, logAudit,
   };
 })();
