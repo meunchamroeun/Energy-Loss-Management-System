@@ -1045,7 +1045,7 @@ const GenerationScreen = (() => {
           <div class="tp-dt"><input class="form-input" id="tp-ed" type="date"><input class="form-input" id="tp-et" type="time"></div></div>
         <div class="tp-dur" id="tp-dur"></div>
         <div class="form-group" id="tp-rd-wrap" hidden><label class="form-label">${L('អំណាននៅពេលចាប់ផ្តើម និងពេលបញ្ចប់តេស្ត', 'Readings at the start and end of the test')}</label>
-          <div class="muted-sm" style="margin-bottom:6px">${L('ពេលចាប់ផ្តើម ឬបញ្ចប់នៅម៉ោង 00:00 យកពី HES (HES ផ្ញើ load profile ម្តងក្នុងមួយថ្ងៃ នៅម៉ោង 00:00); ម៉ោងផ្សេងទៀតស្រង់ដោយដៃ។ ថាមពលតេស្ត = (អំណានពេលបញ្ចប់ − អំណានពេលចាប់ផ្តើម) × មេគុណ៖ kWh គិត Export − Import; kVarh គិតតាមលេខកូដនីមួយៗ។ Main បង្ហាញជានិច្ច; Backup បង្ហាញតែពេលជ្រើស។ ថាមពលតេស្តនៃនាឡិកាស្ទង់នីមួយៗ ត្រូវដកចេញពេលប្រៀបធៀប Main ធៀប Backup។', 'At 00:00 from HES (HES sends the load profile once a day, at 00:00); at any other time read by hand. Test energy = (end reading − start reading) × multiplier: kWh as Export − Import; kVarh for each code. The Main always shows; a Backup shows only when it is picked. The test energy of each meter is left out in Main vs Backup.')}</div>
+          
           <div id="tp-reads"></div><div class="tp-dur" id="tp-kwh" style="margin-top:8px"></div></div>
         <div id="tp-err"></div>
       </div>
