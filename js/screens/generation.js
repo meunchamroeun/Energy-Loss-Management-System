@@ -160,7 +160,8 @@ const GenerationScreen = (() => {
       const st = _statusAt(r.name, _monthEnd(m));
       return { cls: GenReport.entered(r, m) ? 'row-hl' : '', cells: [
         `<span class="badge badge-neutral">${r.src}</span>`, UI.esc(r.type),
-        `<a class="link" data-plant="${r.id}">${UI.esc(r.name)}</a>${r.code ? ` <span class="muted-sm">${UI.esc(r.code)}${r.mw ? ' · ' + r.mw + ' MW' : ''}${r.kv ? ' · ' + r.kv + ' kV' : ''}</span>` : ''}`,
+        r.code ? `<strong>${UI.esc(r.code)}</strong>` : `<span class="muted-sm">${L('មិនទាន់មាន', 'Not yet')}</span>`,
+        `<a class="link" data-plant="${r.id}">${UI.esc(r.name)}</a>${r.mw || r.kv ? ` <span class="muted-sm">${[r.mw ? r.mw + ' MW' : '', r.kv ? r.kv + ' kV' : ''].filter(Boolean).join(' · ')}</span>` : ''}`,
         _meterCountCell(r),
         r.plan ? (GenReport.planFlags(r.plan).length ? `<span class="warn-txt" title="${UI.esc(L('ត្រូវពិនិត្យ', 'To review') + ': ' + GenReport.planFlags(r.plan).join(' · '))}">${UI.icon('alert-triangle', { cls: 'ic-inline' })}</span> ` : '') + UI.kwh(r.plan) : '—',
         v === null ? `<span class="muted-sm">${L('មិនទាន់មាន', 'Not yet')}</span>` : v === 0 ? '-' : `<span class="${v < 0 ? 'err-txt' : ''}">${UI.kwh(v)}</span>`,
@@ -176,10 +177,10 @@ const GenerationScreen = (() => {
       html: kpis +
         UI.card({ title: i18n.t('src_list') + ` <span class="badge badge-neutral">${rr.length}</span>`, sub: 'kWh',
           body: UI.table([
-            { label: L('ប្រភព', 'Source') }, { label: L('ប្រភេទ', 'Type') }, { label: L('រោងចក្រ', 'Plant') }, { label: L('នាឡិកាស្ទង់', 'Meters') }, { label: L('ផែនការ ២០២៦', 'Plan 2026'), align: 'r' },
+            { label: L('ប្រភព', 'Source') }, { label: L('ប្រភេទ', 'Type') }, { label: L('លេខកូដរោងចក្រ', 'Plant code') }, { label: L('រោងចក្រ', 'Plant') }, { label: L('នាឡិកាស្ទង់', 'Meters') }, { label: L('ផែនការ ២០២៦', 'Plan 2026'), align: 'r' },
             { label: UI.monthLabel(m), align: 'r' }, { label: L('សរុបពីដើមឆ្នាំ', 'Year to date'), align: 'r' }, { label: L('អត្រា (%)', 'Rate (%)'), align: 'r' },
             { label: i18n.t('st_now') }, { label: '' },
-          ], plantRows, { foot: [i18n.t('total'), '', rr.length + ' ' + L('រោងចក្រ', 'plants'), GenMeter.list().filter(x => x.plantId).length + ' ' + L('ក្នុង ELMS', 'in ELMS'), UI.kwh(gp), UI.kwh(gm), UI.kwh(gy), gp ? UI.num(gy / gp * 100, 2) + '%' : '', '', ''] }) +
+          ], plantRows, { foot: [i18n.t('total'), '', '', rr.length + ' ' + L('រោងចក្រ', 'plants'), GenMeter.list().filter(x => x.plantId).length + ' ' + L('ក្នុង ELMS', 'in ELMS'), UI.kwh(gp), UI.kwh(gm), UI.kwh(gy), gp ? UI.num(gy / gp * 100, 2) + '%' : '', '', ''] }) +
           `` }),
       actions: `<button class="btn btn-primary btn-sm" id="src-add" data-need="enter:gen">${UI.icon('plus')} ${i18n.t('src_add')}</button>`,
       bind($c) {
