@@ -4,8 +4,7 @@
    (Monitoring › Alerts, the sidebar badge and the bell).
 
    Limits come from Configuration › Thresholds (SetupData.thresholds()).
-   Sources: DataService.mainBackup (Generation), TrnData.alerts
-   (Transmission), DstData.alerts and the feeder pairs (Distribution).
+   Sources: completed comparisons of recorded Generation and Transmission meter readings.
 
    Status flow:
      new → ack (reason) → sent (Distribution only) → inspected (finding) → closed
@@ -37,50 +36,32 @@ const AlertService = (() => {
   function collect(m) {
     const out = [];
 
-    /* Generation: Main vs Backup over the limit (% and kWh together) */
-    const gmb = th('gen_mb');
-    DataService.mainBackup(m).forEach(r => {
-      if (r.gap === null || !(Math.abs(r.diff) > gmb.pct && r.gap >= gmb.kwh)) return;
-      out.push({ key: 'gen|mb|' + m + '|' + r.key, dept: 'gen', type: 'al_mb', where: r.plant + ' ' + r.pair + ' · ' + r.reg,
-        pct: r.diff, kwh: r.gap, month: m, limit: gmb.pct, link: '/gen/main-backup', ref: r.key,
-        legacy: r.state === 'mb_state_ack' ? { st: 'ack', reason: r.reason } : null, src: 'sample' });
-    });
-    /* Generation: Offline meter readings still waiting at month end */
-    SetupData.manualRows(m).filter(r => r.dept === 'gen' && r.waiting).forEach(r => out.push({
-      key: 'gen|miss|' + m + '|' + r.key, dept: 'gen', type: 'al_missing', where: r.node + ' · ' + r.point,
-      pct: null, kwh: null, month: m, link: '/gen/main-backup', src: 'sample' }));
-
-    /* Generation and Transmission: Main / Backup check run when an offline reading is saved (Meter data › Manual) */
-    const mm = SetupData.manualChecks(m);
-    Object.keys(mm).forEach(k => {
-      const c = mm[k];
-      if (!c.raise) return;
-      out.push({ key: c.dept + '|mbm|' + m + '|' + k, dept: c.dept, type: 'al_mb', where: c.node + ' · ' + c.name, pct: c.diff, kwh: c.gap, month: m,
-        limit: th(c.dept + '_mb').pct, link: c.dept === 'gen' ? '/gen/main-backup' : '/trn/loss', src: 'manual' });
+    DataService.mainBackup(m).filter(r => r.raise).forEach(r => {
+      out.push({ key: 'gen|mb|' + m + '|' + r.key, dept: 'gen', type: 'al_mb',
+        where: [r.plantName, r.pair, r.line, r.reg].filter(Boolean).join(' · '),
+        pct: r.diff, kwh: r.gap, unit: r.reactive ? 'kVarh' : 'kWh', month: m, limit: r.limit,
+        link: '/gen/main-backup', ref: r.key, src: 'manual',
+        legacy: r.state === 'mb_state_ack' ? { st: 'ack', reason: r.reason } : null });
     });
 
-    /* Transmission: Main vs Backup, negative or too large balance, missing reading */
-    const TYPE = { 'Main vs Backup': 'al_mb', 'Missing reading': 'al_missing', 'Negative loss': 'al_balance' };
-    TrnData.alerts(m).forEach(a => out.push({ key: 'trn|' + m + '|' + a.where, dept: 'trn', type: TYPE[a.type_en] || 'al_balance', where: a.where,
-      pct: a.pct, kwh: a.kwh, month: a.month, limit: TYPE[a.type_en] === 'al_mb' ? th('trn_mb').pct : null, link: '/trn/loss', src: a.src }));
-
-    /* Distribution: cabin loss, negative loss and no EDC CHECK data, by province */
-    const dstSt = Storage.get('dst_alert_state') || {};
-    DstData.alerts(m).forEach(a => {
-      const type = a.raised ? 'al_cabin' : a.negative ? 'al_negative' : a.noData ? 'al_nocheck' : null;
-      if (!type) return;
-      const old = dstSt[a.key];
-      out.push({ key: 'dst|' + a.key, dept: 'dst', type, where: a.cabin, province: a.province, reason: a.grp,
-        pct: a.pct, kwh: a.kwh, month: a.month, limit: type === 'al_cabin' ? th('dst_cab').pct : null,
-        link: '/dst/cabin', src: a.src, legacy: old === 'sent' ? { st: 'sent' } : old === 'ack' ? { st: 'inspected' } : null });
-    });
-    /* Distribution: feeder pair loss over the limit */
-    const fd = th('dst_fd');
-    DstData.month(m).pairs.forEach(p => {
-      if (p.pct === null || p.loss === null || !(p.pct >= fd.pct && p.loss >= fd.kwh)) return;
-      out.push({ key: 'dst|fd|' + m + '|' + p.id, dept: 'dst', type: 'al_feeder', where: p.id + ' · ' + p.a + ' / ' + p.b, province: 'pp',
-        pct: p.pct, kwh: p.loss, month: m, limit: fd.pct, link: '/dst/feeders', src: p.src || 'sample' });
-    });
+    const period = SetupData.recordedReadingPeriod(m);
+    if (Object.keys(period.current).some(key => key.startsWith('trn|'))) {
+      const readings = SetupData.manualRows(m).filter(r => r.dept === 'trn' && r.saved);
+      const backups = new Map(readings.filter(r => r.role === 'Backup').map(r => [r.pair, r]));
+      const threshold = th('trn_mb');
+      for (const main of readings.filter(r => r.role === 'Main')) {
+        const backup = backups.get(main.pair);
+        if (!backup) continue;
+        const a = SetupData.recordedMeterEnergy(period, main.key, null, null, main.mult);
+        const b = SetupData.recordedMeterEnergy(period, backup.key, null, null, backup.mult);
+        if (!a || !b || a.start !== b.start || a.end !== b.end) continue;
+        const gap = Math.abs(a.energy - b.energy);
+        const pct = a.energy ? (a.energy - b.energy) / a.energy * 100 : b.energy === 0 ? 0 : null;
+        if (gap < (threshold.kwh || 0) || (pct !== null && Math.abs(pct) <= threshold.pct)) continue;
+        out.push({ key: 'trn|mbm|' + m + '|' + main.pair, dept: 'trn', type: 'al_mb', where: main.node + ' · ' + main.name,
+          pct, kwh: gap, month: m, limit: threshold.pct, link: '/trn/loss', src: 'manual' });
+      }
+    }
 
     const saved = Storage.get(KEY) || {};
     out.forEach(a => {
@@ -90,8 +71,8 @@ const AlertService = (() => {
       a.finding = s.cause ? { cause: s.cause, action: s.action, date: s.date } : null;
       a.sev = sev(a);
     });
-    /* ranked by kWh, largest first; alerts without kWh at the end */
-    return out.sort((x, y) => (y.kwh === null ? -1 : Math.abs(y.kwh)) - (x.kwh === null ? -1 : Math.abs(x.kwh)));
+    const energyRank = alert => alert.unit === 'kVarh' || alert.kwh === null ? -1 : Math.abs(alert.kwh);
+    return out.sort((x, y) => energyRank(y) - energyRank(x));
   }
 
   /* critical: twice the % limit or more · info: no data to rank · warning: the rest */

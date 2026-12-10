@@ -649,13 +649,15 @@ const GenerationScreen = (() => {
       const sel = rows.map(r => GenMeter.find(r.id)).filter(Boolean);
       const order = GenConf.regs().map(x => x.code), codes = [...new Set(sel.flatMap(m => m.regs || []))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
       const card = c => {
-        const unit = (GenConf.reg(c) || {}).unit || 'kWh';
+        const unit = GenConf.reg(c)?.unit === 'kVar' ? 'kVarh' : 'kWh';
         const lines = sel.filter(m => (m.regs || []).includes(c)).map(m => {
           const cur = ms.find(x => GenMeter.ptKey(x) === GenMeter.ptKey(m) && x.role === 'Main' && (x.regs || []).includes(c));
-          const f = cur && m.id !== cur.id ? _cmpFig(mo, pid, cur, m, c) : null;
-          const own = cur && m.id === cur.id ? (ms.find(x => GenMeter.ptKey(x) === GenMeter.ptKey(m) && x.role === 'Backup' && (x.regs || []).includes(c)) || null) : null, fo = own ? _cmpFig(mo, pid, cur, own, c) : null;
+          const f = cur && m.id !== cur.id ? DataService.compareMainBackup(mo, cur, m, c) : null;
+          const own = cur && m.id === cur.id ? (ms.find(x => GenMeter.ptKey(x) === GenMeter.ptKey(m) && x.role === 'Backup' && (x.regs || []).includes(c)) || null) : null, fo = own ? DataService.compareMainBackup(mo, cur, own, c) : null;
           const val = f ? UI.kwh(f.backup) : fo ? UI.kwh(fo.main) : '—';
-          const vs = f ? `${f.testOut ? `<span class="badge badge-info">${L('ដកថាមពលតេស្ត', 'test energy left out')}</span> ` : ''}<span class="${f.over ? 'err-txt' : ''}">${UI.num(f.diff, 2)}%</span> ${f.over ? `<span class="badge badge-error">${L('លើស 0.4%', 'Over 0.4%')}</span>` : `<span class="badge badge-success">≤ 0.4%</span>`}` : cur && m.id === cur.id ? '<span class="muted-sm">Main</span>' : `<span class="muted-sm">${L('គ្មាន Main លើលេខកូដនេះ', 'no Main on this code')}</span>`;
+          const vs = f
+            ? `${f.testOut ? `<span class="badge badge-info">${L('ដកថាមពលតេស្ត', 'Test energy excluded')}</span> ` : ''}<span class="${f.over ? 'err-txt' : ''}">${f.diff === null ? '—' : UI.num(f.diff, 2) + '%'}</span> <span class="badge badge-${f.over ? 'error' : 'success'}">${f.over ? '>' : '≤'} ${f.limit}%</span>`
+            : fo ? 'Main' : `<span class="muted-sm">${L('រង់ចាំអំណាន', 'Waiting for readings')}</span>`;
           return `<tr><td><strong>${UI.esc(m.serial)}</strong> · ${UI.esc(m.brand || '')}</td><td class="muted-sm">${GenMeter.pointName(GenMeter.ptKey(m))}</td><td>${m.role}</td><td class="ta-r num">${val}</td><td class="ta-r">${vs}</td></tr>`;
         }).join('');
         return `<div class="sw-card"><div class="sw-card-h">${UI.esc(GenConf.regLabel(c))}</div><table class="pc-table sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទីបច្ចុប្បន្ន', 'Role now')}</th><th class="ta-r">${unit}</th><th class="ta-r">${L('ខុសពី Main %', 'vs Main %')}</th></tr></thead><tbody>${lines}</tbody></table></div>`;
@@ -790,9 +792,6 @@ const GenerationScreen = (() => {
   /* ═══ 2. Main vs Backup ════════════════════════════════ */
   /* Compare: pick a plant, then pick its mapped meters as Main and Backup; a meter already picked is not offered again.
      Several comparisons can be added for one plant. */
-  function _cmpFig(m, pid, mn, bk, reg) {
-    return DataService.compareMainBackup(m, GenReport.find(pid), mn, bk, reg);
-  }
   function _cmpCard(m) {
     const plants = GenReport.rows().filter(r => GenMeter.byPlant(r.id).length);
     if (_cmp.pid && !plants.some(r => r.id === _cmp.pid)) _cmp = { pid: '', main: '', backup: '', reg: '', done: [] };
@@ -809,7 +808,7 @@ const GenerationScreen = (() => {
           `<span style="white-space:nowrap">${_cmp.main ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-cmp-pick="main" data-id="${x.id}">${L('ជ្រើសជា Main', 'Set as Main')}</button>`} ${_cmp.backup ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-cmp-pick="backup" data-id="${x.id}">${L('ជ្រើសជា Backup', 'Set as Backup')}</button>`}</span>`]))
       : `<div class="muted-sm">${L('នាឡិកាស្ទង់ទាំងអស់របស់រោងចក្រនេះ ត្រូវបានជ្រើសរួចហើយ', 'All meters of this plant are already picked')}</div>`;
     const res = _cmp.done.length ? UI.table([{ label: 'Main' }, { label: 'Backup' }, { label: L('លេខកូដ', 'Code') }, { label: i18n.t('main_kwh'), align: 'r' }, { label: i18n.t('backup_kwh'), align: 'r' }, { label: i18n.t('diff_pct'), align: 'r' }, { label: L('គម្លាត kWh', 'Gap kWh'), align: 'r' }, { label: i18n.t('status') }, { label: '' }],
-        _cmp.done.map((d, i) => { const a = GenMeter.find(d.main), c = GenMeter.find(d.backup); if (!a || !c) return null; const f = _cmpFig(m, _cmp.pid, a, c, d.reg);
+        _cmp.done.map((d, i) => { const a = GenMeter.find(d.main), c = GenMeter.find(d.backup); if (!a || !c) return null; const f = DataService.compareMainBackup(m, a, c, d.reg); if (!f) return null;
           return [UI.esc(a.serial), UI.esc(c.serial), UI.esc(GenConf.regLabel(d.reg)), UI.kwh(f.main), UI.kwh(f.backup), `<span class="${f.over ? 'err-txt' : ''}">${UI.num(f.diff, 2)}%</span>`, UI.kwh(f.gap),
             f.over ? `<span class="badge badge-error">${L('លើស 0.4%', 'Over 0.4%')}</span>` : `<span class="badge badge-success">${L('ក្នុងកម្រិត 0.4%', 'Within 0.4%')}</span>`,
             `<button type="button" class="btn btn-ghost btn-sm" data-cmp-del="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button>`]; }).filter(Boolean)) : '';
@@ -848,13 +847,15 @@ const GenerationScreen = (() => {
   }
   function _mainBackup() {
     const m = DataService.getMonth();
-    const samples = DataService.mainBackup(m);
-    const all = samples.concat(DataService.mappedMainBackup(m, samples));
+    const all = DataService.mainBackup(m);
+    const limit = SetupData.thresholds().find(t => t.key === 'gen_mb').pct;
     const list = _mbFilter === 'open' ? all.filter(r => r.state === 'mb_state_open') : _mbFilter === 'alerts' ? all.filter(r => r.raise) : all;
     const open = all.filter(r => r.state === 'mb_state_open').length;
     const ack = all.filter(r => r.state === 'mb_state_ack').length;
+    const compared = all.filter(r => r.state !== 'pending').length;
 
-    const stBadge = r => r.state === 'mb_state_open' ? `<span class="badge badge-error">${i18n.t('mb_state_open')}</span>`
+    const stBadge = r => r.state === 'pending' ? `<span class="badge badge-neutral">${L('រង់ចាំអំណាន', 'Waiting for readings')}</span>`
+      : r.state === 'mb_state_open' ? `<span class="badge badge-error">${i18n.t('mb_state_open')}</span>`
       : r.state === 'mb_state_ack' ? `<span class="badge badge-info">${i18n.t('mb_state_ack')}</span>`
       : `<span class="badge badge-success">${i18n.t('mb_state_ok')}</span>`;
 
@@ -864,9 +865,9 @@ const GenerationScreen = (() => {
       cells: [
         r.plantName ? `<strong>${UI.esc(r.plantName)}</strong>` : _pname(r.plant),
         UI.esc(r.pair) + (r.line ? `<div class="muted-sm">${UI.esc(r.line)}</div>` : ''), r.reg,
-        (r.source ? i18n.t(r.source) + ' ' : '') + UI.status(r.status),
+        UI.status(r.status),
         energy(r.main, r), energy(r.backup, r),
-        `<span class="${r.over ? 'err-txt' : ''}">${UI.num(r.diff, 2)}%</span>`, energy(r.gap, r),
+        `<span class="${r.over ? 'err-txt' : ''}">${r.diff == null ? '—' : UI.num(r.diff, 2) + '%'}</span>`, energy(r.gap, r),
         stBadge(r) + (r.reason ? `<div class="muted-sm">${UI.esc(r.reason)}</div>` : ''),
         r.state === 'mb_state_open' ? `<button class="btn btn-ghost btn-sm" data-ack="${UI.esc(r.key)}" data-need="enter:gen">${i18n.t('mb_ack_btn')}</button>` : '',
       ],
@@ -874,10 +875,10 @@ const GenerationScreen = (() => {
     return {
       actions: `<button class="btn btn-primary btn-sm" id="mb-swap">${UI.icon('arrow-left-right')} ${L('ប្រៀបធៀប Main និង Backup', 'Compare Main and Backup')}</button>`,
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: i18n.t('alert_threshold'), value: '0.4%', sub: L('Main ធៀប Backup តាម register', 'Main vs Backup per register'), badge: UI.studyBadge('5.A') })}
-          ${UI.kpi({ label: i18n.t('mb_state_open'), value: open, sub: UI.monthLabel(m), tone: open ? 'warn' : '', badge: UI.sampleBadge() })}
-          ${UI.kpi({ label: i18n.t('mb_state_ack'), value: ack, sub: L('មានមូលហេតុកត់ត្រា', 'reason recorded'), badge: UI.sampleBadge() })}
-          ${UI.kpi({ label: L('បានប្រៀបធៀប', 'Compared'), value: all.length, sub: L('Main/Backup · register', 'Main/Backup · register') + ' · ' + UI.monthLabel(m) })}
+          ${UI.kpi({ label: i18n.t('alert_threshold'), value: limit + '%', sub: L('Main ធៀប Backup តាម register', 'Main vs Backup per register'), badge: UI.studyBadge('5.A') })}
+          ${UI.kpi({ label: i18n.t('mb_state_open'), value: open, sub: UI.monthLabel(m), tone: open ? 'warn' : '' })}
+          ${UI.kpi({ label: i18n.t('mb_state_ack'), value: ack, sub: L('មានមូលហេតុកត់ត្រា', 'reason recorded') })}
+          ${UI.kpi({ label: L('បានប្រៀបធៀប', 'Compared'), value: compared, sub: L('Main/Backup · register', 'Main/Backup · register') + ' · ' + UI.monthLabel(m) })}
         </div>` +
         UI.card({
           title: i18n.t('pg_gen_mb'),
@@ -889,7 +890,8 @@ const GenerationScreen = (() => {
             { label: i18n.t('plant') }, { label: 'Main / Backup' }, { label: i18n.t('register') }, { label: i18n.t('source') },
             { label: 'Main', align: 'r' }, { label: 'Backup', align: 'r' }, { label: i18n.t('diff_pct'), align: 'r' },
             { label: L('គម្លាត', 'Gap'), align: 'r' }, { label: i18n.t('status') }, { label: '' },
-          ], rows, { empty: _mbFilter === 'open' ? `${UI.icon('check-circle', { cls: 'ic-inline' })} ${L('គ្មានការជូនដំណឹងនៅបើក', 'No alert open')}` : L('គ្មានការជូនដំណឹងខែនេះ', 'No alerts this month') }) +
+          ], rows, { empty: !compared ? L('មិនទាន់មានអំណានគ្រប់សម្រាប់ប្រៀបធៀបខែនេះ', 'No complete recorded meter pairs this month')
+            : _mbFilter === 'open' ? L('គ្មានការជូនដំណឹងនៅបើក', 'No open alerts') : L('គ្មានការជូនដំណឹងខែនេះ', 'No alerts this month') }) +
           ``,
           cls: 'mb-md',
         }),

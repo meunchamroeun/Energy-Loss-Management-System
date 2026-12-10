@@ -292,6 +292,38 @@ const SetupData = (() => {
         mult, multCfg: pt.mult, step: step0, expect: Math.round((prev + step) * 100) / 100, kwh: cur === null ? null : (cur - prev) * mult, saved: !!s, waiting: cur === null });
     });
   }
+  function recordedReadingPeriod(m) {
+    const [year, month] = m.split('-').map(Number);
+    const prev = month === 1 ? (year - 1) + '-12' : year + '-' + pad(month - 1);
+    return { month: m, current: Storage.get('manual_' + m) || {}, previous: Storage.get('manual_' + prev) || {} };
+  }
+
+  function recordedMeterEnergy(period, key, meter, reg, multiplier = 1) {
+    const current = period.current[key];
+    const configured = meter?.regStart?.[reg];
+    const first = configured?.install?.slice(0, 7) === period.month
+      ? { value: configured.first, date: configured.install } : null;
+    const previous = first || period.previous[key];
+    const numeric = value => value !== null && value !== undefined && String(value).trim() !== '' && Number.isFinite(Number(value));
+    if (!numeric(current?.value) || !numeric(previous?.value)) return null;
+    const start = String(previous.date || '').replace('T', ' ');
+    const end = String(current.date || '').replace('T', ' ');
+    if (!start || !end || start >= end) return null;
+    const mult = Number(current.mult ?? multiplier);
+    if (!Number.isFinite(mult) || mult <= 0 || (previous.mult != null && Number(previous.mult) !== mult)) return null;
+
+    const from = Number(previous.value), to = Number(current.value);
+    if (from < 0 || to < 0) return null;
+    let delta = to - from;
+    if (delta < 0) {
+      const max = meter && GenMeter.rollover(meter.digits, meter.dec);
+      if (!Number.isFinite(max) || from > max || to > max) return null;
+      delta += max + 10 ** -(Number(meter.dec) || 0);
+    }
+    const energy = delta * mult;
+    return Number.isFinite(energy) ? { energy, start, end } : null;
+  }
+
   /* d: { value, date, by, reader, mult, src ('hand' | 'import'), file } */
   function saveManual(m, key, value, date, by, wasWaiting, d) {
     const s = Storage.get('manual_' + m) || {};
@@ -561,6 +593,6 @@ const SetupData = (() => {
   function addHistImport(x) { const l = histImports(); l.push(x); Storage.set('hist_imports', l); }
 
   return { PERMS, RIGHTS, roles, setPerm, users, addUser, setUser, links, addLink, linkChanges, points, editPoint, meterLog, thresholds, saveThreshold, audit,
-    MANUAL_WAIT, hesStatus, manualRows, saveManual, manualCheck, manualChecks, manualWaiting, readingCalendar, units, cycleOf, uploads, addUpload, customers, setLink, dataStatus,
+    MANUAL_WAIT, hesStatus, manualRows, recordedReadingPeriod, recordedMeterEnergy, saveManual, manualCheck, manualChecks, manualWaiting, readingCalendar, units, cycleOf, uploads, addUpload, customers, setLink, dataStatus,
     checkRows, saveCheck, plans, setPlan, genPlan, histImports, addHistImport };
 })();

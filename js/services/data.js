@@ -289,95 +289,56 @@ const DataService = (() => {
       terms: [['Export', 'CEL2‑M1 · 2.8.0', 1], ['Import', 'CEL2‑M1 · 1.8.0', 1], ['Auxiliary', 'CEL2‑AUX · 1.8.0', 1]] },
   ];
 
-  /* Main vs Backup checks for a month (sample). Threshold 0.4% (study). */
+  function compareMainBackup(m, mainMeter, backupMeter, reg, period = SetupData.recordedReadingPeriod(m), tests = Storage.get('test_extra') || []) {
+    const reading = meter => {
+      const key = 'gen|m|' + meter.id + (meter.regs[0] === reg ? '' : '|' + reg);
+      return SetupData.recordedMeterEnergy(period, key, meter, reg, Number(meter.mult) || 1);
+    };
+    const mainRecord = reading(mainMeter), backupRecord = reading(backupMeter);
+    if (!mainRecord || !backupRecord || mainRecord.start !== backupRecord.start || mainRecord.end !== backupRecord.end) return null;
+
+    const testEnergy = meter => tests.reduce((total, test) => {
+      if (!test.start || !test.end || test.start < mainRecord.start || test.end > mainRecord.end) return total;
+      return total + (Number(test.byMeter?.[meter.id]?.[reg]) || 0);
+    }, 0);
+    const mainTest = testEnergy(mainMeter), backupTest = testEnergy(backupMeter);
+    const main = mainRecord.energy - mainTest, backup = backupRecord.energy - backupTest;
+    if (main < 0 || backup < 0) return null;
+    const limit = SetupData.thresholds().find(t => t.key === 'gen_mb').pct;
+    const diff = main ? (main - backup) / main * 100 : backup === 0 ? 0 : null;
+    return {
+      main, backup, diff, gap: Math.abs(main - backup), over: diff === null || Math.abs(diff) > limit, limit,
+      testOut: mainTest + backupTest,
+    };
+  }
+
   function mainBackup(m) {
-    const pairs = [
-      ['HPLSS2',  'M1/B1', '2.8.0'], ['HPLSS2', 'M2/B2', '2.8.0'], ['LSRC', 'M1/B1', '2.8.0'],
-      ['Tatay',   'M1/B1', '2.8.0'], ['Kamchay', 'M1/B1', '2.8.0'], ['Atay', 'M1/B1', '2.8.0'],
-      ['CEL',     'M1/B1', '2.8.0'], ['CEL‑II', 'M1/B1', '2.8.0'], ['CIIDG', 'M1/B1', '2.8.0'],
-      ['HSPGC',   'M1/B1', '2.8.0'], ['KEP', 'M1/B1', '2.8.0'], ['SNTF', 'M1/B1', '2.8.0'],
-      ['HSPGC',   'M1/B1', '1.8.0'],
-    ];
-    const gen = genEnergy(m);
-    const acked = Storage.get('mb_ack_' + m) || {};
-    return pairs.map(([plant, pair, reg], i) => {
-      const g = gen.find(r => r.code === plant);
-      const offline = (PLANTS.find(p => p.code === plant) || {}).offline > 0;
-      let main = reg === '1.8.0' ? 412560 : (g && g.phys ? g.phys / (plant === 'HPLSS2' ? 2 : 1) : null);
-      let diff = _noise(plant + pair + reg + m, 0.18);
-      if (m === OPEN_MONTH) {
-        if (plant === 'HPLSS2' && pair === 'M2/B2') diff = 0.62;
-        if (plant === 'Atay') diff = -0.47;
-        if (plant === 'HSPGC' && reg === '1.8.0') diff = 1.85;
-        if (plant === 'KEP') diff = 0.44;
-      }
-      const backup = main === null ? null : main * (1 - diff / 100);
-      const gap = main === null ? null : Math.abs(main - backup);
-      const over = Math.abs(diff) > 0.4;
-      const raise = over; /* alert on the 0.4% threshold alone (study: only 0.4% requested; no minimum kWh) */
-      const key = plant + pair + reg;
-      let state = raise ? 'mb_state_open' : 'mb_state_ok';
-      if (raise && acked[key]) state = 'mb_state_ack';
-      return { key, plant, pair, reg, main, backup, diff, gap, over, raise, state, reason: acked[key] || '',
-        source: offline ? 'src_manual' : 'src_hes', status: offline ? 'manual' : 'measured' };
-    });
-  }
-  function mainBackupTestReadings(m) {
-    const totals = new Map();
-    for (const test of Storage.get('test_extra') || []) {
-      if (String(test.start || '').slice(0, 7) !== m) continue;
-      for (const [meter, readings] of Object.entries(test.byMeter || {})) {
-        if (!totals.has(meter)) totals.set(meter, {});
-        const registers = totals.get(meter);
-        for (const [reg, value] of Object.entries(readings)) {
-          registers[reg] = (registers[reg] || 0) + Number(value);
-        }
-      }
-    }
-    return totals;
-  }
-
-  function compareMainBackup(m, plant, mainMeter, backupMeter, reg, samples = mainBackup(m), testReadings = mainBackupTestReadings(m)) {
-    const code = GenReport.METER_CODE[plant.name];
-    const sample = code && samples.find(row => row.plant === code && row.reg === reg && row.main !== null);
-    const base = Math.abs(GenReport.value(plant, m) || 1250000);
-    const reference = sample ? Math.round(sample.main) : Math.round(base * (reg === '2.8.0' ? 1 : 0.03));
-    let hash = 0;
-    for (const ch of mainMeter.serial + backupMeter.serial + reg + m) hash = (hash * 31 + ch.charCodeAt(0)) % 100000;
-    const referenceDiff = sample ? sample.diff : (hash / 100000 - 0.5) * 1.2;
-    const mainTest = testReadings.get(mainMeter.id)?.[reg] || 0;
-    const backupTest = testReadings.get(backupMeter.id)?.[reg] || 0;
-    const main = reference - mainTest;
-    const backup = Math.round(reference * (1 - referenceDiff / 100)) - backupTest;
-    const diff = mainTest || backupTest ? (main ? (main - backup) / main * 100 : 0) : referenceDiff;
-    return { main, backup, diff, gap: Math.abs(main - backup), over: Math.abs(diff) > 0.4, testOut: mainTest + backupTest };
-  }
-
-  function mappedMainBackup(m, samples) {
-    const readings = mainBackupTestReadings(m);
-    if (!readings.size) return [];
+    const period = SetupData.recordedReadingPeriod(m);
+    const tests = Storage.get('test_extra') || [];
     const acked = Storage.get('mb_ack_' + m) || {};
     const mapped = GenMeter.list().filter(meter => meter.point && meter.plantId);
-    const testedPlants = new Set(mapped.filter(meter => readings.has(meter.id)).map(meter => meter.plantId));
     const rows = [];
-    for (const plant of GenReport.rows().filter(plant => testedPlants.has(plant.id))) {
+    for (const plant of GenReport.rows()) {
       const meters = mapped.filter(meter => meter.plantId === plant.id);
       for (const main of meters.filter(meter => meter.role === 'Main')) {
         const point = GenMeter.ptKey(main);
         const backup = meters.find(meter => meter.role === 'Backup' && GenMeter.ptKey(meter) === point);
         if (!backup) continue;
-        const mainReadings = readings.get(main.id) || {};
-        const backupReadings = readings.get(backup.id) || {};
         for (const reg of main.regs || []) {
           if (!(backup.regs || []).includes(reg)) continue;
-          if (!Object.hasOwn(mainReadings, reg) && !Object.hasOwn(backupReadings, reg)) continue;
-          const figures = compareMainBackup(m, plant, main, backup, reg, samples, readings);
+          const mainInstall = GenMeter.regStart(main)[reg]?.install;
+          const backupInstall = GenMeter.regStart(backup)[reg]?.install;
+          if ([mainInstall, backupInstall].some(date => date && date.slice(0, 7) > m)) continue;
+          const figures = compareMainBackup(m, main, backup, reg, period, tests);
           const key = ['mapped', plant.id, main.id, backup.id, reg].join('|');
-          const reason = acked[key] || '';
-          const state = figures.over ? (reason ? 'mb_state_ack' : 'mb_state_open') : 'mb_state_ok';
+          const reason = figures?.over ? acked[key] || '' : '';
+          const state = !figures ? 'pending' : figures.over ? (reason ? 'mb_state_ack' : 'mb_state_open') : 'mb_state_ok';
           rows.push({
-            ...figures, key, plantName: plant.name, pair: main.serial + ' / ' + backup.serial, reg,
-            line: main.line, reactive: GenConf.reg(reg)?.unit === 'kVar', raise: figures.over, state, reason, status: 'estimated',
+            main: null, backup: null, diff: null, gap: null, over: false, ...figures,
+            key, plant: GenReport.METER_CODE[plant.name] || plant.code || plant.name,
+            plantName: plant.name, pair: main.serial + ' / ' + backup.serial, reg, line: main.line,
+            reactive: GenConf.reg(reg)?.unit === 'kVar', raise: !!figures?.over, state, reason,
+            status: figures ? 'manual' : 'missing',
           });
         }
       }
@@ -396,19 +357,7 @@ const DataService = (() => {
      ALERTS (all departments, ranked by kWh)
      ════════════════════════════════════════════════════════ */
   function alerts(m) {
-    const list = [];
-    mainBackup(m).filter(r => r.raise && r.state === 'mb_state_open').forEach(r => list.push({
-      key: 'gen|mb|' + m + '|' + r.key, dept: 'gen', where: r.plant + ' ' + r.pair + ' · ' + r.reg, type_km: 'Main ធៀប Backup', type_en: 'Main vs Backup',
-      pct: r.diff, kwh: r.gap, month: m, src: 'sample',
-    }));
-    if (typeof TrnData !== 'undefined') TrnData.alerts(m).forEach(a => list.push(Object.assign({ key: 'trn|' + m + '|' + a.where }, a)));
-    if (typeof DstData !== 'undefined') DstData.alerts(m).filter(a => a.raised && a.state !== 'ack').forEach(a => list.push({
-      key: 'dst|' + a.key, dept: 'dst', province: a.province, where: i18n.t('pv_' + a.province) + ' · ' + a.cabin,
-      type_km: i18n.t(a.grp), type_en: i18n.t(a.grp), pct: a.pct, kwh: a.kwh, month: a.month, src: a.src,
-    }));
-    /* alerts closed in Monitoring › Alerts leave the dashboard list */
-    return list.filter(a => typeof AlertService === 'undefined' || !AlertService.isClosed(a.key))
-      .sort((a, b) => (Math.abs(b.kwh || 0)) - (Math.abs(a.kwh || 0)));
+    return AlertService.collect(m).filter(a => a.state !== 'closed');
   }
   function alertCount() { return alerts(getMonth()).length; }
 
@@ -433,7 +382,7 @@ const DataService = (() => {
     balance, ytd, TRN_OCT_PARTS, TRN_OCT_LETTER_TOTAL, PILOT_LEVELS,
     DEPTS,
     GEN_INVENTORY, GEN_TOTALS, GEN_OFFLINE_METERS, PLANTS, IMPORT_SOURCES, statusPeriods, statusAt, addStatus, genEnergy, TEST_PERIODS, COD_TARIFF, FORMULAS,
-    mainBackup, mappedMainBackup, compareMainBackup, ackMainBackup,
+    mainBackup, compareMainBackup, ackMainBackup,
     alerts, alertCount, COVERAGE, logAudit,
   };
 })();

@@ -54,7 +54,7 @@ const AlertsScreen = (() => {
 
   function card(a) {
     const nx = AlertService.nextStep(a);
-    const vals = [a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', a.kwh === null ? '' : UI.num(a.kwh) + ' kWh'].filter(Boolean).join(' · ');
+    const vals = [a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', a.kwh === null ? '' : UI.num(a.kwh) + ' ' + (a.unit || 'kWh')].filter(Boolean).join(' · ');
     const notes = [];
     if (a.ackReason) notes.push(`<strong>${i18n.t('al_st_ack')}:</strong> ${UI.esc(a.ackReason)}`);
     if (a.finding) notes.push(`<strong>${i18n.t('al_st_inspected')}:</strong> ${UI.esc(a.finding.cause)} · ${UI.esc(a.finding.action)} · ${UI.esc(a.finding.date)}`);
@@ -103,7 +103,7 @@ const AlertsScreen = (() => {
 
     /* limits of the departments the user sees, from Configuration › Thresholds */
     const th = SetupData.thresholds().filter(t => D.includes(t.dept) && (_dept === 'all' || t.dept === _dept) && t.pct !== undefined);
-    const limits = th.map(t => `${UI.deptLabel(t.dept)} · ${i18n.t(t.alert)} <strong>${t.pct}% · ${UI.num(t.kwh)} kWh</strong>`).join(' &nbsp;·&nbsp; ');
+    const limits = th.map(t => `${UI.deptLabel(t.dept)} · ${i18n.t(t.alert)} <strong>${t.pct}%${t.kwh == null ? '' : ' · ' + UI.num(t.kwh) + ' kWh'}</strong>`).join(' &nbsp;·&nbsp; ');
     const own = Access.province();
     const anyStep = inDept.some(a => AlertService.inCharge(a) || AlertService.canInspect(a));
 
