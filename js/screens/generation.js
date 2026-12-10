@@ -227,7 +227,6 @@ const GenerationScreen = (() => {
     ], inv.map(r => [i18n.t(r.type), r.plants, r.lg, r.edmi, r.mit, r.cewe, `<strong>${r.meters}</strong>`, `<span class="muted-sm">${r.codes}</span>`]),
     { foot: [i18n.t('total'), T.rows, T.lg, T.edmi, T.mit, T.cewe, T.meters, ''] });
     return {
-      bar: false,
       html: kpis +
         UI.card({ title: L('បញ្ជីនាឡិកាស្ទង់', 'Meter list') + ` <span class="badge badge-neutral" id="gm-count">${all.length}</span>`,
           body: filters + '<div id="gm-table"></div>' +
