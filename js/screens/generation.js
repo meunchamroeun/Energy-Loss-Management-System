@@ -985,15 +985,17 @@ const GenerationScreen = (() => {
       return b ? { m: b, viaBackup: x, forA: true } : { m: x, noBackup: true, forA: true };
     });
   }
-  /* both meters of each pair on the given lines, Main first; forA marks the meter whose test energy is taken out of A */
-  function _pairMeters(plant, tested, lines) {
+  /* the Main of each line picked, and a Backup only when it is picked; forA marks the meter whose test energy is taken out of A
+     (the Main; for a meter test of the Main, its Backup when that Backup is picked) */
+  function _pairMeters(plant, tested, lines, picked) {
     const all = plant ? GenMeter.byPlant(plant.id).filter(x => lines.has(GenMeter.ptKey(x))) : [];
     const out = [];
     [...lines].forEach(k => {
-      const at = all.filter(x => GenMeter.ptKey(x) === k), main = at.find(x => x.role === 'Main'), bk = at.find(x => x.role === 'Backup');
-      const useB = main && bk && (tested || []).includes(main.id) && !(tested || []).includes(bk.id);
+      const at = all.filter(x => GenMeter.ptKey(x) === k), main = at.find(x => x.role === 'Main');
+      const bk = at.find(x => x.role === 'Backup' && (picked || []).includes(x.id));
+      const useB = main && bk && (tested || []).includes(main.id);
       if (main) out.push({ m: main, forA: !useB });
-      if (bk) out.push({ m: bk, forA: !!useB || !main, viaBackup: useB ? main : null });
+      if (bk) out.push({ m: bk, forA: !!useB || !main });
     });
     return out;
   }
@@ -1001,7 +1003,7 @@ const GenerationScreen = (() => {
     if (!list.length) return `<div class="muted-sm">${L('រោងចក្រនេះមិនទាន់មាននាឡិកាស្ទង់ Main ក្នុង ELMS ទេ', 'This plant has no Main meter in ELMS yet')}</div>`;
     const step = x => x.dec ? '0.' + '0'.repeat(x.dec - 1) + '1' : '1';
     const rows = list.flatMap(o => _allCodes(o.m).map(c => { const k = o.m.id + '|' + c, r = GenConf.reg(c), v = (keep || {})[k] || {};
-      return `<tr><td>${UI.esc(o.m.serial)} <span class="muted-sm">· ${o.m.line ? UI.esc(o.m.line) + ' · ' : ''}${o.m.role}${o.forA && two ? ' · <span class="badge badge-info" style="font-size:0.625rem;padding:1px 6px">' + L('ដកពី A', 'taken out of A') + '</span>' : ''}${o.viaBackup ? ' · ' + L('ជំនួស Main កំពុងតេស្ត', 'instead of the Main under test') : ''}${o.noBackup ? ' · ' + L('គ្មាន Backup', 'no Backup') : ''}</span></td>
+      return `<tr><td>${UI.esc(o.m.serial)} <span class="muted-sm">· ${o.m.line ? UI.esc(o.m.line) + ' · ' : ''}${o.m.role}${o.viaBackup ? ' · ' + L('ជំនួស Main កំពុងតេស្ត', 'instead of the Main under test') : ''}${o.noBackup ? ' · ' + L('គ្មាន Backup', 'no Backup') : ''}</span></td>
         <td>${UI.esc(c)}${r && r.note ? ` <span class="muted-sm">${UI.esc(r.note)}</span>` : ''}</td>
         <td><input class="form-input" type="number" min="0" step="${step(o.m)}" data-rd-a="${k}" value="${v.a === undefined ? '' : v.a}"></td>
         ${two ? `<td><input class="form-input" type="number" min="0" step="${step(o.m)}" data-rd-b="${k}" value="${v.b === undefined ? '' : v.b}"></td><td class="num" data-rd-e="${k}">—</td><td class="muted-sm">${_unitOf(c) === 'kVar' ? 'kVarh' : 'kWh'}</td>` : ''}</tr>`; }));
@@ -1043,7 +1045,7 @@ const GenerationScreen = (() => {
           <div class="tp-dt"><input class="form-input" id="tp-ed" type="date"><input class="form-input" id="tp-et" type="time"></div></div>
         <div class="tp-dur" id="tp-dur"></div>
         <div class="form-group" id="tp-rd-wrap" hidden><label class="form-label">${L('អំណាននៅពេលចាប់ផ្តើម និងពេលបញ្ចប់តេស្ត', 'Readings at the start and end of the test')}</label>
-          <div class="muted-sm" style="margin-bottom:6px">${L('ពេលចាប់ផ្តើម ឬបញ្ចប់នៅម៉ោង 00:00 យកពី HES (HES ផ្ញើ load profile ម្តងក្នុងមួយថ្ងៃ នៅម៉ោង 00:00); ម៉ោងផ្សេងទៀតស្រង់ដោយដៃ។ ថាមពលតេស្ត = (អំណានពេលបញ្ចប់ − អំណានពេលចាប់ផ្តើម) × មេគុណ៖ kWh គិត Export − Import; kVarh គិតតាមលេខកូដនីមួយៗ។ បញ្ចូលទាំង Main និង Backup៖ ថាមពលតេស្តត្រូវដកពីទាំងពីរ ពេលប្រៀបធៀប Main ធៀប Backup; A ដកតែនាឡិកាស្ទង់ដែលមានស្លាក «ដកពី A»។', 'At 00:00 from HES (HES sends the load profile once a day, at 00:00); at any other time read by hand. Test energy = (end reading − start reading) × multiplier: kWh as Export − Import; kVarh for each code. Enter both Main and Backup: the test energy is left out of both in Main vs Backup; A takes out only the meter marked “taken out of A”.')}</div>
+          <div class="muted-sm" style="margin-bottom:6px">${L('ពេលចាប់ផ្តើម ឬបញ្ចប់នៅម៉ោង 00:00 យកពី HES (HES ផ្ញើ load profile ម្តងក្នុងមួយថ្ងៃ នៅម៉ោង 00:00); ម៉ោងផ្សេងទៀតស្រង់ដោយដៃ។ ថាមពលតេស្ត = (អំណានពេលបញ្ចប់ − អំណានពេលចាប់ផ្តើម) × មេគុណ៖ kWh គិត Export − Import; kVarh គិតតាមលេខកូដនីមួយៗ។ Main បង្ហាញជានិច្ច; Backup បង្ហាញតែពេលជ្រើស។ ថាមពលតេស្តនៃនាឡិកាស្ទង់នីមួយៗ ត្រូវដកចេញពេលប្រៀបធៀប Main ធៀប Backup។', 'At 00:00 from HES (HES sends the load profile once a day, at 00:00); at any other time read by hand. Test energy = (end reading − start reading) × multiplier: kWh as Export − Import; kVarh for each code. The Main always shows; a Backup shows only when it is picked. The test energy of each meter is left out in Main vs Backup.')}</div>
           <div id="tp-reads"></div><div class="tp-dur" id="tp-kwh" style="margin-top:8px"></div></div>
         <div id="tp-err"></div>
       </div>
@@ -1082,13 +1084,13 @@ const GenerationScreen = (() => {
     };
     let rkeep = {}, rlist = [];
     const calcR = () => { const r = _readCollect(bd, rlist, true); rkeep = r.vals;
-      bd.querySelector('#tp-kwh').innerHTML = r.full && !r.errs.length ? `${L('ថាមពលតេស្ត ដកពី A', 'Test energy taken out of A')}: <strong>${UI.kwh(r.kwh)} kWh</strong>${Object.keys(r.kvar).map(c => ` · ${UI.esc(c)} <strong>${UI.kwh(r.kvar[c])} kVarh</strong>`).join('')} · ${L('ដកចេញពីថាមពលចេញ', 'taken out of energy out')}` : '';
+      bd.querySelector('#tp-kwh').innerHTML = r.full && !r.errs.length ? `${L('ថាមពលតេស្ត', 'Test energy')}: <strong>${UI.kwh(r.kwh)} kWh</strong>${Object.keys(r.kvar).map(c => ` · ${UI.esc(c)} <strong>${UI.kwh(r.kvar[c])} kVarh</strong>`).join('')} · ${L('ដកចេញពីថាមពលចេញ', 'taken out of energy out')}` : '';
       return r; };
     const drawR = () => { const plant = _plantByKey(val('plant')), $w = bd.querySelector('#tp-rd-wrap');
       /* shown only once meters are picked: the Main on the lines of those meters */
       const picked = mrows.filter(Boolean).map(id => GenMeter.find(id)).filter(Boolean), lines = new Set(picked.map(GenMeter.ptKey));
       if (!plant || !lines.size) { $w.hidden = true; rlist = []; bd.querySelector('#tp-reads').innerHTML = ''; return; }
-      rlist = _pairMeters(plant, val('reason') === 'test_meter' ? mrows.filter(Boolean) : [], lines);
+      rlist = _pairMeters(plant, val('reason') === 'test_meter' ? mrows.filter(Boolean) : [], lines, mrows.filter(Boolean));
       $w.hidden = false; bd.querySelector('#tp-reads').innerHTML = _readTable(rlist, true, rkeep);
       bd.querySelectorAll('#tp-reads input').forEach(i => i.addEventListener('input', calcR)); calcR(); };
     const drawM0 = drawM; drawM = () => { drawM0(); drawR(); };
