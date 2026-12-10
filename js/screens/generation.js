@@ -647,47 +647,7 @@ const GenerationScreen = (() => {
     return `<span class="badge badge-neutral">${L('រង់ចាំអំណាន', 'Waiting for reading')}</span>`;
   }
 
-  /* ── Swap Main ↔ Backup at a metering point, from a date ── */
-  /* Swap Main ↔ Backup on one line from a date: the Backup becomes Main and the Main becomes Backup. Saved to the swap history and the audit log. */
-  function _swapFormModal() {
-    const linesOf = pid => { const at = GenMeter.byPlant(pid), keys = [...new Set(at.map(m => GenMeter.ptKey(m)))];
-      return keys.filter(k => at.some(m => GenMeter.ptKey(m) === k && m.role === 'Main') && at.some(m => GenMeter.ptKey(m) === k && m.role === 'Backup')); };
-    const plants = GenReport.rows().filter(p => linesOf(p.id).length);
-    const bd = document.createElement('div');
-    bd.className = 'modal-backdrop';
-    bd.innerHTML = `<div class="modal" style="max-width:620px"><div class="modal-header"><div class="modal-title">${L('ប្តូរ Main ↔ Backup', 'Swap Main ↔ Backup')}</div><button class="modal-close" data-x>✕</button></div>
-      <div class="modal-body">
-        <div class="form-group"><label class="form-label">${i18n.t('plant')} <span class="req">*</span></label><select class="form-input" id="sf-plant"><option value="">—</option>${plants.map(p => `<option value="${p.id}">${UI.esc(p.name)}${p.code ? ' · ' + UI.esc(p.code) : ''}</option>`).join('')}</select></div>
-        <div class="form-group"><label class="form-label">${L('ខ្សែបណ្តាញ', 'Line')} <span class="req">*</span></label><select class="form-input" id="sf-line"><option value="">—</option></select></div>
-        <div id="sf-now"></div>
-        <div class="form-group"><label class="form-label">${L('ចាប់ពីថ្ងៃ', 'From')} <span class="req">*</span></label><input class="form-input" type="date" id="sf-from" value="${new Date().toISOString().slice(0, 10)}"></div>
-        <div class="form-group"><label class="form-label">${i18n.t('reason')} <span class="req">*</span></label><textarea class="form-input" id="sf-reason" rows="2"></textarea></div>
-        <div id="sf-err"></div>
-      </div>
-      <div class="modal-footer"><button class="btn btn-ghost" data-x>${L('បោះបង់', 'Cancel')}</button><button class="btn btn-primary" data-ok>${L('រក្សាទុក', 'Save')}</button></div></div>`;
-    document.getElementById('modal-container').appendChild(bd);
-    const $ = q => bd.querySelector(q);
-    const pair = () => { const pid = $('#sf-plant').value, k = $('#sf-line').value, at = pid ? GenMeter.byPlant(pid).filter(m => GenMeter.ptKey(m) === k) : [];
-      return { pid, k, main: at.find(m => m.role === 'Main'), backup: at.find(m => m.role === 'Backup') }; };
-    const drawNow = () => { const x = pair();
-      $('#sf-now').innerHTML = x.main && x.backup ? `<table class="pc-table" style="margin-bottom:12px"><thead><tr><th></th><th>${L('ឥឡូវ', 'Now')}</th><th>${L('ក្រោយប្តូរ', 'After the swap')}</th></tr></thead><tbody>
-        <tr><td>Main</td><td>${UI.esc(GenMeter.label(x.main))}</td><td><strong>${UI.esc(x.backup.serial)}</strong></td></tr>
-        <tr><td>Backup</td><td>${UI.esc(GenMeter.label(x.backup))}</td><td><strong>${UI.esc(x.main.serial)}</strong></td></tr></tbody></table>` : ''; };
-    $('#sf-plant').onchange = () => { const pid = $('#sf-plant').value;
-      $('#sf-line').innerHTML = `<option value="">—</option>` + (pid ? linesOf(pid).map(k => `<option value="${UI.esc(k)}">${UI.esc(GenMeter.pointName(k))}</option>`).join('') : '');
-      if (pid && linesOf(pid).length === 1) $('#sf-line').value = linesOf(pid)[0];
-      $('#sf-line').dispatchEvent(new Event('change')); drawNow(); };
-    $('#sf-line').onchange = drawNow;
-    bd.querySelectorAll('[data-x]').forEach(b => b.onclick = () => bd.remove());
-    $('[data-ok]').onclick = () => {
-      const x = pair(), e = [];
-      if (!x.pid) e.push(L('ត្រូវជ្រើសរោងចក្រ', 'Choose the plant'));
-      else if (!x.k) e.push(L('ត្រូវជ្រើសខ្សែបណ្តាញ', 'Choose the line'));
-      const err = e.length ? e : GenMeter.swap({ pid: x.pid, point: x.k, newMainId: x.backup && x.backup.id, from: $('#sf-from').value, reason: $('#sf-reason').value }, (GenReport.find(x.pid) || {}).name || '');
-      if (err.length) { $('#sf-err').innerHTML = `<div class="form-err">${err.map(UI.esc).join('<br>')}</div>`; return; }
-      bd.remove(); Toast.show(L('បានរក្សាទុកការប្តូរ Main ↔ Backup', 'Swap saved'), 'success'); Router.reload();
-    };
-  }
+  /* ── Compare Main and Backup (view only) ── */
   function _swapModal(pid0) {
     const mo = DataService.getMonth();
     const pts = pid => { const ms0 = GenMeter.byPlant(pid).filter(m => m.point); return [...new Set(ms0.map(GenMeter.ptKey))].filter(k => { const at = ms0.filter(m => GenMeter.ptKey(m) === k); return at.some(m => m.role === 'Main') && at.some(m => m.role === 'Backup'); }); };
@@ -948,11 +908,6 @@ const GenerationScreen = (() => {
         r.state === 'mb_state_open' ? `<button class="btn btn-ghost btn-sm" data-ack="${UI.esc(r.key)}" data-need="enter:gen">${i18n.t('mb_ack_btn')}</button>` : '',
       ],
     }));
-    const sw = GenMeter.swaps().slice().sort((a, b) => b.from.localeCompare(a.from));
-    const swRows = sw.map(x => [x.from, `<strong>${UI.esc(x.plant)}</strong>`, GenMeter.pointName(x.point), `${UI.esc(x.oldMain)} → <strong>${UI.esc(x.newMain)}</strong>`, UI.esc(x.reason), `<span class="muted-sm">${UI.esc(x.by || '—')}</span>`,
-      x.applied ? `<span class="badge badge-success">${L('ចូលជាធរមាន', 'In effect')}</span>` : `<span class="badge badge-info">${L('នឹងចូលជាធរមាន', 'Starts later')}</span>`,
-      x.applied ? '' : `<button class="btn btn-ghost btn-sm" data-swx="${x.id}" data-need="enter:gen" title="${L('លុប', 'Cancel')}">✕</button>`]);
-
     return {
       actions: `<button class="btn btn-primary btn-sm" id="mb-swap">${UI.icon('arrow-left-right')} ${L('ប្រៀបធៀប Main និង Backup', 'Compare Main and Backup')}</button>`,
       html: `<div class="kpi-grid">
@@ -974,16 +929,9 @@ const GenerationScreen = (() => {
           ], rows, { empty: _mbFilter === 'open' ? `${UI.icon('check-circle', { cls: 'ic-inline' })} ${L('គ្មានការជូនដំណឹងនៅបើក', 'No alert open')}` : L('គ្មានការជូនដំណឹងខែនេះ', 'No alerts this month') }) +
           ``,
           cls: 'mb-md',
-        }) +
-        UI.card({ title: L('ប្រវត្តិប្តូរ Main ↔ Backup', 'Main ↔ Backup swaps'),
-          right: `<button class="btn btn-primary btn-sm" id="sw-add" data-need="enter:gen">${UI.icon('plus')} ${L('ប្តូរ Main ↔ Backup', 'Swap Main ↔ Backup')}</button>`,
-          body: UI.table([{ label: L('ចាប់ពីថ្ងៃ', 'From') }, { label: i18n.t('plant') }, { label: L('ខ្សែបណ្តាញ', 'Line') }, { label: 'Main' }, { label: i18n.t('reason') }, { label: L('ដោយ', 'By') }, { label: i18n.t('status') }, { label: '' }],
-            swRows, { empty: L('មិនទាន់មានការប្តូរ', 'No swap yet') }) }),
+        }),
       bind($c) {
         const sb = $c.querySelector('#mb-swap'); if (sb) sb.onclick = () => _swapModal('');
-        const sa = $c.querySelector('#sw-add'); if (sa) sa.onclick = () => _swapFormModal();
-        $c.querySelectorAll('[data-swx]').forEach(b => b.onclick = () => Modal.confirm({ title: L('លុបការប្តូរ Main ↔ Backup', 'Cancel the swap'), message: L('ការប្តូរនេះមិនទាន់ចូលជាធរមាន។ លុបវាចេញ?', 'This swap has not started yet. Cancel it?'), confirmText: L('លុប', 'Cancel swap'),
-          onConfirm: () => { const e = GenMeter.cancelSwap(b.dataset.swx); Toast.show(e.length ? e[0] : L('បានលុប', 'Cancelled'), e.length ? 'warning' : 'success'); Router.reload(); } }));
         $c.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { _mbFilter = b.dataset.f; Router.reload(); });
         $c.querySelectorAll('[data-ack]').forEach(b => b.onclick = () => UI.prompt({
           title: i18n.t('mb_ack_btn') + ' · ' + b.dataset.ack,

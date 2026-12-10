@@ -175,8 +175,6 @@ const SetupData = (() => {
   .concat([
     { at: '2026-11-19 09:40', user: 'Vanna', what: ['បញ្ចូលអំណានដោយដៃ', 'Manual reading'], target: ['Kirirom III · M1 · 2026-10', 'Kirirom III · M1 · 2026-10'],
       before: ['បាត់អំណាន ២ ថ្ងៃ (HES)', 'Missing 2 days (HES)'], after: ['Export 2.8.0 = 12,451,020 kWh', 'Export 2.8.0 = 12,451,020 kWh'], reason: ['HES មិនបានទាញអំណានថ្ងៃ ៣០–៣១', 'HES did not read on the 30th and 31st'], ref: ['សន្លឹកអំណានរោងចក្រ', 'Plant reading sheet'] },
-    { at: '2026-11-15 15:10', user: 'Vanna', what: ['ប្តូរ Main ↔ Backup', 'Main ↔ Backup swap'], target: ['HPLSS2 · M2/B2', 'HPLSS2 · M2/B2'],
-      before: ['Main = M2', 'Main = M2'], after: ['Main = B2 ចាប់ពី 2026-11-16', 'Main = B2 from 2026-11-16'], reason: ['កំពុងពិនិត្យ CT របស់ M2', 'CT of M2 under test'], ref: ['កំណត់ហេតុត្រួតពិនិត្យនាឡិកាស្ទង់', 'Meter test record'] },
     { at: '2026-11-10 10:30', user: 'Chanthou', what: ['កែប្រែផែនការ', 'Plan changed'], target: ['LSCR · ផែនការ ២០២៦', 'LSCR · 2026 plan'],
       before: ['1,250,000,000 kWh', '1,250,000,000 kWh'], after: ['1,180,000,000 kWh', '1,180,000,000 kWh'], reason: ['រដូវប្រាំង ទឹកតិច', 'Dry season, low water'], ref: ['BR‑12', 'BR‑12'] },
     { at: '2026-11-07 11:15', user: 'Vanna', what: ['កែប្រែក្រោយផ្ទៀងផ្ទាត់', 'Change after confirming'], target: ['2026-10 · ថាមពលចេញ', '2026-10 · Energy out'],
