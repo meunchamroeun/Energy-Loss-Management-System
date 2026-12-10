@@ -115,8 +115,8 @@ const GenReport = (() => {
     if (v && v[m] !== undefined) return v[m];
     const i = MONTHS.indexOf(m);
     if (i >= 0) return r.m && r.m.length ? r.m[i] : null;   /* null = no value yet */
-    /* after the report (Oct 2026 up to the current month): sample from September, so each month shows figures */
-    if (r.m && r.m.length && DataService.MONTHS.includes(m) && m > MONTHS[MONTHS.length - 1]) {
+    /* after October (Nov 2026 up to the current month): sample from September; October stays entered in ELMS */
+    if (r.m && r.m.length && DataService.MONTHS.includes(m) && m > '2026-10') {
       const last = r.m[MONTHS.length - 1]; if (!last) return 0;
       let h = 2166136261; const k = r.id + m; for (let j = 0; j < k.length; j++) { h ^= k.charCodeAt(j); h = Math.imul(h, 16777619); }
       return Math.round(last * (0.94 + ((h >>> 0) % 1000) / 1000 * 0.12));

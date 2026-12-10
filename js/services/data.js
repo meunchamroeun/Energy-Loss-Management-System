@@ -72,14 +72,14 @@ const DataService = (() => {
      October: consumption not uploaded yet → missing. */
   const DST_PCT = {
     '2026-01': 1.60, '2026-02': -0.40, '2026-03': 4.97, '2026-04': 2.70, '2026-05': 2.40,
-    '2026-06': 2.20, '2026-07': 2.30, '2026-08': 0.01, '2026-09': 3.40, '2026-10': 2.55, '2026-11': 2.35, '2026-12': 2.48,
+    '2026-06': 2.20, '2026-07': 2.30, '2026-08': 0.01, '2026-09': 3.40, '2026-10': null, '2026-11': 2.35, '2026-12': 2.48,
   };
   /* any later month (the list runs to the current month): sample figures so every month shows data */
   MONTHS.forEach(m => { if (A_TRN[m] == null) A_TRN[m] = Math.round(1760e6 * (1 + _noise('a' + m, 0.03)));
     if (m !== '2026-10' && TRN_PCT[m] == null) TRN_PCT[m] = +(2.70 + _noise('t' + m, 0.06)).toFixed(2);
     if (DST_PCT[m] === undefined) DST_PCT[m] = +(2.45 + _noise('d' + m, 0.3)).toFixed(2); });
-  /* the open month: the current month, still being read and checked (alerts, waiting readings) */
-  const OPEN_MONTH = MONTHS[MONTHS.length - 1];
+  /* the month whose sample shows the open-month cases (alerts, waiting readings, billing not uploaded): Oct 2026, as before */
+  const OPEN_MONTH = '2026-10';
   const DST_STUDY_MONTHS = ['2026-03', '2026-08', '2026-09'];
 
   const L1_SHARE   = 40430364 / 47934406; /* share of transmission loss on lines (Oct parts) */
@@ -153,7 +153,7 @@ const DataService = (() => {
   function confirmation(m) {
     const saved = Storage.get('confirm_' + m) || {};
     const idx = MONTHS.indexOf(m);
-    const last = MONTHS.indexOf(latestDataMonth());
+    const last = MONTHS.indexOf(OPEN_MONTH);
     const base = {
       gen: idx < last ? { state: 'confirmed', by: 'role_gen', date: _confirmDate(m, 6) } : { state: 'pending' },
       trn: idx < last ? { state: 'confirmed', by: 'role_trn', date: _confirmDate(m, 12) } : { state: 'pending' },
