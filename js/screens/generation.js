@@ -1042,12 +1042,12 @@ const GenerationScreen = (() => {
     let mrows = [''];
     let drawM = () => {
       const $m = bd.querySelector('#tp-meters'), code = val('plant');
-      const need = val('reason') === 'test_meter', req = need ? ' <span class="req">*</span>' : '';
+      const req = ' <span class="req">*</span>';
       const ms = code ? meterOf(code) : [];
       if (!code) { $m.innerHTML = ''; return; }
       if (!ms.length) { $m.innerHTML = `<div class="form-group"><label class="form-label">${L('នាឡិកាស្ទង់ដែលតេស្ត', 'Meters tested')}${req}</label><div class="muted-sm">${L('រោងចក្រនេះមិនទាន់មាននាឡិកាស្ទង់ភ្ជាប់ទេ៖ ភ្ជាប់ក្នុងទម្រង់រោងចក្រសិន', 'This plant has no mapped meter yet: map it in the plant form first')}</div></div>`; return; }
       mrows = mrows.filter(id => !id || ms.some(x => x.id === id)); if (!mrows.length) mrows = [''];
-      $m.innerHTML = `<div class="form-group"><label class="form-label">${L('នាឡិកាស្ទង់ដែលតេស្ត', 'Meters tested')}${req}${val('reason') === 'test_machine' ? ` <span class="muted-sm">(${L('តេស្តម៉ាស៊ីន៖ មិនបង្ខំ', 'machine test: optional')})</span>` : ''}</label>
+      $m.innerHTML = `<div class="form-group"><label class="form-label">${L('នាឡិកាស្ទង់ដែលតេស្ត', 'Meters tested')}${req}</label>
         <table class="pc-table pr-edit tp-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទី', 'Role')}</th><th></th></tr></thead><tbody>` +
         mrows.map((id, i) => { const x = GenMeter.find(id);
           return `<tr><td><select class="form-input" data-tp-m="${i}"><option value="">—</option>${ms.filter(o => o.id === id || !mrows.includes(o.id)).map(o => `<option value="${o.id}"${o.id === id ? ' selected' : ''}>${UI.esc(GenMeter.label(o))}</option>`).join('')}</select></td>
@@ -1063,10 +1063,10 @@ const GenerationScreen = (() => {
       bd.querySelector('#tp-kwh').innerHTML = r.full && !r.errs.length ? `${L('ថាមពលតេស្ត', 'Test energy')}: <strong>${UI.kwh(r.kwh)} kWh</strong> · ${L('ដកចេញពីថាមពលចេញ', 'taken out of energy out')}` : '';
       return r; };
     const drawR = () => { const plant = _plantByKey(val('plant')), $w = bd.querySelector('#tp-rd-wrap');
-      if (!plant) { $w.hidden = true; rlist = []; return; }
-      /* only the lines of the meters picked for the test; no meter picked → every line of the plant */
+      /* shown only once meters are picked: the Main on the lines of those meters */
       const picked = mrows.filter(Boolean).map(id => GenMeter.find(id)).filter(Boolean), lines = new Set(picked.map(GenMeter.ptKey));
-      rlist = _energyMeters(plant, val('reason') === 'test_meter' ? mrows.filter(Boolean) : []).filter(o => !lines.size || lines.has(GenMeter.ptKey(o.m)));
+      if (!plant || !lines.size) { $w.hidden = true; rlist = []; bd.querySelector('#tp-reads').innerHTML = ''; return; }
+      rlist = _energyMeters(plant, val('reason') === 'test_meter' ? mrows.filter(Boolean) : []).filter(o => lines.has(GenMeter.ptKey(o.m)));
       $w.hidden = false; bd.querySelector('#tp-reads').innerHTML = _readTable(rlist, true, rkeep);
       bd.querySelectorAll('#tp-reads input').forEach(i => i.addEventListener('input', calcR)); calcR(); };
     const drawM0 = drawM; drawM = () => { drawM0(); drawR(); };
@@ -1076,12 +1076,12 @@ const GenerationScreen = (() => {
       const s0 = dt('s'), e0 = dt('e'), e = [];
       if (!val('plant')) e.push(L('ត្រូវជ្រើសរោងចក្រ', 'Choose the plant'));
       if (!val('reason')) e.push(L('ត្រូវជ្រើសមូលហេតុ', 'Choose the reason'));
-      if (val('reason') === 'test_meter' && val('plant') && !mrows.some(Boolean)) e.push(L('ត្រូវជ្រើសនាឡិកាស្ទង់ដែលតេស្តយ៉ាងតិចមួយ', 'Choose at least one meter tested'));
+      if (val('plant') && !mrows.some(Boolean)) e.push(L('ត្រូវជ្រើសនាឡិកាស្ទង់ដែលតេស្តយ៉ាងតិចមួយ', 'Choose at least one meter tested'));
       if (mrows.length > 1 && mrows.some(id => !id)) e.push(L('ជួរនីមួយៗត្រូវជ្រើសនាឡិកាស្ទង់', 'Each row needs a meter'));
       if (!s0 || !e0) e.push(L('ត្រូវបញ្ចូលថ្ងៃ និងម៉ោង ចាប់ផ្តើម និងបញ្ចប់', 'Enter the start and end date and time'));
       else if (e0 <= s0) e.push(L('ពេលបញ្ចប់ត្រូវនៅក្រោយពេលចាប់ផ្តើម', 'The end must be after the start'));
       const rd = calcR();
-      if (val('plant')) { if (!rlist.length) e.push(L('រោងចក្រនេះត្រូវមាននាឡិកាស្ទង់ Main ដើម្បីគណនាថាមពលតេស្ត', 'The plant needs a Main meter to work out the test energy')); else e.push(...rd.errs); }
+      if (val('plant') && mrows.some(Boolean)) { if (!rlist.length) e.push(L('រោងចក្រនេះត្រូវមាននាឡិកាស្ទង់ Main ដើម្បីគណនាថាមពលតេស្ត', 'The plant needs a Main meter to work out the test energy')); else e.push(...rd.errs); }
       if (!e.length && rd.kwh < 0) e.push(L('ថាមពលតេស្តតិចជាង 0៖ សូមពិនិត្យអំណាន', 'Test energy is below 0: check the readings'));
       if (e.length) { bd.querySelector('#tp-err').innerHTML = _msg(e, 'err'); return; }
       const extra = Storage.get('test_extra') || [];
