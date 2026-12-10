@@ -996,11 +996,13 @@ const GenerationScreen = (() => {
   }
   function _readTable(list, two, keep) {
     if (!list.length) return `<div class="muted-sm">${L('រោងចក្រនេះមិនទាន់មាននាឡិកាស្ទង់ Main ក្នុង ELMS ទេ', 'This plant has no Main meter in ELMS yet')}</div>`;
-    const step = x => x.dec ? '0.' + '0'.repeat(x.dec - 1) + '1' : '1';
+    const step = x => 10 ** -(Number(x.dec) || 0);
     const rows = list.flatMap(o => _allCodes(o.m).map(c => { const k = o.m.id + '|' + c, r = GenConf.reg(c), v = (keep || {})[k] || {};
-      return `<tr><td>${UI.esc(o.m.serial)} <span class="muted-sm">· ${o.m.line ? UI.esc(o.m.line) + ' · ' : ''}${o.m.role}${o.viaBackup ? ' · ' + L('ជំនួស Main កំពុងតេស្ត', 'instead of the Main under test') : ''}${o.noBackup ? ' · ' + L('គ្មាន Backup', 'no Backup') : ''}</span></td>
+      const max = two ? null : GenMeter.rollover(o.m.digits, o.m.dec);
+      const meterSettings = two ? '' : `<div class="muted-sm">${L('មេគុណ', 'Multiplier')} ×${UI.esc(o.m.mult || 1)} · ${L('ខ្ទង់អំណាន', 'Reading digits')} ${UI.esc(o.m.digits || '—')} · ${L('ខ្ទង់ទសភាគ', 'Decimals')} ${UI.esc(o.m.dec || 0)}</div>`;
+      return `<tr><td>${UI.esc(o.m.serial)} <span class="muted-sm">· ${o.m.line ? UI.esc(o.m.line) + ' · ' : ''}${o.m.role}${o.viaBackup ? ' · ' + L('ជំនួស Main កំពុងតេស្ត', 'instead of the Main under test') : ''}${o.noBackup ? ' · ' + L('គ្មាន Backup', 'no Backup') : ''}</span>${meterSettings}</td>
         <td>${UI.esc(c)}${r && r.note ? ` <span class="muted-sm">${UI.esc(r.note)}</span>` : ''}</td>
-        <td><input class="form-input" type="number" min="0" step="${step(o.m)}" data-rd-a="${k}" value="${v.a === undefined ? '' : v.a}"></td>
+        <td><input class="form-input" type="number" min="0" step="${step(o.m)}"${max === null ? '' : ` max="${max}"`} data-rd-a="${k}" value="${v.a === undefined ? '' : v.a}"></td>
         ${two ? `<td><input class="form-input" type="number" min="0" step="${step(o.m)}" data-rd-b="${k}" value="${v.b === undefined ? '' : v.b}"></td><td class="num" data-rd-e="${k}">—</td><td class="muted-sm">${_unitOf(c) === 'kVar' ? 'kVarh' : 'kWh'}</td>` : ''}</tr>`; }));
     return `<table class="pc-table pr-edit rd-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('លេខកូដស្រង់អំណាន', 'Reading code')}</th>
       <th>${two ? L('អំណានពេលចាប់ផ្តើម', 'Reading at start') : L('អំណាននៅថ្ងៃ COD', 'Reading on the COD day')} <span class="req">*</span></th>
@@ -1015,6 +1017,16 @@ const GenerationScreen = (() => {
       vals[k] = two ? { a, b } : { a };
       const lim = GenMeter.rollover(o.m.digits, o.m.dec);
       if (a === '' || (two && b === '')) { full = false; return; }
+      if (!two) {
+        const [whole, fraction = ''] = a.split('.');
+        const digits = Number(o.m.digits), decimals = Number(o.m.dec) || 0;
+        let error = '';
+        if (!/^\d+(?:\.\d+)?$/.test(a) || !Number.isFinite(+a)) error = L('អំណានត្រូវជាលេខមិនអវិជ្ជមាន', 'Enter a non-negative reading');
+        else if (digits > 0 && whole.length > digits) error = L('ខ្ទង់អំណានអតិបរមា ', 'Maximum reading digits: ') + digits;
+        else if (fraction.length > decimals) error = L('ខ្ទង់ទសភាគអតិបរមា ', 'Maximum decimal places: ') + decimals;
+        if (error) errs.push(o.m.serial + ' · ' + c + '៖ ' + error);
+        return;
+      }
       if (+a < 0 || (two && +b < 0) || (lim !== null && (+a > lim || (two && +b > lim)))) { errs.push(o.m.serial + ' · ' + c + '៖ ' + L('អំណានលើសខ្ទង់អំណាន', 'reading beyond the reading digits')); return; }
       if (two) { let d = +b - +a; if (d < 0 && lim !== null) d += lim + Math.pow(10, -(o.m.dec || 0)); const q = d * (o.m.mult || 1), e = _unitOf(c) === 'kVar' ? q : q * _codeSign(c); (byMeter[o.m.id] = byMeter[o.m.id] || {})[c] = Math.round(q); if (o.forA) { if (_unitOf(c) === 'kVar') kvar[c] = (kvar[c] || 0) + q; else if (_codeSign(c) > 0) { exp += q; hasExp = true; } else imp += q; }
         const td = root.querySelector(`[data-rd-e="${k}"]`); if (td) { td.textContent = UI.num(q, 0); td.title = `(${b} − ${a}) × ${o.m.mult || 1}`; } }
