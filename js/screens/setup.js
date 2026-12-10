@@ -587,14 +587,17 @@ const SetupScreen = (() => {
     };
     const inp = (t, f, w) => t[f] === undefined ? '<span class="muted-sm">—</span>' : `<input class="form-input th-in" type="number" step="any" data-k="${t.key}" data-f="${f}" value="${t[f]}" style="width:${w}px" data-need="thresh:${t.dept}">`;
     const DS = AlertService.depts();
-    const cards = (DS.length ? DS : ['gen', 'trn', 'dst']).map(d => UI.card({ title: DS.length === 1 ? i18n.t('pg_setup_thresh') + ' · ' + UI.deptLabel(d) : UI.deptLabel(d),
-      body: UI.table([{ label: i18n.t('th_alert') }, { label: i18n.t('th_pct') }, { label: i18n.t('th_kwh') }, { label: i18n.t('th_days') }, { label: i18n.t('th_to') }, { label: i18n.t('th_ch') }, { label: i18n.t('lk_since') }, { label: i18n.t('th_now'), align: 'r' }, { label: '' }],
-        T.filter(t => t.dept === d).map(t => [`<strong>${i18n.t(t.alert)}</strong>`, inp(t, 'pct', 76), inp(t, 'kwh', 100), inp(t, 'days', 64), i18n.t(t.to), `<span class="muted-sm">${i18n.t(t.ch)}</span>`,
+    /* a column shows only when an alert of that department uses it (Generation has no minimum kWh) */
+    const cards = (DS.length ? DS : ['gen', 'trn', 'dst']).map(d => { const TT = T.filter(t => t.dept === d), has = f => TT.some(t => t[f] !== undefined);
+      const keep = [true, has('pct'), has('kwh'), has('days'), true, true, true, true, true], pick = a => a.filter((_, i) => keep[i]);
+      return UI.card({ title: DS.length === 1 ? i18n.t('pg_setup_thresh') + ' · ' + UI.deptLabel(d) : UI.deptLabel(d),
+      body: UI.table(pick([{ label: i18n.t('th_alert') }, { label: i18n.t('th_pct') }, { label: i18n.t('th_kwh') }, { label: i18n.t('th_days') }, { label: i18n.t('th_to') }, { label: i18n.t('th_ch') }, { label: i18n.t('lk_since') }, { label: i18n.t('th_now'), align: 'r' }, { label: '' }]),
+        TT.map(t => pick([`<strong>${i18n.t(t.alert)}</strong>`, inp(t, 'pct', 76), inp(t, 'kwh', 100), inp(t, 'days', 64), i18n.t(t.to), `<span class="muted-sm">${i18n.t(t.ch)}</span>`,
           `<input class="form-input th-in" type="date" data-k="${t.key}" data-f="since" value="${t.since}" style="width:140px" data-need="thresh:${t.dept}">`,
-          now[t.key] ? `<span class="badge badge-warning">${now[t.key]}</span>` : '<span class="muted-sm">0</span>', `<button class="btn btn-ghost btn-sm" data-sv="${t.key}" data-need="thresh:${t.dept}">${i18n.t('save')}</button>`])),
-      cls: 'mb-md' })).join('');
+          now[t.key] ? `<span class="badge badge-warning">${now[t.key]}</span>` : '<span class="muted-sm">0</span>', `<button class="btn btn-ghost btn-sm" data-sv="${t.key}" data-need="thresh:${t.dept}">${i18n.t('save')}</button>`]))),
+      cls: 'mb-md' }); }).join('');
     return {
-      html: `<div class="note-box mb-md">${i18n.t('th_rule')}</div>` + cards,
+      html: `<div class="note-box mb-md">${DS.length === 1 && DS[0] === 'gen' ? L('Main ធៀប Backup ជូនដំណឹងពេលភាពខុសគ្នាលើសកម្រិត % (0.4%)។ អំណានបាត់ជូនដំណឹងក្រោយចំនួនថ្ងៃដែលកំណត់។ តម្លៃថ្មីអនុវត្តចាប់ពីថ្ងៃកំណត់។', 'Main vs Backup alerts when the difference is over the % limit (0.4%). Missing reading alerts after the set number of days. A new value applies from its date.') : i18n.t('th_rule')}</div>` + cards,
       bind($c) {
         $c.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => {
           const k = b.dataset.sv, v = {};
