@@ -62,7 +62,7 @@ i18n.add({
 
 const GenerationScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
-  let _mbFilter = 'alerts';
+  let _mbFilter = 'all';
   let _cmp = { pid: '', main: '', backup: '', reg: '', done: [] };   /* Main vs Backup: compare two meters of one plant */
 
   function _tabs() { return Sidebar.groupItems('gen'); }
@@ -615,8 +615,9 @@ const GenerationScreen = (() => {
   }
 
   /* ── Compare Main and Backup (view only) ── */
-  function _swapModal(pid0) {
+  function _swapModal(pid0, includePractice = false) {
     const mo = DataService.getMonth();
+    const period = DataService.mainBackupPeriod(mo, includePractice);
     const pts = pid => { const ms0 = GenMeter.byPlant(pid).filter(m => m.point); return [...new Set(ms0.map(GenMeter.ptKey))].filter(k => { const at = ms0.filter(m => GenMeter.ptKey(m) === k); return at.some(m => m.role === 'Main') && at.some(m => m.role === 'Backup'); }); };
     const plants = GenReport.rows().filter(p => pts(p.id).length);
     if (!plants.length) { Toast.show(L('គ្មានរោងចក្រដែលមានទាំង Main និង Backup ក្នុង ELMS៖ ភ្ជាប់នាឡិកាស្ទង់ក្នុងទម្រង់រោងចក្រសិន', 'No plant has both a Main and a Backup in ELMS: map the meters in the plant form first'), 'info'); return; }
@@ -652,13 +653,13 @@ const GenerationScreen = (() => {
         const unit = GenConf.reg(c)?.unit === 'kVar' ? 'kVarh' : 'kWh';
         const lines = sel.filter(m => (m.regs || []).includes(c)).map(m => {
           const cur = ms.find(x => GenMeter.ptKey(x) === GenMeter.ptKey(m) && x.role === 'Main' && (x.regs || []).includes(c));
-          const f = cur && m.id !== cur.id ? DataService.compareMainBackup(mo, cur, m, c) : null;
-          const own = cur && m.id === cur.id ? (ms.find(x => GenMeter.ptKey(x) === GenMeter.ptKey(m) && x.role === 'Backup' && (x.regs || []).includes(c)) || null) : null, fo = own ? DataService.compareMainBackup(mo, cur, own, c) : null;
+          const f = cur && m.id !== cur.id ? DataService.compareMainBackup(mo, cur, m, c, period) : null;
+          const own = cur && m.id === cur.id ? (ms.find(x => GenMeter.ptKey(x) === GenMeter.ptKey(m) && x.role === 'Backup' && (x.regs || []).includes(c)) || null) : null, fo = own ? DataService.compareMainBackup(mo, cur, own, c, period) : null;
           const val = f ? UI.kwh(f.backup) : fo ? UI.kwh(fo.main) : '—';
           const vs = f
             ? `${f.testOut ? `<span class="badge badge-info">${L('ដកថាមពលតេស្ត', 'Test energy excluded')}</span> ` : ''}<span class="${f.over ? 'err-txt' : ''}">${f.diff === null ? '—' : UI.num(f.diff, 2) + '%'}</span> <span class="badge badge-${f.over ? 'error' : 'success'}">${f.over ? '>' : '≤'} ${f.limit}%</span>`
             : fo ? 'Main' : `<span class="muted-sm">${L('រង់ចាំអំណាន', 'Waiting for readings')}</span>`;
-          return `<tr><td><strong>${UI.esc(m.serial)}</strong> · ${UI.esc(m.brand || '')}</td><td class="muted-sm">${GenMeter.pointName(GenMeter.ptKey(m))}</td><td>${m.role}</td><td class="ta-r num">${val}</td><td class="ta-r">${vs}</td></tr>`;
+          return `<tr><td><strong>${UI.esc(m.serial)}</strong> · ${UI.esc(m.brand || '')}</td><td class="muted-sm">${GenMeter.pointName(GenMeter.ptKey(m))}</td><td>${m.role}</td><td class="ta-r num">${val}${(f || fo)?.practice ? ` <span class="muted-sm">${L('អំណានសាកល្បង', 'Practice reading')}</span>` : ''}</td><td class="ta-r">${vs}</td></tr>`;
         }).join('');
         return `<div class="sw-card"><div class="sw-card-h">${UI.esc(GenConf.regLabel(c))}</div><table class="pc-table sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទីបច្ចុប្បន្ន', 'Role now')}</th><th class="ta-r">${unit}</th><th class="ta-r">${L('ខុសពី Main %', 'vs Main %')}</th></tr></thead><tbody>${lines}</tbody></table></div>`;
       };
@@ -847,7 +848,7 @@ const GenerationScreen = (() => {
   }
   function _mainBackup() {
     const m = DataService.getMonth();
-    const all = DataService.mainBackup(m);
+    const all = DataService.mainBackup(m, true);
     const limit = SetupData.thresholds().find(t => t.key === 'gen_mb').pct;
     const list = _mbFilter === 'open' ? all.filter(r => r.state === 'mb_state_open') : _mbFilter === 'alerts' ? all.filter(r => r.raise) : all;
     const open = all.filter(r => r.state === 'mb_state_open').length;
@@ -865,11 +866,11 @@ const GenerationScreen = (() => {
       cells: [
         r.plantName ? `<strong>${UI.esc(r.plantName)}</strong>` : _pname(r.plant),
         UI.esc(r.pair) + (r.line ? `<div class="muted-sm">${UI.esc(r.line)}</div>` : ''), r.reg,
-        UI.status(r.status),
+        r.practice ? `<span class="badge badge-neutral">${L('អំណានសាកល្បង', 'Practice readings')}</span>` : UI.status(r.status),
         energy(r.main, r), energy(r.backup, r),
         `<span class="${r.over ? 'err-txt' : ''}">${r.diff == null ? '—' : UI.num(r.diff, 2) + '%'}</span>`, energy(r.gap, r),
         stBadge(r) + (r.reason ? `<div class="muted-sm">${UI.esc(r.reason)}</div>` : ''),
-        r.state === 'mb_state_open' ? `<button class="btn btn-ghost btn-sm" data-ack="${UI.esc(r.key)}" data-need="enter:gen">${i18n.t('mb_ack_btn')}</button>` : '',
+        !r.practice && r.state === 'mb_state_open' ? `<button class="btn btn-ghost btn-sm" data-ack="${UI.esc(r.key)}" data-need="enter:gen">${i18n.t('mb_ack_btn')}</button>` : '',
       ],
     }));
     return {
@@ -896,7 +897,7 @@ const GenerationScreen = (() => {
           cls: 'mb-md',
         }),
       bind($c) {
-        const sb = $c.querySelector('#mb-swap'); if (sb) sb.onclick = () => _swapModal('');
+        const sb = $c.querySelector('#mb-swap'); if (sb) sb.onclick = () => _swapModal('', true);
         $c.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { _mbFilter = b.dataset.f; Router.reload(); });
         $c.querySelectorAll('[data-ack]').forEach(b => b.onclick = () => UI.prompt({
           title: i18n.t('mb_ack_btn') + ' · ' + b.dataset.ack,

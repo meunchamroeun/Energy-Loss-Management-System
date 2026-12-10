@@ -289,12 +289,19 @@ const DataService = (() => {
       terms: [['Export', 'CEL2‑M1 · 2.8.0', 1], ['Import', 'CEL2‑M1 · 1.8.0', 1], ['Auxiliary', 'CEL2‑AUX · 1.8.0', 1]] },
   ];
 
-  function compareMainBackup(m, mainMeter, backupMeter, reg, period = SetupData.recordedReadingPeriod(m), tests = Storage.get('test_extra') || []) {
-    const reading = meter => {
-      const key = 'gen|m|' + meter.id + (meter.regs[0] === reg ? '' : '|' + reg);
-      return SetupData.recordedMeterEnergy(period, key, meter, reg, Number(meter.mult) || 1);
-    };
-    const mainRecord = reading(mainMeter), backupRecord = reading(backupMeter);
+  function mainBackupPeriod(m, includePractice = false) {
+    const period = SetupData.recordedReadingPeriod(m);
+    const practice = includePractice && Storage.get('gen_mb_practice_' + m);
+    return practice ? { ...period, practice: { ...practice, month: m } } : period;
+  }
+
+  function compareMainBackup(m, mainMeter, backupMeter, reg, period = mainBackupPeriod(m), tests = Storage.get('test_extra') || []) {
+    const key = meter => 'gen|m|' + meter.id + (meter.regs[0] === reg ? '' : '|' + reg);
+    const mainKey = key(mainMeter), backupKey = key(backupMeter);
+    const practice = period.practice && !period.current[mainKey] && !period.current[backupKey];
+    const readings = practice ? period.practice : period;
+    const mainRecord = SetupData.recordedMeterEnergy(readings, mainKey, mainMeter, reg, Number(mainMeter.mult) || 1);
+    const backupRecord = SetupData.recordedMeterEnergy(readings, backupKey, backupMeter, reg, Number(backupMeter.mult) || 1);
     if (!mainRecord || !backupRecord || mainRecord.start !== backupRecord.start || mainRecord.end !== backupRecord.end) return null;
 
     const testEnergy = meter => tests.reduce((total, test) => {
@@ -308,12 +315,12 @@ const DataService = (() => {
     const diff = main ? (main - backup) / main * 100 : backup === 0 ? 0 : null;
     return {
       main, backup, diff, gap: Math.abs(main - backup), over: diff === null || Math.abs(diff) > limit, limit,
-      testOut: mainTest + backupTest,
+      testOut: mainTest + backupTest, practice: !!practice,
     };
   }
 
-  function mainBackup(m) {
-    const period = SetupData.recordedReadingPeriod(m);
+  function mainBackup(m, includePractice = false) {
+    const period = mainBackupPeriod(m, includePractice);
     const tests = Storage.get('test_extra') || [];
     const acked = Storage.get('mb_ack_' + m) || {};
     const mapped = GenMeter.list().filter(meter => meter.point && meter.plantId);
@@ -331,7 +338,7 @@ const DataService = (() => {
           if ([mainInstall, backupInstall].some(date => date && date.slice(0, 7) > m)) continue;
           const figures = compareMainBackup(m, main, backup, reg, period, tests);
           const key = ['mapped', plant.id, main.id, backup.id, reg].join('|');
-          const reason = figures?.over ? acked[key] || '' : '';
+          const reason = figures?.over && !figures.practice ? acked[key] || '' : '';
           const state = !figures ? 'pending' : figures.over ? (reason ? 'mb_state_ack' : 'mb_state_open') : 'mb_state_ok';
           rows.push({
             main: null, backup: null, diff: null, gap: null, over: false, ...figures,
@@ -382,7 +389,7 @@ const DataService = (() => {
     balance, ytd, TRN_OCT_PARTS, TRN_OCT_LETTER_TOTAL, PILOT_LEVELS,
     DEPTS,
     GEN_INVENTORY, GEN_TOTALS, GEN_OFFLINE_METERS, PLANTS, IMPORT_SOURCES, statusPeriods, statusAt, addStatus, genEnergy, TEST_PERIODS, COD_TARIFF, FORMULAS,
-    mainBackup, compareMainBackup, ackMainBackup,
+    mainBackup, mainBackupPeriod, compareMainBackup, ackMainBackup,
     alerts, alertCount, COVERAGE, logAudit,
   };
 })();
