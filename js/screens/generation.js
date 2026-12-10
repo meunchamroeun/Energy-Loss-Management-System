@@ -1064,7 +1064,9 @@ const GenerationScreen = (() => {
       return r; };
     const drawR = () => { const plant = _plantByKey(val('plant')), $w = bd.querySelector('#tp-rd-wrap');
       if (!plant) { $w.hidden = true; rlist = []; return; }
-      rlist = _energyMeters(plant, val('reason') === 'test_meter' ? mrows.filter(Boolean) : []);
+      /* only the lines of the meters picked for the test; no meter picked → every line of the plant */
+      const picked = mrows.filter(Boolean).map(id => GenMeter.find(id)).filter(Boolean), lines = new Set(picked.map(GenMeter.ptKey));
+      rlist = _energyMeters(plant, val('reason') === 'test_meter' ? mrows.filter(Boolean) : []).filter(o => !lines.size || lines.has(GenMeter.ptKey(o.m)));
       $w.hidden = false; bd.querySelector('#tp-reads').innerHTML = _readTable(rlist, true, rkeep);
       bd.querySelectorAll('#tp-reads input').forEach(i => i.addEventListener('input', calcR)); calcR(); };
     const drawM0 = drawM; drawM = () => { drawM0(); drawR(); };
