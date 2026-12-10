@@ -1001,10 +1001,10 @@ const GenerationScreen = (() => {
       const decimals = Number(o.m.dec) || 0;
       const placeholder = '0'.repeat(Number(o.m.digits) || 1) + (decimals ? '.' + '0'.repeat(decimals) : '');
       const readingAttributes = two ? `type="number" min="0" step="${step(o.m)}"`
-        : `type="text" inputmode="${decimals ? 'decimal' : 'numeric'}" placeholder="${placeholder}"`;
+        : `type="text" inputmode="${decimals ? 'decimal' : 'numeric'}" placeholder="${placeholder}" aria-describedby="cod-reading-error-${UI.esc(k)}"`;
       return `<tr><td>${UI.esc(o.m.serial)} <span class="muted-sm">· ${o.m.line ? UI.esc(o.m.line) + ' · ' : ''}${o.m.role}${o.viaBackup ? ' · ' + L('ជំនួស Main កំពុងតេស្ត', 'instead of the Main under test') : ''}${o.noBackup ? ' · ' + L('គ្មាន Backup', 'no Backup') : ''}</span></td>
         <td>${UI.esc(c)}${r && r.note ? ` <span class="muted-sm">${UI.esc(r.note)}</span>` : ''}</td>
-        <td><input class="form-input" ${readingAttributes} data-rd-a="${k}" value="${v.a === undefined ? '' : v.a}"></td>
+        <td><input class="form-input" ${readingAttributes} data-rd-a="${k}" value="${v.a === undefined ? '' : v.a}">${two ? '' : `<div class="err-txt muted-sm" id="cod-reading-error-${UI.esc(k)}" role="status"></div>`}</td>
         ${two ? `<td><input class="form-input" type="number" min="0" step="${step(o.m)}" data-rd-b="${k}" value="${v.b === undefined ? '' : v.b}"></td><td class="num" data-rd-e="${k}">—</td><td class="muted-sm">${_unitOf(c) === 'kVar' ? 'kVarh' : 'kWh'}</td>` : ''}</tr>`; }));
     return `<table class="pc-table pr-edit rd-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('លេខកូដស្រង់អំណាន', 'Reading code')}</th>
       <th>${two ? L('អំណានពេលចាប់ផ្តើម', 'Reading at start') : L('អំណាននៅថ្ងៃ COD', 'Reading on the COD day')} <span class="req">*</span></th>
@@ -1024,16 +1024,28 @@ const GenerationScreen = (() => {
   }
 
   function _limitCodReading(input, meter) {
+    const feedback = input.nextElementSibling;
     let previous = input.value;
     let selection = [previous.length, previous.length];
+    const showError = message => {
+      feedback.textContent = message;
+      input.setCustomValidity(message);
+      input.classList.toggle('is-invalid', !!message);
+      input.setAttribute('aria-invalid', String(!!message));
+    };
     input.addEventListener('beforeinput', () => { selection = [input.selectionStart, input.selectionEnd]; });
     input.addEventListener('input', () => {
-      if (input.value && _codReadingError(input.value, meter, true)) {
+      const error = input.value ? _codReadingError(input.value, meter, true) : '';
+      if (error) {
         input.value = previous;
         input.setSelectionRange(...selection);
       } else {
         previous = input.value;
       }
+      showError(error);
+    });
+    input.addEventListener('blur', () => {
+      if (input.value && !input.validity.customError) showError(_codReadingError(input.value, meter));
     });
   }
 
@@ -1045,6 +1057,10 @@ const GenerationScreen = (() => {
       const a = ia ? ia.value.trim() : '', b = ib ? ib.value.trim() : '';
       vals[k] = two ? { a, b } : { a };
       const lim = GenMeter.rollover(o.m.digits, o.m.dec);
+      if (!two && ia?.validity.customError) {
+        errs.push(o.m.serial + ' · ' + c + '៖ ' + ia.validationMessage);
+        return;
+      }
       if (a === '' || (two && b === '')) { full = false; return; }
       if (!two) {
         const error = _codReadingError(a, o.m);
