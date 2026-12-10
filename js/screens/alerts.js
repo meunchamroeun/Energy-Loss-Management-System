@@ -8,7 +8,6 @@
 
 i18n.add({
   al_sub:        { en: 'Alerts of all departments by the limits in Configuration › Thresholds, ranked by kWh', km: 'ការជូនដំណឹងនៃគ្រប់នាយកដ្ឋាន តាមកម្រិតក្នុង ការកំណត់ › កម្រិតជូនដំណឹង តម្រៀបតាម kWh' },
-  al_example: { en: 'Sample alert', km: 'ការជូនដំណឹងគំរូ' },
   al_total:      { en: 'All alerts',            km: 'ការជូនដំណឹងទាំងអស់' },
   al_prog:       { en: 'In progress',           km: 'កំពុងដោះស្រាយ' },
   al_sev_critical: { en: 'Critical',            km: 'ធ្ងន់ធ្ងរ' },
@@ -82,7 +81,7 @@ const AlertsScreen = (() => {
     const D = AlertService.depts();
     if (_dept !== 'all' && !D.includes(_dept)) _dept = 'all';
     if (D.length === 1) _dept = D[0];
-    const all = AlertService.list(m, true);
+    const all = AlertService.list(m);
     const inDept = all.filter(a => _dept === 'all' || a.dept === _dept);
     const shown = inDept.filter(a => _st === 'all' || AlertService.group(a.state) === _st);
     const cnt = g => inDept.filter(a => AlertService.group(a.state) === g).length;

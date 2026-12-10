@@ -4,7 +4,7 @@
    (Monitoring › Alerts, the sidebar badge and the bell).
 
    Limits come from Configuration › Thresholds (SetupData.thresholds()).
-   Sources: completed comparisons of recorded Generation and Transmission meter readings.
+   Sources: recorded meter comparisons and labelled prototype alerts.
 
    Status flow:
      new → ack (reason) → sent (Distribution only) → inspected (finding) → closed
@@ -16,6 +16,7 @@
    ═══════════════════════════════════════════════════════════ */
 
 i18n.add({
+  al_example:      { en: 'Sample alert',          km: 'ការជូនដំណឹងគំរូ' },
   al_st_new:       { en: 'New',                   km: 'ថ្មី' },
   al_st_ack:       { en: 'Acknowledged',          km: 'បានទទួលស្គាល់' },
   al_st_sent:      { en: 'Sent to province',      km: 'បានផ្ញើទៅខេត្ត' },
@@ -74,7 +75,7 @@ const AlertService = (() => {
   }
 
   /* ── Collect the alerts of a month ── */
-  function collect(m, includeExamples = false) {
+  function collect(m, includeExamples = true) {
     const out = [];
 
     DataService.mainBackup(m).filter(r => r.raise).forEach(r => {
@@ -163,7 +164,7 @@ const AlertService = (() => {
     return inCharge(a) ? nx : null;
   }
 
-  function list(m, includeExamples = false) { return collect(m, includeExamples).filter(visible); }
+  function list(m) { return collect(m).filter(visible); }
   function openCount(m) { return list(m).filter(a => a.state !== 'closed').length; }
   function isClosed(key) { const s = (Storage.get(KEY) || {})[key]; return !!(s && s.st === 'closed'); }
 

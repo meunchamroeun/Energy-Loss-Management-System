@@ -151,7 +151,7 @@ const DashboardScreen = (() => {
     if (!alerts.length) return `<div class="db-rail-ok">${UI.icon('check-circle')} ${L('គ្មានអ្វីត្រូវយកចិត្តទុកដាក់', 'Nothing needs attention')}</div>`;
     return `<div class="db-rail">${alerts.slice(0, 5).map((a, i) => `
       <div class="db-rail-row" style="--i:${i}"><span class="db-rail-dot bad"></span>
-        <div class="db-rail-body"><div class="db-rail-where">${UI.esc(a.where)}</div><div class="db-rail-meta">${UI.deptChip(a.dept)} ${i18n.t(a.type)}</div></div>
+        <div class="db-rail-body"><div class="db-rail-where">${UI.esc(a.where)}</div><div class="db-rail-meta">${UI.deptChip(a.dept)} ${i18n.t(a.type)}${a.example ? ' · ' + i18n.t('al_example') : ''}</div></div>
         <div class="db-rail-val">${a.pct === null ? '' : UI.num(a.pct, 2) + '%'}<div class="db-rail-kwh">${a.kwh === null ? '' : UI.num(a.kwh) + ' ' + (a.unit || 'kWh')}</div></div></div>`).join('')}
       ${Access.canRoute('/dst/alerts') ? `<div class="card-action db-rail-more" data-go="/dst/alerts">${i18n.t('details')} →</div>` : ''}</div>`;
   }
