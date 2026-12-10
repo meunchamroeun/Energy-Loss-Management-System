@@ -10,7 +10,7 @@ const DashboardScreen = (() => {
   i18n.add({
     db_total:      { en: 'Total loss',                     km: 'Loss សរុប' },
     db_total_meta: { en: 'All loss ÷ energy out of plants', km: 'Loss ទាំងអស់ ÷ ថាមពលចេញពីរោងចក្រ' },
-    db_gwh_lost:   { en: 'GWh lost',                       km: 'GWh បាត់បង់' },
+    db_gwh_lost:   { en: 'MWh lost',                       km: 'MWh បាត់បង់' },
     db_vs_plan:    { en: 'vs {{p}} plan',                  km: 'ធៀបផែនការ {{p}}' },
     db_on_plan:    { en: 'Within plan',                    km: 'ក្នុងផែនការ' },
     db_over_plan:  { en: 'Above plan',                     km: 'លើសផែនការ' },
@@ -100,7 +100,7 @@ const DashboardScreen = (() => {
   /* EDC distribution loss plan from System Configuration › Plans (5.60% unless changed) */
   const PLAN_V = () => SetupData.plans().edc;
   const PLAN_TXT = () => PLAN_V().toFixed(2) + '%';
-  const G = v => v === null ? UI.noData() : UI.num(v / 1e6, 2);
+  const G = v => v === null ? UI.noData() : UI.num(v / 1e3, 2);
   const period = t => t.n > 1 ? i18n.t('dash_ytd', { m: UI.monthLabel(DataService.getMonth(), true) }) : UI.monthLabel(DataService.getMonth());
   /* ── motion: on unless the user or the OS asks for less ── */
   const _reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -135,8 +135,8 @@ const DashboardScreen = (() => {
       ${o.spark || ''}${o.bar !== undefined ? `<div class="db-kpi-bar"><i style="width:${Math.min(100, o.bar)}%"></i>${o.mark !== undefined ? `<b style="left:${o.mark}%"></b>` : ''}</div>` : ''}
     </div>`;
     return [
-      card(0, { key: 'A', label: L('ថាមពលចេញពីរោងចក្រ', 'Energy out of plants'), color: '#4F46E5', value: t.A / 1e6, dec: 1, unit: 'GWh', sub: delta(cur.A / 1e6, prev && prev.A / 1e6, 'GWh', 'up'), spark: _spark(bs.map(x => x.A), 'gen') }),
-      card(1, { key: 'B', label: L('ថាមពលទទួលនៅអនុស្ថានីយ៍', 'Received at substations'), color: '#0891B2', value: t.B / 1e6, dec: 1, unit: 'GWh', sub: delta(cur.B / 1e6, prev && prev.B / 1e6, 'GWh', 'up'), spark: _spark(bs.map(x => x.B), 'trn') }),
+      card(0, { key: 'A', label: L('ថាមពលចេញពីរោងចក្រ', 'Energy out of plants'), color: '#4F46E5', value: t.A / 1e3, dec: 1, unit: 'MWh', sub: delta(cur.A / 1e3, prev && prev.A / 1e3, 'MWh', 'up'), spark: _spark(bs.map(x => x.A), 'gen') }),
+      card(1, { key: 'B', label: L('ថាមពលទទួលនៅអនុស្ថានីយ៍', 'Received at substations'), color: '#0891B2', value: t.B / 1e3, dec: 1, unit: 'MWh', sub: delta(cur.B / 1e3, prev && prev.B / 1e3, 'MWh', 'up'), spark: _spark(bs.map(x => x.B), 'trn') }),
       card(2, { key: 'tot', label: i18n.t('db_total'), color: '#64748B', value: t.totPct, dec: 2, unit: '%', sub: t.totPct === null ? i18n.t('db_no_dst') : delta(cur.dst.pct === null ? null : (cur.trn.kwh + cur.dst.kwh) / cur.A * 100, prev && prev.dst.pct !== null ? (prev.trn.kwh + prev.dst.kwh) / prev.A * 100 : null, '%', 'down'), spark: _spark(bs.map(x => x.dst.pct === null ? null : (x.trn.kwh + x.dst.kwh) / x.A * 100), 'neutral') }),
       card(3, { key: 'dst', label: i18n.t('dash_kpi_dst'), color: '#0D9488', value: t.dstPct, dec: 2, unit: '%', tone: over ? 'bad' : '',
         badge: t.dstPct === null ? '' : `<span class="db-kpi-badge ${over ? 'bad' : 'ok'}">${over ? i18n.t('db_over_plan') : i18n.t('db_on_plan')}</span>`,
@@ -208,23 +208,23 @@ const DashboardScreen = (() => {
         ${dept ? `<div class="flow-dept">${dept}</div>` : ''}
       </div>`;
     const dstMissing = b.dst.pct === null;
-    const lossTxt = (pct, kwh) => pct === null ? UI.noData() : `${UI.num(pct, 2)}% · ${UI.gwh(kwh, 2)} GWh`;
+    const lossTxt = (pct, kwh) => pct === null ? UI.noData() : `${UI.num(pct, 2)}% · ${UI.mwh(kwh, 2)} MWh`;
 
     return `<div class="flow">
-      ${node('node_a', UI.gwh(b.aTrn) + ' GWh', L('ទៅបណ្តាញបញ្ជូន', 'into transmission'), 'flow-gen')}
+      ${node('node_a', UI.mwh(b.aTrn) + ' MWh', L('ទៅបណ្តាញបញ្ជូន', 'into transmission'), 'flow-gen')}
       ${arrow(i18n.t('nm_l1'), lossTxt(b.l1.pct, b.l1.kwh), UI.status(b.l1.status), i18n.t('role_trn'))}
-      ${node('node_b', UI.gwh(b.B) + ' GWh', '', 'flow-trn')}
+      ${node('node_b', UI.mwh(b.B) + ' MWh', '', 'flow-trn')}
       ${arrow(i18n.t('nm_l2'), lossTxt(b.l2.pct, b.l2.kwh), UI.status(b.l2.status), i18n.t('role_trn'))}
       <div class="flow-split">
-        ${node('node_cd', UI.gwh(b.CD) + ' GWh', L('ស្រង់លេខថ្ងៃទី ២៧', 'read on day 27'), 'flow-dst flow-small')}
-        ${node('node_e', UI.gwh(b.E) + ' GWh', L('ប្រគល់ទៅចែកចាយ', 'handed to Distribution'), 'flow-dst')}
+        ${node('node_cd', UI.mwh(b.CD) + ' MWh', L('ស្រង់លេខថ្ងៃទី ២៧', 'read on day 27'), 'flow-dst flow-small')}
+        ${node('node_e', UI.mwh(b.E) + ' MWh', L('ប្រគល់ទៅចែកចាយ', 'handed to Distribution'), 'flow-dst')}
       </div>
       ${arrow(i18n.t('dash_kpi_dst'), lossTxt(b.dst.pct, b.dst.kwh), UI.status(b.dst.status), i18n.t('role_dst'))}
-      ${node('node_cust', dstMissing ? UI.noData() : UI.gwh(b.dst.sold) + ' GWh', L('ថាមពលប្រើប្រាស់ Upload ចូល OMMD', 'consumption uploaded to OMMD'), 'flow-dst')}
+      ${node('node_cust', dstMissing ? UI.noData() : UI.mwh(b.dst.sold) + ' MWh', L('ថាមពលប្រើប្រាស់ Upload ចូល OMMD', 'consumption uploaded to OMMD'), 'flow-dst')}
     </div>
     <div class="flow-direct">
       <span class="flow-direct-line"></span>
-      ${i18n.t('direct_supply')}: <strong>${UI.gwh(b.direct)} GWh</strong> — ${L('មិនឆ្លងកាត់អនុស្ថានីយ៍បញ្ជូន ចូលផ្ទាល់ទៅចែកចាយ', 'does not pass a transmission substation, goes straight to Distribution')} ${UI.sampleBadge()}
+      ${i18n.t('direct_supply')}: <strong>${UI.mwh(b.direct)} MWh</strong> — ${L('មិនឆ្លងកាត់អនុស្ថានីយ៍បញ្ជូន ចូលផ្ទាល់ទៅចែកចាយ', 'does not pass a transmission substation, goes straight to Distribution')} ${UI.sampleBadge()}
     </div>`;
   }
 
@@ -239,16 +239,16 @@ const DashboardScreen = (() => {
     };
     const sub = x => `<span class="lv-sub">${x}</span>`;
     const rows = [
-      [`<strong>${N.l1}</strong>`, i18n.t('lv_l1'), UI.deptChip('trn'), UI.gwh(b.l1.kwh, 2), UI.lossPct(b.l1.pct, { warn: 3, crit: 5 }), UI.status(b.l1.status)],
-      [`<strong>${N.l2}</strong>`, i18n.t('lv_l2'), UI.deptChip('trn'), UI.gwh(b.l2.kwh, 2), UI.lossPct(b.l2.pct, { warn: 3, crit: 5 }), UI.status(b.l2.status)],
-      [`<strong>${N.dst}</strong>`, L('ថាមពលចែកចាយ − ថាមពលប្រើប្រាស់', 'dispatched − sold'), UI.deptChip('dst'), b.dst.kwh === null ? UI.noData() : UI.gwh(b.dst.kwh, 2), UI.lossPct(b.dst.pct), UI.status(b.dst.status)],
+      [`<strong>${N.l1}</strong>`, i18n.t('lv_l1'), UI.deptChip('trn'), UI.mwh(b.l1.kwh, 2), UI.lossPct(b.l1.pct, { warn: 3, crit: 5 }), UI.status(b.l1.status)],
+      [`<strong>${N.l2}</strong>`, i18n.t('lv_l2'), UI.deptChip('trn'), UI.mwh(b.l2.kwh, 2), UI.lossPct(b.l2.pct, { warn: 3, crit: 5 }), UI.status(b.l2.status)],
+      [`<strong>${N.dst}</strong>`, L('ថាមពលចែកចាយ − ថាមពលប្រើប្រាស់', 'dispatched − sold'), UI.deptChip('dst'), b.dst.kwh === null ? UI.noData() : UI.mwh(b.dst.kwh, 2), UI.lossPct(b.dst.pct), UI.status(b.dst.status)],
       [sub(N.l3), pilot(P.l3), UI.deptChip('dst'), UI.kwh(P.l3.kwh) + ' kWh', UI.lossPct(P.l3.pct), UI.status(P.l3.status)],
       [sub(N.l4), pilot(P.l4), UI.deptChip('dst'), P.l4.kwh === null ? UI.noData() : UI.kwh(P.l4.kwh) + ' kWh', UI.lossPct(P.l4.pct), UI.status(P.l4.status)],
       [sub(N.l5), pilot(P.l5), UI.deptChip('dst'), P.l5.kwh === null ? UI.noData() : UI.kwh(P.l5.kwh) + ' kWh', UI.lossPct(P.l5.pct), UI.status(P.l5.status)],
     ];
     return UI.table([
       { label: L('Loss', 'Loss') }, { label: L('ពី → ទៅ', 'From → to') }, { label: i18n.t('department') },
-      { label: L('Loss (GWh)', 'Loss (GWh)'), align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('status') },
+      { label: L('Loss (MWh)', 'Loss (MWh)'), align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('status') },
     ], rows, { cls: 'levels-table' }) +
       `<div class="note-line">${L('Loss Feeder និង Loss កាប៊ីន តាមគូ Feeder សំណុំ ១ (GS01‑F40 / GS11‑F9)។ Loss កាប៊ីនគណនាតែពេល EDC CHECK និង Billing ស្ថិតក្នុងរយៈពេលដូចគ្នា។', 'Feeder and cabin loss by feeder pair, Set 1 (GS01‑F40 / GS11‑F9). Cabin loss is calculated only when EDC CHECK and billing cover the same period.')}</div>`;
   }

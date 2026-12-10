@@ -52,7 +52,7 @@ const BalanceScreen = (() => {
     if (body.bind) body.bind($c);
   }
 
-  const G = v => v === null || v === undefined ? UI.noData() : UI.num(v / 1e6, 1);
+  const G = v => v === null || v === undefined ? UI.noData() : UI.num(v / 1e3, 1);
 
   /* ═══ 1. Five levels ══════════════════════════════════ */
   function _levels() {
@@ -82,16 +82,16 @@ const BalanceScreen = (() => {
       return `<div class="wf-row wf-${kind}">
         <div class="wf-label">${i18n.t(k)}</div>
         <div class="wf-track">${v === null ? UI.noData() : `<div class="wf-bar" style="width:${kind === 'loss' ? Math.max(1.2, w * 12) : w}%"></div>`}</div>
-        <div class="wf-val">${v === null ? '' : G(v) + ' GWh'}${pct !== undefined && pct !== null ? ` <span class="wf-pct">${UI.num(pct, 2)}%</span>` : ''}</div>
+        <div class="wf-val">${v === null ? '' : G(v) + ' MWh'}${pct !== undefined && pct !== null ? ` <span class="wf-pct">${UI.num(pct, 2)}%</span>` : ''}</div>
         <div class="wf-st">${UI.status(st)}</div>
       </div>`;
     }).join('');
 
-    const recon = UI.table([{ label: '' }, { label: 'GWh', align: 'r' }, { label: i18n.t('status') }], [
+    const recon = UI.table([{ label: '' }, { label: 'MWh', align: 'r' }, { label: i18n.t('status') }], [
       [i18n.t('recon_gen'), G(gen), UI.status('measured')],
       [i18n.t('recon_trn'), G(b.aTrn), UI.status('measured')],
       [i18n.t('wf_direct'), G(b.direct), UI.status('manual')],
-      [`<strong>${i18n.t('recon_res')}</strong>`, `<strong>${UI.num((gen - b.aTrn - b.direct) / 1e6, 1)}</strong>`, ''],
+      [`<strong>${i18n.t('recon_res')}</strong>`, `<strong>${UI.num((gen - b.aTrn - b.direct) / 1e3, 1)}</strong>`, ''],
     ]);
 
     const lv = [
@@ -115,15 +115,15 @@ const BalanceScreen = (() => {
     return {
       actions: `<button class="btn btn-ghost btn-sm" id="bl-csv">${i18n.t('export_csv')}</button>`,
       html: `<div class="dashboard-grid-2">
-          ${UI.card({ title: i18n.t('wf_title') + ' · ' + UI.monthLabel(m), sub: L('GWh · Loss ពង្រីក ×12 ដើម្បីឱ្យមើលឃើញ', 'GWh · loss bars scaled ×12 to be visible'), body: `<div class="wf">${wf}</div>` })}
+          ${UI.card({ title: i18n.t('wf_title') + ' · ' + UI.monthLabel(m), sub: L('MWh · Loss ពង្រីក ×12 ដើម្បីឱ្យមើលឃើញ', 'MWh · loss bars scaled ×12 to be visible'), body: `<div class="wf">${wf}</div>` })}
           ${UI.card({ title: i18n.t('recon', { lr: UI.icon('arrow-left-right', { cls: 'ic-inline' }) }), sub: L('ថាមពលផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV ជាជួរដាច់ដោយឡែក', 'Direct supply at 22/35 kV is its own line'), body: recon })}
         </div>` +
         UI.card({ title: i18n.t('pg_bal_levels') + ' · ' + UI.monthLabel(m), sub: L('Loss កាប៊ីនគណនាតែពេល EDC CHECK និង Billing ស្ថិតក្នុងរយៈពេលដូចគ្នា', 'Cabin loss is calculated only when EDC CHECK and billing cover the same period'),
           body: UI.table([{ label: 'Loss' }, { label: L('ពី → ទៅ', 'From → to') }, { label: i18n.t('department') },
-            { label: i18n.t('energy_in') + ' (GWh)', align: 'r' }, { label: i18n.t('energy_out') + ' (GWh)', align: 'r' }, { label: 'Loss', align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('status') }], lv),
+            { label: i18n.t('energy_in') + ' (MWh)', align: 'r' }, { label: i18n.t('energy_out') + ' (MWh)', align: 'r' }, { label: 'Loss', align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('status') }], lv),
           cls: 'mb-md' }) +
         UI.card({ title: i18n.t('monthly_table'), sub: L('ចុចខែ ដើម្បីមើល', 'Click a month to open it'),
-          body: UI.table([{ label: i18n.t('month') }, { label: L('ថាមពលចេញ (GWh)', 'Energy out (GWh)'), align: 'r' }, { label: i18n.t('nm_l1'), align: 'r' }, { label: i18n.t('nm_l2'), align: 'r' }, { label: i18n.t('dash_kpi_trn'), align: 'r' },
+          body: UI.table([{ label: i18n.t('month') }, { label: L('ថាមពលចេញ (MWh)', 'Energy out (MWh)'), align: 'r' }, { label: i18n.t('nm_l1'), align: 'r' }, { label: i18n.t('nm_l2'), align: 'r' }, { label: i18n.t('dash_kpi_trn'), align: 'r' },
             { label: i18n.t('dash_kpi_dst'), align: 'r' }, { label: i18n.t('status') }], mrows) }),
       bind($c) {
         $c.querySelectorAll('[data-m]').forEach(a => a.onclick = () => { DataService.setMonth(a.dataset.m); Router.reload(); });
@@ -171,14 +171,14 @@ const BalanceScreen = (() => {
 
     return {
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: L('Loss សរុប', 'Total loss') + ' · ' + UI.monthLabel(m), value: tot[0] === null ? UI.noData() : G(tot[0]) + ' <small>GWh</small>', sub: L('បញ្ជូន + ចែកចាយ', 'transmission + distribution') })}
-          ${UI.kpi({ label: i18n.t('tl'), value: tot[1] === null ? UI.noData() : G(tot[1]) + ' <small>GWh</small>', sub: L('ខ្សែ និងត្រង់ស្វូ', 'lines and transformers'), badge: UI.status('estimated') })}
-          ${UI.kpi({ label: i18n.t('ntl'), value: tot[2] === null ? UI.noData() : G(tot[2]) + ' <small>GWh</small>', sub: L('លួចភ្លើង នាឡិកាស្ទង់ខុស Billing ខ្វះ', 'theft, wrong meters, missed billing'), badge: UI.status('estimated'), tone: 'warn' })}
+          ${UI.kpi({ label: L('Loss សរុប', 'Total loss') + ' · ' + UI.monthLabel(m), value: tot[0] === null ? UI.noData() : G(tot[0]) + ' <small>MWh</small>', sub: L('បញ្ជូន + ចែកចាយ', 'transmission + distribution') })}
+          ${UI.kpi({ label: i18n.t('tl'), value: tot[1] === null ? UI.noData() : G(tot[1]) + ' <small>MWh</small>', sub: L('ខ្សែ និងត្រង់ស្វូ', 'lines and transformers'), badge: UI.status('estimated') })}
+          ${UI.kpi({ label: i18n.t('ntl'), value: tot[2] === null ? UI.noData() : G(tot[2]) + ' <small>MWh</small>', sub: L('លួចភ្លើង នាឡិកាស្ទង់ខុស Billing ខ្វះ', 'theft, wrong meters, missed billing'), badge: UI.status('estimated'), tone: 'warn' })}
           ${UI.kpi({ label: L('NTL ចែកចាយ', 'Distribution NTL'), value: t.dst.ntl === null ? UI.noData() : pct(t.dst.ntl, t.dst.base), sub: L('នៃថាមពលចូលចែកចាយ', 'of distribution input'), badge: UI.status(t.dst.total === null ? 'missing' : 'estimated') })}
         </div>` +
         UI.card({ title: i18n.t('pg_bal_tlntl') + ' · ' + UI.monthLabel(m), sub: i18n.t('tl_method'),
-          body: UI.table([{ label: 'Loss' }, { label: L('Loss សរុប (GWh)', 'Total loss (GWh)'), align: 'r' }, { label: '%', align: 'r' },
-            { label: 'TL (GWh)', align: 'r' }, { label: '%', align: 'r' }, { label: 'NTL (GWh)', align: 'r' }, { label: '%', align: 'r' }, { label: i18n.t('status') }], [
+          body: UI.table([{ label: 'Loss' }, { label: L('Loss សរុប (MWh)', 'Total loss (MWh)'), align: 'r' }, { label: '%', align: 'r' },
+            { label: 'TL (MWh)', align: 'r' }, { label: '%', align: 'r' }, { label: 'NTL (MWh)', align: 'r' }, { label: '%', align: 'r' }, { label: i18n.t('status') }], [
             row(i18n.t('nm_l1'), '', t.l1), row(i18n.t('nm_l2'), '', t.l2), row(i18n.t('dash_kpi_dst'), '', t.dst),
           ], { foot: [i18n.t('total'), tot[0] === null ? UI.noData() : G(tot[0]), '', tot[1] === null ? UI.noData() : G(tot[1]), '', tot[2] === null ? UI.noData() : G(tot[2]), '', ''] }), cls: 'mb-md' }) +
         `<div class="dashboard-grid-2">

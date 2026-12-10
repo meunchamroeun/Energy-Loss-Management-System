@@ -13,7 +13,7 @@ const GridFlow = (() => {
   const L = (km, en) => i18n.L(km, en);
   const W = 1200, H = 370, GY = 252;                 /* scene size, ground line */
   const C = { gen: '#7C9BFF', trn: '#38BDF8', dst: '#2DD4BF', cus: '#34D399', loss: '#F87171', ds: '#A78BFA' };
-  const g = v => v === null || v === undefined ? '—' : UI.gwh(v, 1);
+  const g = v => v === null || v === undefined ? '—' : UI.mwh(v, 1);
   const PAUSE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
   const PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>';
   const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -34,11 +34,11 @@ const GridFlow = (() => {
   const tag = (cx, w, name, val, sub, col, key, hit) => `<g class="g2-tag g2-hit" data-g2="${hit}" tabindex="0" role="button" transform="translate(${cx - w / 2},12)">
       <rect width="${w}" height="54" rx="10" style="stroke:${col}"/><circle cx="16" cy="18" r="5" style="fill:${col}"/>
       <text x="28" y="22" class="g2-tn">${UI.esc(name)}</text>
-      <text x="14" y="45" class="g2-tv"><tspan class="num" data-to="${val === null ? '' : val / 1e6}" data-dec="1" data-key="${key}">${g(val)}</tspan><tspan class="g2-tu">${val === null ? '' : ' GWh'}</tspan>${sub ? `<tspan class="g2-ts" dx="8">${UI.esc(sub)}</tspan>` : ''}</text></g>`;
+      <text x="14" y="45" class="g2-tv"><tspan class="num" data-to="${val === null ? '' : val / 1e3}" data-dec="1" data-key="${key}">${g(val)}</tspan><tspan class="g2-tu">${val === null ? '' : ' MWh'}</tspan>${sub ? `<tspan class="g2-ts" dx="8">${UI.esc(sub)}</tspan>` : ''}</text></g>`;
   const badge = (cx, n, kwh, pct, wait, key) => `<g class="g2-badge g2-hit${wait ? ' pend' : ''}" data-g2="${key}" transform="translate(${cx - 110},300)" tabindex="0" role="button"
-      aria-label="${UI.esc(n)}: ${wait ? L('រង់ចាំ Billing', 'waiting for billing') : UI.num(pct, 2) + '% · ' + g(kwh) + ' GWh'}">
+      aria-label="${UI.esc(n)}: ${wait ? L('រង់ចាំ Billing', 'waiting for billing') : UI.num(pct, 2) + '% · ' + g(kwh) + ' MWh'}">
       <rect width="220" height="56" rx="12"/><text x="110" y="22" text-anchor="middle" class="g2-bn">${UI.esc(n)}</text>
-      <text x="110" y="44" text-anchor="middle" class="g2-bv">${wait ? L('រង់ចាំ Billing', 'Waiting for billing') : `${UI.num(pct, 2)}% · ${g(kwh)} GWh`}</text></g>`;
+      <text x="110" y="44" text-anchor="middle" class="g2-bv">${wait ? L('រង់ចាំ Billing', 'Waiting for billing') : `${UI.num(pct, 2)}% · ${g(kwh)} MWh`}</text></g>`;
   const leak = (x, y1, wait, d) => `<path d="M${x},${y1} L${x},300" class="g2-leak${wait ? ' pend' : ''}"/>` +
     (wait ? '' : `<circle cx="${x}" cy="${y1}" r="4" class="g2-drop" style="--fall:${300 - y1}px;--dl:${d}s"/>`);
 
@@ -73,7 +73,7 @@ const GridFlow = (() => {
 
         <!-- direct supply 22/35 kV: A(DS) leaves the plant and goes to distribution -->
         <g class="g2-hit" data-g2="ds" tabindex="0" role="button" aria-label="A(DS)"><path d="M200,96 C330,64 760,64 900,118" class="g2-ds-hit"/><path d="M200,96 C330,64 760,64 900,118" class="g2-ds"/><path d="M200,96 C330,64 760,64 900,118" class="g2-flow ds" style="stroke:${C.ds}"/>
-        <text x="410" y="64" text-anchor="middle" class="g2-dst">A(DS) · ${L('ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV', 'direct supply 22/35 kV')} · ${g(b.direct)} GWh</text></g>
+        <text x="410" y="64" text-anchor="middle" class="g2-dst">A(DS) · ${L('ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV', 'direct supply 22/35 kV')} · ${g(b.direct)} MWh</text></g>
 
         <!-- plant: cooling tower, building, chimneys with steam -->
         <g class="g2-plant g2-hit" data-g2="plant" tabindex="0" role="button" aria-label="${L('រោងចក្រ', 'Plant')}">
@@ -115,8 +115,8 @@ const GridFlow = (() => {
         <!-- figures -->
         ${tag(140, 230, L('រោងចក្រ · A ចូលខ្សែបញ្ជូន', 'Plant · A into transmission'), b.aTrn, '', C.gen, 'gf0', 'plant')}
         ${tag(700, 210, L('អនុស្ថានីយ៍ (GS) · B', 'Substation (GS) · B'), b.B, '', C.trn, 'gf1', 'gs')}
-        ${tag(890, 150, L('ចែកចាយ', 'Distribution'), b.CD + b.E, '', C.dst, 'gf2', 'dst')}
-        ${tag(1100, 160, L('អតិថិជន', 'Customers'), b.dst.sold, wait ? L('រង់ចាំ Billing', 'Waiting for billing') : '', C.cus, 'gf3', 'cus')}
+        ${tag(900, 175, L('ចែកចាយ', 'Distribution'), b.CD + b.E, '', C.dst, 'gf2', 'dst')}
+        ${tag(1100, 175, L('អតិថិជន', 'Customers'), b.dst.sold, wait ? L('រង់ចាំ Billing', 'Waiting for billing') : '', C.cus, 'gf3', 'cus')}
 
       </svg></div>
     </div>`;
@@ -133,7 +133,7 @@ const GridFlow = (() => {
     const st = s => s === 'partial' ? L('មិនពេញលេញ', 'Partial') : s === 'measured' ? L('វាស់', 'Measured') : s || '—';
     const D = {
       plant: () => ({ id: L('រោងចក្រ · A', 'Plant · A'), sub: m,
-        kpis: [{ label: L('A សរុប', 'A total'), value: g(b.A) + ' GWh' }, { label: L('A ចូលខ្សែបញ្ជូន', 'A into transmission'), value: g(b.aTrn) + ' GWh', color: C.gen }, { label: 'A(DS)', value: g(b.direct) + ' GWh', color: C.ds }],
+        kpis: [{ label: L('A សរុប', 'A total'), value: g(b.A) + ' MWh' }, { label: L('A ចូលខ្សែបញ្ជូន', 'A into transmission'), value: g(b.aTrn) + ' MWh', color: C.gen }, { label: 'A(DS)', value: g(b.direct) + ' MWh', color: C.ds }],
         sections: [{ title: L('របៀបគណនា', 'How it is calculated'), html: kv([
           [L('ថាមពលចេញ', 'Energy out'), L('Export − Import − ថាមពលប្រើក្នុងរោងចក្រ − Wheeling តាមរូបមន្តរោងចក្រ', 'Export − Import − auxiliary − wheeling, by the plant formula')],
           [L('ថាមពលតេស្ត', 'Test energy'), L('ដកចេញ', 'Taken out')],
@@ -148,19 +148,19 @@ const GridFlow = (() => {
           [L('Main គ្មានទិន្នន័យ', 'Main has no data'), L('ប្រើ Backup «ពី Backup»', 'Use Backup, “from Backup”')]]) },
           { title: '', html: go('/gen/main-backup', L('ប្រៀបធៀប Main / Backup', 'Compare Main / Backup')) }] }),
       line: () => ({ id: L('ខ្សែបញ្ជូន · Loss L1', 'Transmission line · Loss L1'), sub: m,
-        kpis: [{ label: 'Loss L1', value: g(b.l1.kwh) + ' GWh', color: C.loss }, { label: '%', value: pct(b.l1.pct), color: C.loss }, { label: L('ស្ថានភាព', 'Status'), value: st(b.l1.status) }],
-        sections: [{ title: L('រូបមន្ត', 'Formula'), html: kv([['Loss L1', 'A − A(DS) − B'], ['A − A(DS)', g(b.aTrn) + ' GWh'], ['B', g(b.B) + ' GWh']]) }] }),
+        kpis: [{ label: 'Loss L1', value: g(b.l1.kwh) + ' MWh', color: C.loss }, { label: '%', value: pct(b.l1.pct), color: C.loss }, { label: L('ស្ថានភាព', 'Status'), value: st(b.l1.status) }],
+        sections: [{ title: L('រូបមន្ត', 'Formula'), html: kv([['Loss L1', 'A − A(DS) − B'], ['A − A(DS)', g(b.aTrn) + ' MWh'], ['B', g(b.B) + ' MWh']]) }] }),
       gs: () => ({ id: L('អនុស្ថានីយ៍ (GS) · B', 'Substation (GS) · B'), sub: m,
-        kpis: [{ label: 'B', value: g(b.B) + ' GWh', color: C.trn }, { label: L('Loss ក្នុងអនុស្ថានីយ៍', 'Loss inside substations'), value: g(b.l2.kwh) + ' GWh', color: C.loss }, { label: '%', value: pct(b.l2.pct), color: C.loss }],
+        kpis: [{ label: 'B', value: g(b.B) + ' MWh', color: C.trn }, { label: L('Loss ក្នុងអនុស្ថានីយ៍', 'Loss inside substations'), value: g(b.l2.kwh) + ' MWh', color: C.loss }, { label: '%', value: pct(b.l2.pct), color: C.loss }],
         sections: [{ title: L('ប្រភព', 'Source'), html: kv([['B', L('នាឡិកាស្ទង់ខ្សែនៅអនុស្ថានីយ៍ · នាយកដ្ឋានបញ្ជូន', 'Line meters at the substations · Transmission Dept')], [L('ប្រើសម្រាប់', 'Used for'), L('ពិនិត្យ A ក្បែរ B និង Loss L1', 'A beside B and Loss L1')]]) }] }),
       dst: () => ({ id: L('ចែកចាយ', 'Distribution'), sub: m,
-        kpis: [{ label: L('ចូលចែកចាយ', 'Into distribution'), value: g(b.CD + b.E) + ' GWh', color: C.dst }, { label: L('Loss ចែកចាយ', 'Distribution loss'), value: wait ? L('រង់ចាំ Billing', 'Waiting for billing') : g(b.dst.kwh) + ' GWh', color: C.loss }, { label: '%', value: wait ? '—' : pct(b.dst.pct) }],
-        sections: [{ title: L('ចំណាំ', 'Note'), html: kv([['A(DS)', L('ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV បូកចូលនៅកម្រិត L3', 'Direct supply 22/35 kV is added at level L3')], [L('លក់', 'Sold'), wait ? L('រង់ចាំ Billing', 'Waiting for billing') : g(b.dst.sold) + ' GWh']]) }] }),
+        kpis: [{ label: L('ចូលចែកចាយ', 'Into distribution'), value: g(b.CD + b.E) + ' MWh', color: C.dst }, { label: L('Loss ចែកចាយ', 'Distribution loss'), value: wait ? L('រង់ចាំ Billing', 'Waiting for billing') : g(b.dst.kwh) + ' MWh', color: C.loss }, { label: '%', value: wait ? '—' : pct(b.dst.pct) }],
+        sections: [{ title: L('ចំណាំ', 'Note'), html: kv([['A(DS)', L('ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV បូកចូលនៅកម្រិត L3', 'Direct supply 22/35 kV is added at level L3')], [L('លក់', 'Sold'), wait ? L('រង់ចាំ Billing', 'Waiting for billing') : g(b.dst.sold) + ' MWh']]) }] }),
       cus: () => ({ id: L('អតិថិជន', 'Customers'), sub: m,
-        kpis: [{ label: L('ថាមពលលក់', 'Energy sold'), value: wait ? L('រង់ចាំ Billing', 'Waiting for billing') : g(b.dst.sold) + ' GWh', color: C.cus }],
+        kpis: [{ label: L('ថាមពលលក់', 'Energy sold'), value: wait ? L('រង់ចាំ Billing', 'Waiting for billing') : g(b.dst.sold) + ' MWh', color: C.cus }],
         sections: [{ title: L('ប្រភព', 'Source'), html: kv([[L('ថាមពលលក់', 'Energy sold'), L('ពីប្រព័ន្ធ Billing ក្រោយបិទវិក្កយបត្រប្រចាំខែ', 'From billing, after the monthly bills')]]) }] }),
       ds: () => ({ id: 'A(DS) · ' + L('ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV', 'Direct supply 22/35 kV'), sub: m,
-        kpis: [{ label: 'A(DS)', value: g(b.direct) + ' GWh', color: C.ds }, { label: L('ចំណែកក្នុង A', 'Share of A'), value: b.A ? UI.num(b.direct / b.A * 100, 1) + '%' : '—' }],
+        kpis: [{ label: 'A(DS)', value: g(b.direct) + ' MWh', color: C.ds }, { label: L('ចំណែកក្នុង A', 'Share of A'), value: b.A ? UI.num(b.direct / b.A * 100, 1) + '%' : '—' }],
         sections: [{ title: L('គោលការណ៍', 'Rules'), html: kv([[L('វាស់', 'Measured'), L('នាឡិកាស្ទង់ខ្សែប្រភេទ «ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV» ក្នុងទម្រង់រោងចក្រ', 'Meters on lines of type “direct supply 22/35 kV” in the plant form')], ['L1', L('ដកចេញ', 'Taken out')], ['L3', L('បូកចូលវិញ', 'Added back')]]) }] }),
     };
     if (!D[key]) return;

@@ -132,7 +132,7 @@ const DistributionScreen = (() => {
           right: `<select class="filter-select" id="d-feeder">${feeders.map(f => `<option ${f === _feederSel ? 'selected' : ''}>${f}</option>`).join('')}</select>`,
           body: `<div class="net-tree">
               <div class="net-node net-gs">${gs}</div><div class="net-arrow">→</div>
-              <div class="net-node net-fd">${_feederSel}<small>${UI.gwh((TrnData.feederE(m).find(f => f.key === _feederSel) || {}).kwh, 2)} GWh</small></div><div class="net-arrow">→</div>
+              <div class="net-node net-fd">${_feederSel}<small>${UI.mwh((TrnData.feederE(m).find(f => f.key === _feederSel) || {}).kwh, 2)} MWh</small></div><div class="net-arrow">→</div>
               <div class="net-cabins">${onF.map(c => `<span class="net-cab ty-${c.type}" title="${c.dp} · ${i18n.t('ty_' + c.type)} · ${c.kva} kVA">${c.dp}</span>`).join('')}</div>
             </div>
             <div class="st-legend" style="justify-content:flex-start;margin-top:8px">${['mv', 'lv', 'check', 'none'].map(tyChip).join('')}</div>

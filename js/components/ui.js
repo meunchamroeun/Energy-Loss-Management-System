@@ -30,7 +30,7 @@ const UI = (() => {
   }
   /* A missing value is shown as "No data", never as 0 */
   function kwh(v, dec = 0)  { const s = num(v, dec); return s === '—' ? noData() : s; }
-  function gwh(v, dec = 1)  { return v === null || v === undefined || !Number.isFinite(Number(v)) ? noData() : num(v / 1e6, dec); }
+  function mwh(v, dec = 1)  { return v === null || v === undefined || !Number.isFinite(Number(v)) ? noData() : num(v / 1e3, dec); }
   function pct(v, dec = 2)  { return v === null || v === undefined || !Number.isFinite(Number(v)) ? noData() : num(v, dec) + '%'; }
   function noData() { return `<span class="nodata" title="${esc(i18n.t('no_data_hint'))}">${i18n.t('no_data')}</span>`; }
 
@@ -501,7 +501,7 @@ const UI = (() => {
   })();
 
   return {
-    L, esc, fixUnits, khDigits, monthLabel, num, kwh, gwh, pct, lossPct, noData,
+    L, esc, fixUnits, khDigits, monthLabel, num, kwh, mwh, pct, lossPct, noData,
     icon, dot, checkLine, formModal, status, statusLegend, sampleBadge, studyBadge, srcBadge, confirmBadge, who, deptLabel, deptChip,
     monthSelect, bindMonthSelect, pageHeader, filterBar, titleFor, bindPage, drawRings, kpi, rankRows, attention, detailModal, isYtd, ytdLabel, activePreset, card, table, prompt, NextStepScreen,
   };

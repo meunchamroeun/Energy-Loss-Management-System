@@ -709,8 +709,8 @@ const GenerationScreen = (() => {
     const missing = rr.filter(r => r.type !== 'BESS' && GenReport.value(r, m) === null).length;
     return {
       html: `<div class="kpi-grid">
-          ${UI.kpi({ icon: 'zap', label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net energy dispatched') + ' · ' + UI.monthLabel(m), value: UI.gwh(tot(null)) + ' <small>GWh</small>', sub: 'EDC ' + UI.gwh(tot('EDC')) + ' · IPPs ' + UI.gwh(tot('IPPs')) + ' GWh' })}
-          ${UI.kpi({ icon: 'activity', label: L('សរុបពីដើមឆ្នាំ', 'Year to date'), value: UI.gwh(ytdAll) + ' <small>GWh</small>', sub: L('ផែនការ ២០២៦ ', 'Plan 2026 ') + UI.gwh(planAll) + ' GWh', ring: planAll ? ytdAll / planAll * 100 : 0, tone: 'ok' })}
+          ${UI.kpi({ icon: 'zap', label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net energy dispatched') + ' · ' + UI.monthLabel(m), value: UI.mwh(tot(null)) + ' <small>MWh</small>', sub: 'EDC ' + UI.mwh(tot('EDC')) + ' · IPPs ' + UI.mwh(tot('IPPs')) + ' MWh' })}
+          ${UI.kpi({ icon: 'activity', label: L('សរុបពីដើមឆ្នាំ', 'Year to date'), value: UI.mwh(ytdAll) + ' <small>MWh</small>', sub: L('ផែនការ ២០២៦ ', 'Plan 2026 ') + UI.mwh(planAll) + ' MWh', ring: planAll ? ytdAll / planAll * 100 : 0, tone: 'ok' })}
           ${UI.kpi({ icon: 'clipboard', label: L('មិនទាន់មានតម្លៃ', 'No value yet'), value: missing, sub: UI.monthLabel(m) + ' · ' + L('រោងចក្រ', 'plants'), tone: missing ? 'warn' : 'ok' })}
           ${(() => { const ho = _handover(m); return UI.kpi({ icon: ho.ready ? 'check-circle' : 'clock', label: L('ប្រគល់ A ទៅកម្រិត L1', 'A handed to level L1'), value: ho.ready ? L('រួចរាល់', 'Done') : L('រង់ចាំទិន្នន័យ', 'Waiting for data'), sub: L('ស្វ័យប្រវត្តិ ពេលទិន្នន័យគ្រប់', 'automatic, once the data is in'), tone: ho.ready ? 'ok' : 'warn' }); })()}
         </div>` +
@@ -1157,9 +1157,9 @@ const GenerationScreen = (() => {
     return {
       actions: `<button class="btn btn-ghost btn-sm" id="eo-csv">${i18n.t('export_csv')}</button>`,
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: i18n.t('out_physical'), value: UI.gwh(sum('phys')) + ' <small>GWh</small>', sub: UI.monthLabel(m), badge: UI.sampleBadge() })}
-          ${UI.kpi({ label: i18n.t('out_a') + ' (230/115 kV)', value: UI.gwh(b.aTrn) + ' <small>GWh</small>', sub: L('ភ្ជាប់នាឡិកាស្ទង់រោងចក្រ → នាឡិកាស្ទង់ខ្សែ GS', 'plant meter → GS line meter'), badge: m === '2026-10' ? UI.studyBadge('6.A.1') : UI.sampleBadge() })}
-          ${UI.kpi({ label: i18n.t('direct_supply'), value: UI.gwh(b.direct) + ' <small>GWh</small>', sub: L('ជួរដាច់ដោយឡែក', 'separate line'), badge: UI.sampleBadge() })}
+          ${UI.kpi({ label: i18n.t('out_physical'), value: UI.mwh(sum('phys')) + ' <small>MWh</small>', sub: UI.monthLabel(m), badge: UI.sampleBadge() })}
+          ${UI.kpi({ label: i18n.t('out_a') + ' (230/115 kV)', value: UI.mwh(b.aTrn) + ' <small>MWh</small>', sub: L('ភ្ជាប់នាឡិកាស្ទង់រោងចក្រ → នាឡិកាស្ទង់ខ្សែ GS', 'plant meter → GS line meter'), badge: m === '2026-10' ? UI.studyBadge('6.A.1') : UI.sampleBadge() })}
+          ${UI.kpi({ label: i18n.t('direct_supply'), value: UI.mwh(b.direct) + ' <small>MWh</small>', sub: L('ជួរដាច់ដោយឡែក', 'separate line'), badge: UI.sampleBadge() })}
           ${UI.kpi({ label: L('ប្រគល់ A ទៅកម្រិត L1', 'A handed to level L1'), value: ho.ready ? UI.icon('check', { cls: 'ic-kpi ok' }) : UI.icon('clock', { cls: 'ic-kpi' }), sub: ho.ready ? L('ស្វ័យប្រវត្តិ ពេលទិន្នន័យគ្រប់', 'automatic, once the data is in') : hoTxt,
               badge: (openMB ? `<span class="badge badge-error">${openMB} Main/Backup</span> ` : '') + (estimated ? `<span class="badge badge-warning">${estimated} ${i18n.t('st_estimated')}</span>` : ''), tone: ho.ready ? '' : 'warn' })}
         </div>` +
@@ -1176,8 +1176,8 @@ const GenerationScreen = (() => {
       bind($c) {
         drawPlanActual($c.querySelector('#eo-plan'));
         Chart.bar($c.querySelector('#eo-chart'), [
-          { label: L('ទៅបណ្តាញបញ្ជូន', 'Into transmission'), color: 'var(--c-chart-1)', data: bs.map(x => +(x.aTrn / 1e6).toFixed(1)) },
-          { label: i18n.t('direct_supply'), color: 'var(--c-chart-3)', data: bs.map(x => +(x.direct / 1e6).toFixed(1)) },
+          { label: L('ទៅបណ្តាញបញ្ជូន', 'Into transmission'), color: 'var(--c-chart-1)', data: bs.map(x => +(x.aTrn / 1e3).toFixed(1)) },
+          { label: i18n.t('direct_supply'), color: 'var(--c-chart-3)', data: bs.map(x => +(x.direct / 1e3).toFixed(1)) },
         ], ms.map(x => UI.monthLabel(x, true)), { stacked: true });
 
         $c.querySelector('#eo-csv').onclick = () => ExportService.csv('ELMS_energy_out_A_' + m, [

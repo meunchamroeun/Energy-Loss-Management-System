@@ -236,14 +236,14 @@ const SetupScreen = (() => {
       body = UI.card({ title: L('ផែនការ Loss ចែកចាយ ២០២៦', 'Distribution loss plan 2026'), sub: L(`EDC សរុប និង ${P.provinces.length} ខេត្ត · % នៃថាមពលចែកចាយ`, `EDC total and ${P.provinces.length} provinces · % of energy dispatched`), right: edDst ? '' : ro,
         body: UI.table([{ label: L('ទីតាំង', 'Location') }, { label: L('កូដ', 'Code') }, { label: L('ផែនការ ២០២៦', 'Plan 2026'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
     } else {
-      const rows = P.gen.map(g => ({ cells: [UI.monthLabel(g.m), g.gwh === null ? `<span class="muted-sm">${i18n.t('pa_no_plan')}</span>` : `<strong>${UI.num(g.gwh, 1)}</strong>`,
-        DataService.MONTHS.includes(g.m) ? UI.gwh(DataService.balance(g.m).aTrn, 1) : '—', edGen ? btn('gen', g.m) : ''] }));
-      body = UI.card({ title: L('ផែនការថាមពលចេញប្រចាំខែ ២០២៦', 'Monthly energy-out plan 2026'), sub: L(`GWh · បានកំណត់ ${genSet} ក្នុង ១២ ខែ · បង្ហាញជាខ្សែផែនការលើក្រាហ្វ ផែនការធៀបជាក់ស្តែង`, `GWh · ${genSet} of 12 months set · drawn as the plan line on the plan vs actual chart`), right: edGen ? '' : ro,
-        body: UI.table([{ label: i18n.t('month') }, { label: L('ផែនការ (GWh)', 'Plan (GWh)'), align: 'r' }, { label: L('ជាក់ស្តែង ប្រគល់ទៅប្រព័ន្ធបញ្ជូន (GWh)', 'Actual handed to Transmission (GWh)'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
+      const rows = P.gen.map(g => ({ cells: [UI.monthLabel(g.m), g.gwh === null ? `<span class="muted-sm">${i18n.t('pa_no_plan')}</span>` : `<strong>${UI.num(g.gwh * 1000, 1)}</strong>`,
+        DataService.MONTHS.includes(g.m) ? UI.mwh(DataService.balance(g.m).aTrn, 1) : '—', edGen ? btn('gen', g.m) : ''] }));
+      body = UI.card({ title: L('ផែនការថាមពលចេញប្រចាំខែ ២០២៦', 'Monthly energy-out plan 2026'), sub: L(`MWh · បានកំណត់ ${genSet} ក្នុង ១២ ខែ · បង្ហាញជាខ្សែផែនការលើក្រាហ្វ ផែនការធៀបជាក់ស្តែង`, `MWh · ${genSet} of 12 months set · drawn as the plan line on the plan vs actual chart`), right: edGen ? '' : ro,
+        body: UI.table([{ label: i18n.t('month') }, { label: L('ផែនការ (MWh)', 'Plan (MWh)'), align: 'r' }, { label: L('ជាក់ស្តែង ប្រគល់ទៅប្រព័ន្ធបញ្ជូន (MWh)', 'Actual handed to Transmission (MWh)'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
     }
     const log = P.log.filter(x => x.kind === _plView);
     const nm = (k, key) => k === 'gen' ? UI.monthLabel(key) : key === 'EDC' ? L('សរុប EDC', 'EDC total') : (P.provinces.find(x => x.ab === key) ? L(P.provinces.find(x => x.ab === key).km, P.provinces.find(x => x.ab === key).en) : key);
-    const fmt = (k, v) => v === null || v === undefined ? '—' : k === 'gen' ? UI.num(v, 1) + ' GWh' : (+v).toFixed(2) + '%';
+    const fmt = (k, v) => v === null || v === undefined ? '—' : k === 'gen' ? UI.num(v * 1000, 1) + ' MWh' : (+v).toFixed(2) + '%';
     const logCard = UI.card({ title: L('ប្រវត្តិការកែប្រែ', 'Change history'), sub: L('កាលបរិច្ឆេទ មូលហេតុ និងអ្នកកែប្រែ · កត់ក្នុង Audit log ផងដែរ', 'Date, reason and who changed it · also written to the audit log'),
       body: UI.table([{ label: L('កាលបរិច្ឆេទ', 'Date') }, { label: L('ធាតុ', 'Item') }, { label: L('ពី', 'From'), align: 'r' }, { label: L('ទៅ', 'To'), align: 'r' }, { label: i18n.t('reason') }, { label: i18n.t('mn_by') }],
         log.map(x => [x.date, nm(x.kind, x.key), fmt(x.kind, x.old), fmt(x.kind, x.value), UI.esc(x.reason), UI.esc(x.by)]), { empty: L('មិនទាន់មានការកែប្រែ', 'No changes yet') }) });
@@ -259,7 +259,7 @@ const SetupScreen = (() => {
           UI.formModal({
             title: i18n.t('pl_edit') + ' · ' + nm(kind, key),
             fields: [
-              { id: 'value', label: kind === 'gen' ? L('ផែនការ (GWh)', 'Plan (GWh)') : L('ផែនការ Loss (%)', 'Loss plan (%)'), type: 'number', step: kind === 'gen' ? '0.1' : '0.01', half: true, value: cur === null ? '' : cur },
+              { id: 'value', label: kind === 'gen' ? L('ផែនការ (MWh)', 'Plan (MWh)') : L('ផែនការ Loss (%)', 'Loss plan (%)'), type: 'number', step: kind === 'gen' ? 'any' : '0.01', half: true, value: cur === null ? '' : kind === 'gen' ? cur * 1000 : cur },
               { id: 'date', label: L('កាលបរិច្ឆេទ', 'Date'), type: 'date', half: true, value: new Date().toISOString().slice(0, 10) },
               { id: 'reason', label: i18n.t('reason'), type: 'textarea' },
             ],
@@ -272,7 +272,8 @@ const SetupScreen = (() => {
               return '';
             },
             onSave: v => {
-              const val = v.value === '' ? null : parseFloat(v.value);
+              const entered = parseFloat(v.value);
+              const val = v.value === '' ? null : kind === 'gen' ? entered / 1000 : entered;
               const by = (AuthService.getUser() || {}).name || '—';
               SetupData.setPlan(kind, key, val, v.date, v.reason, by);
               DataService.logAudit(L('កែប្រែផែនការ', 'Plan changed'), nm(kind, key), fmt(kind, cur) + ' → ' + fmt(kind, val) + ' · ' + v.reason, kind === 'gen' ? 'gen' : 'dst');

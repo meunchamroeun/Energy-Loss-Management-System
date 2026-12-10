@@ -57,7 +57,7 @@ const ReportsScreen = (() => {
     const ho = GenerationScreen.handover(m);
     const max = Math.max(...plants.map(r => r.billable || 0));
     const rank = plants.filter(r => r.billable !== null).sort((a, c) => c.billable - a.billable).slice(0, 10)
-      .map(r => ({ id: r.code, sub: `${i18n.t(r.type)} · ${r.direct ? '22 kV' : r.kv}`, val: UI.gwh(r.billable, 1), bar: Math.max(0, r.billable) / max * 100, color: 'var(--c-primary)', right: i18n.t('st_' + r.status) }));
+      .map(r => ({ id: r.code, sub: `${i18n.t(r.type)} · ${r.direct ? '22 kV' : r.kv}`, val: UI.mwh(r.billable, 1), bar: Math.max(0, r.billable) / max * 100, color: 'var(--c-primary)', right: i18n.t('st_' + r.status) }));
     const items = mb.filter(r => r.state === 'mb_state_open').map(r => ({ id: `${r.plant} · ${r.pair}`, val: UI.num(r.diff, 2) + '%', sub: L('Main ធៀប Backup លើស 0.4%', 'Main vs Backup above 0.4%'), sev: 'error' }))
       .concat(plants.filter(r => r.status === 'estimated' || r.status === 'missing').map(r => ({ id: r.code, val: i18n.t('st_' + r.status), sub: i18n.t('pg_gen_out'), sev: 'warning' })));
     const gs = r => { const g = GenerationScreen.gsCheck(r, m); return r.direct ? i18n.t('direct_supply') : g ? `${UI.num(-g.pct, 2)}% <span class="badge ${g.over ? 'badge-warning' : 'badge-success'}" style="font-size:0.625rem;padding:1px 6px;">${i18n.t(g.over ? 'gs_over' : 'gs_ok')}</span>` : '—'; };
@@ -65,12 +65,12 @@ const ReportsScreen = (() => {
     return {
       actions: `<button class="btn btn-ghost btn-sm" id="rg-csv">${i18n.t('export_csv')}</button>`,
       html: `<div class="kpi-grid">
-          ${UI.kpi({ icon: 'zap', label: i18n.t('rp_phys_inj'), value: UI.gwh(b.A) + ' <small>GWh</small>', sub: UI.monthLabel(m) })}
-          ${UI.kpi({ icon: 'activity', label: i18n.t('out_a') + ' (230/115 kV)', value: UI.gwh(b.aTrn) + ' <small>GWh</small>', sub: L('ទៅបណ្តាញបញ្ជូន', 'into transmission') })}
-          ${UI.kpi({ icon: 'split', label: i18n.t('direct_supply'), value: UI.gwh(b.direct) + ' <small>GWh</small>', sub: L('ជួរដាច់ដោយឡែក', 'separate line') })}
+          ${UI.kpi({ icon: 'zap', label: i18n.t('rp_phys_inj'), value: UI.mwh(b.A) + ' <small>MWh</small>', sub: UI.monthLabel(m) })}
+          ${UI.kpi({ icon: 'activity', label: i18n.t('out_a') + ' (230/115 kV)', value: UI.mwh(b.aTrn) + ' <small>MWh</small>', sub: L('ទៅបណ្តាញបញ្ជូន', 'into transmission') })}
+          ${UI.kpi({ icon: 'split', label: i18n.t('direct_supply'), value: UI.mwh(b.direct) + ' <small>MWh</small>', sub: L('ជួរដាច់ដោយឡែក', 'separate line') })}
           ${UI.kpi({ icon: ho.ready ? 'check-circle' : 'clock', label: L('ប្រគល់ A ទៅកម្រិត L1', 'A handed to level L1'), value: ho.ready ? L('រួចរាល់', 'Done') : L('រង់ចាំទិន្នន័យ', 'Waiting for data'), sub: L('ស្វ័យប្រវត្តិ ពេលទិន្នន័យគ្រប់', 'automatic, once the data is in'), tone: ho.ready ? 'ok' : 'warn' })}
         </div>` +
-        row(rankCard(UI.icon('zap') + ' ' + i18n.t('rp_gen_rank'), 'GWh · ' + UI.monthLabel(m) + ' · ' + L('១០ ខ្ពស់បំផុត', 'top 10'), rank), att(items)) +
+        row(rankCard(UI.icon('zap') + ' ' + i18n.t('rp_gen_rank'), 'MWh · ' + UI.monthLabel(m) + ' · ' + L('១០ ខ្ពស់បំផុត', 'top 10'), rank), att(items)) +
         UI.card({ title: i18n.t('rp_gen_title') + ' · ' + UI.monthLabel(m), sub: L('ថាមពលចេញ = Export − Import − Auxiliary − Wheeling តាមរូបមន្តរោងចក្រ', 'Energy out = Export − Import − Auxiliary − Wheeling by plant formula'),
           body: UI.table([{ label: i18n.t('plant') }, { label: i18n.t('plant_type') }, { label: i18n.t('voltage') }, { label: i18n.t('out_physical') + ' (kWh)', align: 'r' }, { label: i18n.t('out_billable') + ' (kWh)', align: 'r' }, { label: i18n.t('gs_check'), align: 'r' }, { label: i18n.t('status') }],
             rows.map(r => ({ cls: r.agg ? 'row-agg' : '', cells: [name(r), r.type ? i18n.t(r.type) : '—', r.kv, r.phys === null ? UI.noData() : UI.kwh(r.phys), r.billable === null ? '—' : UI.kwh(r.billable), r.agg ? '' : gs(r), UI.status(r.status)] })),
@@ -93,9 +93,9 @@ const ReportsScreen = (() => {
     const items = TrnData.alerts(m).map(a => ({ id: UI.esc(a.where), val: a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', sub: i18n.L(a.type_km, a.type_en), sev: a.type_en === 'Negative loss' ? 'error' : 'warning' }));
     const rd = TrnData.readings(m), ok = rd.filter(r => r.complete).length;
     body.html = `<div class="kpi-grid">
-        ${UI.kpi({ icon: 'activity', label: i18n.t('nm_l1'), value: UI.num(b.l1.pct, 2) + '%', sub: UI.gwh(b.l1.kwh, 2) + ' GWh', badge: UI.status(b.l1.status) })}
-        ${UI.kpi({ icon: 'activity', label: i18n.t('nm_l2'), value: UI.num(b.l2.pct, 2) + '%', sub: UI.gwh(b.l2.kwh, 2) + ' GWh', badge: UI.status(b.l2.status) })}
-        ${UI.kpi({ icon: 'layers', label: L('Loss បញ្ជូន', 'Transmission loss'), value: UI.num(b.trn.pct, 2) + '%', sub: UI.gwh(b.trn.kwh, 2) + ' GWh' })}
+        ${UI.kpi({ icon: 'activity', label: i18n.t('nm_l1'), value: UI.num(b.l1.pct, 2) + '%', sub: UI.mwh(b.l1.kwh, 2) + ' MWh', badge: UI.status(b.l1.status) })}
+        ${UI.kpi({ icon: 'activity', label: i18n.t('nm_l2'), value: UI.num(b.l2.pct, 2) + '%', sub: UI.mwh(b.l2.kwh, 2) + ' MWh', badge: UI.status(b.l2.status) })}
+        ${UI.kpi({ icon: 'layers', label: L('Loss បញ្ជូន', 'Transmission loss'), value: UI.num(b.trn.pct, 2) + '%', sub: UI.mwh(b.trn.kwh, 2) + ' MWh' })}
         ${UI.kpi({ icon: 'check-circle', label: L('GS អំណានគ្រប់', 'GS with all readings'), value: `${ok}/${rd.length}`, sub: L('ថ្ងៃកត់ ២៤:០០', 'cut-off 24:00'), tone: ok === rd.length ? 'ok' : 'warn' })}
       </div>` +
       row(rankCard(UI.icon('activity') + ' ' + i18n.t('mt_lines'), i18n.t('mt_lines_sub'),
@@ -140,10 +140,10 @@ const ReportsScreen = (() => {
     const b = DataService.balance(m);
     return {
       html: `<div class="kpi-grid">
-          ${UI.kpi({ icon: 'zap', label: i18n.t('nm_a'), value: UI.gwh(b.A) + ' <small>GWh</small>', sub: UI.monthLabel(m) })}
-          ${UI.kpi({ icon: 'activity', label: i18n.t('nm_l1'), value: UI.num(b.l1.pct, 2) + '%', sub: UI.gwh(b.l1.kwh, 2) + ' GWh', badge: UI.status(b.l1.status) })}
-          ${UI.kpi({ icon: 'activity', label: i18n.t('nm_l2'), value: UI.num(b.l2.pct, 2) + '%', sub: UI.gwh(b.l2.kwh, 2) + ' GWh', badge: UI.status(b.l2.status) })}
-          ${UI.kpi({ icon: 'layers', label: i18n.t('dash_kpi_dst'), value: b.dst.pct === null ? UI.noData() : UI.num(b.dst.pct, 2) + '%', sub: b.dst.sold === null ? i18n.t('dash_dst_missing') : i18n.t('rp_sold') + ' ' + UI.gwh(b.dst.sold, 1) + ' GWh', badge: UI.status(b.dst.status) })}
+          ${UI.kpi({ icon: 'zap', label: i18n.t('nm_a'), value: UI.mwh(b.A) + ' <small>MWh</small>', sub: UI.monthLabel(m) })}
+          ${UI.kpi({ icon: 'activity', label: i18n.t('nm_l1'), value: UI.num(b.l1.pct, 2) + '%', sub: UI.mwh(b.l1.kwh, 2) + ' MWh', badge: UI.status(b.l1.status) })}
+          ${UI.kpi({ icon: 'activity', label: i18n.t('nm_l2'), value: UI.num(b.l2.pct, 2) + '%', sub: UI.mwh(b.l2.kwh, 2) + ' MWh', badge: UI.status(b.l2.status) })}
+          ${UI.kpi({ icon: 'layers', label: i18n.t('dash_kpi_dst'), value: b.dst.pct === null ? UI.noData() : UI.num(b.dst.pct, 2) + '%', sub: b.dst.sold === null ? i18n.t('dash_dst_missing') : i18n.t('rp_sold') + ' ' + UI.mwh(b.dst.sold, 1) + ' MWh', badge: UI.status(b.dst.status) })}
         </div>` +
         UI.card({ title: UI.icon('layers') + ' ' + i18n.t('rp_all_title'), sub: i18n.t('rp_all_sub') + ' · ' + UI.monthLabel(m), right: UI.statusLegend(), body: DashboardScreen.flowHTML(b), cls: 'mb-md' }) +
         UI.card({ title: i18n.t('dash_levels'), sub: UI.monthLabel(m), body: DashboardScreen.levelsTable(b), cls: 'mb-md' }),

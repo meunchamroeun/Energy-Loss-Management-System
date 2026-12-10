@@ -98,7 +98,7 @@ const ModuleTop = (() => {
       const est = DataService.genEnergy(m).filter(r => r.status === 'estimated').length;
       const hes = 324 - DataService.GEN_OFFLINE_METERS;
       return kpiGrid([
-        UI.kpi({ icon: 'zap', label: i18n.t('mt_billable'), value: UI.gwh(b.A) + ' <small>GWh</small>', sub: L('ប្រគល់ទៅប្រព័ន្ធបញ្ជូន', 'handed to Transmission') }),
+        UI.kpi({ icon: 'zap', label: i18n.t('mt_billable'), value: UI.mwh(b.A) + ' <small>MWh</small>', sub: L('ប្រគល់ទៅប្រព័ន្ធបញ្ជូន', 'handed to Transmission') }),
         UI.kpi({ icon: 'gauge', label: L('នាឡិកាស្ទង់រោងចក្រ', 'Plant meters'), value: 324, sub: L(`${hes} ភ្ជាប់ HES`, `${hes} on HES`), ring: hes / 324 * 100, tone: 'ok' }),
         UI.kpi({ icon: 'alert-triangle', label: i18n.t('pg_gen_mb'), value: open, sub: L('លើសកម្រិត 0.4%', 'above the 0.4% limit'), tone: open ? 'warn' : 'ok', ring: open / Math.max(1, mb.filter(r => r.state !== 'pending').length) * 100 }),
         UI.kpi({ icon: 'activity', label: L('តម្លៃប៉ាន់ស្មាន', 'Estimated values'), value: est, sub: L('ត្រូវពិនិត្យ', 'to check'), tone: est ? 'warn' : 'ok', ring: est ? 50 : 100 }),
@@ -114,7 +114,7 @@ const ModuleTop = (() => {
         const mx = d.length ? Math.max(...d) : null;
         const c = mx === null ? 'var(--c-muted)' : mx > 0.4 ? '#EF4444' : mx > 0.3 ? '#F59E0B' : '#10B981';
         const tc = TYPE_COL[p.type];
-        const g = v => v === null || v === undefined ? UI.noData() : UI.num(v / 1e6, 2);
+        const g = v => UI.mwh(v, 2);
         return `<div class="gl-src-card" data-detail="${p.code}" style="cursor:pointer;">
           <div class="gl-src-card-header">
             <div class="gl-src-icon" style="background:${tc}20;color:${tc};">${UI.icon('zap')}</div>
@@ -122,7 +122,7 @@ const ModuleTop = (() => {
             ${UI.status(r.status || 'missing')}
           </div>
           <div class="gl-src-metrics">
-            <div class="gl-src-metric"><div class="gl-src-metric-val" style="color:${tc};">${g(r.phys)}</div><div class="gl-src-metric-label">${i18n.t('mt_phys')} GWh</div></div>
+            <div class="gl-src-metric"><div class="gl-src-metric-val" style="color:${tc};">${g(r.phys)}</div><div class="gl-src-metric-label">${i18n.t('mt_phys')} MWh</div></div>
             <div class="gl-src-metric"><div class="gl-src-metric-val" style="color:var(--c-warning);">${g(r.test)}</div><div class="gl-src-metric-label">${i18n.t('mt_test')}</div></div>
             <div class="gl-src-metric"><div class="gl-src-metric-val">${g(r.preCod)}</div><div class="gl-src-metric-label">${i18n.t('mt_precod')}</div></div>
             <div class="gl-src-metric"><div class="gl-src-metric-val">${g(r.billable)}</div><div class="gl-src-metric-label">${i18n.t('mt_billable')}</div></div>
@@ -159,10 +159,10 @@ const ModuleTop = (() => {
       if (!p) return;
       const r = DataService.genEnergy(m).find(x => x.code === code) || {};
       const mb = DataService.mainBackup(m).filter(x => x.plant === code);
-      const g = v => v === null || v === undefined ? UI.noData() : UI.num(v / 1e6, 2);
+      const g = v => UI.mwh(v, 2);
       UI.detailModal({
         id: code, badge: UI.status(r.status || 'missing'), sub: `${i18n.t(p.type)} · ${p.direct ? '22 kV' : p.kv} · ${i18n.t('own_' + p.owner)} · ${i18n.t(DataService.statusAt(p.code, m + '-31').st)} · COD ${p.cod}`,
-        kpis: [{ label: i18n.t('mt_phys') + ' GWh', value: g(r.phys) }, { label: i18n.t('mt_test'), value: g(r.test) }, { label: i18n.t('mt_precod'), value: g(r.preCod) },
+        kpis: [{ label: i18n.t('mt_phys') + ' MWh', value: g(r.phys) }, { label: i18n.t('mt_test'), value: g(r.test) }, { label: i18n.t('mt_precod'), value: g(r.preCod) },
           { label: i18n.t('mt_billable'), value: g(r.billable), color: 'var(--c-primary)' }, { label: i18n.t('mt_meters'), value: p.meters }, { label: 'Offline', value: p.offline, color: p.offline ? '#F59E0B' : '' }],
         sections: [{ title: i18n.t('pg_gen_mb'), html: mb.length ? UI.table([{ label: 'Main/Backup' }, { label: 'Register' }, { label: '%', align: 'r' }, { label: 'kWh', align: 'r' }, { label: i18n.t('status') }],
           mb.map(x => [x.pair, x.reg, x.main === null ? UI.noData() : UI.num(x.diff, 2) + '%', x.gap === null ? '—' : UI.num(x.gap), UI.status(x.status)])) : `<div class="muted-sm">${i18n.t('no_data')}</div>` }],
@@ -184,9 +184,9 @@ const ModuleTop = (() => {
     const b = DataService.balance(m);
     const rd = TrnData.readings(m), ok = rd.filter(r => r.complete).length;
     return kpiGrid([
-      UI.kpi({ icon: 'activity', label: i18n.t('nm_l1'), value: pctTxt(b.l1.pct), sub: UI.gwh(b.l1.kwh, 2) + ' GWh', badge: UI.status(b.l1.status) }),
-      UI.kpi({ icon: 'activity', label: i18n.t('nm_l2'), value: pctTxt(b.l2.pct), sub: UI.gwh(b.l2.kwh, 2) + ' GWh', badge: UI.status(b.l2.status) }),
-      UI.kpi({ icon: 'layers', label: L('Loss បញ្ជូន', 'Transmission loss'), value: pctTxt(b.trn.pct), sub: UI.gwh(b.trn.kwh, 2) + ' GWh', badge: UI.status(b.trn.status) }),
+      UI.kpi({ icon: 'activity', label: i18n.t('nm_l1'), value: pctTxt(b.l1.pct), sub: UI.mwh(b.l1.kwh, 2) + ' MWh', badge: UI.status(b.l1.status) }),
+      UI.kpi({ icon: 'activity', label: i18n.t('nm_l2'), value: pctTxt(b.l2.pct), sub: UI.mwh(b.l2.kwh, 2) + ' MWh', badge: UI.status(b.l2.status) }),
+      UI.kpi({ icon: 'layers', label: L('Loss បញ្ជូន', 'Transmission loss'), value: pctTxt(b.trn.pct), sub: UI.mwh(b.trn.kwh, 2) + ' MWh', badge: UI.status(b.trn.status) }),
       UI.kpi({ icon: 'check-circle', label: L('GS អំណានគ្រប់', 'GS with all readings'), value: `${ok}/${rd.length}`, sub: L('ថ្ងៃកត់ ២៤:០០', 'cut-off 24:00'), ring: ok / rd.length * 100, tone: ok === rd.length ? 'ok' : 'warn' }),
     ]);
   };
@@ -201,7 +201,7 @@ const ModuleTop = (() => {
       const code = key.slice(3);
       const g = TrnData.gsLoss(m).find(x => x.code === code), r = TrnData.readings(m).find(x => x.code === code) || {};
       UI.detailModal({ id: code, badge: g ? UI.status(g.status) : '', sub: g ? `${g.kv} · ${i18n.L(TrnData.ZONES[g.zone].km, TrnData.ZONES[g.zone].en)}` : '',
-        kpis: [{ label: i18n.t('mt_energy_in') + ' GWh', value: g ? UI.gwh(g.eIn, 2) : UI.noData() }, { label: i18n.t('mt_loss') + ' %', value: g ? pctTxt(g.pct) : UI.noData(), color: g ? col(g.pct, 0.5, 1) : '' },
+        kpis: [{ label: i18n.t('mt_energy_in') + ' MWh', value: g ? UI.mwh(g.eIn, 2) : UI.noData() }, { label: i18n.t('mt_loss') + ' %', value: g ? pctTxt(g.pct) : UI.noData(), color: g ? col(g.pct, 0.5, 1) : '' },
           { label: i18n.t('mt_meters'), value: r.meters }, { label: 'HES', value: r.hes }, { label: 'Offline', value: r.offline }, { label: L('បានបញ្ចូល', 'Entered'), value: r.manualIn }],
         sections: g ? [{ title: L('Loss ក្នុង GS', 'Loss inside the GS'), html: UI.table([{ label: '' }, { label: 'kWh', align: 'r' }], [['TR', UI.num(g.tr)], ['MV', UI.num(g.mv)], ['22 kV import', UI.num(g.imp)], ['Busbar 230 kV', g.bus230 === null ? '—' : UI.num(g.bus230)]]) }] : [] });
       return;
@@ -234,7 +234,7 @@ const ModuleTop = (() => {
     kpis: trnKpis,
     main: m => {
       const gs = TrnData.gsLoss(m).filter(g => !g.agg && (f('stations', 'zone') === 'all' || g.zone === f('stations', 'zone'))).sort((a, b) => b.pct - a.pct);
-      const rows = gs.map(g => ({ key: 'gs:' + g.code, id: g.code, sub: `${g.kv} · ${i18n.L(TrnData.ZONES[g.zone].km, TrnData.ZONES[g.zone].en)}`, val: pctTxt(g.pct), bar: g.pct / 1.5 * 100, color: col(g.pct, 0.5, 1), right: UI.gwh(g.eIn, 1) + ' GWh' }));
+      const rows = gs.map(g => ({ key: 'gs:' + g.code, id: g.code, sub: `${g.kv} · ${i18n.L(TrnData.ZONES[g.zone].km, TrnData.ZONES[g.zone].en)}`, val: pctTxt(g.pct), bar: g.pct / 1.5 * 100, color: col(g.pct, 0.5, 1), right: UI.mwh(g.eIn, 1) + ' MWh' }));
       const att = trnAtt(m);
       return row(card(`${UI.icon('activity')} ${i18n.t('mt_gs_rank')}`, i18n.t('mt_gs_rank_sub'), UI.rankRows(rows)), attCard(att, att.length));
     },
@@ -264,7 +264,7 @@ const ModuleTop = (() => {
       const d = DstData.month(m);
       const pairs = d.pairs.filter(p => (f('feeder', 'set') === 'all' || String(p.set) === f('feeder', 'set')) && (f('feeder', 'gs') === 'all' || p.a.indexOf(f('feeder', 'gs')) === 0 || p.b.indexOf(f('feeder', 'gs')) === 0))
         .sort((a, b) => (b.pct === null ? -1 : b.pct) - (a.pct === null ? -1 : a.pct));
-      const rows = pairs.map(p => ({ key: p.id, id: p.id, sub: `${p.a} ${UI.icon('arrow-left-right', { cls: 'ic-inline' })} ${p.b} · ${i18n.t('set')} ${p.set}`, val: pctTxt(p.pct), bar: p.pct === null ? 0 : p.pct / 5 * 100, color: col(p.pct, 3, 5), right: UI.gwh(p.e, 2) + ' GWh' }));
+      const rows = pairs.map(p => ({ key: p.id, id: p.id, sub: `${p.a} ${UI.icon('arrow-left-right', { cls: 'ic-inline' })} ${p.b} · ${i18n.t('set')} ${p.set}`, val: pctTxt(p.pct), bar: p.pct === null ? 0 : p.pct / 5 * 100, color: col(p.pct, 3, 5), right: UI.mwh(p.e, 2) + ' MWh' }));
       const att = d.pairs.filter(p => p.status !== 'measured').map(p => ({ key: p.id, id: `${p.id} · ${i18n.t('set')} ${p.set}`, val: i18n.t('st_' + p.status), sub: `${p.a} / ${p.b}`, sev: p.status === 'missing' ? 'error' : 'warning' }));
       DstData.SETS.filter(s => s.connected < s.meters).forEach(s => att.push({ id: i18n.t('set') + ' ' + s.id, val: `${s.connected}/${s.meters}`, sub: L('EDC CHECK មិនទាន់ភ្ជាប់ HES ទាំងអស់', 'EDC CHECK not all on HES'), sev: s.connected ? 'warning' : 'error' }));
       return row(card(`${UI.icon('activity')} ${i18n.t('mt_pairs')}`, i18n.t('mt_pairs_sub'), UI.rankRows(rows)), attCard(att, att.length));
@@ -275,7 +275,7 @@ const ModuleTop = (() => {
       const cs = DstData.month(m).cabins.filter(c => c.pair === id);
       const cnt = t => cs.filter(c => c.type === t).length;
       UI.detailModal({ id: p.id, badge: UI.status(p.status), sub: `${p.a} / ${p.b} · ${i18n.t('set')} ${p.set}`,
-        kpis: [{ label: p.a + ' (GWh)', value: UI.gwh(p.ea, 2) }, { label: p.b + ' (GWh)', value: UI.gwh(p.eb, 2) }, { label: L('ថាមពលគូ (GWh)', 'Pair energy (GWh)'), value: UI.gwh(p.e, 2) },
+        kpis: [{ label: p.a + ' (MWh)', value: UI.mwh(p.ea, 2) }, { label: p.b + ' (MWh)', value: UI.mwh(p.eb, 2) }, { label: L('ថាមពលគូ (MWh)', 'Pair energy (MWh)'), value: UI.mwh(p.e, 2) },
           { label: 'Loss %', value: pctTxt(p.pct), color: col(p.pct, 3, 5) }, { label: i18n.t('mt_loss') + ' kWh', value: p.loss === null ? UI.noData() : UI.num(p.loss) }],
         sections: [{ title: L('កាប៊ីនលើគូនេះ', 'Cabins on this pair'), html: UI.table([{ label: 'MV' }, { label: 'LV' }, { label: 'EDC CHECK' }, { label: L('គ្មាននាឡិកាស្ទង់', 'No meter') }], [[cnt('mv'), cnt('lv'), cnt('check'), cnt('none')]]) }] });
     },
@@ -336,15 +336,15 @@ const ModuleTop = (() => {
       const b = DataService.balance(m);
       const tot = b.dst.kwh === null ? null : (b.trn.kwh + b.dst.kwh) / b.A * 100;
       return kpiGrid([
-        UI.kpi({ icon: 'zap', label: i18n.t('nm_a'), value: UI.gwh(b.A) + ' <small>GWh</small>', sub: L('ផ្គត់ផ្គង់ផ្ទាល់ ', 'direct supply ') + UI.gwh(b.direct) + ' GWh' }),
+        UI.kpi({ icon: 'zap', label: i18n.t('nm_a'), value: UI.mwh(b.A) + ' <small>MWh</small>', sub: L('ផ្គត់ផ្គង់ផ្ទាល់ ', 'direct supply ') + UI.mwh(b.direct) + ' MWh' }),
         UI.kpi({ icon: 'layers', label: L('Loss សរុប', 'Total loss'), value: pctTxt(tot), sub: L('Loss ទាំងអស់ ÷ ថាមពលចេញ', 'all loss ÷ energy out'), badge: UI.status(b.dst.status), tone: tot === null ? 'warn' : '' }),
-        UI.kpi({ icon: 'activity', label: i18n.t('dash_kpi_trn'), value: pctTxt(b.trn.pct), sub: UI.gwh(b.trn.kwh, 2) + ' GWh', badge: UI.status(b.trn.status) }),
-        UI.kpi({ icon: 'activity', label: i18n.t('dash_kpi_dst'), value: pctTxt(b.dst.pct), sub: b.dst.kwh === null ? i18n.t('dash_dst_missing') : UI.gwh(b.dst.kwh, 2) + ' GWh', badge: UI.status(b.dst.status), tone: b.dst.negative ? 'neg' : '' }),
+        UI.kpi({ icon: 'activity', label: i18n.t('dash_kpi_trn'), value: pctTxt(b.trn.pct), sub: UI.mwh(b.trn.kwh, 2) + ' MWh', badge: UI.status(b.trn.status) }),
+        UI.kpi({ icon: 'activity', label: i18n.t('dash_kpi_dst'), value: pctTxt(b.dst.pct), sub: b.dst.kwh === null ? i18n.t('dash_dst_missing') : UI.mwh(b.dst.kwh, 2) + ' MWh', badge: UI.status(b.dst.status), tone: b.dst.negative ? 'neg' : '' }),
       ]);
     },
     main: m => {
       const lv = levelsOf(m).filter(l => f('bal', 'dept') === 'all' || l.dept === f('bal', 'dept'));
-      const rows = lv.map(l => ({ key: l.k, id: l.n, sub: `${l.f} · ${UI.deptLabel(l.dept)}`, val: pctTxt(l.pct), bar: l.pct === null ? 0 : Math.abs(l.pct) / 6 * 100, color: col(l.pct, 3, 5), right: l.kwh === null || l.kwh === undefined ? '' : (Math.abs(l.kwh) >= 1e6 ? UI.gwh(l.kwh, 2) + ' GWh' : UI.num(l.kwh) + ' kWh') }));
+      const rows = lv.map(l => ({ key: l.k, id: l.n, sub: `${l.f} · ${UI.deptLabel(l.dept)}`, val: pctTxt(l.pct), bar: l.pct === null ? 0 : Math.abs(l.pct) / 6 * 100, color: col(l.pct, 3, 5), right: l.kwh === null || l.kwh === undefined ? '' : (Math.abs(l.kwh) >= 1e6 ? UI.mwh(l.kwh, 2) + ' MWh' : UI.num(l.kwh) + ' kWh') }));
       const att = balAtt(m);
       return row(card(`${UI.icon('layers')} ${i18n.t('mt_levels')}`, i18n.t('mt_levels_sub'), UI.rankRows(rows)), attCard(att, att.length));
     },
@@ -352,7 +352,7 @@ const ModuleTop = (() => {
       const l = levelsOf(m).find(x => x.k === k);
       if (!l) return;
       UI.detailModal({ id: l.n, badge: UI.status(l.st), sub: `${l.f} · ${UI.deptLabel(l.dept)} · ${UI.monthLabel(m)}`,
-        kpis: [{ label: 'Loss %', value: pctTxt(l.pct), color: col(l.pct, 3, 5) }, { label: 'Loss', value: l.kwh === null || l.kwh === undefined ? UI.noData() : (Math.abs(l.kwh) >= 1e6 ? UI.gwh(l.kwh, 2) + ' GWh' : UI.num(l.kwh) + ' kWh') }],
+        kpis: [{ label: 'Loss %', value: pctTxt(l.pct), color: col(l.pct, 3, 5) }, { label: 'Loss', value: l.kwh === null || l.kwh === undefined ? UI.noData() : (Math.abs(l.kwh) >= 1e6 ? UI.mwh(l.kwh, 2) + ' MWh' : UI.num(l.kwh) + ' kWh') }],
         insight: l.pct === null ? { level: 'warning', text: L('គ្មានទិន្នន័យសម្រាប់ខែនេះ · មិនបង្ហាញជា 0', 'No data for this month · not shown as 0') } : null });
     },
   };

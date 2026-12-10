@@ -174,7 +174,7 @@ const SetupData = (() => {
     { at: '2026-11-10 10:30', user: 'Chanthou', what: ['កែប្រែផែនការ', 'Plan changed'], target: ['LSCR · ផែនការ ២០២៦', 'LSCR · 2026 plan'],
       before: ['1,250,000,000 kWh', '1,250,000,000 kWh'], after: ['1,180,000,000 kWh', '1,180,000,000 kWh'], reason: ['រដូវប្រាំង ទឹកតិច', 'Dry season, low water'], ref: ['BR‑12', 'BR‑12'] },
     { at: '2026-11-03 08:45', user: 'System', what: ['គណនាថាមពលចេញ', 'Energy out calculated'], target: ['2026-10 · រោងចក្រ ៤៨', '2026-10 · 48 plants'],
-      before: ['—', '—'], after: ['1,764.0 GWh', '1,764.0 GWh'], reason: ['អំណាន OMMD ម៉ោង 24:00 ថ្ងៃចុងខែ', 'OMMD readings at 24:00 on the last day'], ref: ['OMMD'] },
+      before: ['—', '—'], after: ['1,764,000 MWh', '1,764,000 MWh'], reason: ['អំណាន OMMD ម៉ោង 24:00 ថ្ងៃចុងខែ', 'OMMD readings at 24:00 on the last day'], ref: ['OMMD'] },
     { at: '2026-10-28 16:20', user: 'Vanna', what: ['កែប្រែតារាងតម្លៃ', 'Tariff changed'], target: ['IPP-HYD · LSCR', 'IPP-HYD · LSCR'],
       before: ['0.0750 USD/kWh', '0.0750 USD/kWh'], after: ['0.0745 USD/kWh ចាប់ពី 2026-11-01', '0.0745 USD/kWh from 2026-11-01'], reason: ['កែតម្រូវអត្រា', 'Rate change'], ref: ['—'] },
     { at: '2026-10-20 09:00', user: 'Vanna', what: ['បង្កើតរោងចក្រ', 'New plant'], target: ['Prime Solar (Tai Seng) 5MW', 'Prime Solar (Tai Seng) 5MW'],

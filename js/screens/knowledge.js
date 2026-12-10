@@ -31,7 +31,7 @@ i18n.add({
 const KnowledgeScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
   const n0 = v => UI.num(v, 0), n2 = v => UI.num(v, 2);
-  const gwh = v => UI.gwh(v, 2) + ' GWh';
+  const mwh = v => UI.mwh(v, 2) + ' MWh';
   let _active = 'intro', _q = '';
 
   const ICO = {
@@ -80,12 +80,12 @@ const KnowledgeScreen = (() => {
         ]) +
         h3(L('ថាមពល ៥ កម្រិត', 'The five levels')) +
         table([L('កម្រិត', 'Level'), L('ពី → ទៅ', 'From → to'), L('នាយកដ្ឋាន', 'Owner'), L('ទិន្នន័យ', 'Data used'), UI.monthLabel(m)], [
-          ['L1', L('A → B · ខ្សែបញ្ជូន', 'A → B · lines'), dept('trn'), L('នាឡិកាស្ទង់រោងចក្រ និងនាឡិកាស្ទង់ខ្សែនៅ GS (HES)', 'Plant meters and GS line meters (HES)'), n2(b.l1.pct) + '% · ' + gwh(b.l1.kwh)],
-          ['L2', L('B → C, D, E · ក្នុង GS', 'B → C, D, E · inside the GS'), dept('trn'), L('ត្រង់ស្វូ Busbar អតិថិជនធំ C, D និង Feeder 22 kV', 'Transformers, busbars, large customers C, D and 22 kV feeders'), n2(b.l2.pct) + '% · ' + gwh(b.l2.kwh)],
-          ['L3–L5', L('E → កាប៊ីន / ត្រង់ស្វូ → អតិថិជន', 'E → cabin / transformer → customers'), dept('dst'), L('EDC CHECK តាមគូ Feeder និងថាមពលប្រើប្រាស់ពី Billing', 'EDC CHECK by feeder pair and consumption from billing'), b.dst.pct === null ? i18n.t('no_data') : n2(b.dst.pct) + '% · ' + gwh(b.dst.kwh)],
+          ['L1', L('A → B · ខ្សែបញ្ជូន', 'A → B · lines'), dept('trn'), L('នាឡិកាស្ទង់រោងចក្រ និងនាឡិកាស្ទង់ខ្សែនៅ GS (HES)', 'Plant meters and GS line meters (HES)'), n2(b.l1.pct) + '% · ' + mwh(b.l1.kwh)],
+          ['L2', L('B → C, D, E · ក្នុង GS', 'B → C, D, E · inside the GS'), dept('trn'), L('ត្រង់ស្វូ Busbar អតិថិជនធំ C, D និង Feeder 22 kV', 'Transformers, busbars, large customers C, D and 22 kV feeders'), n2(b.l2.pct) + '% · ' + mwh(b.l2.kwh)],
+          ['L3–L5', L('E → កាប៊ីន / ត្រង់ស្វូ → អតិថិជន', 'E → cabin / transformer → customers'), dept('dst'), L('EDC CHECK តាមគូ Feeder និងថាមពលប្រើប្រាស់ពី Billing', 'EDC CHECK by feeder pair and consumption from billing'), b.dst.pct === null ? i18n.t('no_data') : n2(b.dst.pct) + '% · ' + mwh(b.dst.kwh)],
         ]) +
-        tip(L(`A ជាថាមពលដែលផលិតកម្មប្រគល់ (${gwh(b.aTrn)} ទៅកម្រិត ១ និង ${gwh(b.direct)} ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV ក្នុង${UI.monthLabel(m)})។ ផលិតកម្មមិនគណនា Loss ទេ។`,
-          `A is the energy Generation hands over (${gwh(b.aTrn)} to level 1 and ${gwh(b.direct)} direct supply 22/35 kV in ${UI.monthLabel(m)}). Generation does not calculate loss.`));
+        tip(L(`A ជាថាមពលដែលផលិតកម្មប្រគល់ (${mwh(b.aTrn)} ទៅកម្រិត ១ និង ${mwh(b.direct)} ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV ក្នុង${UI.monthLabel(m)})។ ផលិតកម្មមិនគណនា Loss ទេ។`,
+          `A is the energy Generation hands over (${mwh(b.aTrn)} to level 1 and ${mwh(b.direct)} direct supply 22/35 kV in ${UI.monthLabel(m)}). Generation does not calculate loss.`));
     },
 
     nav() {
@@ -163,7 +163,7 @@ const KnowledgeScreen = (() => {
           <li>${L('Load profile ដដែលផ្តល់ ២ រយៈពេល៖ ថ្ងៃទី ២៧ សម្រាប់ Billing អតិថិជន C និង D និងចុងខែ ២៤:០០ សម្រាប់ Loss។', 'The same load profile gives two periods: day 27 for billing large customers, and month end 24:00 for loss.')}</li>
           <li>${L('ថាមពលព្រះអាទិត្យ 22 kV ដែលហូរបញ្ច្រាស ចាត់ទុកជាប្រភពថាមពលចូល។', '22 kV solar reverse flow counts as a source of energy in.')}</li>
           <li>${L('SLD បង្ហាញខ្សែ និងចំណុចវាស់របស់ GS នីមួយៗ។', 'The SLD shows the lines and metering points of each GS.')}</li>
-          <li>${L(`របាយការណ៍ Loss៖ សរុប និងតាម GS។ បញ្ជូនប្រគល់ B (${gwh(b.B)}) និង E (${gwh(b.E)}) ទៅចែកចាយ។`, `Loss Reports: consolidated and per substation. Transmission hands over B (${gwh(b.B)}) and E (${gwh(b.E)}) to Distribution.`)}</li>
+          <li>${L(`របាយការណ៍ Loss៖ សរុប និងតាម GS។ បញ្ជូនប្រគល់ B (${mwh(b.B)}) និង E (${mwh(b.E)}) ទៅចែកចាយ។`, `Loss Reports: consolidated and per substation. Transmission hands over B (${mwh(b.B)}) and E (${mwh(b.E)}) to Distribution.`)}</li>
         </ul>`;
     },
 
@@ -207,9 +207,9 @@ const KnowledgeScreen = (() => {
         only('gen', mb ? formula(L('ភាពខុសគ្នា Main/Backup', 'Main/Backup difference'), L('ខុសគ្នា % = (Main − Backup) ÷ Main × 100', 'Difference % = (Main − Backup) ÷ Main × 100'), L(`លើស ${SetupData.thresholds().find(x => x.key === 'gen_mb').pct}% លើកការជូនដំណឹង។`, `Above ${SetupData.thresholds().find(x => x.key === 'gen_mb').pct}% raises an alert.`),
           ex(`${mb.plant} ${mb.pair} · (${n0(mb.main)} − ${n0(mb.backup)}) ÷ ${n0(mb.main)} × 100 = <strong>${n2(mb.diff)}%</strong>`)) : '') +
         only('trn', formula('L1 %', 'L1 % = L1 ÷ A (230/115 kV) × 100', L('Loss ខ្សែបញ្ជូន ធៀបថាមពលចូលបណ្តាញបញ្ជូន។', 'Line loss against the energy into transmission.'),
-          ex(`${gwh(b.l1.kwh)} ÷ ${gwh(b.aTrn)} × 100 = <strong>${n2(b.l1.pct)}%</strong>`))) +
+          ex(`${mwh(b.l1.kwh)} ÷ ${mwh(b.aTrn)} × 100 = <strong>${n2(b.l1.pct)}%</strong>`))) +
         only('trn', formula('L2', 'L2 = B − (C + D + E)', L('Loss ក្នុង GS៖ ថាមពលចូល GS ដកថាមពលចេញទៅអតិថិជនធំ C, D និង Feeder E។', 'Loss inside the GS: energy into the GS less the energy out to large customers C, D and feeders E.'),
-          ex(`${gwh(b.B)} − (${gwh(b.CD)} + ${gwh(b.E)}) = <strong>${gwh(b.l2.kwh)}</strong> · ${n2(b.l2.pct)}%`))) +
+          ex(`${mwh(b.B)} − (${mwh(b.CD)} + ${mwh(b.E)}) = <strong>${mwh(b.l2.kwh)}</strong> · ${n2(b.l2.pct)}%`))) +
         only('trn', formula(L('Loss ខ្សែ', 'Line loss'), L('Loss ខ្សែ % = (ចុងផ្ញើ − ចុងទទួល) ÷ ចុងផ្ញើ × 100', 'Line loss % = (sending − receiving) ÷ sending × 100'), '',
           ex(`Line ${ln.id} ${ln.from} → ${ln.to} · (${n0(ln.send)} − ${n0(ln.recv)}) ÷ ${n0(ln.send)} × 100 = <strong>${n2(ln.pct)}%</strong>`))) +
         only('dst', formula(L('Loss គូ Feeder', 'Feeder pair loss'), L('Loss % = (E_A + E_B − ថាមពលនៅកាប៊ីន) ÷ (E_A + E_B) × 100', 'Loss % = (E_A + E_B − energy at the cabins) ÷ (E_A + E_B) × 100'), L('គណនាតាមគូ ព្រោះ Open point ផ្លាស់ទីបាន។', 'Calculated by pair because the open point can move.'),
@@ -218,9 +218,9 @@ const KnowledgeScreen = (() => {
           ex(`${cb.dp} · (${n0(cb.check)} − ${n0(cb.sale)}) ÷ ${n0(cb.check)} × 100 = <strong>${n2(cb.lossPct)}%</strong>`)) : '') +
         only('', b.dst.kwh !== null ? formula(L('Loss សរុប', 'Total loss'), L('Loss សរុប = (L1 + L2 + L3–L5) ÷ (A + ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV)', 'Total loss = (L1 + L2 + L3–L5) ÷ (A + direct supply 22/35 kV)'),
           L('ចែកនឹងថាមពលចេញពីរោងចក្រទាំងអស់៖ A ប្រគល់ទៅកម្រិត ១ បូកផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV។', 'Divided by the energy out of all plants: A handed to level 1 plus direct supply 22/35 kV.'),
-          ex(`(${UI.gwh(b.l1.kwh, 2)} + ${UI.gwh(b.l2.kwh, 2)} + ${UI.gwh(b.dst.kwh, 2)}) GWh ÷ (${UI.gwh(b.aTrn, 2)} + ${UI.gwh(b.direct, 2)}) GWh = <strong>${n2((b.trn.kwh + b.dst.kwh) / (b.aTrn + b.direct) * 100)}%</strong>`)) : '') +
+          ex(`(${UI.mwh(b.l1.kwh, 2)} + ${UI.mwh(b.l2.kwh, 2)} + ${UI.mwh(b.dst.kwh, 2)}) MWh ÷ (${UI.mwh(b.aTrn, 2)} + ${UI.mwh(b.direct, 2)}) MWh = <strong>${n2((b.trn.kwh + b.dst.kwh) / (b.aTrn + b.direct) * 100)}%</strong>`)) : '') +
         only('dst', t.tl !== null ? formula(L('ការប៉ាន់ស្មាន TL / NTL', 'TL / NTL estimate'), L('NTL = Loss − TL (TL ប៉ាន់ស្មានពីទិន្នន័យខ្សែ និងត្រង់ស្វូ)', 'NTL = loss − TL (TL estimated from line and transformer data)'), L('ជាការប៉ាន់ស្មាន ស្ថានភាព «ប៉ាន់ស្មាន»។', 'An estimate, shown with the status "Estimated".'),
-          ex(`L3–L5 ${gwh(t.total)} − TL ${gwh(t.tl)} (${n2(t.tl / t.base * 100)}%) = <strong>NTL ${gwh(t.ntl)}</strong> (${n2(t.ntl / t.base * 100)}%)`)) : '');
+          ex(`L3–L5 ${mwh(t.total)} − TL ${mwh(t.tl)} (${n2(t.tl / t.base * 100)}%) = <strong>NTL ${mwh(t.ntl)}</strong> (${n2(t.ntl / t.base * 100)}%)`)) : '');
     },
 
     status() {

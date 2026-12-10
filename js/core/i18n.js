@@ -271,7 +271,7 @@ const i18n = (() => {
     out_physical:       { en: 'Physical injection',                  km: 'ថាមពលបញ្ចូលជាក់ស្តែង' },
     out_billable:       { en: 'Billable generation',                 km: 'ថាមពលគិតលុយបាន' },
     out_a:              { en: 'Energy handed to Transmission',       km: 'ថាមពលប្រគល់ទៅប្រព័ន្ធបញ្ជូន' },
-    out_trend:          { en: 'Monthly energy out, 2026 (GWh)',      km: 'ថាមពលចេញប្រចាំខែ ឆ្នាំ ២០២៦ (GWh)' },
+    out_trend:          { en: 'Monthly energy out, 2026 (MWh)',      km: 'ថាមពលចេញប្រចាំខែ ឆ្នាំ ២០២៦ (MWh)' },
     export_term:        { en: 'Export',                              km: 'Export' },
     import_term:        { en: 'Import',                              km: 'Import' },
     aux_term:           { en: 'Auxiliary',                           km: 'Auxiliary' },
