@@ -655,7 +655,7 @@ const GenerationScreen = (() => {
           const f = cur && m.id !== cur.id ? _cmpFig(mo, pid, cur, m, c) : null;
           const own = cur && m.id === cur.id ? (ms.find(x => GenMeter.ptKey(x) === GenMeter.ptKey(m) && x.role === 'Backup' && (x.regs || []).includes(c)) || null) : null, fo = own ? _cmpFig(mo, pid, cur, own, c) : null;
           const val = f ? UI.kwh(f.backup) : fo ? UI.kwh(fo.main) : '—';
-          const vs = f ? `<span class="${f.over ? 'err-txt' : ''}">${UI.num(f.diff, 2)}%</span> ${f.over ? `<span class="badge badge-error">${L('លើស 0.4%', 'Over 0.4%')}</span>` : `<span class="badge badge-success">≤ 0.4%</span>`}` : cur && m.id === cur.id ? '<span class="muted-sm">Main</span>' : `<span class="muted-sm">${L('គ្មាន Main លើលេខកូដនេះ', 'no Main on this code')}</span>`;
+          const vs = f ? `${f.testOut ? `<span class="badge badge-info">${L('ដកថាមពលតេស្ត', 'test energy left out')}</span> ` : ''}<span class="${f.over ? 'err-txt' : ''}">${UI.num(f.diff, 2)}%</span> ${f.over ? `<span class="badge badge-error">${L('លើស 0.4%', 'Over 0.4%')}</span>` : `<span class="badge badge-success">≤ 0.4%</span>`}` : cur && m.id === cur.id ? '<span class="muted-sm">Main</span>' : `<span class="muted-sm">${L('គ្មាន Main លើលេខកូដនេះ', 'no Main on this code')}</span>`;
           return `<tr><td><strong>${UI.esc(m.serial)}</strong> · ${UI.esc(m.brand || '')}</td><td class="muted-sm">${GenMeter.pointName(GenMeter.ptKey(m))}</td><td>${m.role}</td><td class="ta-r num">${val}</td><td class="ta-r">${vs}</td></tr>`;
         }).join('');
         return `<div class="sw-card"><div class="sw-card-h">${UI.esc(GenConf.regLabel(c))}</div><table class="pc-table sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទីបច្ចុប្បន្ន', 'Role now')}</th><th class="ta-r">${unit}</th><th class="ta-r">${L('ខុសពី Main %', 'vs Main %')}</th></tr></thead><tbody>${lines}</tbody></table></div>`;
@@ -797,8 +797,13 @@ const GenerationScreen = (() => {
     const code = GenReport.METER_CODE[r.name], row = code && DataService.mainBackup(m).find(x => x.plant === code && x.reg === reg && x.main !== null);
     const main = row ? Math.round(row.main) : Math.round(base * (reg === '2.8.0' ? 1 : 0.03));
     const diff = row ? row.diff : (h(mn.serial + bk.serial + reg + m) - 0.5) * 1.2;
-    const backup = Math.round(main * (1 - diff / 100));
-    return { main, backup, diff, gap: Math.abs(main - backup), over: Math.abs(diff) > 0.4 };
+    let mainV = main, backup = Math.round(main * (1 - diff / 100));
+    /* tests of this month: the test energy of each meter is left out of the comparison, on both */
+    const tests = (Storage.get('test_extra') || []).filter(t => String(t.start || '').slice(0, 7) === m && t.byMeter);
+    const tm = tests.reduce((s, t) => s + ((t.byMeter[mn.id] || {})[reg] || 0), 0), tb = tests.reduce((s, t) => s + ((t.byMeter[bk.id] || {})[reg] || 0), 0);
+    if (tm || tb) { mainV = main - tm; backup = backup - tb; }
+    const d2 = mainV ? (mainV - backup) / mainV * 100 : 0;
+    return { main: mainV, backup, diff: tm || tb ? d2 : diff, gap: Math.abs(mainV - backup), over: Math.abs(tm || tb ? d2 : diff) > 0.4, testOut: tm + tb };
   }
   function _cmpCard(m) {
     const plants = GenReport.rows().filter(r => GenMeter.byPlant(r.id).length);
@@ -963,8 +968,9 @@ const GenerationScreen = (() => {
 
 
   /* ── Readings at a point in time (test start/end, COD day) ──
-     Energy = Σ (end − start) × multiplier on the kWh codes of the meters that carry the energy
-     (Main; Backup on the same line when its Main is the meter under test). Export adds, Import takes away. */
+     Test: readings of both meters of each pair (Main and Backup) on the lines tested; each meter's test energy is kept,
+     so Main vs Backup leaves the test out on both. A takes out the test energy of the Main (of the Backup when the Main is
+     the meter under test). Energy = (end − start) × multiplier; kWh as Export − Import, kVarh per code. */
   function _plantByKey(k) { return GenReport.rows().find(r => r.name === k || r.code === k || GenReport.METER_CODE[r.name] === k); }
   function _kwhCodes(x) { return (x.regs || []).filter(c => _unitOf(c) === 'kWh'); }
   /* every reading code of the meter, kWh and kVar, in the order of the settings */
@@ -974,16 +980,28 @@ const GenerationScreen = (() => {
   function _energyMeters(plant, tested) {
     const all = plant ? GenMeter.byPlant(plant.id) : [];
     return all.filter(x => x.role === 'Main').map(x => {
-      if (!(tested || []).includes(x.id)) return { m: x };
+      if (!(tested || []).includes(x.id)) return { m: x, forA: true };
       const b = all.find(y => y.role === 'Backup' && GenMeter.ptKey(y) === GenMeter.ptKey(x) && !(tested || []).includes(y.id));
-      return b ? { m: b, viaBackup: x } : { m: x, noBackup: true };
+      return b ? { m: b, viaBackup: x, forA: true } : { m: x, noBackup: true, forA: true };
     });
+  }
+  /* both meters of each pair on the given lines, Main first; forA marks the meter whose test energy is taken out of A */
+  function _pairMeters(plant, tested, lines) {
+    const all = plant ? GenMeter.byPlant(plant.id).filter(x => lines.has(GenMeter.ptKey(x))) : [];
+    const out = [];
+    [...lines].forEach(k => {
+      const at = all.filter(x => GenMeter.ptKey(x) === k), main = at.find(x => x.role === 'Main'), bk = at.find(x => x.role === 'Backup');
+      const useB = main && bk && (tested || []).includes(main.id) && !(tested || []).includes(bk.id);
+      if (main) out.push({ m: main, forA: !useB });
+      if (bk) out.push({ m: bk, forA: !!useB || !main, viaBackup: useB ? main : null });
+    });
+    return out;
   }
   function _readTable(list, two, keep) {
     if (!list.length) return `<div class="muted-sm">${L('រោងចក្រនេះមិនទាន់មាននាឡិកាស្ទង់ Main ក្នុង ELMS ទេ', 'This plant has no Main meter in ELMS yet')}</div>`;
     const step = x => x.dec ? '0.' + '0'.repeat(x.dec - 1) + '1' : '1';
     const rows = list.flatMap(o => _allCodes(o.m).map(c => { const k = o.m.id + '|' + c, r = GenConf.reg(c), v = (keep || {})[k] || {};
-      return `<tr><td>${UI.esc(o.m.serial)} <span class="muted-sm">· ${o.m.line ? UI.esc(o.m.line) + ' · ' : ''}${o.m.role}${o.viaBackup ? ' · ' + L('ជំនួស Main កំពុងតេស្ត', 'instead of the Main under test') : ''}${o.noBackup ? ' · ' + L('គ្មាន Backup', 'no Backup') : ''}</span></td>
+      return `<tr><td>${UI.esc(o.m.serial)} <span class="muted-sm">· ${o.m.line ? UI.esc(o.m.line) + ' · ' : ''}${o.m.role}${o.forA && two ? ' · <span class="badge badge-info" style="font-size:0.625rem;padding:1px 6px">' + L('ដកពី A', 'taken out of A') + '</span>' : ''}${o.viaBackup ? ' · ' + L('ជំនួស Main កំពុងតេស្ត', 'instead of the Main under test') : ''}${o.noBackup ? ' · ' + L('គ្មាន Backup', 'no Backup') : ''}</span></td>
         <td>${UI.esc(c)}${r && r.note ? ` <span class="muted-sm">${UI.esc(r.note)}</span>` : ''}</td>
         <td><input class="form-input" type="number" min="0" step="${step(o.m)}" data-rd-a="${k}" value="${v.a === undefined ? '' : v.a}"></td>
         ${two ? `<td><input class="form-input" type="number" min="0" step="${step(o.m)}" data-rd-b="${k}" value="${v.b === undefined ? '' : v.b}"></td><td class="num" data-rd-e="${k}">—</td><td class="muted-sm">${_unitOf(c) === 'kVar' ? 'kVarh' : 'kWh'}</td>` : ''}</tr>`; }));
@@ -993,7 +1011,7 @@ const GenerationScreen = (() => {
   }
   /* reads the table; returns { vals, kwh, errs } */
   function _readCollect(root, list, two) {
-    const vals = {}, errs = [], kvar = {}; let kwh = 0, full = true;
+    const vals = {}, errs = [], kvar = {}, byMeter = {}; let kwh = 0, full = true;
     list.forEach(o => _allCodes(o.m).forEach(c => {
       const k = o.m.id + '|' + c, ia = root.querySelector(`[data-rd-a="${k}"]`), ib = root.querySelector(`[data-rd-b="${k}"]`);
       const a = ia ? ia.value.trim() : '', b = ib ? ib.value.trim() : '';
@@ -1001,12 +1019,12 @@ const GenerationScreen = (() => {
       const lim = GenMeter.rollover(o.m.digits, o.m.dec);
       if (a === '' || (two && b === '')) { full = false; return; }
       if (+a < 0 || (two && +b < 0) || (lim !== null && (+a > lim || (two && +b > lim)))) { errs.push(o.m.serial + ' · ' + c + '៖ ' + L('អំណានលើសខ្ទង់អំណាន', 'reading beyond the reading digits')); return; }
-      if (two) { let d = +b - +a; if (d < 0 && lim !== null) d += lim + Math.pow(10, -(o.m.dec || 0)); const q = d * (o.m.mult || 1), e = _unitOf(c) === 'kVar' ? q : q * _codeSign(c); if (_unitOf(c) === 'kVar') kvar[c] = (kvar[c] || 0) + q; else kwh += e;
+      if (two) { let d = +b - +a; if (d < 0 && lim !== null) d += lim + Math.pow(10, -(o.m.dec || 0)); const q = d * (o.m.mult || 1), e = _unitOf(c) === 'kVar' ? q : q * _codeSign(c); (byMeter[o.m.id] = byMeter[o.m.id] || {})[c] = Math.round(q); if (o.forA) { if (_unitOf(c) === 'kVar') kvar[c] = (kvar[c] || 0) + q; else kwh += e; }
         const td = root.querySelector(`[data-rd-e="${k}"]`); if (td) td.textContent = UI.num(e, 0); }
     }));
     if (!full) errs.unshift(two ? L('ត្រូវបញ្ចូលអំណានពេលចាប់ផ្តើម និងពេលបញ្ចប់ គ្រប់ជួរ', 'Enter the start and end reading in every row') : L('ត្រូវបញ្ចូលអំណាននៅថ្ងៃ COD គ្រប់ជួរ', 'Enter the reading on the COD day in every row'));
     Object.keys(kvar).forEach(c => kvar[c] = Math.round(kvar[c]));
-    return { vals, kwh: Math.round(kwh), kvar, full, errs };
+    return { vals, kwh: Math.round(kwh), kvar, byMeter, full, errs };
   }
   function _addTestModal() {
     const bd = document.createElement('div');
@@ -1025,7 +1043,7 @@ const GenerationScreen = (() => {
           <div class="tp-dt"><input class="form-input" id="tp-ed" type="date"><input class="form-input" id="tp-et" type="time"></div></div>
         <div class="tp-dur" id="tp-dur"></div>
         <div class="form-group" id="tp-rd-wrap" hidden><label class="form-label">${L('អំណាននៅពេលចាប់ផ្តើម និងពេលបញ្ចប់តេស្ត', 'Readings at the start and end of the test')}</label>
-          <div class="muted-sm" style="margin-bottom:6px">${L('ពេលចាប់ផ្តើម ឬបញ្ចប់នៅម៉ោង 00:00 យកពី HES (HES ផ្ញើ load profile ម្តងក្នុងមួយថ្ងៃ នៅម៉ោង 00:00); ម៉ោងផ្សេងទៀតស្រង់ដោយដៃ។ ថាមពលតេស្ត = (អំណានពេលបញ្ចប់ − អំណានពេលចាប់ផ្តើម) × មេគុណ៖ kWh គិត Export − Import; kVarh គិតតាមលេខកូដនីមួយៗ។', 'At 00:00 from HES (HES sends the load profile once a day, at 00:00); at any other time read by hand. Test energy = (end reading − start reading) × multiplier: kWh as Export − Import; kVarh for each code.')}</div>
+          <div class="muted-sm" style="margin-bottom:6px">${L('ពេលចាប់ផ្តើម ឬបញ្ចប់នៅម៉ោង 00:00 យកពី HES (HES ផ្ញើ load profile ម្តងក្នុងមួយថ្ងៃ នៅម៉ោង 00:00); ម៉ោងផ្សេងទៀតស្រង់ដោយដៃ។ ថាមពលតេស្ត = (អំណានពេលបញ្ចប់ − អំណានពេលចាប់ផ្តើម) × មេគុណ៖ kWh គិត Export − Import; kVarh គិតតាមលេខកូដនីមួយៗ។ បញ្ចូលទាំង Main និង Backup៖ ថាមពលតេស្តត្រូវដកពីទាំងពីរ ពេលប្រៀបធៀប Main ធៀប Backup; A ដកតែនាឡិកាស្ទង់ដែលមានស្លាក «ដកពី A»។', 'At 00:00 from HES (HES sends the load profile once a day, at 00:00); at any other time read by hand. Test energy = (end reading − start reading) × multiplier: kWh as Export − Import; kVarh for each code. Enter both Main and Backup: the test energy is left out of both in Main vs Backup; A takes out only the meter marked “taken out of A”.')}</div>
           <div id="tp-reads"></div><div class="tp-dur" id="tp-kwh" style="margin-top:8px"></div></div>
         <div id="tp-err"></div>
       </div>
@@ -1064,13 +1082,13 @@ const GenerationScreen = (() => {
     };
     let rkeep = {}, rlist = [];
     const calcR = () => { const r = _readCollect(bd, rlist, true); rkeep = r.vals;
-      bd.querySelector('#tp-kwh').innerHTML = r.full && !r.errs.length ? `${L('ថាមពលតេស្ត', 'Test energy')}: <strong>${UI.kwh(r.kwh)} kWh</strong>${Object.keys(r.kvar).map(c => ` · ${UI.esc(c)} <strong>${UI.kwh(r.kvar[c])} kVarh</strong>`).join('')} · ${L('ដកចេញពីថាមពលចេញ', 'taken out of energy out')}` : '';
+      bd.querySelector('#tp-kwh').innerHTML = r.full && !r.errs.length ? `${L('ថាមពលតេស្ត ដកពី A', 'Test energy taken out of A')}: <strong>${UI.kwh(r.kwh)} kWh</strong>${Object.keys(r.kvar).map(c => ` · ${UI.esc(c)} <strong>${UI.kwh(r.kvar[c])} kVarh</strong>`).join('')} · ${L('ដកចេញពីថាមពលចេញ', 'taken out of energy out')}` : '';
       return r; };
     const drawR = () => { const plant = _plantByKey(val('plant')), $w = bd.querySelector('#tp-rd-wrap');
       /* shown only once meters are picked: the Main on the lines of those meters */
       const picked = mrows.filter(Boolean).map(id => GenMeter.find(id)).filter(Boolean), lines = new Set(picked.map(GenMeter.ptKey));
       if (!plant || !lines.size) { $w.hidden = true; rlist = []; bd.querySelector('#tp-reads').innerHTML = ''; return; }
-      rlist = _energyMeters(plant, val('reason') === 'test_meter' ? mrows.filter(Boolean) : []).filter(o => lines.has(GenMeter.ptKey(o.m)));
+      rlist = _pairMeters(plant, val('reason') === 'test_meter' ? mrows.filter(Boolean) : [], lines);
       $w.hidden = false; bd.querySelector('#tp-reads').innerHTML = _readTable(rlist, true, rkeep);
       bd.querySelectorAll('#tp-reads input').forEach(i => i.addEventListener('input', calcR)); calcR(); };
     const drawM0 = drawM; drawM = () => { drawM0(); drawR(); };
@@ -1090,7 +1108,7 @@ const GenerationScreen = (() => {
       if (e.length) { bd.querySelector('#tp-err').innerHTML = _msg(e, 'err'); return; }
       const extra = Storage.get('test_extra') || [];
       const t = { id: 'TP‑' + String(5 + extra.length).padStart(2, '0'), plant: bd.querySelector('#tp-plant').value, reason: bd.querySelector('#tp-reason').value,
-        start: s0, end: e0, kwh: rd.kwh, kvar: rd.kvar, reads: rd.vals, meters: mrows.filter(Boolean).map(id => (GenMeter.find(id) || {}).serial).filter(Boolean) };
+        start: s0, end: e0, kwh: rd.kwh, kvar: rd.kvar, byMeter: rd.byMeter, reads: rd.vals, meters: mrows.filter(Boolean).map(id => (GenMeter.find(id) || {}).serial).filter(Boolean) };
       extra.push(t); Storage.set('test_extra', extra);
       DataService.logAudit(i18n.t('test_periods'), t.plant, t.start + ' → ' + t.end + (t.meters.length ? ' · ' + t.meters.join(', ') : ''));
       bd.remove(); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();

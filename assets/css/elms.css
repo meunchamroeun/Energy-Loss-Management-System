@@ -1207,3 +1207,5 @@ html[data-motion="off"] .g2-flow { stroke-dasharray: none; opacity: .5; }
 .gf-empty { display: flex; align-items: center; gap: 14px; margin: 18px 0 8px; padding: 22px 20px; border: 1px dashed var(--c-border, #d0d7e2); border-radius: 12px; background: var(--c-surface-2, rgba(0,0,0,.02)); }
 .gf-empty > div { flex: 1; }
 .gf-empty .muted-sm { margin-top: 4px; }
+#tp-reads, #sd-reads { overflow-x: auto; }
+.rd-rows .form-input { min-width: 110px; }
