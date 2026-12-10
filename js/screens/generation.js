@@ -1022,7 +1022,7 @@ const GenerationScreen = (() => {
       if (a === '' || (two && b === '')) { full = false; return; }
       if (+a < 0 || (two && +b < 0) || (lim !== null && (+a > lim || (two && +b > lim)))) { errs.push(o.m.serial + ' · ' + c + '៖ ' + L('អំណានលើសខ្ទង់អំណាន', 'reading beyond the reading digits')); return; }
       if (two) { let d = +b - +a; if (d < 0 && lim !== null) d += lim + Math.pow(10, -(o.m.dec || 0)); const q = d * (o.m.mult || 1), e = _unitOf(c) === 'kVar' ? q : q * _codeSign(c); (byMeter[o.m.id] = byMeter[o.m.id] || {})[c] = Math.round(q); if (o.forA) { if (_unitOf(c) === 'kVar') kvar[c] = (kvar[c] || 0) + q; else kwh += e; }
-        const td = root.querySelector(`[data-rd-e="${k}"]`); if (td) td.textContent = UI.num(e, 0); }
+        const td = root.querySelector(`[data-rd-e="${k}"]`); if (td) { td.textContent = UI.num(q, 0); td.title = `(${b} − ${a}) × ${o.m.mult || 1}`; } }
     }));
     if (!full) errs.unshift(two ? L('ត្រូវបញ្ចូលអំណានពេលចាប់ផ្តើម និងពេលបញ្ចប់ គ្រប់ជួរ', 'Enter the start and end reading in every row') : L('ត្រូវបញ្ចូលអំណាននៅថ្ងៃ COD គ្រប់ជួរ', 'Enter the reading on the COD day in every row'));
     Object.keys(kvar).forEach(c => kvar[c] = Math.round(kvar[c]));
