@@ -966,7 +966,10 @@ const GenerationScreen = (() => {
      Energy = Σ (end − start) × multiplier on the kWh codes of the meters that carry the energy
      (Main; Backup on the same line when its Main is the meter under test). Export adds, Import takes away. */
   function _plantByKey(k) { return GenReport.rows().find(r => r.name === k || r.code === k || GenReport.METER_CODE[r.name] === k); }
-  function _kwhCodes(x) { return (x.regs || []).filter(c => { const r = GenConf.reg(c); return r ? r.unit === 'kWh' : /^[12]\./.test(c); }); }
+  function _kwhCodes(x) { return (x.regs || []).filter(c => _unitOf(c) === 'kWh'); }
+  /* every reading code of the meter, kWh and kVar, in the order of the settings */
+  function _unitOf(c) { const r = GenConf.reg(c); return r ? r.unit : (/^[12]\./.test(c) ? 'kWh' : 'kVar'); }
+  function _allCodes(x) { const order = GenConf.regs().map(r => r.code); return (x.regs || []).slice().sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99)); }
   function _codeSign(c) { const r = GenConf.reg(c), n = (r && r.note) || ''; return /import/i.test(n) || (!/export/i.test(n) && /^1\./.test(c)) ? -1 : 1; }
   function _energyMeters(plant, tested) {
     const all = plant ? GenMeter.byPlant(plant.id) : [];
@@ -979,30 +982,31 @@ const GenerationScreen = (() => {
   function _readTable(list, two, keep) {
     if (!list.length) return `<div class="muted-sm">${L('រោងចក្រនេះមិនទាន់មាននាឡិកាស្ទង់ Main ក្នុង ELMS ទេ', 'This plant has no Main meter in ELMS yet')}</div>`;
     const step = x => x.dec ? '0.' + '0'.repeat(x.dec - 1) + '1' : '1';
-    const rows = list.flatMap(o => _kwhCodes(o.m).map(c => { const k = o.m.id + '|' + c, r = GenConf.reg(c), v = (keep || {})[k] || {};
+    const rows = list.flatMap(o => _allCodes(o.m).map(c => { const k = o.m.id + '|' + c, r = GenConf.reg(c), v = (keep || {})[k] || {};
       return `<tr><td>${UI.esc(o.m.serial)} <span class="muted-sm">· ${o.m.line ? UI.esc(o.m.line) + ' · ' : ''}${o.m.role}${o.viaBackup ? ' · ' + L('ជំនួស Main កំពុងតេស្ត', 'instead of the Main under test') : ''}${o.noBackup ? ' · ' + L('គ្មាន Backup', 'no Backup') : ''}</span></td>
         <td>${UI.esc(c)}${r && r.note ? ` <span class="muted-sm">${UI.esc(r.note)}</span>` : ''}</td>
         <td><input class="form-input" type="number" min="0" step="${step(o.m)}" data-rd-a="${k}" value="${v.a === undefined ? '' : v.a}"></td>
-        ${two ? `<td><input class="form-input" type="number" min="0" step="${step(o.m)}" data-rd-b="${k}" value="${v.b === undefined ? '' : v.b}"></td><td class="num" data-rd-e="${k}">—</td>` : ''}</tr>`; }));
+        ${two ? `<td><input class="form-input" type="number" min="0" step="${step(o.m)}" data-rd-b="${k}" value="${v.b === undefined ? '' : v.b}"></td><td class="num" data-rd-e="${k}">—</td><td class="muted-sm">${_unitOf(c) === 'kVar' ? 'kVarh' : 'kWh'}</td>` : ''}</tr>`; }));
     return `<table class="pc-table pr-edit rd-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('លេខកូដស្រង់អំណាន', 'Reading code')}</th>
       <th>${two ? L('អំណានពេលចាប់ផ្តើម', 'Reading at start') : L('អំណាននៅថ្ងៃ COD', 'Reading on the COD day')} <span class="req">*</span></th>
-      ${two ? `<th>${L('អំណានពេលបញ្ចប់', 'Reading at end')} <span class="req">*</span></th><th class="num">kWh</th>` : ''}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+      ${two ? `<th>${L('អំណានពេលបញ្ចប់', 'Reading at end')} <span class="req">*</span></th><th class="num">${L('ថាមពល', 'Energy')}</th><th></th>` : ''}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
   }
   /* reads the table; returns { vals, kwh, errs } */
   function _readCollect(root, list, two) {
-    const vals = {}, errs = []; let kwh = 0, full = true;
-    list.forEach(o => _kwhCodes(o.m).forEach(c => {
+    const vals = {}, errs = [], kvar = {}; let kwh = 0, full = true;
+    list.forEach(o => _allCodes(o.m).forEach(c => {
       const k = o.m.id + '|' + c, ia = root.querySelector(`[data-rd-a="${k}"]`), ib = root.querySelector(`[data-rd-b="${k}"]`);
       const a = ia ? ia.value.trim() : '', b = ib ? ib.value.trim() : '';
       vals[k] = two ? { a, b } : { a };
       const lim = GenMeter.rollover(o.m.digits, o.m.dec);
       if (a === '' || (two && b === '')) { full = false; return; }
       if (+a < 0 || (two && +b < 0) || (lim !== null && (+a > lim || (two && +b > lim)))) { errs.push(o.m.serial + ' · ' + c + '៖ ' + L('អំណានលើសខ្ទង់អំណាន', 'reading beyond the reading digits')); return; }
-      if (two) { let d = +b - +a; if (d < 0 && lim !== null) d += lim + Math.pow(10, -(o.m.dec || 0)); const e = d * (o.m.mult || 1) * _codeSign(c); kwh += e;
+      if (two) { let d = +b - +a; if (d < 0 && lim !== null) d += lim + Math.pow(10, -(o.m.dec || 0)); const q = d * (o.m.mult || 1), e = _unitOf(c) === 'kVar' ? q : q * _codeSign(c); if (_unitOf(c) === 'kVar') kvar[c] = (kvar[c] || 0) + q; else kwh += e;
         const td = root.querySelector(`[data-rd-e="${k}"]`); if (td) td.textContent = UI.num(e, 0); }
     }));
     if (!full) errs.unshift(two ? L('ត្រូវបញ្ចូលអំណានពេលចាប់ផ្តើម និងពេលបញ្ចប់ គ្រប់ជួរ', 'Enter the start and end reading in every row') : L('ត្រូវបញ្ចូលអំណាននៅថ្ងៃ COD គ្រប់ជួរ', 'Enter the reading on the COD day in every row'));
-    return { vals, kwh: Math.round(kwh), full, errs };
+    Object.keys(kvar).forEach(c => kvar[c] = Math.round(kvar[c]));
+    return { vals, kwh: Math.round(kwh), kvar, full, errs };
   }
   function _addTestModal() {
     const bd = document.createElement('div');
@@ -1021,7 +1025,7 @@ const GenerationScreen = (() => {
           <div class="tp-dt"><input class="form-input" id="tp-ed" type="date"><input class="form-input" id="tp-et" type="time"></div></div>
         <div class="tp-dur" id="tp-dur"></div>
         <div class="form-group" id="tp-rd-wrap" hidden><label class="form-label">${L('អំណាននៅពេលចាប់ផ្តើម និងពេលបញ្ចប់តេស្ត', 'Readings at the start and end of the test')}</label>
-          <div class="muted-sm" style="margin-bottom:6px">${L('ពេលចាប់ផ្តើម ឬបញ្ចប់នៅម៉ោង 00:00 យកពី HES (HES ផ្ញើ load profile ម្តងក្នុងមួយថ្ងៃ នៅម៉ោង 00:00); ម៉ោងផ្សេងទៀតស្រង់ដោយដៃ។ ថាមពលតេស្ត = (អំណានពេលបញ្ចប់ − អំណានពេលចាប់ផ្តើម) × មេគុណ, Export − Import។', 'At 00:00 from HES (HES sends the load profile once a day, at 00:00); at any other time read by hand. Test energy = (end reading − start reading) × multiplier, Export − Import.')}</div>
+          <div class="muted-sm" style="margin-bottom:6px">${L('ពេលចាប់ផ្តើម ឬបញ្ចប់នៅម៉ោង 00:00 យកពី HES (HES ផ្ញើ load profile ម្តងក្នុងមួយថ្ងៃ នៅម៉ោង 00:00); ម៉ោងផ្សេងទៀតស្រង់ដោយដៃ។ ថាមពលតេស្ត = (អំណានពេលបញ្ចប់ − អំណានពេលចាប់ផ្តើម) × មេគុណ៖ kWh គិត Export − Import; kVarh គិតតាមលេខកូដនីមួយៗ។', 'At 00:00 from HES (HES sends the load profile once a day, at 00:00); at any other time read by hand. Test energy = (end reading − start reading) × multiplier: kWh as Export − Import; kVarh for each code.')}</div>
           <div id="tp-reads"></div><div class="tp-dur" id="tp-kwh" style="margin-top:8px"></div></div>
         <div id="tp-err"></div>
       </div>
@@ -1060,7 +1064,7 @@ const GenerationScreen = (() => {
     };
     let rkeep = {}, rlist = [];
     const calcR = () => { const r = _readCollect(bd, rlist, true); rkeep = r.vals;
-      bd.querySelector('#tp-kwh').innerHTML = r.full && !r.errs.length ? `${L('ថាមពលតេស្ត', 'Test energy')}: <strong>${UI.kwh(r.kwh)} kWh</strong> · ${L('ដកចេញពីថាមពលចេញ', 'taken out of energy out')}` : '';
+      bd.querySelector('#tp-kwh').innerHTML = r.full && !r.errs.length ? `${L('ថាមពលតេស្ត', 'Test energy')}: <strong>${UI.kwh(r.kwh)} kWh</strong>${Object.keys(r.kvar).map(c => ` · ${UI.esc(c)} <strong>${UI.kwh(r.kvar[c])} kVarh</strong>`).join('')} · ${L('ដកចេញពីថាមពលចេញ', 'taken out of energy out')}` : '';
       return r; };
     const drawR = () => { const plant = _plantByKey(val('plant')), $w = bd.querySelector('#tp-rd-wrap');
       /* shown only once meters are picked: the Main on the lines of those meters */
@@ -1086,7 +1090,7 @@ const GenerationScreen = (() => {
       if (e.length) { bd.querySelector('#tp-err').innerHTML = _msg(e, 'err'); return; }
       const extra = Storage.get('test_extra') || [];
       const t = { id: 'TP‑' + String(5 + extra.length).padStart(2, '0'), plant: bd.querySelector('#tp-plant').value, reason: bd.querySelector('#tp-reason').value,
-        start: s0, end: e0, kwh: rd.kwh, reads: rd.vals, meters: mrows.filter(Boolean).map(id => (GenMeter.find(id) || {}).serial).filter(Boolean) };
+        start: s0, end: e0, kwh: rd.kwh, kvar: rd.kvar, reads: rd.vals, meters: mrows.filter(Boolean).map(id => (GenMeter.find(id) || {}).serial).filter(Boolean) };
       extra.push(t); Storage.set('test_extra', extra);
       DataService.logAudit(i18n.t('test_periods'), t.plant, t.start + ' → ' + t.end + (t.meters.length ? ' · ' + t.meters.join(', ') : ''));
       bd.remove(); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
