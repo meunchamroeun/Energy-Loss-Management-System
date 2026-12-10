@@ -999,10 +999,11 @@ const GenerationScreen = (() => {
     const step = x => 10 ** -(Number(x.dec) || 0);
     const rows = list.flatMap(o => _allCodes(o.m).map(c => { const k = o.m.id + '|' + c, r = GenConf.reg(c), v = (keep || {})[k] || {};
       const max = two ? null : GenMeter.rollover(o.m.digits, o.m.dec);
-      const meterSettings = two ? '' : `<div class="muted-sm">${L('មេគុណ', 'Multiplier')} ×${UI.esc(o.m.mult || 1)} · ${L('ខ្ទង់អំណាន', 'Reading digits')} ${UI.esc(o.m.digits || '—')} · ${L('ខ្ទង់ទសភាគ', 'Decimals')} ${UI.esc(o.m.dec || 0)}</div>`;
-      return `<tr><td>${UI.esc(o.m.serial)} <span class="muted-sm">· ${o.m.line ? UI.esc(o.m.line) + ' · ' : ''}${o.m.role}${o.viaBackup ? ' · ' + L('ជំនួស Main កំពុងតេស្ត', 'instead of the Main under test') : ''}${o.noBackup ? ' · ' + L('គ្មាន Backup', 'no Backup') : ''}</span>${meterSettings}</td>
+      const decimals = Number(o.m.dec) || 0;
+      const placeholder = two ? '' : '0'.repeat(Number(o.m.digits) || 1) + (decimals ? '.' + '0'.repeat(decimals) : '');
+      return `<tr><td>${UI.esc(o.m.serial)} <span class="muted-sm">· ${o.m.line ? UI.esc(o.m.line) + ' · ' : ''}${o.m.role}${o.viaBackup ? ' · ' + L('ជំនួស Main កំពុងតេស្ត', 'instead of the Main under test') : ''}${o.noBackup ? ' · ' + L('គ្មាន Backup', 'no Backup') : ''}</span></td>
         <td>${UI.esc(c)}${r && r.note ? ` <span class="muted-sm">${UI.esc(r.note)}</span>` : ''}</td>
-        <td><input class="form-input" type="number" min="0" step="${step(o.m)}"${max === null ? '' : ` max="${max}"`} data-rd-a="${k}" value="${v.a === undefined ? '' : v.a}"></td>
+        <td><input class="form-input" type="number" min="0" step="${step(o.m)}"${max === null ? '' : ` max="${max}"`}${placeholder ? ` placeholder="${placeholder}"` : ''} data-rd-a="${k}" value="${v.a === undefined ? '' : v.a}"></td>
         ${two ? `<td><input class="form-input" type="number" min="0" step="${step(o.m)}" data-rd-b="${k}" value="${v.b === undefined ? '' : v.b}"></td><td class="num" data-rd-e="${k}">—</td><td class="muted-sm">${_unitOf(c) === 'kVar' ? 'kVarh' : 'kWh'}</td>` : ''}</tr>`; }));
     return `<table class="pc-table pr-edit rd-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('លេខកូដស្រង់អំណាន', 'Reading code')}</th>
       <th>${two ? L('អំណានពេលចាប់ផ្តើម', 'Reading at start') : L('អំណាននៅថ្ងៃ COD', 'Reading on the COD day')} <span class="req">*</span></th>
