@@ -12,7 +12,10 @@
   if (AuthService.isLoggedIn() && !(Access.me() && Access.me().active)) AuthService.logout();
   Router.setAuthCheck(() => AuthService.isLoggedIn());
   /* rights from Setup › Users & roles: guard each page, then strip controls the role may not use */
-  Router.setGuard(path => Access.canRoute(path), Access.DeniedScreen, $c => Access.apply($c));
+  Router.setGuard(path => Access.canRoute(path), Access.DeniedScreen, $c => {
+    Access.apply($c);
+    RecordDetails.attach($c);
+  });
 
   Router.register('/login',     LoginScreen);
   Router.register('/dashboard', DashboardScreen);

@@ -143,7 +143,7 @@ const GenReport = (() => {
     if (x.own !== undefined) {
       if (!['plant', 'import'].includes(x.kind)) e.push(i18n.L('ត្រូវជ្រើសប្រភេទ (រោងចក្រ ឬប្រភពនាំចូល)', 'Choose the kind (plant or import source)'));
       if (!['no', 'yes'].includes(x.direct)) e.push(i18n.L('ត្រូវជ្រើស ផ្គត់ផ្គង់ផ្ទាល់ 22 ឬ 35 kV', 'Choose direct supply 22 or 35 kV'));
-      if (!['EDC', 'IPP'].includes(x.own)) e.push(i18n.L('ត្រូវជ្រើសម្ចាស់', 'Choose the owner'));
+      if (!['EDC', 'IPP'].includes(x.own)) e.push(i18n.L('ត្រូវជ្រើសប្រភព', 'Choose the source'));
     }
     /* plant fields from the study (Generation · Update: create a plant or import source) */
     const isNew = !id;
@@ -152,8 +152,8 @@ const GenReport = (() => {
     else if (!/^[A-Za-z0-9.\-]{2,15}$/.test(code)) e.push(i18n.L('លេខកូដរោងចក្រមាន 2–15 តួ (អក្សរ លេខ . ឬ -)', 'Plant code has 2–15 characters (letters, digits, . or -)'));
     else if (rows().some(r => r.id !== id && r.code && r.code.toLowerCase() === code.toLowerCase())) e.push(i18n.L('លេខកូដរោងចក្រនេះមានរួចហើយ', 'This plant code is already used'));
     const mw = String(x.mw === undefined || x.mw === null ? '' : x.mw).replace(/,/g, '').trim();
-    if (mw === '') { if (isNew) e.push(i18n.L('ត្រូវបញ្ចូលអានុភាពដំឡើង (MW)', 'Installed capacity (MW) is required')); }
-    else if (isNaN(+mw) || +mw <= 0 || !/^\d+(\.\d{1,2})?$/.test(mw)) e.push(i18n.L('អានុភាពដំឡើងត្រូវធំជាង 0 ទសភាគយ៉ាងច្រើន 2 ខ្ទង់', 'Installed capacity must be above 0, at most 2 decimals'));
+    if (mw === '') { if (isNew) e.push(i18n.L('ត្រូវបញ្ចូលថាមពលអាចផលិតបាន (MW)', 'Available capacity (MW) is required')); }
+    else if (isNaN(+mw) || +mw <= 0 || !/^\d+(\.\d{1,2})?$/.test(mw)) e.push(i18n.L('ថាមពលអាចផលិតបានត្រូវធំជាង 0 ទសភាគយ៉ាងច្រើន 2 ខ្ទង់', 'Available capacity must be above 0, at most 2 decimals'));
     if (!x.kv) { if (isNew) e.push(i18n.L('ត្រូវជ្រើសតង់ស្យុងភ្ជាប់', 'Choose the connection voltage')); }
     else if (!KVS.includes(String(x.kv))) e.push(i18n.L('តង់ស្យុងភ្ជាប់៖ 230, 115, 35 ឬ 22 kV', 'Connection voltage: 230, 115, 35 or 22 kV'));
     if (x.direct === 'yes') {
@@ -163,10 +163,7 @@ const GenReport = (() => {
     const la = String(x.lat || '').trim(), lo = String(x.lng || '').trim();
     if ((la === '') !== (lo === '')) e.push(i18n.L('ទីតាំង៖ ត្រូវបញ្ចូលទាំងរយៈទទឹង និងរយៈបណ្តោយ', 'Location: enter both latitude and longitude'));
     else if (la !== '' && (isNaN(+la) || isNaN(+lo) || +la < 9.5 || +la > 15 || +lo < 102 || +lo > 108)) e.push(i18n.L('ទីតាំង៖ រយៈទទឹង 9.5–15 និងរយៈបណ្តោយ 102–108 (ក្នុងកម្ពុជា)', 'Location: latitude 9.5–15 and longitude 102–108 (in Cambodia)'));
-    if (isNew && !x.site) e.push(i18n.L('ត្រូវជ្រើសក្រុមហ៊ុន', 'Choose the company'));
-    const owner = String(x.owner || '').trim();
-    if (!owner) { if (isNew) e.push(i18n.L('ត្រូវបញ្ចូលឈ្មោះម្ចាស់រោងចក្រ', 'Plant owner name is required')); }
-    else if (owner.length < 2 || owner.length > 80) e.push(i18n.L('ឈ្មោះម្ចាស់រោងចក្រមាន 2–80 តួ', 'Plant owner name has 2–80 characters'));
+    /* plant owner name and company are no longer asked in the plant form */
     if (x.cod && !/^\d{4}-\d{2}-\d{2}$/.test(x.cod)) e.push(i18n.L('ថ្ងៃ COD មិនត្រឹមត្រូវ', 'COD date is not valid'));
     /* tariff per register (System Configuration › Tariff tables) */
     const tl = (x.tariffs || []);
@@ -179,11 +176,12 @@ const GenReport = (() => {
     });
     const tregs = tl.filter(t => t.reg).map(t => (t.meterId || '') + '|' + t.reg);
     if (new Set(tregs).size !== tregs.length) e.push(i18n.L('លេខកូដស្រង់អំណានមួយ មានតារាងតម្លៃតែមួយ ក្នុងនាឡិកាស្ទង់នីមួយៗ', 'A reading code has one tariff only on each meter'));
-    const p = String(x.plan).replace(/,/g, '').trim();
-    if (p === '' || isNaN(+p) || +p < 0 || !Number.isInteger(+p)) e.push(i18n.L('ផែនការប្រចាំឆ្នាំ ២០២៦ ត្រូវជាចំនួនគត់ kWh មិនអវិជ្ជមាន', 'Annual plan 2026 must be a whole kWh number, not negative'));
+    /* the annual plan is set in its own operation (Annual plan), not in the plant form: empty here means no plan yet */
+    const p = String(x.plan === undefined || x.plan === null ? '' : x.plan).replace(/,/g, '').trim();
+    if (p !== '' && (isNaN(+p) || +p < 0 || !Number.isInteger(+p))) e.push(i18n.L('ផែនការប្រចាំឆ្នាំ ២០២៦ ត្រូវជាចំនួនគត់ kWh មិនអវិជ្ជមាន', 'Annual plan 2026 must be a whole kWh number, not negative'));
     return e;
   }
-  const plan = x => +String(x.plan).replace(/,/g, '').trim();
+  const plan = x => +String(x.plan === undefined || x.plan === null ? '' : x.plan).replace(/,/g, '').trim() || 0;
   const extra = x => ({ own: x.own || '', kind: x.kind || '', code: String(x.code || '').trim(), owner: String(x.owner || '').trim(), site: x.site || '', prov: x.prov || '', lat: String(x.lat || '').trim() === '' ? '' : +x.lat, lng: String(x.lng || '').trim() === '' ? '' : +x.lng, mw: String(x.mw || '').trim() === '' ? '' : +String(x.mw).replace(/,/g, ''), kv: String(x.kv || ''),
     direct: x.direct === 'yes' ? 'yes' : 'no', cod: x.cod || '', note: String(x.note || '').trim(), tariffs: (x.tariffs || []).filter(t => t.reg || t.tariff).map(t => ({ meterId: t.meterId || '', reg: t.reg, tariff: t.tariff })) });
   function add(x) {
@@ -215,6 +213,20 @@ const GenReport = (() => {
     const tf = l => (l || []).map(t => t.reg + '=' + t.tariff).join(', ');
     if (tf(old.tariffs) !== tf(edits[id].tariffs)) ch.push(i18n.L('តារាងតម្លៃ', 'tariffs') + ': ' + (tf(old.tariffs) || '—') + ' → ' + (tf(edits[id].tariffs) || '—'));
     DataService.logAudit(i18n.L('កែប្រែរោងចក្រ', 'Edit plant'), old.name, (ch.join(' · ') || '—') + (String(x.planWhy || '').trim() ? ' · ' + i18n.L('មូលហេតុកែប្រែផែនការ៖ ', 'plan reason: ') + String(x.planWhy).trim() : ''));
+    return [];
+  }
+  /* Annual plan: its own operation (one plant at a time or all plants in one table); a change needs a reason */
+  function setPlan(id, raw, why) {
+    const r = find(id); if (!r) return [i18n.L('រកមិនឃើញរោងចក្រ', 'Plant not found')];
+    const p = String(raw === undefined || raw === null ? '' : raw).replace(/,/g, '').trim();
+    if (p === '' || isNaN(+p) || +p < 0 || !Number.isInteger(+p)) return [r.name + '៖ ' + i18n.L('ផែនការត្រូវជាចំនួនគត់ kWh មិនអវិជ្ជមាន', 'the plan must be a whole kWh number, not negative')];
+    const v = +p, old = +r.plan || 0;
+    if (v === old) return [];
+    if (old && !String(why || '').trim()) return [r.name + '៖ ' + i18n.L('ត្រូវបញ្ចូលមូលហេតុកែប្រែផែនការ', 'give the reason for changing the plan')];
+    const edits = st('edit') || {};
+    edits[id] = Object.assign({}, edits[id] || {}, { plan: v });
+    put('edit', edits);
+    DataService.logAudit(i18n.L('ផែនការប្រចាំឆ្នាំ', 'Annual plan'), r.name, fmt(old) + ' → ' + fmt(v) + ' kWh' + (String(why || '').trim() ? ' · ' + String(why).trim() : ''));
     return [];
   }
   function remove(id) {
@@ -257,5 +269,5 @@ const GenReport = (() => {
     DataService.logAudit(i18n.L('លុបតម្លៃដែលបានបញ្ចូល', 'Delete entered value'), r.name + ' · ' + m, old === null ? '' : fmt(old) + ' kWh');
   }
 
-  return { ownOf, kindOf, MONTHS, SRCS, TYPES, KVS, PROVINCES, OMMD_SITES, TOTALS, METER_CODE, rows, find, value, entered, ytd, hasData, total, check, planFlags, add, edit, remove, checkValue, setValue, clearValue };
+  return { ownOf, kindOf, MONTHS, SRCS, TYPES, KVS, PROVINCES, OMMD_SITES, TOTALS, METER_CODE, rows, find, value, entered, ytd, hasData, total, check, planFlags, add, edit, setPlan, remove, checkValue, setValue, clearValue };
 })();

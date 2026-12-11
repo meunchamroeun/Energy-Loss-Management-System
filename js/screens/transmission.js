@@ -75,7 +75,7 @@ i18n.add({
   feeder_key:       { en: 'Key: GS code + feeder number',                  km: 'កូដ៖ កូដ GS + លេខ Feeder' },
   pilot_set:        { en: 'Pilot',                                         km: 'សាកល្បង' },
   other_feeders:    { en: 'Other feeders',                                 km: 'Feeder ផ្សេងទៀត' },
-  trn_confirm_block:{ en: 'Some readings are still missing; their values show the status Missing.', km: 'អំណានខ្លះនៅបាត់ ហើយតម្លៃទាំងនោះបង្ហាញស្ថានភាព «បាត់ទិន្នន័យ»។' },
+  trn_confirm_block:{ en: 'Some readings are still missing; their values show the status No data.', km: 'អំណានខ្លះនៅបាត់ ហើយតម្លៃទាំងនោះបង្ហាញស្ថានភាព «មិនមានទិន្នន័យ»។' },
   sld_title:        { en: 'Single line diagram · GS05',                    km: 'Diagram ខ្សែតែមួយ · GS05' },
   sld_sub:          { en: 'Energy on each point and the balance results of the GS.', km: 'ថាមពលលើចំណុចនីមួយៗ និងលទ្ធផល Balance របស់ GS។' },
   sld_other:        { en: 'No single line diagram for this GS yet',      km: 'មិនទាន់មាន Diagram ខ្សែតែមួយ សម្រាប់ GS នេះ' },
@@ -157,12 +157,19 @@ const TransmissionScreen = (() => {
               <div class="rank-body"><div class="rank-where">${UI.esc(a.where)}</div><div class="rank-meta">${i18n.L(a.type_km, a.type_en)} · ${UI.monthLabel(a.month)}</div></div>
               <div class="rank-val">${a.kwh === null ? UI.noData() : UI.num(a.kwh) + ' kWh'}<div class="rank-pct">${a.pct === null ? '' : UI.num(a.pct, 2) + '%'}</div></div>
             </div>`).join('')}</div>` : `<div class="empty-cell">${L('គ្មានការជូនដំណឹងខែនេះ', 'No alerts this month')}</div>` }),
-      bind($c) { $c.querySelectorAll('[data-gs]').forEach(a => a.onclick = () => _pointsModal(a.dataset.gs)); },
+      bind($c) {
+        $c.querySelectorAll('[data-gs]').forEach(a => {
+          a.onclick = () => _pointsModal(a.dataset.gs, a);
+          const row = a.closest('tr');
+          if (row) RecordDetails.bind(row, () => _pointsModal(a.dataset.gs, row));
+        });
+      },
     };
   }
 
-  function _pointsModal(code) {
+  function _pointsModal(code, trigger) {
     const g = TrnData.GS.find(x => x.code === code);
+    if (!g) return;
     const pts = code === 'GS05'
       ? [['Line 272', 'line', '230 kV', '1.8.0 / 2.8.0'], ['Line 273', 'line', '230 kV', '1.8.0 / 2.8.0'], ['Line 278', 'line', '230 kV', '1.8.0'], ['Line 279', 'line', '230 kV', '2.8.0'],
          ['TR.231/131', 'transformer', '230/115 kV', '1.8.0'], ['TR.135', 'transformer', '115/22 kV', '1.8.0'], ['Line 172', 'line', '115 kV', '2.8.0'],
@@ -177,19 +184,14 @@ const TransmissionScreen = (() => {
         UI.num(kv.startsWith('230') ? 2509090.9 : kv.startsWith('115') ? 836363.6 : 24000, 1), reg,
         off ? UI.status('manual') : UI.status('measured')]);
     }));
-    const bd = document.createElement('div');
-    bd.className = 'modal-backdrop';
-    bd.innerHTML = `<div class="modal modal-wide">
-      <div class="modal-header"><div class="modal-title">${code} · ${i18n.t('meas_points')} ${UI.sampleBadge()}</div></div>
-      <div class="modal-body">${UI.table([
-        { label: L('ចំណុច', 'Point') }, { label: i18n.t('plant_type') }, { label: i18n.t('voltage') }, { label: i18n.t('role') }, { label: i18n.t('serial') },
-        { label: 'CT' }, { label: 'VT' }, { label: i18n.t('multiplier'), align: 'r' }, { label: i18n.t('register') }, { label: i18n.t('source') },
-      ], rows)}
-      <div class="note-line">${L('លេខស៊េរីរក្សាជាអត្ថបទ។ ទិសដៅថាមពលអាស្រ័យលើ register (ខ្សែ 278 និង 279 ប្រើ 2.8.0)។', 'Serial numbers are kept as text. Energy direction depends on the register (lines 278 and 279 use 2.8.0).')}</div></div>
-      <div class="modal-footer"><button class="btn btn-primary" data-x>${i18n.t('close')}</button></div></div>`;
-    document.getElementById('modal-container').appendChild(bd);
-    bd.querySelector('[data-x]').onclick = () => bd.remove();
-    bd.addEventListener('click', e => { if (e.target === bd) bd.remove(); });
+    const table = UI.table([
+      { label: L('ចំណុច', 'Point') }, { label: i18n.t('plant_type') }, { label: i18n.t('voltage') }, { label: i18n.t('role') }, { label: i18n.t('serial') },
+      { label: 'CT' }, { label: 'VT' }, { label: i18n.t('multiplier'), align: 'r' }, { label: i18n.t('register') }, { label: i18n.t('source') },
+    ], rows);
+    const note = L('លេខស៊េរីរក្សាជាអត្ថបទ។ ទិសដៅថាមពលអាស្រ័យលើ register (ខ្សែ 278 និង 279 ប្រើ 2.8.0)។',
+      'Serial numbers are kept as text. Energy direction depends on the register (lines 278 and 279 use 2.8.0).');
+    UI.detailModal({ id: UI.esc(code), sub: UI.monthLabel(DataService.getMonth()), trigger,
+      sections: [{ title: i18n.t('meas_points'), html: table + `<p class="note-line">${UI.esc(note)}</p>` }] });
   }
 
   /* ═══ 2. Line, transformer & busbar loss ══════════════ */
@@ -273,11 +275,14 @@ const TransmissionScreen = (() => {
         </div>` +
         UI.card({ title: L('ថាមពលចូលប្រចាំខែ ឆ្នាំ ២០២៦ (MWh)', 'Monthly energy in, 2026 (MWh)'), right: UI.sampleBadge(), body: '<div id="src-bars"></div>' }),
       bind($c) {
-        Chart.donut($c.querySelector('#src-donut'), s.rows.map((r, i) => ({ pct: r.kwh / s.total * 100, color: colors[i] })), { centerLabel: UI.mwh(s.total, 0), centerSub: 'MWh' });
+        Chart.donut($c.querySelector('#src-donut'), s.rows.map((r, i) => ({
+          label: i18n.t(r.key), pct: r.kwh / s.total * 100, color: colors[i],
+          fields: [[i18n.t('energy_in'), UI.mwh(r.kwh, 1) + ' MWh'], [i18n.t('share'), UI.num(r.kwh / s.total * 100, 2) + '%']],
+        })), { centerLabel: UI.mwh(s.total, 0), centerSub: 'MWh' });
         const per = ms.map(TrnData.sources);
         Chart.bar($c.querySelector('#src-bars'), s.rows.slice(0, 7).map((r, i) => ({
           label: i18n.t(r.key), color: colors[i], data: per.map(p => +(p.rows[i].kwh / 1e3).toFixed(1)),
-        })), ms.map(x => UI.monthLabel(x, true)), { stacked: true });
+        })), ms.map(x => UI.monthLabel(x, true)), { unit: 'MWh', stacked: true, pointLabels: ms.map(x => UI.monthLabel(x)) });
       },
     };
   }

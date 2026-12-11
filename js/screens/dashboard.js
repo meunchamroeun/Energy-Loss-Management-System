@@ -93,6 +93,17 @@ const DashboardScreen = (() => {
     UI.bindPage($c);
     _animate($c);
     GridFlow.start($c);
+    const feederModule = ModuleTop.forRoute('/dst/pairs');
+    $c.querySelectorAll('[data-db-feeder]').forEach(row => RecordDetails.bind(row, () => {
+      const popup = feederModule.detail(row.dataset.dbFeeder, m, row);
+      if (popup && Access.canRoute('/dst/pairs')) {
+        const open = document.createElement('button');
+        open.className = 'btn btn-ghost';
+        open.textContent = L('មើលគូ Feeder', 'Open feeder pairs');
+        open.onclick = () => { popup.remove(); Router.go('/dst/pairs'); };
+        popup.querySelector('.fl-modal-footer').prepend(open);
+      }
+    }));
     $c.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => Router.go(el.dataset.go)));
   }
 
@@ -179,7 +190,7 @@ const DashboardScreen = (() => {
     return ps.map(p => {
       const col = p.pct === null ? 'var(--c-muted)' : p.pct > 5 ? '#EF4444' : p.pct > 3 ? '#F59E0B' : '#10B981';
       const w = p.pct === null ? 0 : Math.min(110, p.pct / 5 * 110);
-      return `<div class="feeder-rank-item" data-go="/dst/pairs">
+      return `<div class="feeder-rank-item" data-db-feeder="${UI.esc(p.id)}">
         <span class="feeder-rank-id">${p.id}</span>
         <div class="feeder-rank-bar-wrap">
           <div class="feeder-rank-bar-row"><div class="feeder-rank-bar" style="width:${w}px;background:${col};opacity:.8;"></div>
@@ -258,7 +269,7 @@ const DashboardScreen = (() => {
     const q = ms.map(x => { const b = DataService.balance(x), d = BalanceScreen.tlntl(x).dst; return b.dst.pct === null || b.dst.negative ? null : { tl: d.tl / d.base * 100, ntl: d.ntl / d.base * 100 }; });
     Chart.stackedTrend(document.getElementById('dash-trend'), {
       tech: q.map(v => v && +v.tl.toFixed(2)), ntl: q.map(v => v && +v.ntl.toFixed(2)),
-      months: ms.map(x => UI.monthLabel(x, true)), plan: PLAN_V(), planLabel: PLAN_TXT(),
+      months: ms.map(x => UI.monthLabel(x, true)), pointLabels: ms.map(x => UI.monthLabel(x)), plan: PLAN_V(), planLabel: PLAN_TXT(),
     });
   }
 

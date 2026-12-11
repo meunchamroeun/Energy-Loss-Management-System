@@ -18,7 +18,8 @@ i18n.add({
   nt_customers:  { en: 'Customer codes',        km: 'កូដអតិថិជន' },
   nt_all_types:  { en: 'All cabin types',       km: 'គ្រប់ប្រភេទកាប៊ីន' },
   nt_tree:       { en: 'Network tree',          km: 'មែកធាងបណ្តាញ' },
-  nt_tree_sub:   { en: 'Click a row to open or close it', km: 'ចុចលើជួរ ដើម្បីបើក ឬបិទ' },
+  nt_tree_sub:   { en: 'Select a name for details, or the row to expand', km: 'ចុចឈ្មោះសម្រាប់ព័ត៌មានលម្អិត ឬចុចជួរដើម្បីពង្រីក' },
+  nt_show_node:  { en: 'Show in network tree', km: 'បង្ហាញក្នុងមែកធាងបណ្តាញ' },
   nt_of:         { en: '{{a}} of {{b}} feeders', km: 'Feeder {{a}} ក្នុង {{b}}' },
   nt_none:       { en: 'Nothing matches the filter', km: 'គ្មានលទ្ធផលត្រូវនឹងតម្រង' },
   nt_no_cabins:  { en: 'No cabin data for this feeder', km: 'គ្មានទិន្នន័យកាប៊ីនសម្រាប់ Feeder នេះ' },
@@ -45,6 +46,63 @@ const NetworkScreen = (() => {
   };
   const lossCol = v => v === null || v === undefined ? 'var(--c-muted)' : v < 0 ? '#3B82F6' : v >= 5 ? '#EF4444' : v >= 3 ? '#F59E0B' : '#10B981';
   const pctTxt = v => v === null || v === undefined ? i18n.t('no_data') : UI.num(v, 2) + '%';
+  const energy = v => v == null ? '—' : UI.num(v) + ' kWh';
+  const nodeButton = (key, name, cls) => `<button type="button" class="${cls} record-title-link" data-nt-record="${UI.esc(key)}">${UI.esc(name)}</button>`;
+  const toggleButton = (name, open) => `<button type="button" class="hier-toggle" aria-expanded="${open}" aria-label="${UI.esc(name)}"><span class="hier-chevron ${open ? 'open' : ''}">${ICO.chevron}</span></button>`;
+
+  function substationDetail(m, g, trigger) {
+    const fields = [
+      [i18n.t('voltage'), g.kv],
+      [i18n.t('nt_feeders'), UI.num(g.feeders.length)],
+      [i18n.t('nt_cabins'), UI.num(g.feeders.reduce((sum, f) => sum + f.cabins.length, 0))],
+      ...g.feeders.map(f => [f.key, energy(f.kwh)]),
+    ];
+    UI.detailModal({ id: UI.esc(g.code), sub: UI.esc(UI.monthLabel(m)), fields, trigger });
+  }
+
+  function feederDetail(m, f, trigger) {
+    const fields = [
+      [i18n.t('voltage'), '22 kV'],
+      [i18n.t('energy_out'), energy(f.kwh)],
+      [i18n.t('nt_cabins'), UI.num(f.cabins.length)],
+      [i18n.t('nt_customers'), UI.num(f.cabins.reduce((sum, c) => sum + c.cust.length, 0))],
+    ];
+    if (f.pair) fields.push([L('គូ Feeder', 'Feeder pair'), f.pair.id], [L('Loss គូ Feeder', 'Feeder pair loss'), pctTxt(f.pair.pct)]);
+    UI.detailModal({ id: UI.esc(f.key), sub: UI.esc(UI.monthLabel(m)), badge: UI.status(f.status || 'missing'), fields, trigger });
+  }
+
+  function cabinDetail(m, c, trigger, reveal = null) {
+    const fields = [
+      [i18n.t('nt_feeder1'), c.feeder],
+      [i18n.t('plant_type'), i18n.t('ty_' + c.type)],
+      [L('សមត្ថភាព', 'Capacity'), c.kva + ' kVA'],
+      [L('Loss កាប៊ីន', 'Cabin loss'), pctTxt(c.lossPct)],
+      [L('ថាមពលបាត់បង់', 'Energy loss'), energy(c.lossKwh)],
+      [i18n.t('nt_customers'), UI.num(c.cust.length)],
+      [i18n.t('nt_unlinked'), UI.num(c.cust.filter(x => x.link !== 'linked').length)],
+    ];
+    const sections = reveal ? [{ title: '', html: `<button type="button" class="btn btn-ghost" data-nt-reveal>${i18n.t('nt_show_node')}</button>` }] : [];
+    const modal = UI.detailModal({ id: UI.esc(c.dp), sub: UI.esc(UI.monthLabel(m)), badge: UI.status(c.lossStatus || c.status), fields, sections, trigger });
+    if (reveal) modal.querySelector('[data-nt-reveal]').onclick = () => {
+      if (typeof modal.close === 'function') modal.close();
+      else modal.remove();
+      reveal();
+    };
+  }
+
+  function customerDetail(m, x, trigger) {
+    UI.detailModal({
+      id: UI.esc(x.code), sub: UI.esc(UI.monthLabel(m)), trigger,
+      fields: [
+        [L('ឈ្មោះអតិថិជន', 'Customer name'), x.name],
+        [L('ប្រភេទអតិថិជន', 'Customer class'), i18n.t('cls_' + x.cls)],
+        [L('កាប៊ីនក្នុងបញ្ជី', 'Listed under cabin'), x.home],
+        [L('កាប៊ីនភ្ជាប់', 'Linked cabin'), x.cabin || '—'],
+        [L('នាឡិកាស្ទង់', 'Meter'), x.meter || '—'],
+        [i18n.t('status'), i18n.t('lks_' + x.link)],
+      ],
+    });
+  }
 
   /* ── Tree from existing data ── */
   function _tree(m) {
@@ -139,24 +197,46 @@ const NetworkScreen = (() => {
         <div class="hier-tree">${treeHtml}</div></div>
       <div style="display:flex;flex-direction:column;gap:var(--space-md);min-width:0;">
         <div class="card" style="flex:1;"><div class="card-header"><div class="card-title">${UI.icon('alert-triangle')} ${i18n.t('att_title')}</div><span class="badge ${att.length ? 'badge-error' : 'badge-success'}">${att.length}</span></div>
-          <div>${UI.attention(att.slice(0, 14))}</div></div>
+          <div class="nt-attention-list"${att.length ? ` role="region" aria-label="${i18n.t('att_title')}" tabindex="0"` : ''}>${UI.attention(att)}</div></div>
       </div></div>`;
 
     const main = document.getElementById('nt-main');
-    main.querySelectorAll('[data-tg]').forEach(el => el.addEventListener('click', () => {
+    const details = new Map([
+      ...tree.map(g => ['gs:' + g.code, trigger => substationDetail(m, g, trigger)]),
+      ...fds.map(f => ['f:' + f.key, trigger => feederDetail(m, f, trigger)]),
+      ...cabs.map(c => ['c:' + c.dp, trigger => cabinDetail(m, c, trigger)]),
+      ...cust.map(x => ['u:' + x.code, trigger => customerDetail(m, x, trigger)]),
+    ]);
+    main.querySelectorAll('[data-nt-record]').forEach(button => button.onclick = e => {
+      e.stopPropagation();
+      details.get(button.dataset.ntRecord)?.(button);
+    });
+    main.querySelectorAll('[data-tg]').forEach(el => el.addEventListener('click', e => {
       const k = el.dataset.tg;
+      const fromToggle = e.target.closest('.hier-toggle');
       _open.has(k) ? _open.delete(k) : _open.add(k);
       _render();
+      if (fromToggle) main.querySelector(`[data-tg="${CSS.escape(k)}"] .hier-toggle`)?.focus({ preventScroll: true });
     }));
-    main.querySelectorAll('.fl-crit-item[data-detail]').forEach(el => el.addEventListener('click', () => {
-      const dp = el.dataset.detail.slice(2);
-      const c = cabs.find(x => x.dp === dp);
+    const cabinsByKey = new Map(cabs.map(c => ['c:' + c.dp, c]));
+    main.querySelectorAll('.fl-crit-item[data-detail]').forEach(el => {
+      const c = cabinsByKey.get(el.dataset.detail);
       if (!c) return;
-      _open.add('gs:' + c.feeder.split('‑')[0]); _open.add('f:' + c.feeder); _open.add('c:' + c.dp);
-      _render();
-      const row = document.querySelector(`[data-tg="c:${CSS.escape(c.dp)}"]`);
-      if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    }));
+      const show = () => cabinDetail(m, c, el, () => {
+        const gs = tree.find(g => g.feeders.some(f => f.key === c.feeder));
+        if (gs) _open.add('gs:' + gs.code);
+        _open.add('f:' + c.feeder);
+        _open.add('c:' + c.dp);
+        _render();
+        const trigger = main.querySelector(`[data-nt-record="${CSS.escape(el.dataset.detail)}"]`);
+        trigger?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        trigger?.focus({ preventScroll: true });
+      });
+      el.setAttribute('role', 'button');
+      el.tabIndex = 0;
+      el.onclick = show;
+      el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(); } };
+    });
   }
 
   function _gsBlock(g) {
@@ -165,9 +245,9 @@ const NetworkScreen = (() => {
     const kwh = g.feeders.reduce((s, f) => s + (f.kwh || 0), 0);
     return `<div class="hier-company-block">
       <div class="hier-company-header" data-tg="${k}">
-        <span class="hier-chevron ${open ? 'open' : ''}">${ICO.chevron}</span>
+        ${toggleButton(g.code, open)}
         <span class="hier-company-icon">${ICO.gs}</span>
-        <div class="hier-company-info"><span class="hier-company-name">${g.code}</span><span class="hier-company-full">${g.kv}</span></div>
+        <div class="hier-company-info">${nodeButton(k, g.code, 'hier-company-name')}<span class="hier-company-full">${g.kv}</span></div>
         <div class="hier-node-stats">
           <span class="hier-stat-pill">${g.feeders.length} ${g.feeders.length === 1 ? i18n.t('nt_feeder1') : i18n.t('nt_feeders')}</span>
           <span class="hier-stat-pill">${cabs} ${i18n.t('nt_cabins')}</span>
@@ -184,10 +264,10 @@ const NetworkScreen = (() => {
     const nCust = f.cabins.reduce((s, c) => s + c.cust.length, 0);
     return `<div class="hier-sub-block">
       <div class="hier-sub-header" data-tg="${k}">
-        <span class="hier-chevron ${open ? 'open' : ''}">${ICO.chevron}</span>
+        ${toggleButton(f.key, open)}
         <span class="hier-sub-icon" style="color:var(--c-primary);">${ICO.feeder}</span>
         <div class="hier-sub-info"><span class="hier-sub-id">${f.pilot ? 'EDC CHECK · ' + i18n.t('set') + ' ' + f.pilot.replace(/\D/g, '') : L('ក្រៅសាកល្បង', 'outside the pilot')}</span>
-          <span class="hier-sub-name">${f.key}</span>
+          ${nodeButton(k, f.key, 'hier-sub-name')}
           <span class="hier-sub-kv">22 kV · ${UI.mwh(f.kwh, 2)} MWh</span></div>
         <div class="hier-node-stats">
           ${p ? `<span class="hier-stat-pill" style="color:${col};border-color:${col}30;">Loss ${pctTxt(p.pct)} · ${i18n.t('nt_pair', { p: p.id })}</span>` : ''}
@@ -211,13 +291,13 @@ const NetworkScreen = (() => {
     const cust = c.cust.length ? `<div class="hier-children ${open ? '' : 'hier-hidden'}" style="padding-left:44px;">
         ${c.cust.map(x => `<div class="hier-feeder-row" style="cursor:default;">
           <span class="hier-feeder-icon" style="color:var(--c-muted);">${ICO.user}</span>
-          <div class="hier-feeder-left"><span class="hier-feeder-id">${x.code}</span><span class="hier-feeder-branch">${UI.esc(x.name)} · ${i18n.t('cls_' + x.cls)}</span></div>
+          <div class="hier-feeder-left">${nodeButton('u:' + x.code, x.code, 'hier-feeder-id')}<span class="hier-feeder-branch">${UI.esc(x.name)} · ${i18n.t('cls_' + x.cls)}</span></div>
           <div class="hier-feeder-bar-col"><span class="hier-feeder-meta">${x.meter || '—'}</span></div>
           <div class="hier-feeder-right"><span class="badge ${x.link === 'linked' ? 'badge-success' : 'badge-warning'}" style="font-size:0.625rem;padding:1px 6px;">${i18n.t('lks_' + x.link)}</span></div>
         </div>`).join('')}</div>` : '';
     return `<div class="hier-feeder-row" ${c.cust.length ? `data-tg="${k}"` : ''}>
-        <span class="hier-feeder-icon" style="color:var(--c-muted);">${c.cust.length ? `<span class="hier-chevron ${open ? 'open' : ''}" style="display:inline-flex;">${ICO.chevron}</span>` : ICO.cabin}</span>
-        <div class="hier-feeder-left"><span class="hier-feeder-id">${c.dp}</span><span class="hier-feeder-branch">${i18n.t('ty_' + c.type)}${c.type === 'check' && c.route ? ' · ' + c.route : ''}</span></div>
+        <span class="hier-feeder-icon" style="color:var(--c-muted);">${c.cust.length ? toggleButton(c.dp, open) : ICO.cabin}</span>
+        <div class="hier-feeder-left">${nodeButton(k, c.dp, 'hier-feeder-id')}<span class="hier-feeder-branch">${i18n.t('ty_' + c.type)}${c.type === 'check' && c.route ? ' · ' + c.route : ''}</span></div>
         <div class="hier-feeder-bar-col"><div class="hier-feeder-bar-track"><div class="hier-feeder-bar-tech" style="width:${w}%;background:${col};"></div></div></div>
         <div class="hier-feeder-right">
           <span class="hier-feeder-loss" style="color:${col};">${c.type === 'check' ? pctTxt(v) : '—'}</span>

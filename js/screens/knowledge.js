@@ -375,10 +375,10 @@ const KnowledgeScreen = (() => {
         h3(L('ទិន្នន័យមេ', 'Master data')) +
         pcard('/gen/plants', i18n.t('pg_gen_plants'),
           L('បញ្ជីរោងចក្រ EDC រោងចក្រ IPP និងប្រភពនាំចូល ជាមួយនាឡិកាស្ទង់ ផែនការឆ្នាំ តម្លៃខែ សរុបពីដើមឆ្នាំ អត្រាធៀបផែនការ និងស្ថានភាព។', 'The list of EDC plants, IPP plants and import sources, with meters, annual plan, month value, year to date, rate against plan and status.'),
-          L('បង្កើត ឬកែប្រែរោងចក្រ៖ លេខកូដ ឈ្មោះ ប្រភព ប្រភេទ ខេត្ត ក្រុមហ៊ុន អានុភាព (MW) តង់ស្យុងភ្ជាប់ ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV ផែនការ Register និងតារាងតម្លៃ រូបមន្តថាមពលចេញ និងនាឡិកាស្ទង់ Main/Backup។ ការប្តូរផែនការត្រូវមានមូលហេតុ។', 'Create or edit a plant: code, name, source, type, province, company, capacity (MW), connection voltage, direct supply 22/35 kV, plan, registers and tariffs, the energy-out formula and its Main/Backup meters. A plan change needs a reason.')) +
+          L('បង្កើត ឬកែប្រែរោងចក្រ៖ លេខកូដ ឈ្មោះ ប្រភព ប្រភេទ ខេត្ត ថាមពលអាចផលិតបាន (MW) តង់ស្យុងភ្ជាប់ ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV Register និងតារាងតម្លៃ រូបមន្តថាមពលចេញ និងនាឡិកាស្ទង់ Main/Backup។ ផែនការប្រចាំឆ្នាំកំណត់ដាច់ដោយឡែក ហើយការប្តូរផែនការត្រូវមានមូលហេតុ។', 'Create or edit a plant: code, name, source, type, province, available capacity (MW), connection voltage, direct supply 22/35 kV, registers and tariffs, the energy-out formula and its Main/Backup meters. The annual plan is set separately, and a plan change needs a reason.')) +
         pcard('/gen/meters', i18n.t('pg_gen_meters'),
           L('នាឡិកាស្ទង់ទាំងអស់ ពី OMMD និងដែលបង្កើតក្នុង ELMS៖ លេខសេរី ម៉ាក ប្រភេទ រោងចក្រ ចំណុចវាស់ តួនាទី មេគុណ ខ្ទង់អំណាន និងវិធីទទួលទិន្នន័យ។', 'All meters, from OMMD and created in ELMS: serial, brand, type, plant, metering point, role, multiplier, reading digits and how data comes in.'),
-          L('បង្កើតនាឡិកាស្ទង់ (ខ្ទង់អំណាន ខ្ទង់ទសភាគ Register ថ្ងៃដំឡើង អំណានដំបូង ចំណាំ/សម្គាល់) ហើយភ្ជាប់វាទៅរោងចក្រ។', 'Create a meter (reading digits, decimals, registers, install date, first reading, note), and map it to a plant.')) +
+          L('បង្កើតនាឡិកាស្ទង់ (ខ្ទង់អំណាន ខ្ទង់ទសភាគ Register ថ្ងៃចាប់ផ្តើមប្រើ អំណានដំបូង ចំណាំ/សម្គាល់) ហើយភ្ជាប់វាទៅរោងចក្រ។', 'Create a meter (reading digits, decimals, registers, start-of-use date, first reading, note), and map it to a plant.')) +
         h3(L('ការងារប្រចាំខែ', 'Monthly work')) +
         pcard('/gen/report', i18n.t('pg_gen_report'),
           L('តារាងថាមពលបញ្ចេញសុទ្ធក្នុងប្រព័ន្ធបញ្ជូនជាតិ តាមរោងចក្រ និងខែ សរុប EDC និង IPP ធៀបផែនការ។', 'The table of net energy dispatched into the national grid by plant and month, with EDC and IPP totals against the plan.'),
@@ -386,7 +386,7 @@ const KnowledgeScreen = (() => {
         pcard('/gen/main-backup', i18n.t('pg_gen_mb'),
           L('Main និង Backup នៃចំណុចវាស់នីមួយៗ ភាពខុសគ្នា kWh និង % ជាមួយពណ៌ស្ថានភាព។', 'Main and Backup of each metering point, the difference in kWh and %, with a status colour.'),
           L(`ពិនិត្យជួរលើស ${mb.pct}%៖ រកមូលហេតុ (មេគុណ Register វិលខួប ឬនាឡិកាស្ទង់ខូច) ទទួលស្គាល់ ហើយបិទការជូនដំណឹង។`, `Check rows above ${mb.pct}%: find the cause (multiplier, register rollover or a faulty meter), acknowledge and close the alert.`)) +
-        pcard('/gen/test-cod', i18n.t('pg_gen_test'),
+        pcard('/gen/plants', i18n.t('pg_gen_test'),
           L('ប្រវត្តិស្ថានភាពរោងចក្រ៖ ដំណើរការសាកល្បង → ដំណើរការពាណិជ្ជកម្ម (COD) → ផ្អាក → ឈប់ប្រើ ជាមួយថ្ងៃចាប់ផ្តើម។', 'Plant status history: testing → commercial operation (COD) → suspended → retired, with start dates.'),
           L('បន្ថែមស្ថានភាពថ្មី និងថ្ងៃ។ ELMS ប្រើស្ថានភាពដែលមានប្រសិទ្ធភាពនៅថ្ងៃនីមួយៗ ដើម្បីដកថាមពលតេស្ត និងបង្ហាញថាមពលមុន COD ដាច់ដោយឡែក។', 'Add a new status and date. ELMS uses the status in force on each day to take out test energy and to show energy before COD separately.')) +
         pcard('/gen/energy-out', i18n.t('pg_gen_out'),

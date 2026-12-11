@@ -125,10 +125,10 @@ const i18n = (() => {
     pg_bill_links:      { en: 'Customer code links',                 km: 'ការភ្ជាប់កូដអតិថិជន' },
 
     /* ── Data status (every value) ───────────────────────── */
-    st_measured:        { en: 'Measured',                            km: 'វាស់ដោយនាឡិកាស្ទង់' },
+    st_measured:        { en: 'HES data',                            km: 'ទិន្នន័យពី HES' },
     st_estimated:       { en: 'Estimated',                           km: 'ប៉ាន់ស្មានដោយប្រព័ន្ធ' },
     st_manual:          { en: 'Manual entry',                        km: 'បញ្ចូលដោយដៃ' },
-    st_missing:         { en: 'Missing',                             km: 'បាត់ទិន្នន័យ' },
+    st_missing:         { en: 'No data',                             km: 'មិនមានទិន្នន័យ' },
     st_partial:         { en: 'Partial',                             km: 'មិនពេញ' },
     no_data:            { en: 'No data',                             km: 'គ្មានទិន្នន័យ' },
     no_data_hint:       { en: 'A blank is never shown as 0%.',       km: 'តម្លៃទទេមិនបង្ហាញជា 0% ទេ។' },

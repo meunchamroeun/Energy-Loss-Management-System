@@ -127,7 +127,7 @@ const GridFlow = (() => {
   const pct = v => v === null || v === undefined ? '—' : UI.num(v, 2) + '%';
   const kv = rows => `<table class="data-table dt-kv"><tbody>${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>`;
   const go = (r, t) => `<button class="btn btn-primary btn-sm" data-go="${r}">${t}</button>`;
-  function detail(key) {
+  function detail(key, trigger) {
     const b = _b; if (!b) return;
     const m = UI.monthLabel(b.month), wait = b.dst.sold === null;
     const st = s => s === 'partial' ? L('មិនពេញលេញ', 'Partial') : s === 'measured' ? L('វាស់', 'Measured') : s || '—';
@@ -164,7 +164,7 @@ const GridFlow = (() => {
         sections: [{ title: L('គោលការណ៍', 'Rules'), html: kv([[L('វាស់', 'Measured'), L('នាឡិកាស្ទង់ខ្សែប្រភេទ «ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV» ក្នុងទម្រង់រោងចក្រ', 'Meters on lines of type “direct supply 22/35 kV” in the plant form')], ['L1', L('ដកចេញ', 'Taken out')], ['L3', L('បូកចូលវិញ', 'Added back')]]) }] }),
     };
     if (!D[key]) return;
-    const bd = UI.detailModal(D[key]());
+    const bd = UI.detailModal({ ...D[key](), trigger });
     bd.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { bd.remove(); Router.go(el.dataset.go); });
   }
 
@@ -172,8 +172,8 @@ const GridFlow = (() => {
     const go = $root.querySelector('[data-go-latest]');
     if (go) go.onclick = () => { Storage.set('period_mode', ''); DataService.setMonth(go.dataset.goLatest); if (typeof Router !== 'undefined' && Router.reload) Router.reload(); };
     $root.querySelectorAll('.g2 [data-g2]').forEach(el => {
-      el.addEventListener('click', e => { e.stopPropagation(); detail(el.dataset.g2); });
-      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); detail(el.dataset.g2); } });
+      el.addEventListener('click', e => { e.stopPropagation(); detail(el.dataset.g2, el); });
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); detail(el.dataset.g2, el); } });
     });
     const btn = $root.querySelector('#db-motion');
     document.documentElement.dataset.motion = on() ? 'on' : 'off';

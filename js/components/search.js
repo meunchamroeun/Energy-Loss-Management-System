@@ -67,7 +67,12 @@ const SearchKit = (() => {
   const _cache = new WeakMap();
   function hayOf(el) {
     let h = _cache.get(el);
-    if (h === undefined) { h = hay(el.textContent); _cache.set(el, h); }
+    if (h === undefined) {
+      const summary = el.closest('details[data-srch-disclosure]')?.querySelector('summary');
+      const groupName = summary && el !== summary ? summary.querySelector('.fl-rank-id')?.textContent : '';
+      h = hay([el.textContent, groupName].filter(Boolean).join(' '));
+      _cache.set(el, h);
+    }
     return h;
   }
 
@@ -105,7 +110,27 @@ const SearchKit = (() => {
 
   /* ── Live filter of every list on the page ── */
   const ITEMS = 'table.data-table tbody tr, .gl-src-card, .fl-rank-row, .fl-crit-item, .alr-card, .feeder-rank-item, .confirm-row, .settings-hub-card';
+  const disclosureState = new WeakMap();
   function items(root) { return [...root.querySelectorAll(ITEMS)].filter(el => !el.closest('.ss-pop')); }
+  function filterDisclosures(root, q) {
+    root.querySelectorAll('details[data-srch-disclosure]').forEach(group => {
+      const summary = group.querySelector('summary');
+      if (!q) {
+        group.classList.remove('srch-hide');
+        if (disclosureState.has(group)) {
+          group.open = disclosureState.get(group);
+          disclosureState.delete(group);
+        }
+        return;
+      }
+      if (!disclosureState.has(group)) disclosureState.set(group, group.open);
+      const hasMatch = [...group.querySelectorAll(ITEMS)]
+        .some(item => item !== summary && !item.classList.contains('srch-hide'));
+      group.classList.toggle('srch-hide', !hasMatch && summary.classList.contains('srch-hide'));
+      summary.classList.toggle('srch-hide', group.classList.contains('srch-hide'));
+      group.open = hasMatch;
+    });
+  }
   function apply(root) {
     root = root || document.getElementById('content');
     if (!root || !root.querySelector('[data-srch-auto]')) return;
@@ -117,6 +142,7 @@ const SearchKit = (() => {
       if (ok) n++;
       if (el.classList.contains('srch-hide') === ok) el.classList.toggle('srch-hide', !ok);
     });
+    filterDisclosures(root, q);
     /* alert sections with no card left */
     root.querySelectorAll('.alr-section').forEach(sec => {
       const any = [...sec.querySelectorAll('.alr-card')].some(c => !c.classList.contains('srch-hide') && c.style.display !== 'none');

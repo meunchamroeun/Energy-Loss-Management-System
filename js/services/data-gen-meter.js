@@ -127,8 +127,8 @@ const GenMeter = (() => {
     const r = rollover(x.digits, x.dec);
     (x.codes || []).forEach(c => {
       const v = (x.regs || {})[c] || {}, p = pre + c + ' · ';
-      if (!v.install) e.push(p + L('ត្រូវបញ្ចូលថ្ងៃដំឡើង', 'Install date is required'));
-      else if (v.install > today()) e.push(p + L('ថ្ងៃដំឡើងមិនអាចលើសថ្ងៃនេះ', 'Install date cannot be after today'));
+      if (!v.install) e.push(p + L('ត្រូវបញ្ចូលថ្ងៃចាប់ផ្តើមប្រើ', 'Start-of-use date is required'));
+      else if (v.install > today()) e.push(p + L('ថ្ងៃចាប់ផ្តើមប្រើមិនអាចលើសថ្ងៃនេះ', 'Start-of-use date cannot be after today'));
       if (!isNum(v.first) || num(v.first) < 0) e.push(p + L('អំណានចាប់ផ្តើមត្រូវជាលេខមិនអវិជ្ជមាន', 'Start reading must be a number, not negative'));
       else if (r !== null && num(v.first) > r) e.push(p + L('អំណានចាប់ផ្តើមលើសអំណានខ្ពស់បំផុត ' + r + ' តាមខ្ទង់អំណាន', 'Start reading is above the highest reading ' + r + ' for the reading digits'));
     });

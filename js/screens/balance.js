@@ -192,7 +192,7 @@ const BalanceScreen = (() => {
         Chart.bar($c.querySelector('#tl-chart'), [
           { label: 'TL', color: 'var(--c-chart-1)', data: series.map(s => s.tl) },
           { label: 'NTL', color: 'var(--c-chart-5)', data: series.map(s => s.ntl) },
-        ], ms.map(x => UI.monthLabel(x, true)), { unit: '%', height: 230 });
+        ], ms.map(x => UI.monthLabel(x, true)), { unit: '%', height: 230, pointLabels: ms.map(x => UI.monthLabel(x)) });
       },
     };
   }

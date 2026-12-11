@@ -183,7 +183,7 @@ const DistributionScreen = (() => {
           right: UI.sampleBadge(),
           body: UI.table([{ label: i18n.t('pair') }, { label: i18n.t('set') }, { label: 'Feeder' }, { label: L('Feeder ទី១', 'Feeder 1'), align: 'r' }, { label: L('Feeder ទី២', 'Feeder 2'), align: 'r' },
             { label: i18n.t('e_from_trn'), align: 'r' }, { label: i18n.t('cabin_out'), align: 'r' }, { label: i18n.t('l3_pair'), align: 'r' }, { label: i18n.t('status') }], pairRows) +
-            `<div class="note-line">${L('សំណុំ ២ មិនទាន់ភ្ជាប់ HES ដូច្នេះ Loss Feeder «បាត់ទិន្នន័យ»។', 'Set 2 is not on HES yet, so its feeder loss is Missing.')}</div>`, cls: 'mb-md' }) +
+            `<div class="note-line">${L('សំណុំ ២ មិនទាន់ភ្ជាប់ HES ដូច្នេះ Loss Feeder «មិនមានទិន្នន័យ»។', 'Set 2 is not on HES yet, so its feeder loss shows No data.')}</div>`, cls: 'mb-md' }) +
         UI.card({ title: `${p.id} · ${p.a} ${UI.icon('arrow-left-right', { cls: 'ic-inline' })} ${p.b}`, sub: L(`ពណ៌ខៀវ = ផ្គត់ផ្គង់ពី ${p.a} · ពណ៌បៃតង = ${p.b} · ស្ថានភាពនៅចុងខែ`, `Blue = supplied from ${p.a} · green = ${p.b} · state at month end`),
           right: `<select class="filter-select" id="op-pair">${d.pairs.map(r => `<option ${r.id === _pair ? 'selected' : ''}>${r.id}</option>`).join('')}</select>`,
           body: `<div class="pr-wrap"><svg viewBox="0 0 ${W} ${H}" class="pr-svg">${g}</svg></div>` +
@@ -387,12 +387,12 @@ const DistributionScreen = (() => {
           Chart.line(tr, [
             { label: i18n.t('trn_series'), color: 'var(--c-chart-1)', data: bs.map(b => +b.trn.pct.toFixed(2)) },
             { label: i18n.t('dst_series'), color: 'var(--c-chart-2)', data: bs.map(b => b.dst.pct), flags: bs.map(b => b.dst.negative) },
-          ], ms.map(x => UI.monthLabel(x, true)), { unit: '%', refLines: [{ value: SetupData.plans().edc, color: 'var(--c-success)', label: L('ផែនការចែកចាយ ', 'Distribution plan ') + SetupData.plans().edc.toFixed(2) + '%' }] });
+          ], ms.map(x => UI.monthLabel(x, true)), { unit: '%', pointLabels: ms.map(x => UI.monthLabel(x)), refLines: [{ value: SetupData.plans().edc, color: 'var(--c-success)', label: L('ផែនការចែកចាយ ', 'Distribution plan ') + SetupData.plans().edc.toFixed(2) + '%' }] });
         }
         Chart.bar($c.querySelector('#pv-chart'), [
           { label: i18n.t('plan_2026'), color: 'var(--c-border-2)', data: P.map(p => p.plan) },
           { label: i18n.t('ytd_2026'), color: 'var(--c-chart-3)', data: P.map(p => p.y26) },
-        ], P.map(p => p.ab), { unit: '%', height: 240 });
+        ], P.map(p => p.ab), { unit: '%', height: 240, pointLabels: P.map(p => L(p.km, p.en)) });
         const hb = $c.querySelector('#pv-hist');
         if (hb) hb.onclick = _importHistory;
         $c.querySelector('#pv-csv').onclick = () => ExportService.csv('ELMS_loss_by_province_2026', ['Province', 'Plan 2026 %', '2024 %', '2025 %', 'Jan-Sep 2026 %', 'Negative months 2026'],

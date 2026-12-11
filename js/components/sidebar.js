@@ -103,7 +103,6 @@ const Sidebar = (() => {
     { route: '/gen/meters',        label: 'pg_gen_meters',    menu: 'gen', seg: 'sg_gen_meters', sub: 'gsg_master' },
     { route: '/gen/report',        label: 'pg_gen_report',    menu: 'gen', seg: 'sg_gen_report', sub: 'gsg_month' },
     { route: '/gen/main-backup',   label: 'pg_gen_mb',        menu: 'gen', seg: 'sg_gen_mb', sub: 'gsg_month' },
-    { route: '/gen/test-cod',      label: 'pg_gen_test',      menu: 'gen', seg: 'sg_gen_test', sub: 'gsg_month' },
     { route: '/gen/energy-out',    label: 'pg_gen_out',       menu: 'gen', seg: 'sg_gen_out', sub: 'gsg_month' },
     { route: '/trn/loss',          label: 'pg_trn_loss',      menu: 'trn', seg: 'sg_trn_loss' },
     { route: '/trn/sources',       label: 'pg_trn_src',       menu: 'trn', seg: 'sg_trn_src' },
@@ -147,7 +146,7 @@ const Sidebar = (() => {
       { id: 'dashboard', label: 'nav_dashboard', icon: 'dashboard', route: '/dashboard', routes: ['/dashboard'] },
     ]},
     { group: 'grp_loss', items: [
-      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/meters', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/report'], seg: true, expand: true },
+      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/meters', '/gen/main-backup', '/gen/energy-out', '/gen/report'], seg: true, expand: true },
       { id: 'trn',    label: 'nv_trn',    icon: 'substation',  route: '/trn/loss',    routes: ['/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld'], seg: true },
       { id: 'feeder', label: 'nv_feeder', icon: 'feeder',      route: '/dst/feeders', routes: ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period'], seg: true },
       { id: 'cabin',  label: 'nv_cabin',  icon: 'transformer', route: '/dst/cabin',   routes: ['/dst/cabin'] },
@@ -197,7 +196,7 @@ const Sidebar = (() => {
     const it = navItemFor(route);
     if (!it || !it.seg) return [];
     const cur = PAGES.find(x => x.route === route);
-    return it.routes.map(r => PAGES.find(x => x.route === r)).filter(p => !cur || !cur.sub || p.sub === cur.sub)
+    return it.routes.map(r => PAGES.find(x => x.route === r)).filter(p => p && (!cur || !cur.sub || p.sub === cur.sub))
       .map(p => ({ route: p.route, label: i18n.t(p.seg || p.label) }));
   }
   /* first page of an item the user can open */

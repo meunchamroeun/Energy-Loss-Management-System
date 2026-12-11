@@ -59,6 +59,7 @@ const Access = (() => {
     if (path === '/setup/audit' && r.role === 'role_gen') return true;   /* Generation keeps its plan on each plant (annual kWh) */
     if (path === '/setup/plans') return ['/setup/network', '/setup/meters', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
     if (path === '/gen/formula') return canRoute('/setup/formulas');   /* old link, opens /setup/formulas */
+    if (path === '/gen/test-cod') return canRoute('/gen/plants');      /* old link: status by date and tests are in the Plants tab */
     if (path === '/setup/thresholds' && r.thresh && (SetupData.RIGHTS.thresh[r.role] || []).length) return true;
     if ((r.setupPages || []).includes(path)) return true;
     /* the configuration hub opens when at least one of its pages opens */
