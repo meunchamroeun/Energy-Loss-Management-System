@@ -67,7 +67,12 @@ const SearchKit = (() => {
   const _cache = new WeakMap();
   function hayOf(el) {
     let h = _cache.get(el);
-    if (h === undefined) { h = hay(el.textContent); _cache.set(el, h); }
+    if (h === undefined) {
+      const summary = el.closest('details[data-srch-disclosure]')?.querySelector('summary');
+      const groupName = summary && el !== summary ? summary.querySelector('.fl-rank-id')?.textContent : '';
+      h = hay([el.textContent, groupName].filter(Boolean).join(' '));
+      _cache.set(el, h);
+    }
     return h;
   }
 
@@ -105,7 +110,27 @@ const SearchKit = (() => {
 
   /* ── Live filter of every list on the page ── */
   const ITEMS = 'table.data-table tbody tr, .gl-src-card, .fl-rank-row, .fl-crit-item, .alr-card, .feeder-rank-item, .confirm-row, .settings-hub-card';
+  const disclosureState = new WeakMap();
   function items(root) { return [...root.querySelectorAll(ITEMS)].filter(el => !el.closest('.ss-pop')); }
+  function filterDisclosures(root, q) {
+    root.querySelectorAll('details[data-srch-disclosure]').forEach(group => {
+      const summary = group.querySelector('summary');
+      if (!q) {
+        group.classList.remove('srch-hide');
+        if (disclosureState.has(group)) {
+          group.open = disclosureState.get(group);
+          disclosureState.delete(group);
+        }
+        return;
+      }
+      if (!disclosureState.has(group)) disclosureState.set(group, group.open);
+      const hasMatch = [...group.querySelectorAll(ITEMS)]
+        .some(item => item !== summary && !item.classList.contains('srch-hide'));
+      group.classList.toggle('srch-hide', !hasMatch && summary.classList.contains('srch-hide'));
+      summary.classList.toggle('srch-hide', group.classList.contains('srch-hide'));
+      group.open = hasMatch;
+    });
+  }
   function apply(root) {
     root = root || document.getElementById('content');
     if (!root || !root.querySelector('[data-srch-auto]')) return;
@@ -117,6 +142,7 @@ const SearchKit = (() => {
       if (ok) n++;
       if (el.classList.contains('srch-hide') === ok) el.classList.toggle('srch-hide', !ok);
     });
+    filterDisclosures(root, q);
     /* alert sections with no card left */
     root.querySelectorAll('.alr-section').forEach(sec => {
       const any = [...sec.querySelectorAll('.alr-card')].some(c => !c.classList.contains('srch-hide') && c.style.display !== 'none');
@@ -180,14 +206,16 @@ const SearchKit = (() => {
   /* Rows to export: visible ones only */
   function visible(el) { return !el.classList.contains('srch-hide') && el.style.display !== 'none'; }
 
-  /* ═══ UI.searchSelect — combobox for selects with more than 7 options ═══ */
-  const LIMIT = 7;
+  /* ═══ UI.searchSelect — every select is a combobox with a search box (data-ss-off to opt out) ═══ */
   let _open = null;
   function searchSelect(sel) {
-    if (!sel || sel.dataset.ss || sel.multiple || (sel.options.length <= LIMIT && !sel.hasAttribute('data-ss-always'))) return;
+    if (!sel || sel.dataset.ss || sel.multiple || sel.hasAttribute('data-ss-off')) return;
     sel.dataset.ss = '1';
     const box = document.createElement('div');
-    box.className = 'ss-box ' + (sel.className || '');
+    /* keep only the look of the select (form-input, filter-select, …), not its script hooks */
+    box.className = 'ss-box ' + [...sel.classList].filter(c => /input|select|-sm$|^w-/.test(c) && c !== 'is-invalid').join(' ');
+    if (sel.style.width) box.style.width = sel.style.width;
+    if (sel.style.minWidth) box.style.minWidth = sel.style.minWidth;
     box.setAttribute('tabindex', '0');
     box.setAttribute('role', 'combobox');
     box.setAttribute('aria-expanded', 'false');
@@ -197,8 +225,13 @@ const SearchKit = (() => {
     box.querySelector('.ss-label').textContent = label();
     sel.classList.add('ss-native');
     sel.after(box);
-    sel.addEventListener('change', () => { box.querySelector('.ss-label').textContent = label(); });
-    box.addEventListener('click', e => { e.stopPropagation(); _open && _open.box === box ? close() : open(sel, box); });
+    const sync = () => { box.querySelector('.ss-label').textContent = label(); box.classList.toggle('is-invalid', sel.classList.contains('is-invalid')); box.classList.toggle('ss-disabled', sel.disabled); };
+    sel._ssSync = sync;
+    sync();
+    sel.addEventListener('change', sync);
+    new MutationObserver(sync).observe(sel, { attributes: true, attributeFilter: ['class', 'disabled'], childList: true, subtree: true });
+    box.addEventListener('click', e => { e.stopPropagation(); e.preventDefault();   /* inside a <label>: stop it re-clicking the hidden select, which would close the list */
+      if (sel.disabled) return; _open && _open.box === box ? close() : open(sel, box); });
     box.addEventListener('keydown', e => {
       if (['ArrowDown', 'Enter', ' '].includes(e.key) && !(_open && _open.box === box)) { e.preventDefault(); open(sel, box); }
     });
@@ -287,6 +320,8 @@ const SearchKit = (() => {
 
   function enhanceSelects(root) {
     (root || document).querySelectorAll('select:not([data-ss])').forEach(searchSelect);
+    /* values set by script (sel.value = …) fire no change event: refresh the labels */
+    (root || document).querySelectorAll('select[data-ss]').forEach(s => s._ssSync && s._ssSync());
   }
 
   /* Re-apply after any re-render inside the page (live views, modals) */
@@ -299,9 +334,10 @@ const SearchKit = (() => {
       clearTimeout(_t);
       _t = setTimeout(() => { enhanceSelects(c); if (_q) apply(c); }, 30);
     }).observe(c, { childList: true, subtree: true });
-    const modal = document.body;
-    new MutationObserver(() => { document.querySelectorAll('.modal select:not([data-ss]), .fl-modal select:not([data-ss])').forEach(searchSelect); })
-      .observe(modal, { childList: true });
+    /* modals and anything else added outside the page body */
+    let _t2 = null;
+    new MutationObserver(() => { clearTimeout(_t2); _t2 = setTimeout(() => document.querySelectorAll('select:not([data-ss])').forEach(searchSelect), 20); })
+      .observe(document.body, { childList: true, subtree: true });
   }
   document.addEventListener('lms:routechange', e => { close(); observe(); const c = document.getElementById('content'); if (c) enhanceSelects(c); syncKey(e.detail.path); });
 

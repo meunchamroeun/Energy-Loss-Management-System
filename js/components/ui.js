@@ -25,13 +25,13 @@ const UI = (() => {
 
   /* ── Numbers ───────────────────────────────────────────── */
   function num(v, dec = 0) {
-    if (v === null || v === undefined || Number.isNaN(v)) return null;
+    if (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))) return '—';   /* a missing value never prints as "null" or "NaN" */
     return Number(v).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
   }
   /* A missing value is shown as "No data", never as 0 */
-  function kwh(v, dec = 0)  { const s = num(v, dec); return s === null ? noData() : s; }
-  function gwh(v, dec = 1)  { return v === null || v === undefined ? noData() : num(v / 1e6, dec); }
-  function pct(v, dec = 2)  { return v === null || v === undefined ? noData() : num(v, dec) + '%'; }
+  function kwh(v, dec = 0)  { const s = num(v, dec); return s === '—' ? noData() : s; }
+  function mwh(v, dec = 1)  { return v === null || v === undefined || !Number.isFinite(Number(v)) ? noData() : num(v / 1e3, dec); }
+  function pct(v, dec = 2)  { return v === null || v === undefined || !Number.isFinite(Number(v)) ? noData() : num(v, dec) + '%'; }
   function noData() { return `<span class="nodata" title="${esc(i18n.t('no_data_hint'))}">${i18n.t('no_data')}</span>`; }
 
   function lossPct(v, { warn = 3, crit = 5 } = {}) {
@@ -79,8 +79,8 @@ const UI = (() => {
      have it), Custom = pick any month. */
   function _mode() { return Storage.get('period_mode') || ''; }
   function isYtd() { return _mode() === 'ytd'; }
-  function _latest() { const ms = DataService.MONTHS; return ms[ms.length - 1]; }
-  function _prev() { const ms = DataService.MONTHS; return ms[ms.length - 2]; }
+  function _latest() { return DataService.latestDataMonth(); }
+  function _prev() { const ms = DataService.MONTHS; return ms[ms.indexOf(_latest()) - 1]; }
   function activePreset() {
     const m = DataService.getMonth(), md = _mode();
     if (md === 'ytd') return 'ytd';
@@ -149,8 +149,8 @@ const UI = (() => {
      The sub-pages of a sidebar item are a segmented control (view-btn) in the
      filter bar. ytd: the page can show January–month figures. */
   /* "?" next to the title: opens the matching Knowledge Base section */
-  const HELP = { dashboard: 'intro', gen: 'gen', trn: 'trn', feeder: 'dst', cabin: 'dst' };
-  const HELP_PATH = { '/setup/formulas': 'formulas', '/setup/thresholds': 'status', '/dst/alerts': 'status' };
+  const HELP = { dashboard: 'intro', gen: 'g_pages', trn: 'trn', feeder: 'dst', cabin: 'dst' };
+  const HELP_PATH = { '/setup/registers': 'g_setup', '/setup/tariffs': 'g_setup', '/setup/formulas': 'formulas', '/setup/thresholds': 'status', '/dst/alerts': 'status' };
   function helpBtn(path) {
     const it = typeof Sidebar !== 'undefined' ? Sidebar.navItemFor(path) : null;
     const s = HELP_PATH[path] || (it && HELP[it.id]);
@@ -163,7 +163,7 @@ const UI = (() => {
     const p = pill || (top && top.pill ? top.pill(m) : '');
     const period = month ? ((isYtd() && ytd) ? ytdLabel(m) : monthLabel(m)) + ' · ' + i18n.t('cutoff_2400') : '';
     const subLine = [sub, period].filter(Boolean).join(' · ');
-    const back = path.indexOf('/setup/') === 0 ? `<button class="btn btn-ghost settings-back-btn" data-go="/setup">${icon('chevron-left')} ${i18n.t('back_config')}</button>` : '';
+    const back = path.indexOf('/setup/') === 0 && path !== '/setup/audit' ? `<button class="btn btn-ghost settings-back-btn" data-go="/setup">${icon('chevron-left')} ${i18n.t('back_config')}</button>` : '';
     return `
       <div class="page-header">
         ${back}
@@ -186,7 +186,8 @@ const UI = (() => {
 
   function filterBar({ path, month, top, ytd }) {
     const ok = r => typeof Access === 'undefined' || Access.canRoute(r);
-    let seg = Sidebar.segFor(path).filter(s => ok(s.route));
+    /* Generation pages are listed in the sidebar group, so no second row of tabs */
+    let seg = path.indexOf('/gen/') === 0 ? [] : Sidebar.segFor(path).filter(s => ok(s.route));
     if (path.indexOf('/setup/') === 0) seg = Sidebar.PAGES.filter(x => x.route.indexOf('/setup/') === 0 && ok(x.route)).map(x => ({ route: x.route, label: i18n.t(x.label) }));
     const segHtml = seg.length > 1 ? `<div class="view-switcher">${seg.map(s => `<button class="view-btn${s.route === path ? ' active' : ''}" data-seg="${s.route}">${s.label}</button>`).join('')}</div>` : '';
     const fl = top && top.filters ? top.filters(DataService.getMonth()) : [];
@@ -267,23 +268,27 @@ const UI = (() => {
       : tone === 'warn' ? i18n.t('kpi_attention') : tone === 'neg' ? i18n.t('kpi_review') : monthLabel(DataService.getMonth());
     const cls = tone === 'warn' ? 'up' : tone === 'ok' ? 'down' : 'neutral';
     return `<div class="kpi-card elms-kpi${r === null ? '' : ' has-ring'}">
-      <div class="kpi-card-category">${icon(name)} ${label}</div>
+      <div class="kpi-card-category"${_tip(label, 20)}>${icon(name)} ${label}</div>
       <div class="kpi-card-value">${value}</div>
-      <div class="kpi-card-label">${sub}</div>
-      <div class="kpi-card-delta ${cls}">${line}</div>
+      <div class="kpi-card-label"${_tip(sub, 28)}>${sub}</div>
+      <div class="kpi-card-delta ${cls}"${_tip(line, 28)}>${line}</div>
       ${r === null ? '' : `<div class="kpi-indicator" data-ring="${r}" data-ring-color="${col}"></div>`}
     </div>`;
   }
 
   /* ── Ranking card rows with a loss bar (sample fl-rank style) ──
      rows: [{ key, id, sub, val, pct, bar (0–100), color, right }] */
+  function rankRow(r, { summary = false } = {}) {
+    const tag = summary ? 'summary' : 'div';
+    return `<${tag} class="fl-rank-row" ${!summary && r.key ? `data-detail="${esc(r.key)}"` : ''}>
+      <span class="fl-rank-left"><span class="fl-rank-id">${summary ? icon('chevron-right', { cls: 'fl-rank-toggle' }) : ''}<span>${r.id}</span></span><span class="fl-rank-sub">${r.sub || ''}</span></span>
+      <span class="fl-rank-bar-col">${r.bar === undefined ? '' : `<span class="loss-bar-cell"><span class="loss-bar-track" style="max-width:none;"><span class="loss-bar-fill" style="display:block;width:${Math.max(0, Math.min(100, r.bar || 0))}%;background:${r.color || 'var(--c-primary)'};"></span></span></span>`}</span>
+      <span class="fl-rank-right"><span class="fl-rank-pct" style="color:${r.color || 'var(--c-text)'};">${r.val}</span><span class="fl-rank-ntl">${r.right || ''}</span></span>
+    </${tag}>`;
+  }
   function rankRows(rows, empty) {
     if (!rows.length) return `<div class="empty-cell" style="padding:18px;text-align:center;color:var(--c-muted);font-size:0.8125rem;">${empty || i18n.t('no_data')}</div>`;
-    return rows.map(r => `<div class="fl-rank-row" ${r.key ? `data-detail="${esc(r.key)}"` : ''}>
-        <div class="fl-rank-left"><span class="fl-rank-id">${r.id}</span><span class="fl-rank-sub">${r.sub || ''}</span></div>
-        <div class="fl-rank-bar-col"><div class="loss-bar-cell"><div class="loss-bar-track" style="max-width:none;"><div class="loss-bar-fill" style="width:${Math.max(0, Math.min(100, r.bar || 0))}%;background:${r.color || 'var(--c-primary)'};"></div></div></div></div>
-        <div class="fl-rank-right"><span class="fl-rank-pct" style="color:${r.color || 'var(--c-text)'};">${r.val}</span><span class="fl-rank-ntl">${r.right || ''}</span></div>
-      </div>`).join('');
+    return rows.map(r => rankRow(r)).join('');
   }
   /* ── "Requires attention" items (sample fl-crit style) ──
      items: [{ key, id, val, sub, meta, sev: 'error'|'warning'|'info' }] */
@@ -296,46 +301,81 @@ const UI = (() => {
       </div>`).join('');
   }
 
-  /* ── Detail modal (sample fl-modal): mini KPIs and sections ── */
-  function detailModal({ id, badge = '', sub = '', kpis = [], sections = [], insight = null }) {
-    const bd = document.createElement('div');
+  /* ── Read-only details. Fields are plain text; KPIs, sections and badges use trusted markup. ── */
+  let detailCount = 0;
+  function detailModal({ id, badge = '', sub = '', kpis = [], fields = [], sections = [], insight = null, trigger = document.activeElement }) {
+    const key = 'fl-detail-' + (++detailCount);
+    const closeLabel = esc(i18n.t('close'));
+    const row = (label, value, color = '') =>
+      `<tr><th scope="row">${label}</th><td${color ? ` style="color:${esc(color)}"` : ''}>${value}</td></tr>`;
+    const rows = [
+      ...kpis.map(kpi => row(kpi.label, kpi.value ?? '—', kpi.color)),
+      ...fields.map(([label, value]) => row(esc(label), esc(value ?? '—'))),
+    ];
+    const content = rows.length
+      ? [{ title: i18n.t('details'), html: `<table class="dt-kv"><tbody>${rows.join('')}</tbody></table>` }, ...sections]
+      : sections;
+    const bd = document.createElement('dialog');
     bd.className = 'fl-modal-backdrop';
+    bd.setAttribute('aria-labelledby', key);
+    if (sub) bd.setAttribute('aria-describedby', key + '-sub');
     bd.innerHTML = `<div class="fl-modal">
-      <div class="fl-modal-header">
-        <div>
-          <div style="display:flex;align-items:center;gap:10px;"><span class="fl-modal-id">${id}</span>${badge}</div>
-          ${sub ? `<div style="font-size:0.8125rem;color:var(--c-muted);margin-top:4px;">${sub}</div>` : ''}
+      <header class="fl-modal-header">
+        <div class="fl-modal-identity">
+          <div class="fl-modal-title"><h2 class="fl-modal-id" id="${key}">${id}</h2>${badge}</div>
+          ${sub ? `<p class="fl-modal-subtitle" id="${key}-sub">${sub}</p>` : ''}
         </div>
-        <button class="fl-modal-close" data-x>${icon('x')}</button>
-      </div>
-      <div class="fl-modal-body">
-        ${kpis.length ? `<div class="fl-modal-kpi-row" style="grid-template-columns:repeat(${Math.min(kpis.length, 6)},1fr);margin-bottom:12px;">
-          ${kpis.map(k => `<div class="fl-modal-kpi"><div class="fl-modal-kpi-val" style="${k.color ? 'color:' + k.color + ';' : ''}font-size:1.1rem;">${k.value}</div><div class="fl-modal-kpi-label">${k.label}</div></div>`).join('')}
-        </div>` : ''}
-        ${sections.map(s => `<div class="fl-modal-section-title">${s.title}</div><div style="margin-bottom:12px;">${s.html}</div>`).join('')}
+        <button type="button" class="fl-modal-close" data-x aria-label="${closeLabel}" autofocus>${icon('x')}</button>
+      </header>
+      <div class="fl-modal-body" tabindex="0">
+        ${content.map((s, index) => `<section class="fl-modal-section"${s.title ? ` aria-labelledby="${key}-section-${index}"` : ''}>
+          ${s.title ? `<h3 class="fl-modal-section-title" id="${key}-section-${index}">${s.title}</h3>` : ''}
+          ${s.html}
+        </section>`).join('')}
         ${insight ? `<div class="fl-modal-insight ${insight.level || 'warning'}">${insight.text}</div>` : ''}
       </div>
-      <div class="fl-modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('close')}</button></div>
+      <footer class="fl-modal-footer"><button type="button" class="btn btn-ghost" data-x>${closeLabel}</button></footer>
     </div>`;
+    bd.querySelectorAll('.fl-modal-section table:not(.dt-kv)').forEach(table => {
+      const section = table.closest('.fl-modal-section');
+      let wrap = table.closest('.table-wrap');
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.className = 'table-wrap';
+        table.before(wrap);
+        wrap.appendChild(table);
+      }
+      wrap.tabIndex = 0;
+      wrap.setAttribute('role', 'region');
+      wrap.setAttribute('aria-labelledby', section.getAttribute('aria-labelledby') || key);
+    });
     document.getElementById('modal-container').appendChild(bd);
-    bd.querySelectorAll('[data-x]').forEach(b => b.onclick = () => bd.remove());
-    bd.addEventListener('click', e => { if (e.target === bd) bd.remove(); });
+    bd.querySelectorAll('[data-x]').forEach(b => b.onclick = () => bd.close());
+    bd.addEventListener('click', e => { if (e.target === bd) bd.close(); });
+    bd.addEventListener('close', () => {
+      bd.remove();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    }, { once: true });
+    bd.showModal();
     return bd;
   }
 
   /* ── Card ──────────────────────────────────────────────── */
+  /* full text of a cell or label, shown on hover when the line is cut with … */
+  const _tip = (v, min = 24) => { const t = String(v === null || v === undefined ? '' : v).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); return t.length > min ? ` title="${esc(t)}"` : ''; };
   function card({ title, sub = '', right = '', body = '', cls = '', id = '' }) {
     return `<div class="card ${cls}" ${id ? `id="${id}"` : ''}>
-      ${title ? `<div class="card-header"><div><div class="card-title">${title}</div>${sub ? `<div class="card-subtitle">${sub}</div>` : ''}</div><div class="card-right">${right}</div></div>` : ''}
+      ${title ? `<div class="card-header"><div><div class="card-title">${title}</div>${sub ? `<div class="card-subtitle"${_tip(sub, 40)}>${sub}</div>` : ''}</div><div class="card-right">${right}</div></div>` : ''}
       ${body}
     </div>`;
   }
 
   /* ── Table: columns [{label, align, cls}], rows [[html,…]] ─ */
   function table(columns, rows, { foot = null, empty = null, cls = '' } = {}) {
-    const th = columns.map(c => `<th class="${c.align === 'r' ? 'ta-r' : ''} ${c.cls || ''}">${c.label}</th>`).join('');
+    const unit = l => String(l).replace(/(^|[^\w<])(kWh|kVarh|kVar|GWh|MWh|MW|kV|USD|KHR)(?![\w"=])/g, '$1<span class="unit">$2</span>');   /* units keep their case */
+    const th = columns.map(c => `<th class="${c.align === 'r' ? 'ta-r' : ''} ${c.cls || ''}"${_tip(c.label, 16)}>${unit(c.label)}</th>`).join('');
     const body = rows.length
-      ? rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${(r.cells || r).map((v, i) => `<td class="${columns[i] && columns[i].align === 'r' ? 'ta-r num' : ''}">${v === null || v === undefined ? '' : v}</td>`).join('')}</tr>`).join('')
+      ? rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}${r.attrs ? ' ' + r.attrs : ''}>${(r.cells || r).map((v, i) => `<td class="${columns[i] && columns[i].align === 'r' ? 'ta-r num' : ''}"${/<(select|input|button)/.test(String(v)) ? '' : _tip(v)}>${v === null || v === undefined ? '' : v}</td>`).join('')}</tr>`).join('')
       : `<tr><td colspan="${columns.length}" class="empty-cell">${empty || i18n.t('no_data')}</td></tr>`;
     const tf = foot ? `<tfoot><tr>${foot.map((v, i) => `<td class="${columns[i] && columns[i].align === 'r' ? 'ta-r num' : ''}">${v}</td>`).join('')}</tr></tfoot>` : '';
     return `<div class="table-wrap"><table class="data-table ${cls}"><thead><tr>${th}</tr></thead><tbody>${body}</tbody>${tf}</table></div>`;
@@ -369,6 +409,9 @@ const UI = (() => {
      No emoji or Unicode symbols are used as icons anywhere in the UI. */
   const ICON_PATHS = {
     'check':            '<polyline points="20 6 9 17 4 12"/>',
+    'download':         '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    'edit':             '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    'map-pin':          '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
     'x':                '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
     'lock':             '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     'alert-triangle':   '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
@@ -385,6 +428,7 @@ const UI = (() => {
     'chevron-left':     '<polyline points="15 18 9 12 15 6"/>',
     'arrow-right':      '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
     'activity':         '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+    'zap':              '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
     'trend-down':       '<polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/>',
     'zap':              '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
     'layers':           '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
@@ -401,6 +445,8 @@ const UI = (() => {
     'bell':             '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
     'chevron-down':     '<polyline points="6 9 12 15 18 9"/>',
     'upload':           '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+    'calendar':         '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    'file-text':        '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
   };
   function icon(name, { size = null, cls = '', title = '' } = {}) {
     const p = ICON_PATHS[name] || ICON_PATHS['minus'];
@@ -426,8 +472,8 @@ const UI = (() => {
         ? `<select class="form-input" id="fm-${f.id}">${f.options.map(o => `<option value="${esc(o[0])}" ${String(o[0]) === String(v) ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>`
         : f.type === 'textarea' ? `<textarea class="form-input" id="fm-${f.id}" rows="2">${esc(v)}</textarea>`
         : f.type === 'static' ? `<div class="form-static">${v}</div>`
-        : `<input class="form-input" id="fm-${f.id}" type="${f.type || 'text'}" value="${esc(v)}" ${f.step ? `step="${f.step}"` : ''} ${f.accept ? `accept="${f.accept}"` : ''}>`;
-      return `<div class="form-group"><label class="form-label">${f.label}</label>${input}${f.hint ? `<div class="form-hint">${f.hint}</div>` : ''}</div>`;
+        : `<input class="form-input" id="fm-${f.id}" type="${f.type || 'text'}" value="${esc(v)}" ${f.step ? `step="${f.step}"` : ''} ${f.accept ? `accept="${f.accept}"` : ''}${f.readonly ? ' readonly disabled' : ''}>`;
+      return `<div class="form-group"><label class="form-label">${String(f.label).replace(/\s*\*\s*$/, ' <span class="req">*</span>')}</label>${input}${f.hint ? `<div class="form-hint">${f.hint}</div>` : ''}</div>`;
     };
     const rows = []; let buf = [];
     fields.forEach(f => { if (f.half) { buf.push(f); if (buf.length === 2) { rows.push(`<div class="form-row">${buf.map(fld).join('')}</div>`); buf = []; } } else { if (buf.length) { rows.push(`<div class="form-row">${buf.map(fld).join('')}</div>`); buf = []; } rows.push(fld(f)); } });
@@ -466,9 +512,127 @@ const UI = (() => {
     unmount() {},
   };
 
+  /* units keep their case everywhere (kWh, kVarh, GWh, kV, USD …), also inside headers and labels styled in capitals */
+  const UNIT_RE = /(^|[^A-Za-z])(kVarh|kVar|kWh|MWh|GWh|kVA|kW|MW|kV|USD|KHR)(?![A-Za-z])/g;
+  function fixUnits(root) {
+    if (!root) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => {
+      const el = n.parentElement;
+      if (!el || el.closest('.unit, .unit-wrap, script, style, textarea, input, option, svg')) return NodeFilter.FILTER_REJECT;
+      UNIT_RE.lastIndex = 0; if (!UNIT_RE.test(n.nodeValue)) return NodeFilter.FILTER_REJECT;
+      return getComputedStyle(el).textTransform === 'uppercase' ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; } });
+    const hits = []; while (w.nextNode()) hits.push(w.currentNode);
+    hits.forEach(n => {
+      const f = document.createElement('span'); f.className = 'unit-wrap'; let last = 0, m; const t = n.nodeValue; UNIT_RE.lastIndex = 0;   /* one span, so a flex parent keeps one item */
+      while ((m = UNIT_RE.exec(t))) {
+        const at = m.index + m[1].length;
+        f.append(t.slice(last, at)); const sp = document.createElement('span'); sp.className = 'unit'; sp.textContent = m[2]; f.append(sp); last = at + m[2].length;
+      }
+      f.append(t.slice(last)); n.replaceWith(f);
+    });
+  }
+  (function watchUnits() {
+    let q = null;
+    const run = () => { q = null; fixUnits(document.getElementById('content')); document.querySelectorAll('.modal, .modal-overlay, .drawer, [role="dialog"]').forEach(fixUnits); };
+    const start = () => new MutationObserver(() => { if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  })();
+
+  /* The selected YYYY-MM is kept in a hidden input that fires 'change'. */
+  function monthYearPicker({ id, value }) {
+    const label = esc(i18n.t('month'));
+    return `<div class="myp">
+      <input type="hidden" id="${esc(id)}" value="${esc(value)}">
+      <button type="button" class="form-input myp-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="${label}" aria-describedby="${esc(id)}-label">${icon('calendar', { cls: 'myp-ic' })}<span class="myp-val" id="${esc(id)}-label">${monthLabel(value)}</span>${icon('chevron-down', { cls: 'myp-chev' })}</button>
+      <div class="myp-pop" role="dialog" aria-label="${label}" hidden>
+        <div class="myp-head">
+          <button type="button" class="myp-nav" data-y="-1" aria-label="${L('ឆ្នាំមុន', 'Previous year')}">${icon('chevron-left')}</button>
+          <input type="text" class="myp-year" inputmode="numeric" maxlength="4" aria-label="${L('ឆ្នាំ', 'Year')}">
+          <button type="button" class="myp-nav" data-y="1" aria-label="${L('ឆ្នាំបន្ទាប់', 'Next year')}">${icon('chevron-right')}</button>
+        </div>
+        <fieldset class="myp-grid" aria-label="${label}"></fieldset>
+        <div class="myp-foot"><button type="button" class="btn btn-ghost btn-sm" data-today>${L('ខែនេះ', 'This month')}</button></div>
+      </div></div>`;
+  }
+  let activeMonthPicker;
+  document.addEventListener('click', e => {
+    if (activeMonthPicker && !activeMonthPicker.element.contains(e.target)) activeMonthPicker.close();
+  });
+  function bindMonthYearPicker(root) {
+    root.querySelectorAll('.myp:not([data-myp-on])').forEach(w => {
+      w.dataset.mypOn = '1';
+      const inp = w.querySelector('input[type="hidden"]'), btn = w.querySelector('.myp-btn'), pop = w.querySelector('.myp-pop');
+      const year = w.querySelector('.myp-year'), grid = w.querySelector('.myp-grid');
+      const previous = w.querySelector('[data-y="-1"]'), next = w.querySelector('[data-y="1"]');
+      const now = new Date(), cur = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+      let y = +inp.value.slice(0, 4);
+      const showYear = () => { year.value = i18n.isKhmer() ? khDigits(y) : String(y); };
+      const draw = () => {
+        previous.disabled = y <= 1;
+        next.disabled = y >= 9999;
+        grid.disabled = false;
+        grid.innerHTML = MONTHS_EN.map((_, i) => {
+          const k = String(y).padStart(4, '0') + '-' + String(i + 1).padStart(2, '0');
+          return `<button type="button" class="myp-m${k === inp.value ? ' active' : ''}${k === cur ? ' now' : ''}" data-m="${k}">${monthLabel(k, true)}</button>`;
+        }).join('');
+      };
+      const open = on => {
+        pop.hidden = !on;
+        btn.setAttribute('aria-expanded', on);
+        w.classList.toggle('open', on);
+        if (on) {
+          activeMonthPicker?.close();
+          activeMonthPicker = { element: w, close: () => open(false) };
+          y = +inp.value.slice(0, 4);
+          showYear();
+          draw();
+        } else if (activeMonthPicker?.element === w) {
+          activeMonthPicker = undefined;
+        }
+      };
+      btn.addEventListener('click', () => { btn.focus(); open(pop.hidden); });
+      year.addEventListener('focus', () => year.select());
+      year.addEventListener('input', () => {
+        const digits = year.value.replace(/[០-៩]/g, digit => KH_DIGITS.indexOf(digit));
+        if (!/^\d{1,4}$/.test(digits) || +digits === 0) { grid.disabled = true; return; }
+        y = +digits;
+        draw();
+      });
+      year.addEventListener('blur', () => { showYear(); grid.disabled = false; });
+      year.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (!grid.disabled) grid.querySelector('button').focus();
+        }
+      });
+      pop.addEventListener('click', e => {
+        const n = e.target.closest('[data-y]');
+        if (n && !n.disabled) { y += +n.dataset.y; showYear(); draw(); if (n.disabled) year.focus(); return; }
+        const m = e.target.closest('[data-m]');
+        const selected = m?.dataset.m || (e.target.closest('[data-today]') ? cur : '');
+        if (!selected) return;
+        inp.value = selected;
+        w.querySelector('.myp-val').textContent = monthLabel(selected);
+        open(false); btn.focus(); inp.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      w.addEventListener('focusout', e => { if (!pop.hidden && e.relatedTarget && !w.contains(e.relatedTarget)) open(false); });
+      w.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { e.stopPropagation(); open(false); btn.focus(); } });
+    });
+  }
+
   return {
-    L, esc, khDigits, monthLabel, num, kwh, gwh, pct, lossPct, noData,
+    L, esc, fixUnits, monthYearPicker, bindMonthYearPicker, khDigits, monthLabel, num, kwh, mwh, pct, lossPct, noData,
     icon, dot, checkLine, formModal, status, statusLegend, sampleBadge, studyBadge, srcBadge, confirmBadge, who, deptLabel, deptChip,
-    monthSelect, bindMonthSelect, pageHeader, filterBar, titleFor, bindPage, drawRings, kpi, rankRows, attention, detailModal, isYtd, ytdLabel, activePreset, card, table, prompt, NextStepScreen,
+    monthSelect, bindMonthSelect, pageHeader, filterBar, titleFor, bindPage, drawRings, kpi, rankRow, rankRows, attention, detailModal, isYtd, ytdLabel, activePreset, card, table, prompt, NextStepScreen,
   };
+})();
+
+/* Date fields: a calendar to choose from in every browser (Safari shows none by itself).
+   Click the field or its calendar icon to open the picker; typing still works. */
+(() => {
+  document.addEventListener('click', e => {
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement) || el.type !== 'date' || el.disabled || el.readOnly) return;
+    try { if (typeof el.showPicker === 'function') el.showPicker(); } catch (_) { /* not allowed here: typing still works */ }
+  });
 })();

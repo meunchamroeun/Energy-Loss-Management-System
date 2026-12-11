@@ -11,7 +11,7 @@ i18n.add({
   lv_plant_gs:    { en: 'Plant → GS (line)',           km: 'រោងចក្រ → GS (ខ្សែ)' },
   lv_plant_fd:    { en: 'Plant → 22 kV feeder (direct supply)', km: 'រោងចក្រ → Feeder 22 kV (ផ្គត់ផ្គង់ផ្ទាល់)' },
   lv_gs_gs:       { en: 'GS → GS (line)',              km: 'GS → GS (ខ្សែ)' },
-  lv_gs_cd:       { en: 'GS → large customer C, D',    km: 'GS → អតិថិជនធំ C, D' },
+  lv_gs_cd:       { en: 'GS → large customers',        km: 'GS → អតិថិជនធំ' },
   lv_gs_fd:       { en: 'GS → 22 kV feeder',           km: 'GS → Feeder 22 kV' },
   lv_fd_cab:      { en: 'Feeder → cabin',              km: 'Feeder → កាប៊ីន' },
   lv_cab_cust:    { en: 'Cabin → customers',           km: 'កាប៊ីន → អតិថិជន' },
@@ -35,12 +35,12 @@ i18n.add({
   mp_type:        { en: 'Meter type',                  km: 'ប្រភេទនាឡិកាស្ទង់' },
   mt_hes:         { en: 'Smart Meter · HES',           km: 'Smart Meter · HES' },
   mt_offline:     { en: 'Offline',                     km: 'Offline' },
-  mp_edit:        { en: 'Edit',                        km: 'កែ' },
-  mp_rule:        { en: 'Multiplier = CT ratio × VT ratio. A change takes effect from its date; months before it keep the old multiplier.', km: 'មេគុណ = ផលធៀប CT × ផលធៀប VT។ ការកែមានប្រសិទ្ធភាពចាប់ពីថ្ងៃកែ ខែមុនៗរក្សាមេគុណចាស់។' },
-  mp_log:         { en: 'Meter replacement and multiplier changes', km: 'ការប្តូរនាឡិកាស្ទង់ និងការកែមេគុណ' },
+  mp_edit:        { en: 'Edit',                        km: 'កែប្រែ' },
+  mp_rule:        { en: 'Multiplier = CT ratio × VT ratio. A change takes effect from its date; months before it keep the old multiplier.', km: 'មេគុណ = ផលធៀប CT × ផលធៀប VT។ ការកែប្រែមានប្រសិទ្ធភាពចាប់ពីថ្ងៃកែប្រែ ខែមុនៗរក្សាមេគុណចាស់។' },
+  mp_log:         { en: 'Meter replacement and multiplier changes', km: 'ការប្តូរនាឡិកាស្ទង់ និងការកែប្រែមេគុណ' },
   ml_replace:     { en: 'Meter replaced',              km: 'ប្តូរនាឡិកាស្ទង់' },
-  ml_mult:        { en: 'Multiplier changed',          km: 'កែមេគុណ' },
-  ml_dir:         { en: 'Direction changed',           km: 'កែទិសដៅ' },
+  ml_mult:        { en: 'Multiplier changed',          km: 'កែប្រែមេគុណ' },
+  ml_dir:         { en: 'Direction changed',           km: 'កែប្រែទិសដៅ' },
   meter_fault:    { en: 'Meter fault',                 km: 'នាឡិកាស្ទង់ខូច' },
   tr_upgrade:     { en: 'Transformer upgraded to 1,600 kVA', km: 'ដំឡើងត្រង់ស្វូទៅ 1,600 kVA' },
   wiring:         { en: 'Wiring checked on site',      km: 'ពិនិត្យខ្សែនៅនឹងកន្លែង' },
@@ -66,8 +66,7 @@ i18n.add({
   us_n:           { en: 'Users',                       km: 'អ្នកប្រើ' },
   pm_view:        { en: 'View',                        km: 'មើល' },
   pm_enter:       { en: 'Enter',                       km: 'បញ្ចូល' },
-  pm_confirm:     { en: 'Confirm',                     km: 'បញ្ជាក់' },
-  pm_thresh:      { en: 'Edit alert thresholds',       km: 'កែកម្រិតជូនដំណឹង' },
+  pm_thresh:      { en: 'Edit alert thresholds',       km: 'កែប្រែកម្រិតជូនដំណឹង' },
   us_menus:       { en: 'Access by menu',              km: 'សិទ្ធិតាម Menu' },
   us_list:        { en: 'Users',                       km: 'អ្នកប្រើ' },
   us_login:       { en: 'OMMD account',                km: 'គណនី OMMD' },
@@ -81,17 +80,17 @@ i18n.add({
   us_enable:      { en: 'Enable',                      km: 'បើក' },
   us_changerole:  { en: 'Change role',                 km: 'ប្តូរតួនាទី' },
   us_hq:          { en: 'Head office',                 km: 'ទីស្នាក់ការកណ្តាល' },
-  us_rule:        { en: 'Click a mark to change a right; it applies at once. Enter, Confirm and Edit thresholds need View. The OMMD administrator has every right. Each change is recorded in the audit log.', km: 'ចុចលើសញ្ញា ដើម្បីប្តូរសិទ្ធិ ហើយអនុវត្តភ្លាម។ បញ្ចូល បញ្ជាក់ និងកែកម្រិតជូនដំណឹង ត្រូវមានសិទ្ធិមើលជាមុន។ អ្នកគ្រប់គ្រង OMMD មានសិទ្ធិទាំងអស់។ ការប្តូរនីមួយៗកត់ត្រាក្នុង Audit log។' },
-  sc_gen:         { en: 'Plants, Main/Backup, test period and COD, formulas, energy out A', km: 'រោងចក្រ Main/Backup រយៈពេលសាកល្បង និង COD រូបមន្ត ថាមពលចេញ A' },
-  sc_trn:         { en: 'Substations, line/transformer/busbar loss, network changes, B and E', km: 'អនុស្ថានីយ៍ Loss ខ្សែ/ត្រង់ស្វូ/busbar ការប្រែប្រួលបណ្តាញ B និង E' },
+  us_rule:        { en: 'Click a mark to change a right; it applies at once. Enter and Edit thresholds need View. The OMMD administrator has every right. Each change is recorded in the audit log.', km: 'ចុចលើសញ្ញា ដើម្បីប្តូរសិទ្ធិ ហើយអនុវត្តភ្លាម។ បញ្ចូល និងកែប្រែកម្រិតជូនដំណឹង ត្រូវមានសិទ្ធិមើល។ អ្នកគ្រប់គ្រង OMMD មានសិទ្ធិទាំងអស់។ ការផ្លាស់ប្តូរនីមួយៗត្រូវកត់ក្នុង Audit log។' },
+  sc_gen:         { en: 'Plants, Main/Backup, test period and COD, formulas, energy out', km: 'រោងចក្រ Main/Backup រយៈពេលសាកល្បង និង COD រូបមន្ត ថាមពលចេញ' },
+  sc_trn:         { en: 'Substations, line/transformer/busbar loss, network changes, energy at substations', km: 'អនុស្ថានីយ៍ Loss ខ្សែ/ត្រង់ស្វូ/busbar ការប្រែប្រួលបណ្តាញ ថាមពលនៅអនុស្ថានីយ៍' },
   sc_dst:         { en: 'Feeders, cabins, EDC CHECK, cabin loss, alerts to provinces', km: 'Feeder កាប៊ីន EDC CHECK Loss កាប៊ីន ការជូនដំណឹងទៅខេត្ត' },
   sc_prov:        { en: 'Own province only: cabin alerts and loss against the plan', km: 'តែខេត្តខ្លួន៖ ការជូនដំណឹងកាប៊ីន និង Loss ធៀបផែនការ' },
   sc_loss:        { en: 'All departments, read only; follows up alerts', km: 'គ្រប់នាយកដ្ឋាន មើលតែប៉ុណ្ណោះ តាមដានការជូនដំណឹង' },
   sc_mgmt:        { en: 'Dashboard and the five levels, read only', km: 'Dashboard និង ៥ កម្រិត មើលតែប៉ុណ្ណោះ' },
   sc_ict:         { en: 'Setup, HES status, uploads and customer code links', km: 'ការកំណត់ ស្ថានភាព HES ការ Upload និងការភ្ជាប់កូដអតិថិជន' },
   role_prov:      { en: 'Provincial units',            km: 'អង្គភាពខេត្ត' },
-  ch_inapp:       { en: 'In OMMD',                     km: 'ក្នុង OMMD' },
-  ch_inapp_mail:  { en: 'In OMMD + email',             km: 'ក្នុង OMMD + អ៊ីមែល' },
+  ch_inapp:       { en: 'In App',                      km: 'In App' },
+  ch_inapp_mail:  { en: 'In App + email',              km: 'In App + អ៊ីមែល' },
   th_saved:       { en: 'Threshold saved',             km: 'បានរក្សាទុកកម្រិត' },
   au_time:        { en: 'Time',                        km: 'ពេល' },
   au_user:        { en: 'User',                        km: 'អ្នកប្រើ' },
@@ -102,16 +101,14 @@ i18n.add({
   au_manual:      { en: 'Manual reading entered',      km: 'បញ្ចូលអំណានដោយដៃ' },
   au_ack:         { en: 'Alert acknowledged',          km: 'ទទួលស្គាល់ការជូនដំណឹង' },
   au_recalc:      { en: 'Recalculated',                km: 'គណនាឡើងវិញ' },
-  au_confirm:     { en: 'Monthly confirmation',        km: 'ការបញ្ជាក់ប្រចាំខែ' },
   au_meter:       { en: 'Meter replaced',              km: 'ប្តូរនាឡិកាស្ទង់' },
-  au_thresh:      { en: 'Threshold changed',           km: 'កែកម្រិតជូនដំណឹង' },
-  au_mult:        { en: 'Multiplier changed',          km: 'កែមេគុណ' },
+  au_thresh:      { en: 'Threshold changed',           km: 'កែប្រែកម្រិតជូនដំណឹង' },
+  au_mult:        { en: 'Multiplier changed',          km: 'កែប្រែមេគុណ' },
   au_d_rows:      { en: '742,318 rows · 1,204 codes not linked', km: '742,318 ជួរ · 1,204 កូដមិនទាន់ភ្ជាប់' },
   au_d_reading:   { en: 'Reading 418,220 · month end 24:00', km: 'អំណាន 418,220 · ចុងខែ ២៤:០០' },
-  au_d_ack:       { en: 'Backup meter CT checked, values agree after correction', km: 'ពិនិត្យ CT នាឡិកាស្ទង់ Backup តម្លៃត្រូវគ្នាក្រោយកែ' },
-  au_d_recalc:    { en: 'After a multiplier change on GS10', km: 'ក្រោយកែមេគុណនៅ GS10' },
+  au_d_ack:       { en: 'Backup meter CT checked, values agree after correction', km: 'ពិនិត្យ CT នាឡិកាស្ទង់ Backup តម្លៃត្រូវគ្នាក្រោយកែប្រែ' },
+  au_d_recalc:    { en: 'After a multiplier change on GS10', km: 'ក្រោយកែប្រែមេគុណនៅ GS10' },
   au_d_pending:   { en: 'Waiting for the Main vs Backup checks', km: 'រង់ចាំការពិនិត្យ Main ធៀប Backup' },
-  au_d_ok:        { en: 'Confirmed and locked',        km: 'បានបញ្ជាក់ និងចាក់សោ' },
   au_d_replace:   { en: 'Mitsubishi 31512044 → EDMI 31588210', km: 'Mitsubishi 31512044 → EDMI 31588210' },
   au_d_thresh:    { en: 'Cabin loss 5% · 1,000 kWh',   km: 'Loss កាប៊ីន 5% · 1,000 kWh' },
   au_d_mult:      { en: '1500/5 → 2500/5 · ×300 → ×500', km: '1500/5 → 2500/5 · ×300 → ×500' },
@@ -134,9 +131,9 @@ const ElmsPager = (() => {
 
 i18n.add({
   hub_configure: { en: 'Configure',  km: 'កំណត់' },
-  pl_edit:       { en: 'Edit',       km: 'កែ' },
+  pl_edit:       { en: 'Edit',       km: 'កែប្រែ' },
   fx_sub:        { en: 'Energy and loss formulas by plant and substation, with versions and start dates', km: 'រូបមន្តថាមពល និង Loss តាមរោងចក្រ និងអនុស្ថានីយ មានកំណែ និងថ្ងៃចាប់ផ្តើម' },
-  pl_sub:        { en: 'Loss plan by province and monthly energy-out plan, with date and reason for each change', km: 'ផែនការ Loss តាមខេត្ត និងផែនការថាមពលចេញតាមខែ មានកាលបរិច្ឆេទ និងមូលហេតុនៃការកែនីមួយៗ' },
+  pl_sub:        { en: 'Loss plan by province and monthly energy-out plan, with date and reason for each change', km: 'ផែនការ Loss តាមខេត្ត និងផែនការថាមពលចេញតាមខែ មានកាលបរិច្ឆេទ និងមូលហេតុនៃការកែប្រែនីមួយៗ' },
   hub_sub:       { en: 'Network, meters, alert limits, user rights and the change log', km: 'បណ្តាញ នាឡិកាស្ទង់ កម្រិតជូនដំណឹង សិទ្ធិអ្នកប្រើ និងកំណត់ត្រាការកែប្រែ' },
 });
 
@@ -150,19 +147,24 @@ const SetupScreen = (() => {
     { route: '/setup/meters',     icon: 'gauge',     label: 'pg_setup_meters',     desc: ['ចំណុចវាស់ មេគុណ និងប្រភេទ HES / Offline', 'Metering points, multipliers and HES / Offline type'] },
     { route: '/setup/formulas',   icon: 'function',  label: 'pg_setup_formulas',   desc: ['រូបមន្តថាមពល និង Loss តាមរោងចក្រ និងអនុស្ថានីយ មានកំណែ និងថ្ងៃចាប់ផ្តើម', 'Energy and loss formulas by plant and substation, with versions and start dates'] },
     { route: '/setup/plans',      icon: 'trend-down', label: 'pg_setup_plans',     desc: ['ផែនការ Loss តាមខេត្ត និងផែនការថាមពលចេញប្រចាំខែ ឆ្នាំ ២០២៦', 'Loss plan by province and the monthly energy-out plan for 2026'] },
+    { route: '/setup/registers',  icon: 'gauge',     label: 'pg_setup_regs',       desc: ['ថ្នាក់នាឡិកា kWh ឬ kVar និងលេខកូដ', 'Meter register kWh or kVar and its code'] },
+    { route: '/setup/tariffs',    icon: 'clipboard', label: 'pg_setup_tariffs',    desc: ['តារាងតម្លៃ និងតម្លៃតាមថ្ងៃ', 'Tariff tables and rates by date'] },
     { route: '/setup/thresholds', icon: 'sliders',   label: 'pg_setup_thresh', desc: ['កម្រិតជូនដំណឹង % និង kWh តាមកម្រិត', 'Alert limits in % and kWh by level'] },
-    { route: '/setup/users',      icon: 'users',     label: 'pg_setup_users',      desc: ['សិទ្ធិ មើល បញ្ចូល បញ្ជាក់ និងកែកម្រិត តាមតួនាទី', 'View, enter, confirm and threshold rights by role'] },
-    { route: '/setup/audit',      icon: 'clipboard', label: 'pg_setup_audit',      desc: ['អ្នកណាកែអ្វី និងពេលណា', 'Who changed what, and when'] },
+    { route: '/setup/users',      icon: 'users',     label: 'pg_setup_users',      desc: ['សិទ្ធិ មើល បញ្ចូល និងកែប្រែកម្រិត តាមតួនាទី', 'View, enter and threshold rights by role'] },
   ];
+  /* Generation Dept: settings in the order of its work; the audit log shows its own changes */
+  const _isGen = () => !Access.isAdmin() && (Access.me() || {}).role === 'role_gen';
+  const GEN_ORDER = ['/setup/registers', '/setup/tariffs', '/setup/formulas', '/setup/thresholds'];
+  const _hubList = () => { const l = HUB.filter(h => Access.canRoute(h.route)); return _isGen() ? GEN_ORDER.map(r => l.find(h => h.route === r)).filter(Boolean) : l; };
   function _hub($c) {
-    const cards = HUB.filter(h => Access.canRoute(h.route)).map(h => `
+    const cards = _hubList().map(h => `
       <div class="settings-hub-card" data-go="${h.route}">
         <div class="settings-hub-card-icon">${UI.icon(h.icon)}</div>
         <div class="settings-hub-card-title">${i18n.t(h.label)}</div>
-        <div class="settings-hub-card-desc">${L(h.desc[0], h.desc[1])}</div>
+        <div class="settings-hub-card-desc">${h.route === '/setup/formulas' && Access.formulaViews().join() === 'gen' ? L('បញ្ជីរូបមន្តថាមពលចេញ មានកំណែ និងថ្ងៃចាប់ផ្តើម · រោងចក្រជ្រើសរូបមន្តពេលបង្កើត', 'Energy-out formulas with versions and start dates · a plant chooses one when it is created') : h.route === '/setup/thresholds' && AlertService.depts().length === 1 ? L('កម្រិតជូនដំណឹង % និង kWh', 'Alert limits in % and kWh') : L(h.desc[0], h.desc[1])}</div>
         <div style="margin-top:auto;padding-top:12px;"><span class="btn btn-ghost" style="font-size:0.8125rem;padding:6px 12px;">${i18n.t('hub_configure')} →</span></div>
       </div>`).join('');
-    $c.innerHTML = `<div class="page-header"><div class="page-header-row"><div><h1>${i18n.t('nv_config')}</h1><p>${i18n.t('hub_sub')}</p></div></div></div>
+    $c.innerHTML = `<div class="page-header"><div class="page-header-row"><div><h1>${i18n.t('nv_config')}</h1>${Access.isAdmin() ? `<p>${i18n.t('hub_sub')}</p>` : ''}</div></div></div>
       <div class="settings-hub-grid">${cards}</div>`;
     $c.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => Router.go(el.dataset.go)));
   }
@@ -171,12 +173,19 @@ const SetupScreen = (() => {
     if (path !== _last) { _q = ''; _last = path; }
     const $c = document.getElementById('content');
     if (path === '/setup') { _hub($c); return; }
-    const page = { '/setup/network': _network, '/setup/meters': _meters, '/setup/formulas': _formulas, '/setup/plans': _plans, '/setup/thresholds': _thresh, '/setup/users': _users, '/setup/audit': _audit }[path] || _network;
+    const page = { '/setup/network': _network, '/setup/meters': _meters, '/setup/formulas': _formulas, '/setup/plans': _plans, '/setup/registers': _regs, '/setup/tariffs': _tariffs, '/setup/thresholds': _thresh, '/setup/users': _users, '/setup/audit': _audit }[path] || _network;
     const body = page();
-    $c.innerHTML = UI.pageHeader({
-      title: UI.titleFor(path),
-      sub: { '/setup/formulas': i18n.t('fx_sub'), '/setup/plans': i18n.t('pl_sub') }[path] || i18n.t('set_sub'), tabs: Sidebar.groupItems('setup'), active: path, actions: body.actions || '', month: body.month !== false,
-    }) + body.html;
+    /* same layout as the sample shown to EDC: back button, title, list of settings on the left, the setting on the right */
+    const nav = _hubList().map(h =>
+      `<a class="settings-subnav-item${h.route === path ? ' active' : ''}" data-go="${h.route}"><span class="settings-subnav-icon">${UI.icon(h.icon)}</span><span>${i18n.t(h.label)}</span></a>`).join('');
+    /* Audit log has its own place in the sidebar: no settings list beside it */
+    if (path === '/setup/audit') { $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: '', actions: body.actions || '', month: false, bar: false }) + body.html; UI.bindPage($c); ElmsPager.bind($c); if (body.bind) body.bind($c); return; }
+    $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: '', actions: body.actions || '', month: false, bar: false }) +
+      `<div class="settings-page-layout">
+        <div class="settings-page-subnav"><div class="settings-subnav-card">${nav}</div></div>
+        <div class="settings-page-content">${body.html}</div>
+      </div>`;
+    $c.querySelectorAll('.settings-subnav-item[data-go]').forEach(el => el.addEventListener('click', () => Router.go(el.dataset.go)));
     UI.bindPage($c);
     ElmsPager.bind($c);
     if (body.bind) body.bind($c);
@@ -188,7 +197,7 @@ const SetupScreen = (() => {
   /* ═══ Formulas (configuration, not monthly results) ═══
      Generation: formula per plant with versions (moved from Generation).
      Transmission: the loss formulas in use (moved from Transmission Loss). */
-  let _fxView = null, _fxFor = null, _formulaPlant = 'HPLSS2';
+  let _fxView = null, _fxFor = null, _formulaPlant = '';
   function formulaView(v) { _fxView = v; const me = Access.me(); _fxFor = me && me.login; }
   function _formulas() {
     const views = Access.formulaViews();
@@ -201,7 +210,7 @@ const SetupScreen = (() => {
     const body = _fxView === 'gen' ? _fxGen(newBtn) : _fxTrn(newBtn);
     return {
       month: false,
-      html: `<div class="formula-seg" style="margin-bottom:var(--space-md);display:flex;align-items:center;gap:12px;">${seg}<span class="muted-sm">${L('រូបមន្តជាការកំណត់ មិនមែនលទ្ធផលប្រចាំខែទេ', 'Formulas are configuration, not monthly results')}</span></div>` + body.html,
+      html: (seg ? `<div class="formula-seg" style="margin-bottom:var(--space-md);display:flex;align-items:center;gap:12px;">${seg}<span class="muted-sm">${L('រូបមន្តជាការកំណត់ មិនមែនលទ្ធផលប្រចាំខែទេ', 'Formulas are configuration, not monthly results')}</span></div>` : '') + body.html,
       bind($c) {
         $c.querySelectorAll('[data-fxv]').forEach(b => b.onclick = () => { _fxView = b.dataset.fxv; Router.reload(); });
         body.bind($c);
@@ -214,7 +223,9 @@ const SetupScreen = (() => {
   function _plans() {
     const P = SetupData.plans();
     const edDst = Access.canEditPlan('dst'), edGen = Access.canEditPlan('gen');
-    const seg = `<div class="view-switcher">${[['dst', 'rv_dst'], ['gen', 'rv_gen']].map(([k, l]) => `<button class="view-btn${_plView === k ? ' active' : ''}" data-plv="${k}">${i18n.t(l)}</button>`).join('')}</div>`;
+    const r0 = Access.role(), own = !Access.isAdmin() && r0 && ({ role_gen: 'gen', role_dst: 'dst', role_prov: 'dst' })[r0.role];
+    if (own) _plView = own;
+    const seg = own ? '' : `<div class="view-switcher">${[['dst', 'rv_dst'], ['gen', 'rv_gen']].map(([k, l]) => `<button class="view-btn${_plView === k ? ' active' : ''}" data-plv="${k}">${i18n.t(l)}</button>`).join('')}</div>`;
     const ro = `<span class="badge badge-neutral">${UI.icon('lock')} ${L('មើលប៉ុណ្ណោះ', 'Read only')}</span>`;
     const btn = (kind, key) => `<button class="btn btn-ghost btn-sm" data-pl="${kind}|${key}">${i18n.t('pl_edit')}</button>`;
     const genSet = P.gen.filter(g => g.gwh !== null).length;
@@ -223,22 +234,22 @@ const SetupScreen = (() => {
       const rows = [{ cls: 'row-hl', cells: [`<strong>${L('សរុប EDC', 'EDC total')}</strong>`, '—', `<strong>${P.edc.toFixed(2)}%</strong>`, edDst ? btn('dst', 'EDC') : ''] }]
         .concat(P.provinces.map(x => ({ cells: [L(x.km, x.en), x.ab, x.plan.toFixed(2) + '%', edDst ? btn('dst', x.ab) : ''] })));
       body = UI.card({ title: L('ផែនការ Loss ចែកចាយ ២០២៦', 'Distribution loss plan 2026'), sub: L(`EDC សរុប និង ${P.provinces.length} ខេត្ត · % នៃថាមពលចែកចាយ`, `EDC total and ${P.provinces.length} provinces · % of energy dispatched`), right: edDst ? '' : ro,
-        body: UI.table([{ label: L('ខេត្ត', 'Province') }, { label: L('កូដ', 'Code') }, { label: L('ផែនការ ២០២៦', 'Plan 2026'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
+        body: UI.table([{ label: L('ទីតាំង', 'Location') }, { label: L('កូដ', 'Code') }, { label: L('ផែនការ ២០២៦', 'Plan 2026'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
     } else {
-      const rows = P.gen.map(g => ({ cells: [UI.monthLabel(g.m), g.gwh === null ? `<span class="muted-sm">${i18n.t('pa_no_plan')}</span>` : `<strong>${UI.num(g.gwh, 1)}</strong>`,
-        DataService.MONTHS.includes(g.m) ? UI.gwh(DataService.balance(g.m).aTrn, 1) : '—', edGen ? btn('gen', g.m) : ''] }));
-      body = UI.card({ title: L('ផែនការថាមពលចេញប្រចាំខែ ២០២៦', 'Monthly energy-out plan 2026'), sub: L(`GWh · បានកំណត់ ${genSet} ក្នុង ១២ ខែ · បង្ហាញជាខ្សែផែនការលើក្រាហ្វ ផែនការធៀបជាក់ស្តែង`, `GWh · ${genSet} of 12 months set · drawn as the plan line on the plan vs actual chart`), right: edGen ? '' : ro,
-        body: UI.table([{ label: i18n.t('month') }, { label: L('ផែនការ (GWh)', 'Plan (GWh)'), align: 'r' }, { label: L('ជាក់ស្តែង A ប្រគល់ទៅកម្រិត ១ (GWh)', 'Actual A handed to level 1 (GWh)'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
+      const rows = P.gen.map(g => ({ cells: [UI.monthLabel(g.m), g.gwh === null ? `<span class="muted-sm">${i18n.t('pa_no_plan')}</span>` : `<strong>${UI.num(g.gwh * 1000, 1)}</strong>`,
+        DataService.MONTHS.includes(g.m) ? UI.mwh(DataService.balance(g.m).aTrn, 1) : '—', edGen ? btn('gen', g.m) : ''] }));
+      body = UI.card({ title: L('ផែនការថាមពលចេញប្រចាំខែ ២០២៦', 'Monthly energy-out plan 2026'), sub: L(`MWh · បានកំណត់ ${genSet} ក្នុង ១២ ខែ · បង្ហាញជាខ្សែផែនការលើក្រាហ្វ ផែនការធៀបជាក់ស្តែង`, `MWh · ${genSet} of 12 months set · drawn as the plan line on the plan vs actual chart`), right: edGen ? '' : ro,
+        body: UI.table([{ label: i18n.t('month') }, { label: L('ផែនការ (MWh)', 'Plan (MWh)'), align: 'r' }, { label: L('ជាក់ស្តែង ប្រគល់ទៅប្រព័ន្ធបញ្ជូន (MWh)', 'Actual handed to Transmission (MWh)'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
     }
     const log = P.log.filter(x => x.kind === _plView);
     const nm = (k, key) => k === 'gen' ? UI.monthLabel(key) : key === 'EDC' ? L('សរុប EDC', 'EDC total') : (P.provinces.find(x => x.ab === key) ? L(P.provinces.find(x => x.ab === key).km, P.provinces.find(x => x.ab === key).en) : key);
-    const fmt = (k, v) => v === null || v === undefined ? '—' : k === 'gen' ? UI.num(v, 1) + ' GWh' : (+v).toFixed(2) + '%';
-    const logCard = UI.card({ title: L('ប្រវត្តិការកែប្រែ', 'Change history'), sub: L('កាលបរិច្ឆេទ មូលហេតុ និងអ្នកកែ · កត់ក្នុង Audit log ផងដែរ', 'Date, reason and who changed it · also written to the audit log'),
+    const fmt = (k, v) => v === null || v === undefined ? '—' : k === 'gen' ? UI.num(v * 1000, 1) + ' MWh' : (+v).toFixed(2) + '%';
+    const logCard = UI.card({ title: L('ប្រវត្តិការកែប្រែ', 'Change history'), sub: L('កាលបរិច្ឆេទ មូលហេតុ និងអ្នកកែប្រែ · កត់ក្នុង Audit log ផងដែរ', 'Date, reason and who changed it · also written to the audit log'),
       body: UI.table([{ label: L('កាលបរិច្ឆេទ', 'Date') }, { label: L('ធាតុ', 'Item') }, { label: L('ពី', 'From'), align: 'r' }, { label: L('ទៅ', 'To'), align: 'r' }, { label: i18n.t('reason') }, { label: i18n.t('mn_by') }],
         log.map(x => [x.date, nm(x.kind, x.key), fmt(x.kind, x.old), fmt(x.kind, x.value), UI.esc(x.reason), UI.esc(x.by)]), { empty: L('មិនទាន់មានការកែប្រែ', 'No changes yet') }) });
     return {
       month: false,
-      html: `<div style="margin-bottom:var(--space-md);display:flex;align-items:center;gap:12px;">${seg}<span class="muted-sm">${L('ផែនការជាការកំណត់ មានថ្ងៃ និងមូលហេតុរាល់ការកែ', 'Plans are configuration · every change has a date and a reason')}</span></div>` + body + logCard,
+      html: `<div style="margin-bottom:var(--space-md);display:flex;align-items:center;gap:12px;">${seg}<span class="muted-sm">${L('ផែនការជាការកំណត់ មានថ្ងៃ និងមូលហេតុរាល់ការកែប្រែ', 'Plans are configuration · every change has a date and a reason')}</span></div>` + body + logCard,
       bind($c) {
         $c.querySelectorAll('[data-plv]').forEach(b => b.onclick = () => { _plView = b.dataset.plv; Router.reload(); });
         $c.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => {
@@ -248,7 +259,7 @@ const SetupScreen = (() => {
           UI.formModal({
             title: i18n.t('pl_edit') + ' · ' + nm(kind, key),
             fields: [
-              { id: 'value', label: kind === 'gen' ? L('ផែនការ (GWh)', 'Plan (GWh)') : L('ផែនការ Loss (%)', 'Loss plan (%)'), type: 'number', step: kind === 'gen' ? '0.1' : '0.01', half: true, value: cur === null ? '' : cur },
+              { id: 'value', label: kind === 'gen' ? L('ផែនការ (MWh)', 'Plan (MWh)') : L('ផែនការ Loss (%)', 'Loss plan (%)'), type: 'number', step: kind === 'gen' ? 'any' : '0.01', half: true, value: cur === null ? '' : kind === 'gen' ? cur * 1000 : cur },
               { id: 'date', label: L('កាលបរិច្ឆេទ', 'Date'), type: 'date', half: true, value: new Date().toISOString().slice(0, 10) },
               { id: 'reason', label: i18n.t('reason'), type: 'textarea' },
             ],
@@ -261,10 +272,11 @@ const SetupScreen = (() => {
               return '';
             },
             onSave: v => {
-              const val = v.value === '' ? null : parseFloat(v.value);
+              const entered = parseFloat(v.value);
+              const val = v.value === '' ? null : kind === 'gen' ? entered / 1000 : entered;
               const by = (AuthService.getUser() || {}).name || '—';
               SetupData.setPlan(kind, key, val, v.date, v.reason, by);
-              DataService.logAudit(L('កែផែនការ', 'Plan changed'), nm(kind, key), fmt(kind, cur) + ' → ' + fmt(kind, val) + ' · ' + v.reason, kind === 'gen' ? 'gen' : 'dst');
+              DataService.logAudit(L('កែប្រែផែនការ', 'Plan changed'), nm(kind, key), fmt(kind, cur) + ' → ' + fmt(kind, val) + ' · ' + v.reason, kind === 'gen' ? 'gen' : 'dst');
               Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
             },
           });
@@ -273,43 +285,147 @@ const SetupScreen = (() => {
     };
   }
 
+  /* ═══ Generation: energy-out formulas (GenFormula), same layout as the sample shown to EDC ═══
+     A list of formulas, each with versions and start dates. A plant chooses its formula
+     in the plant form. No approval step: a version takes effect on its start date. */
+  let _fxSel = '';
   function _fxGen(newBtn) {
-    const plants = [...new Set(DataService.FORMULAS.map(f => f.plant))];
-    const vers = DataService.FORMULAS.filter(f => f.plant === _formulaPlant);
-    const cur = vers.find(v => v.state === 'formula_current');
-    const verRows = vers.map(v => ({ cls: v.state === 'formula_current' ? 'row-hl' : '', cells: [
-      `<strong>${v.ver}</strong>`, `<code class="expr">${v.expr}</code>`, v.from, v.ref,
-      `<span class="badge ${v.state === 'formula_current' ? 'badge-success' : 'badge-neutral'}">${i18n.t(v.state)}</span>`,
-    ] }));
-    const missing = cur.terms.filter(t => !t[1]);
-    const termRows = cur.terms.map(([term, ch]) => [
-      `<strong>${term}</strong>`, ch ? `<code>${ch}</code>` : `<span class="err-txt">${L('គ្មានប្រភពទិន្នន័យ', 'No data source')}</span>`,
-      ch ? UI.status('measured') : UI.status('missing'),
-    ]);
+    const list = GenFormula.lib();
+    if (_fxSel && !list.some(f => f.id === _fxSel)) _fxSel = '';   /* default: all formulas */
+    const F = GenFormula.get(_fxSel);
+    const vers = F ? GenFormula.fxVersions(F.id) : [];
+    const cur = F ? GenFormula.fxCurrent(F.id) : null;
+    const show = cur || vers[vers.length - 1];
+    const canEdit = Access.canEditFormula('gen');
+    const ST = { current: ['badge-success', L('កំពុងប្រើ', 'In use')], old: ['badge-neutral', L('បានជំនួស', 'Replaced')], future: ['badge-info', L('នឹងចូលជាធរមាន', 'Starts later')] };
+    const plants = F ? GenFormula.usedBy(F.id).map(pid => GenReport.find(pid)).filter(Boolean) : [];
+    const verRows = vers.slice().reverse().map(v => { const st = GenFormula.state(v);
+      return { cls: st === 'current' ? 'row-hl' : '', cells: [
+        `<strong>${v.ver}</strong>`, `<code class="expr">${UI.esc(GenFormula.expr(v.terms))}</code>`, `<span style="white-space:nowrap">${v.from}</span>`, UI.esc(v.ref),
+        `<span class="badge ${ST[st][0]}">${ST[st][1]}</span>`,
+        canEdit ? `<button class="btn btn-ghost btn-sm" data-fx-edit="${v.id}">${L('កែប្រែ', 'Edit')}</button>` : '',
+      ] }; });
+    const termRows = show ? show.terms.map(y => [
+      `<strong>${UI.esc(y.name)}</strong>`, y.sign === '-' ? '−' : '+', UI.esc(GenFormula.pointLabel(y.meter, y.line)), `<code>${UI.esc(y.reg)}</code>`,
+    ]) : [];
+    const plantRows = plants.map(p => [`<strong>${UI.esc(p.name)}</strong>`, UI.esc(p.code || GenReport.METER_CODE[p.name] || '—'), UI.esc(p.src || ''), UI.esc(p.type || '')]);
+    const opts = `<option value=""${!_fxSel ? ' selected' : ''}>${L('រូបមន្តទាំងអស់', 'All formulas')} (${list.length})</option>` + list.map(f => `<option value="${f.id}"${f.id === _fxSel ? ' selected' : ''}>${UI.esc(f.name)} (${GenFormula.usedBy(f.id).length})</option>`).join('');
+    const head = `<div class="formula-head">
+          <label class="month-select"><span>${i18n.t('formula')}</span>
+            <select class="filter-select" id="fx-pick" style="min-width:300px">${opts}</select></label>
+          ${canEdit ? `<div style="margin-left:auto;display:flex;gap:8px">
+            ${F ? `<button class="btn btn-ghost btn-sm" id="fx-rename">${L('កែប្រែឈ្មោះ', 'Rename')}</button>` : ''}
+            <button class="btn btn-ghost btn-sm" id="fx-create">${UI.icon('plus')} ${L('បង្កើតរូបមន្ត', 'Create formula')}</button></div>` : ''}
+        </div>`;
+    if (!F) {
+      /* all formulas: one row each; open a row to see its versions, terms and plants */
+      const rows = list.map(f => { const c = GenFormula.fxCurrent(f.id) || GenFormula.fxVersions(f.id).slice(-1)[0]; const vs = GenFormula.fxVersions(f.id); const n = GenFormula.usedBy(f.id);
+        return { attrs: `data-fx-open="${f.id}" style="cursor:pointer"`, cells: [
+          `<strong>${UI.esc(f.name)}</strong>`, c ? `<code class="expr">${UI.esc(GenFormula.expr(c.terms))}</code>` : '—',
+          c ? `<span style="white-space:nowrap">${c.ver} · ${c.from}</span>` : '—', vs.length,
+          n.length ? n.map(pid => UI.esc((GenReport.find(pid) || {}).name || pid)).join(', ') : `<span class="muted">${L('មិនទាន់មាន', 'None yet')}</span>`,
+          `<button class="btn btn-ghost btn-sm" data-fx-open="${f.id}">${L('មើល', 'View')} →</button>`,
+        ] }; });
+      return {
+        html: head + UI.card({ title: L('រូបមន្តទាំងអស់', 'All formulas'), sub: L('ចុចលើរូបមន្ត ដើម្បីមើលកំណែ ធាតុ និងរោងចក្រដែលប្រើ', 'Open a formula to see its versions, terms and the plants that use it'),
+          body: UI.table([{ label: i18n.t('formula') }, { label: i18n.t('formula_current') }, { label: L('កំណែ · ចាប់ពី', 'Version · from') }, { label: L('ចំនួនកំណែ', 'Versions'), align: 'r' }, { label: L('រោងចក្រដែលប្រើ', 'Plants using it') }, { label: '' }], rows, { empty: L('មិនទាន់មានរូបមន្ត', 'No formula yet') }) }),
+        bind($c) {
+          const pick = $c.querySelector('#fx-pick'); if (pick) pick.onchange = e => { _fxSel = e.target.value; Router.reload(); };
+          const cr = $c.querySelector('#fx-create'); if (cr) cr.onclick = () => _fxEditor({ mode: 'formula' });
+          $c.querySelectorAll('[data-fx-open]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); _fxSel = el.dataset.fxOpen; Router.reload(); }));
+        },
+      };
+    }
     return {
       html: `<div class="formula-head">
-          <label class="month-select"><span>${i18n.t('plant')}</span>
-            <select class="filter-select" id="fx-plant">${plants.map(p => `<option ${p === _formulaPlant ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
-          <div class="formula-current">${i18n.t('formula_current')}: <code class="expr big">Net = ${cur.expr}</code></div>
+          <button class="btn btn-ghost btn-sm" id="fx-all">${UI.icon('chevron-left')} ${L('រូបមន្តទាំងអស់', 'All formulas')}</button>
+          <label class="month-select"><span>${i18n.t('formula')}</span>
+            <select class="filter-select" id="fx-pick" style="min-width:300px">${opts}</select></label>
+          ${show ? `<div class="formula-current">${i18n.t('formula_current')}: <code class="expr big">${L('ថាមពលចេញ', 'Energy out')} = ${UI.esc(GenFormula.expr(show.terms))}</code></div>` : ''}
+          ${canEdit ? `<div style="margin-left:auto;display:flex;gap:8px">
+            ${F ? `<button class="btn btn-ghost btn-sm" id="fx-rename">${L('កែប្រែឈ្មោះ', 'Rename')}</button>` : ''}
+            <button class="btn btn-ghost btn-sm" id="fx-create">${UI.icon('plus')} ${L('បង្កើតរូបមន្ត', 'Create formula')}</button></div>` : ''}
         </div>` +
+        `<div class="mb-md">${UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions'), sub: L('រូបមន្តមានថ្ងៃចូលជាធរមាន និងឯកសារយោង', 'Each version has a start date and an agreement reference'),
+            right: F ? newBtn('fx-new') : '',
+            body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: i18n.t('valid_from') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }, { label: '' }], verRows, { empty: L('មិនទាន់មានរូបមន្ត', 'No formula yet') }) })}</div>` +
         `<div class="dashboard-grid-2">
-          ${UI.card({ title: L('កំណែរូបមន្ត', 'Formula versions'), sub: L('រូបមន្តមានថ្ងៃចូលជាធរមាន និងឯកសារយោង', 'Each version has a start date and an agreement reference'),
-            right: newBtn('fx-new'),
-            body: UI.table([{ label: i18n.t('formula_ver') }, { label: i18n.t('formula_expr') }, { label: i18n.t('valid_from') }, { label: i18n.t('agreement_ref') }, { label: i18n.t('status') }], verRows) })}
-          ${UI.card({ title: i18n.t('formula_terms'), sub: i18n.t('formula_note'),
-            body: UI.table([{ label: L('ធាតុ', 'Term') }, { label: L('Channel នាឡិកាស្ទង់', 'Meter channel') }, { label: i18n.t('source') }], termRows) +
-              (missing.length ? `<div class="note-line warn">${UI.icon('alert-triangle', { cls: 'ic-inline' })} ${L('ធាតុ «' + missing.map(t => t[0]).join(', ') + '» គ្មានប្រភពទិន្នន័យ។ កំណែថ្មីមិនអាចរក្សាទុកបានទេ រហូតធាតុនេះមានប្រភពទិន្នន័យ។', 'Term "' + missing.map(t => t[0]).join(', ') + '" has no data source. A new version cannot be saved until it has one.')}</div>` : '') })}
-        </div>` +
-        `<div class="note-line">${L('ពេលនាឡិកាស្ទង់មិននៅចំណុចយោង អាចអនុវត្តមេគុណកែតម្រូវដែលបានអនុម័ត ហើយបង្ហាញទាំងតម្លៃមុន និងក្រោយកែតម្រូវ។', 'When a meter is not at the reference point, an approved correction factor can be applied; both corrected and uncorrected values are shown.')}</div>`,
+          ${UI.card({ title: L('ធាតុរូបមន្ត', 'Formula terms'), sub: show ? show.ver + ' · ' + L('ខ្សែបណ្តាញ និង Register នៃធាតុនីមួយៗ', 'metering point and register of each term') : '',
+            body: UI.table([{ label: L('ធាតុ', 'Term') }, { label: L('សញ្ញា', 'Sign') }, { label: L('ខ្សែបណ្តាញ', 'Metering point') }, { label: 'Register' }], termRows) })}
+          ${UI.card({ title: L('រោងចក្រដែលប្រើរូបមន្តនេះ', 'Plants using this formula'), sub: L('រោងចក្រជ្រើសរូបមន្តនៅពេលបង្កើត ឬកែប្រែរោងចក្រ', 'A plant chooses its formula when the plant is created or edited'),
+          body: UI.table([{ label: i18n.t('plant') }, { label: L('លេខកូដ', 'Code') }, { label: L('ប្រភព', 'Source') }, { label: L('ប្រភេទ', 'Type') }], plantRows, { empty: L('មិនទាន់មានរោងចក្រប្រើ', 'No plant uses it yet') }) })}
+        </div>`,
       bind($c) {
-        $c.querySelector('#fx-plant').onchange = e => { _formulaPlant = e.target.value; Router.reload(); };
-        const b = $c.querySelector('#fx-new');
-        if (b) b.onclick = () => {
-          if (missing.length) { Toast.show(L('មិនអាចរក្សាទុក៖ ធាតុគ្មានប្រភពទិន្នន័យ', 'Cannot save: a term has no data source'), 'warning', 4000); return; }
-          DataService.logAudit(L('កំណែរូបមន្តថ្មី', 'New formula version'), _formulaPlant, L('រង់ចាំការអនុម័ត', 'waiting for approval'), 'gen');
-          Toast.show(L('កំណែថ្មីត្រូវការការអនុម័ត មុនចូលជាធរមាន · បានកត់ក្នុង Audit log', 'A new version needs approval before it takes effect · written to the audit log'), 'info', 4000);
-        };
+        const all = $c.querySelector('#fx-all'); if (all) all.onclick = () => { _fxSel = ''; Router.reload(); };
+        const pick = $c.querySelector('#fx-pick'); if (pick) pick.onchange = e => { _fxSel = e.target.value; Router.reload(); };
+        const cr = $c.querySelector('#fx-create'); if (cr) cr.onclick = () => _fxEditor({ mode: 'formula' });
+        const nv = $c.querySelector('#fx-new'); if (nv) nv.onclick = () => _fxEditor({ mode: 'version', fx: F.id, base: show });
+        const rn = $c.querySelector('#fx-rename'); if (rn) rn.onclick = () => UI.formModal({
+          title: L('កែប្រែឈ្មោះរូបមន្ត', 'Rename formula'), fields: [{ id: 'name', label: L('ឈ្មោះរូបមន្ត', 'Formula name'), value: F.name, required: true }],
+          validate: v => GenFormula.rename(F.id, v.name).join(' · '), onSave: () => { Toast.show(i18n.t('saved_ok'), 'success'); Router.reload(); } });
+        $c.querySelectorAll('[data-fx-edit]').forEach(b => b.onclick = () => {
+          const v = vers.find(x => x.id === b.dataset.fxEdit);
+          _fxEditor(GenFormula.state(v) === 'future' ? { mode: 'edit', fx: F.id, base: v } : { mode: 'version', fx: F.id, base: v, from: v });
+        });
       },
+    };
+  }
+
+  /* form: create a formula, add a version, or change a version that has not started */
+  function _fxEditor(o) {
+    const F = o.fx ? GenFormula.get(o.fx) : null;
+    const base = o.base || { terms: [{ name: 'Export', sign: '+', meter: 'Main', reg: '2.8.0' }, { name: 'Import', sign: '-', meter: 'Main', reg: '1.8.0' }] };
+    let T = base.terms.map(y => Object.assign({}, y));
+    const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+    const title = o.mode === 'formula' ? L('បង្កើតរូបមន្ត', 'Create formula') : o.mode === 'edit' ? L('កែប្រែកំណែរូបមន្ត', 'Edit formula version') + ' · ' + UI.esc(F.name) + ' ' + base.ver : L('កំណែថ្មី', 'New version') + ' · ' + UI.esc(F.name);
+    const bd = document.createElement('div');
+    bd.className = 'modal-backdrop';
+    bd.innerHTML = `<div class="modal modal-wide">
+      <div class="modal-header"><div class="modal-title">${title}</div></div>
+      <div class="modal-body">
+        ${o.from ? `<div class="note-box mb-md">${L('កំណែ ' + o.from.ver + ' ចូលជាធរមានរួចហើយ។ ការកែប្រែនេះនឹងរក្សាទុកជាកំណែថ្មី ចាប់ពីថ្ងៃដែលអ្នកកំណត់ ដើម្បីកុំឲ្យលទ្ធផលខែមុនៗប្រែប្រួល។', 'Version ' + o.from.ver + ' is already in force. This change is saved as a new version from the date you set, so earlier months do not change.')}</div>` : ''}
+        ${o.mode === 'formula' ? `<div class="form-group"><label class="form-label">${L('ឈ្មោះរូបមន្ត', 'Formula name')} <span class="req">*</span></label><input class="form-input" id="fe-name"></div>` : ''}
+        <div class="form-row" style="grid-template-columns:1fr 1fr">
+          <div class="form-group"><label class="form-label">${i18n.t('valid_from')} <span class="req">*</span></label><input class="form-input" type="date" id="fe-from" value="${o.mode === 'edit' ? base.from : o.mode === 'formula' ? GenFormula.TODAY() : tomorrow}"></div>
+          <div class="form-group"><label class="form-label">${i18n.t('agreement_ref')} <span class="req">*</span></label><input class="form-input" id="fe-ref" value="${o.mode === 'edit' ? UI.esc(base.ref) : ''}"></div>
+        </div>
+        <div class="form-group"><label class="form-label">${i18n.t('reason')} <span class="req">*</span></label><input class="form-input" id="fe-reason" value="${o.mode === 'edit' ? UI.esc(base.reason) : ''}"></div>
+        <div class="gm-step">${L('ធាតុរូបមន្ត', 'Formula terms')} <span class="req">*</span></div>
+        <div id="fe-terms"></div>
+        <button class="btn btn-ghost btn-sm" id="fe-add" style="margin:8px 0">${UI.icon('plus')} ${L('បន្ថែមធាតុ', 'Add term')}</button>
+        <div class="fx-preview" id="fe-prev"></div>
+        <div id="fe-err"></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
+    document.getElementById('modal-container').appendChild(bd);
+    const render = () => {
+      bd.querySelector('#fe-terms').innerHTML = UI.table([{ label: L('ធាតុ', 'Term') }, { label: L('សញ្ញា', 'Sign') }, { label: L('ប្រភេទខ្សែបណ្តាញ', 'Metering point type') }, { label: L('ខ្សែបណ្តាញ', 'Line') }, { label: 'Register' }, { label: '' }],
+        T.map((y, i) => [
+          `<input class="form-input" data-t="${i}" data-k="name" value="${UI.esc(y.name)}">`,
+          `<select class="form-input" data-t="${i}" data-k="sign" data-ss-off><option value="+"${y.sign !== '-' ? ' selected' : ''}>+</option><option value="-"${y.sign === '-' ? ' selected' : ''}>−</option></select>`,
+          `<select class="form-input" data-t="${i}" data-k="meter"><option value="">—</option>${GenFormula.POINTS.map(p => `<option value="${UI.esc(p.id)}"${p.id === y.meter ? ' selected' : ''}>${L(p.km, p.en)}</option>`).join('')}</select>`,
+          `<input class="form-input" data-t="${i}" data-k="line" maxlength="40" value="${UI.esc(y.line || '')}" title="${L('ទុកទទេ៖ គ្រប់ខ្សែនៃប្រភេទនេះ', 'Blank: every line of this type')}">`,
+          `<select class="form-input" data-t="${i}" data-k="reg"><option value="">—</option>${GenConf.regs().map(r => `<option value="${r.code}"${r.code === y.reg ? ' selected' : ''}>${UI.esc(GenConf.regLabel(r.code))}</option>`).join('')}</select>`,
+          `<button class="btn btn-ghost btn-sm" data-tdel="${i}" title="${L('ដកចេញ', 'Remove')}">✕</button>`,
+        ]));
+      bd.querySelector('#fe-prev').innerHTML = `${L('ថាមពលចេញ', 'Energy out')} = <code class="expr">${UI.esc(GenFormula.expr(T)) || '—'}</code>`;
+      bd.querySelectorAll('[data-t]').forEach(el => el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', () => {
+        T[+el.dataset.t][el.dataset.k] = el.value;
+        bd.querySelector('#fe-prev').innerHTML = `${L('ថាមពលចេញ', 'Energy out')} = <code class="expr">${UI.esc(GenFormula.expr(T)) || '—'}</code>`;
+      }));
+      bd.querySelectorAll('[data-tdel]').forEach(el => el.onclick = () => { T.splice(+el.dataset.tdel, 1); render(); });
+    };
+    render();
+    bd.querySelector('#fe-add').onclick = () => { T.push({ name: '', sign: '+', meter: 'line_out', line: '', reg: '' }); render(); };
+    bd.querySelector('[data-x]').onclick = () => bd.remove();
+    bd.querySelector('[data-ok]').onclick = () => {
+      const x = { from: bd.querySelector('#fe-from').value, ref: bd.querySelector('#fe-ref').value, reason: bd.querySelector('#fe-reason').value, terms: T };
+      let e;
+      if (o.mode === 'formula') { x.name = bd.querySelector('#fe-name').value; const r = GenFormula.addFormula(x); e = r.errors; if (!e.length) _fxSel = r.id; }
+      else if (o.mode === 'edit') e = GenFormula.editVersion(o.fx, base.id, x);
+      else e = GenFormula.addVersion(o.fx, x);
+      if (e.length) { bd.querySelector('#fe-err').innerHTML = `<div class="note-box warn">${e.map(UI.esc).join('<br>')}</div>`; return; }
+      bd.remove(); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
     };
   }
 
@@ -325,8 +441,8 @@ const SetupScreen = (() => {
       bind($c) {
         const b = $c.querySelector('#fx-trn-new');
         if (b) b.onclick = () => {
-          DataService.logAudit(L('កំណែរូបមន្តថ្មី', 'New formula version'), L('រូបមន្ត Loss បញ្ជូន', 'Transmission loss formulas'), L('រង់ចាំការអនុម័ត', 'waiting for approval'), 'trn');
-          Toast.show(L('កំណែថ្មីត្រូវការការអនុម័ត មុនចូលជាធរមាន · បានកត់ក្នុង Audit log', 'A new version needs approval before it takes effect · written to the audit log'), 'info', 4000);
+          DataService.logAudit(L('កំណែរូបមន្តថ្មី', 'New formula version'), L('រូបមន្ត Loss បញ្ជូន', 'Transmission loss formulas'), L('បានបង្កើតកំណែថ្មី', 'new version created'), 'trn');
+          Toast.show(L('បានបង្កើតកំណែថ្មី · ចូលជាធរមានតាមថ្ងៃដែលកំណត់ · បានកត់ក្នុង Audit log', 'New version created · takes effect from its date · written to the audit log'), 'success', 4000);
         };
       },
     };
@@ -337,29 +453,47 @@ const SetupScreen = (() => {
   function _network() {
     const all = SetupData.links();
     const q = _q.toLowerCase();
-    const list = all.filter(r => (_lv === 'all' || r.lv === _lv) && (!q || (r.from + ' ' + r.to + ' ' + r.via).toLowerCase().includes(q)));
+    const list = all.filter(r => (_lv === 'all' || (_lv === 'unlinked' ? r.unlinked : r.lv === _lv)) && (!q || (r.from + ' ' + r.to + ' ' + r.via).toLowerCase().includes(q)))
+      .sort((a, b) => (b.unlinked ? 1 : 0) - (a.unlinked ? 1 : 0));
+    const unl = all.filter(r => r.unlinked).length, nPlants = typeof GenReport !== 'undefined' ? GenReport.rows().length : 48;
     const cnt = lv => all.filter(r => r.lv === lv).length;
     const shown = ElmsPager.slice('net', list);
-    const rows = shown.map(r => [`<span class="lv-tag">${i18n.t('lv_' + r.lv)}</span>`, `<strong>${UI.esc(r.from)}</strong>`, '→', UI.esc(r.to), `<span class="muted-sm">${UI.esc(r.via)}</span>`, r.kv, r.since, r.until || '—']);
+    const rows = shown.map(r => [`<span class="lv-tag">${i18n.t('lv_' + r.lv)}</span>`, `<strong>${UI.esc(r.from)}</strong>`, '→', r.unlinked ? `<span class="badge badge-warning">${L('មិនទាន់ភ្ជាប់', 'Not linked')}</span>` : UI.esc(r.to), `<span class="muted-sm">${UI.esc(r.via)}</span>`, r.kv, r.since || '—', r.until || '—',
+      r.unlinked ? `<button class="btn btn-primary btn-sm" data-plink="${r.pid}" data-need="enter:setup">${L('ភ្ជាប់', 'Link')}</button>` : '']);
     const ch = SetupData.linkChanges();
     return {
       actions: `<button class="btn btn-primary btn-sm" id="lk-add" data-need="enter:setup">${UI.icon('plus')} ${i18n.t('lk_add')}</button>`,
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: L('រោងចក្រ', 'Plants'), value: 48, sub: L(`${cnt('plant_gs') + cnt('plant_fd')} ភ្ជាប់ក្នុងបញ្ជីនេះ`, `${cnt('plant_gs') + cnt('plant_fd')} linked in this list`) })}
+          ${UI.kpi({ label: L('រោងចក្រ', 'Plants'), value: nPlants, sub: unl ? L(`មិនទាន់ភ្ជាប់ GS ឬ Feeder ${unl}`, `${unl} not linked to a GS or feeder`) : L('ភ្ជាប់ទាំងអស់', 'all linked'), tone: unl ? 'warn' : 'ok' })}
           ${UI.kpi({ label: 'GS', value: 95, sub: L(`${TrnData.GS.length} GS · ${cnt('gs_gs')} ខ្សែ`, `${TrnData.GS.length} GS · ${cnt('gs_gs')} lines`) })}
           ${UI.kpi({ label: 'Feeder → ' + i18n.t('cabin'), value: cnt('fd_cab'), sub: L('Feeder សាកល្បង ៨ · តាម Open point ចុងខែ', '8 pilot feeders · by Open point at month end') })}
           ${UI.kpi({ label: L('ការប្រែប្រួលបណ្តាញ', 'Network changes'), value: ch.length, sub: L('មានកាលបរិច្ឆេទ · សម្គាល់ខែដែលពាក់ព័ន្ធ', 'dated · affected months marked') })}
         </div>` +
         `<div class="filter-bar"><div class="filter-controls">
-          <select class="filter-select" id="lk-lv"><option value="all">${i18n.t('lk_level')}: ${i18n.t('all')}</option>${LEVELS.map(l => `<option value="${l}" ${_lv === l ? 'selected' : ''}>${i18n.t('lv_' + l)} (${cnt(l)})</option>`).join('')}</select></div></div>` +
+          <select class="filter-select" id="lk-lv"><option value="all">${i18n.t('lk_level')}: ${i18n.t('all')}</option><option value="unlinked"${_lv === 'unlinked' ? ' selected' : ''}>${L('រោងចក្រមិនទាន់ភ្ជាប់', 'Plants not linked')} (${unl})</option>${LEVELS.map(l => `<option value="${l}" ${_lv === l ? 'selected' : ''}>${i18n.t('lv_' + l)} (${cnt(l)})</option>`).join('')}</select></div></div>` +
         UI.card({ title: i18n.t('pg_setup_network') + ' · ' + L('រោងចក្រ → GS → Feeder → កាប៊ីន → អតិថិជន', 'Plant → GS → feeder → cabin → customers'),
           sub: L('ភ្ជាប់ម្តង ហើយកត់ត្រាការប្រែប្រួលនីមួយៗជាមួយកាលបរិច្ឆេទ', 'Entered once; each change is recorded with its date'),
-          body: UI.table([{ label: i18n.t('lk_level') }, { label: i18n.t('lk_from') }, { label: '' }, { label: i18n.t('lk_to') }, { label: i18n.t('lk_via') }, { label: 'kV' }, { label: i18n.t('lk_since') }, { label: i18n.t('lk_until') }], rows) + ElmsPager.foot('net', shown.length, list.length), cls: 'mb-md' }) +
+          body: UI.table([{ label: i18n.t('lk_level') }, { label: i18n.t('lk_from') }, { label: '' }, { label: i18n.t('lk_to') }, { label: i18n.t('lk_via') }, { label: 'kV' }, { label: i18n.t('lk_since') }, { label: i18n.t('lk_until') }, { label: '' }], rows) + ElmsPager.foot('net', shown.length, list.length), cls: 'mb-md' }) +
         UI.card({ title: i18n.t('lk_changes'), sub: L('ពីម៉ឺនុយ បញ្ជូន › ការប្រែប្រួលបណ្តាញ និង ចែកចាយ › Open point', 'From Transmission › Network changes and Distribution › Open point'),
           body: UI.table([{ label: i18n.t('ch_date') }, { label: i18n.t('lk_until') }, { label: i18n.t('department') }, { label: L('ប្រភេទ', 'Type') }, { label: i18n.t('au_object') }, { label: i18n.t('reason') }],
             ch.map(c => [c.date, c.until || '—', UI.deptChip(c.dept), c.what, `<strong>${UI.esc(c.obj)}</strong>`, `<span class="muted-sm">${UI.esc(c.note)}</span>`])) }),
       bind($c) {
         $c.querySelector('#lk-lv').onchange = e => { _lv = e.target.value; ElmsPager.reset('net'); Router.reload(); };
+        $c.querySelectorAll('[data-plink]').forEach(b => b.onclick = () => {
+          const r = GenReport.find(b.dataset.plink); if (!r) return;
+          const fd = r.direct === 'yes';
+          UI.formModal({
+            title: L('ភ្ជាប់រោងចក្រ', 'Link plant') + ' · ' + UI.esc(r.name),
+            fields: [
+              { id: 'to', label: (fd ? L('Feeder 22 kV', '22 kV feeder') : L('អនុស្ថានីយ៍ទទួល', 'Receiving substation')) + ' *', type: 'select', options: [['', '—']].concat(fd ? TrnData.FEEDERS.map(f => [f.key, f.key]) : TrnData.GS.map(g => [g.code, g.code + ' · ' + g.kv])), value: '' },
+              { id: 'via', label: (fd ? L('ត្រង់ស្វូ F1', 'Transformer F1') : L('ខ្សែបណ្តាញ', 'Line')) + ' *', half: true, value: '' },
+              { id: 'since', label: i18n.t('lk_since') + ' *', type: 'date', half: true, value: r.cod || new Date().toISOString().slice(0, 10) },
+            ],
+            validate: v => !v.to ? (fd ? L('ត្រូវជ្រើស Feeder', 'Choose the feeder') : L('ត្រូវជ្រើសអនុស្ថានីយ៍', 'Choose the substation')) : !String(v.via).trim() ? (fd ? L('ត្រូវបញ្ចូលត្រង់ស្វូ F1', 'Enter transformer F1') : L('ត្រូវបញ្ចូលខ្សែបណ្តាញ', 'Enter the line')) : !v.since ? L('ត្រូវបញ្ចូលថ្ងៃចាប់ផ្តើម', 'Start date is required') : '',
+            onSave: v => { SetupData.addLink({ lv: fd ? 'plant_fd' : 'plant_gs', from: r.name, to: v.to, via: String(v.via).trim(), kv: r.kv ? r.kv + ' kV' : '', since: v.since, until: '' });
+              DataService.logAudit(L('ភ្ជាប់រោងចក្រ', 'Link plant'), r.name + ' → ' + v.to, String(v.via).trim() + ' · ' + v.since, 'gen'); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload(); },
+          });
+        });
         $c.querySelector('#lk-add').onclick = () => UI.formModal({
           title: i18n.t('lk_add'),
           fields: [
@@ -445,19 +579,23 @@ const SetupScreen = (() => {
     const ta = TrnData.alerts(m);
     const da = DstData.alerts(m);
     const now = {
-      gen_mb: mb, gen_miss: m === '2026-10' ? 3 : 1, trn_mb: ta.filter(a => a.type_en === 'Main vs Backup').length, trn_miss: ta.filter(a => a.type_en === 'Missing reading').length,
+      gen_mb: mb, gen_miss: m === DataService.OPEN_MONTH ? 3 : 1, trn_mb: ta.filter(a => a.type_en === 'Main vs Backup').length, trn_miss: ta.filter(a => a.type_en === 'Missing reading').length,
       trn_neg: ta.filter(a => a.type_en === 'Negative loss').length, dst_cab: da.filter(a => a.raised).length, dst_fd: 0,
       dst_neg: DstData.month(m).cabins.filter(c => c.lossPct !== null && c.lossPct < 0).length, dst_miss: DstData.month(m).cabins.filter(c => c.type === 'check' && c.kwh === null).length,
     };
     const inp = (t, f, w) => t[f] === undefined ? '<span class="muted-sm">—</span>' : `<input class="form-input th-in" type="number" step="any" data-k="${t.key}" data-f="${f}" value="${t[f]}" style="width:${w}px" data-need="thresh:${t.dept}">`;
-    const cards = ['gen', 'trn', 'dst'].map(d => UI.card({ title: UI.deptLabel(d),
-      body: UI.table([{ label: i18n.t('th_alert') }, { label: i18n.t('th_pct') }, { label: i18n.t('th_kwh') }, { label: i18n.t('th_days') }, { label: i18n.t('th_to') }, { label: i18n.t('th_ch') }, { label: i18n.t('lk_since') }, { label: i18n.t('th_now'), align: 'r' }, { label: '' }],
-        T.filter(t => t.dept === d).map(t => [`<strong>${i18n.t(t.alert)}</strong>`, inp(t, 'pct', 76), inp(t, 'kwh', 100), inp(t, 'days', 64), i18n.t(t.to), `<span class="muted-sm">${i18n.t(t.ch)}</span>`,
+    const DS = AlertService.depts();
+    /* a column shows only when an alert of that department uses it (Generation has no minimum kWh) */
+    const cards = (DS.length ? DS : ['gen', 'trn', 'dst']).map(d => { const TT = T.filter(t => t.dept === d), has = f => TT.some(t => t[f] !== undefined);
+      const keep = [true, has('pct'), has('kwh'), has('days'), true, true, true, true, true], pick = a => a.filter((_, i) => keep[i]);
+      return UI.card({ title: DS.length === 1 ? i18n.t('pg_setup_thresh') + ' · ' + UI.deptLabel(d) : UI.deptLabel(d),
+      body: UI.table(pick([{ label: i18n.t('th_alert') }, { label: i18n.t('th_pct') }, { label: i18n.t('th_kwh') }, { label: i18n.t('th_days') }, { label: i18n.t('th_to') }, { label: i18n.t('th_ch') }, { label: i18n.t('lk_since') }, { label: i18n.t('th_now'), align: 'r' }, { label: '' }]),
+        TT.map(t => pick([`<strong>${i18n.t(t.alert)}</strong>`, inp(t, 'pct', 76), inp(t, 'kwh', 100), inp(t, 'days', 64), i18n.t(t.to), `<span class="muted-sm">${i18n.t(t.ch)}</span>`,
           `<input class="form-input th-in" type="date" data-k="${t.key}" data-f="since" value="${t.since}" style="width:140px" data-need="thresh:${t.dept}">`,
-          now[t.key] ? `<span class="badge badge-warning">${now[t.key]}</span>` : '<span class="muted-sm">0</span>', `<button class="btn btn-ghost btn-sm" data-sv="${t.key}" data-need="thresh:${t.dept}">${i18n.t('save')}</button>`])),
-      cls: 'mb-md' })).join('');
+          now[t.key] ? `<span class="badge badge-warning">${now[t.key]}</span>` : '<span class="muted-sm">0</span>', `<button class="btn btn-ghost btn-sm" data-sv="${t.key}" data-need="thresh:${t.dept}">${i18n.t('save')}</button>`]))),
+      cls: 'mb-md' }); }).join('');
     return {
-      html: `<div class="note-box mb-md">${i18n.t('th_rule')}</div>` + cards,
+      html: `<div class="note-box mb-md">${DS.length === 1 && DS[0] === 'gen' ? L('Main ធៀប Backup ជូនដំណឹងពេលភាពខុសគ្នាលើសកម្រិត % (0.4%)។ អំណានបាត់ជូនដំណឹងក្រោយចំនួនថ្ងៃដែលកំណត់។ តម្លៃថ្មីអនុវត្តចាប់ពីថ្ងៃកំណត់។', 'Main vs Backup alerts when the difference is over the % limit (0.4%). Missing reading alerts after the set number of days. A new value applies from its date.') : i18n.t('th_rule')}</div>` + cards,
       bind($c) {
         $c.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => {
           const k = b.dataset.sv, v = {};
@@ -473,6 +611,219 @@ const SetupScreen = (() => {
     };
   }
 
+  /* ═══ Registers — as in the Oone billing meter form («លេខកូដស្រង់អំណាន»): meter register (kWh / kVar), code, note ═══ */
+  function _regs() {
+    const R = GenConf.regs();
+    const ed = Access.isAdmin() || (Access.role() || {}).role === 'role_gen';
+    const rows = R.map(r => { const u = GenConf.regUsed(r.code); return [`<strong>${UI.esc(r.unit)}</strong>`, `<code>${UI.esc(r.code)}</code>`, UI.esc(r.note || ''),
+      u.length ? `<span class="muted-sm">${u.join(', ')}</span>` : '—',
+      ed ? `<span class="fx-acts"><button class="btn btn-ghost btn-sm" data-rg-ed="${UI.esc(r.code)}">${L('កែប្រែ', 'Edit')}</button><button class="btn btn-ghost btn-sm" data-rg-rm="${UI.esc(r.code)}" title="${L('លុប', 'Delete')}">✕</button></span>` : '']; });
+    /* same three fields as the Oone meter form; a code already in use keeps its code, only its register and note change */
+    const form = r => {
+      const used = r ? GenConf.regUsed(r.code) : [];
+      return UI.formModal({
+        title: r ? L('កែប្រែលេខកូដស្រង់អំណាន', 'Edit reading code') + ' · ' + UI.esc(r.code) : L('បន្ថែមលេខកូដស្រង់អំណាន', 'Add reading code'),
+        fields: [
+          { id: 'unit', label: L('ថ្នាក់នាឡិកា', 'Meter register') + ' *', type: 'select', half: true, options: GenConf.UNITS.map(u => [u, u]), value: r ? r.unit : 'kWh' },
+          used.length ? { id: 'codeRo', label: L('លេខកូដ', 'Code'), half: true, readonly: true, value: r.code, hint: L('ប្រើក្នុង ', 'Used in ') + used.join(', ') }
+            : { id: 'code', label: L('លេខកូដ', 'Code') + ' *', half: true, value: r ? r.code : '' },
+          { id: 'note', label: L('ចំណាំ/សម្គាល់', 'Note'), type: 'textarea', value: r ? r.note : '' },
+        ],
+        validate: v => { delete v.codeRo; return GenConf.regCheck(Object.assign({ code: r ? r.code : '' }, v), r ? r.code : null).join(' · '); },
+        onSave: v => { delete v.codeRo; GenConf.regSave(Object.assign({ code: r ? r.code : '' }, v), r ? r.code : null); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload(); },
+      });
+    };
+    return {
+      month: false,
+      actions: ed ? `<button class="btn btn-primary btn-sm" id="rg-add">${UI.icon('plus')} ${L('បន្ថែមលេខកូដ', 'Add code')}</button>` : '',
+      html: UI.card({ title: L('លេខកូដស្រង់អំណាន', 'Reading codes') + ` <span class="badge badge-neutral">${R.length}</span>`,
+        sub: L('នាឡិកាស្ទង់ រូបមន្ត និងតារាងតម្លៃ ជ្រើសលេខកូដពីបញ្ជីនេះ។', 'Meters, formulas and tariff tables pick their code from this list.'),
+        body: UI.table([{ label: L('ថ្នាក់នាឡិកា', 'Meter register') }, { label: L('លេខកូដ', 'Code') }, { label: L('ចំណាំ/សម្គាល់', 'Note') }, { label: L('ប្រើក្នុង', 'Used in') }, { label: '' }], rows) }),
+      bind($c) {
+        const a = $c.querySelector('#rg-add'); if (a) a.onclick = () => form(null);
+        $c.querySelectorAll('[data-rg-ed]').forEach(b => b.onclick = () => form(GenConf.reg(b.dataset.rgEd)));
+        $c.querySelectorAll('[data-rg-rm]').forEach(b => b.onclick = () => Modal.confirm({ title: L('លុប', 'Delete') + ' ' + b.dataset.rgRm, message: L('លុបលេខកូដស្រង់អំណាននេះ?', 'Delete this reading code?'), confirmText: L('លុប', 'Delete'), danger: true,
+          onConfirm: () => { const e = GenConf.regRemove(b.dataset.rgRm); Toast.show(e.length ? e[0] : L('បានលុប', 'Deleted'), e.length ? 'warning' : 'success'); Router.reload(); } }));
+      },
+    };
+  }
+
+  /* ═══ Tariff tables (Oone style: header + dated rate rows) ═══ */
+  /* list as in Oone «តារាងតម្លៃ»: search and filters, then company · code · name · customer class · calculation · currency · note */
+  let _tfCo = '', _tfUse = '', _tfCur = '';
+  function _tariffs() {
+    const all = GenConf.tariffs();
+    const ed = Access.isAdmin() || (Access.role() || {}).role === 'role_gen';
+    const nm = (list, id) => { const x = list.find(y => y.id === id); return x ? L(x.km, x.en) : id; };
+    const q = _q.toLowerCase();
+    const T = all.filter(t => (!_tfCo || t.company === _tfCo) && (!_tfUse || t.use === _tfUse) && (!_tfCur || t.currency === _tfCur) && (!q || (t.code + ' ' + t.name + ' ' + (t.note || '')).toLowerCase().includes(q)));
+    const cos = [...new Set(all.map(t => t.company))];
+    const rows = T.map(t => ({ attrs: `data-tf-ed="${UI.esc(t.code)}" style="cursor:pointer"`, cells: [UI.esc(t.company), `<strong>${UI.esc(t.code)}</strong>`, UI.esc(t.name), nm(GenConf.USE, t.use), nm(GenConf.CALC, t.calc), t.currency, `<span class="muted-sm">${UI.esc(t.note || '')}</span>`,
+      ed ? `<button class="btn btn-ghost btn-sm" data-tf-rm="${UI.esc(t.code)}" title="${L('លុប', 'Delete')}">✕</button>` : ''] }));
+    const opt = (v, cur, label) => `<option value="${UI.esc(v)}"${v === cur ? ' selected' : ''}>${UI.esc(label)}</option>`;
+    return {
+      month: false,
+      actions: ed ? `<button class="btn btn-primary btn-sm" id="tf-add">${UI.icon('plus')} ${L('បន្ថែម', 'Add')}</button>` : '',
+      html: `<div class="filter-bar"><div class="filter-controls">
+          <select class="filter-select" id="tf-fco">${opt('', _tfCo, L('ក្រុមហ៊ុន ទាំងអស់', 'All companies'))}${cos.map(c => opt(c, _tfCo, c)).join('')}</select>
+          <select class="filter-select" id="tf-fuse">${opt('', _tfUse, L('ថ្នាក់អតិថិជន ទាំងអស់', 'All customer classes'))}${GenConf.USE.map(u => opt(u.id, _tfUse, L(u.km, u.en))).join('')}</select>
+          <select class="filter-select" id="tf-fcur">${opt('', _tfCur, L('រូបិយប័ណ្ណ ទាំងអស់', 'All currencies'))}${GenConf.CURR.map(c => opt(c, _tfCur, c)).join('')}</select>
+        </div></div>` +
+        UI.card({ title: L('តារាងតម្លៃ', 'Tariff tables') + ` <span class="badge badge-neutral">${T.length}</span>`, sub: L('ចុចលើជួរ ដើម្បីបើក', 'Click a row to open it'),
+          body: UI.table([{ label: L('ក្រុមហ៊ុន', 'Company') }, { label: L('លេខកូដ', 'Code') }, { label: L('ឈ្មោះ', 'Name') }, { label: L('ថ្នាក់អតិថិជន', 'Customer class') }, { label: L('ការគណនា', 'Calculation') }, { label: L('រូបិយប័ណ្ណ', 'Currency') }, { label: L('ចំណាំ/សម្គាល់', 'Note') }, { label: '' }], rows, { empty: L('រកមិនឃើញ', 'Nothing found') }) }),
+      bind($c) {
+        const a = $c.querySelector('#tf-add'); if (a) a.onclick = () => _tariffEditor(null);
+        const re = () => Router.reload();
+        $c.querySelector('#tf-fco').onchange = e => { _tfCo = e.target.value; re(); };
+        $c.querySelector('#tf-fuse').onchange = e => { _tfUse = e.target.value; re(); };
+        $c.querySelector('#tf-fcur').onchange = e => { _tfCur = e.target.value; re(); };
+        $c.querySelectorAll('tr[data-tf-ed]').forEach(r => r.onclick = () => _tariffEditor(GenConf.tariff(r.dataset.tfEd)));
+        $c.querySelectorAll('[data-tf-rm]').forEach(b => b.onclick = e => { e.stopPropagation(); Modal.confirm({ title: L('លុបតារាងតម្លៃ', 'Delete tariff') + ' ' + b.dataset.tfRm, message: L('លុបតារាងតម្លៃនេះ?', 'Delete this tariff?'), confirmText: L('លុប', 'Delete'), danger: true,
+          onConfirm: () => { const er = GenConf.tarRemove(b.dataset.tfRm); Toast.show(er.length ? er[0] : L('បានលុប', 'Deleted'), er.length ? 'warning' : 'success'); Router.reload(); } }); });
+      },
+    };
+  }
+  /* Tariff form as in Oone: header (company, code, name, show from–until, note; used for, currency, calculation, meter unit)
+     and «Tariff details»: periods (effective from–until) each with rows energy up to · rate · note */
+  function _tariffEditor(t) {
+    let periods = t ? JSON.parse(JSON.stringify(t.periods)) : [], sel = -1;
+    const o = (list, v) => list.map(x => `<option value="${x.id}"${x.id === v ? ' selected' : ''}>${L(x.km, x.en)}</option>`).join('');
+    const s = (list, v) => list.map(x => `<option${x === v ? ' selected' : ''}>${x}</option>`).join('');
+    const sh = (t && t.show) || { from: '', to: '' };
+    const bd = document.createElement('div');
+    bd.className = 'modal-backdrop';
+    bd.innerHTML = `<div class="modal modal-wide tf-modal tf-web">
+      <div class="modal-header"><div class="modal-title">${t ? L('កែប្រែ តារាងតម្លៃ', 'Edit tariff') : L('បន្ថែម តារាងតម្លៃ', 'Add tariff')}</div></div>
+      <div class="modal-body">
+        <div id="tf-err"></div>
+        <div class="tf-sec">${L('ព័ត៌មានទូទៅ', 'General')}</div>
+        <div class="tf-row2">
+          <div class="form-group"><label class="form-label">${L('លេខកូដ', 'Code')} <span class="req">*</span></label><input class="form-input" id="tf-code" value="${t ? UI.esc(t.code) : ''}" placeholder="${L('ឧ. IPP-HYD', 'e.g. IPP-HYD')}"></div>
+          <div class="form-group"><label class="form-label">${L('ឈ្មោះ', 'Name')} <span class="req">*</span></label><input class="form-input" id="tf-name" value="${t ? UI.esc(t.name) : ''}"></div>
+          <div class="form-group"><label class="form-label">${L('ក្រុមហ៊ុន', 'Company')} <span class="req">*</span></label><select class="form-input" id="tf-company">${t ? '' : '<option value="">—</option>'}${GenReport.OMMD_SITES.map(x => `<option${t && t.company === x ? ' selected' : ''}>${UI.esc(x)}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label">${L('ថ្នាក់អតិថិជន', 'Customer class')} <span class="req">*</span></label><select class="form-input" id="tf-use">${t ? '' : '<option value="">—</option>'}${o(GenConf.USE, t ? t.use : '')}</select></div>
+        </div>
+        <div class="tf-sec">${L('ការគណនា', 'Calculation')}</div>
+        <div class="tf-row3">
+          <div class="form-group"><label class="form-label">${L('រូបិយប័ណ្ណ', 'Currency')} <span class="req">*</span></label><select class="form-input" id="tf-cur">${t ? '' : '<option value="">—</option>'}${s(GenConf.CURR, t ? t.currency : '')}</select></div>
+          <div class="form-group"><label class="form-label">${L('ការគណនា', 'Calculation')} <span class="req">*</span></label><select class="form-input" id="tf-calc">${t ? '' : '<option value="">—</option>'}${o(GenConf.CALC, t ? t.calc : '')}</select></div>
+          <div class="form-group"><label class="form-label">${L('ថ្នាក់នាឡិកា', 'Meter unit')} <span class="req">*</span></label><select class="form-input" id="tf-unit">${t ? '' : '<option value="">—</option>'}${s(GenConf.UNITS, t ? t.unit : '')}</select></div>
+        </div>
+        ${t && periods.length ? `<div class="form-hint tf-lockhint">${UI.icon('lock', { cls: 'ic-inline' })} ${L('រូបិយប័ណ្ណ និងថ្នាក់នាឡិកា កែមិនបាន ព្រោះមានលម្អិតតារាងតម្លៃរួច', 'Currency and meter unit are fixed because the tariff already has details')}</div>` : ''}
+        <div class="tf-sec">${L('ពេលអាចជ្រើសក្នុងទម្រង់រោងចក្រ', 'When it can be chosen in the plant form')}</div>
+        <div class="tf-row2">
+          <div class="form-group"><label class="form-label">${L('បង្ហាញចាប់ពី', 'Show from')}</label><input class="form-input" id="tf-sfrom" type="date" value="${sh.from || ''}"></div>
+          <div class="form-group"><label class="form-label">${L('បង្ហាញដល់', 'Show until')}</label><input class="form-input" id="tf-sto" type="date" value="${sh.to || ''}"></div>
+        </div>
+        <div class="form-group"><label class="form-label">${L('ចំណាំ/សម្គាល់', 'Note')}</label><textarea class="form-input" id="tf-note" rows="2">${t ? UI.esc(t.note || '') : ''}</textarea></div>
+        <div class="tf-sec tf-sec-bar"><span>${L('លម្អិតតារាងតម្លៃ', 'Tariff details')} <span class="req">*</span></span><button type="button" class="btn btn-ghost btn-sm" data-pd-add>${UI.icon('plus')} ${L('បន្ថែមរយៈពេល', 'Add period')}</button></div>
+        <div id="tf-periods"></div>
+        <div class="muted-sm" style="margin-top:8px">${L('សញ្ញា', 'Fields with')} <span class="req">*</span> ${L('ពណ៌ក្រហម = ត្រូវបំពេញ', 'in red are required')}</div>
+      </div>
+      <div class="modal-footer">${t ? `<button class="btn btn-ghost" data-hist style="margin-right:auto">${UI.icon('clock')} ${L('ប្រវត្តិកែប្រែ', 'Change history')}</button>` : ''}<button class="btn btn-ghost" data-x>${L('បិទ', 'Close')}</button><button class="btn btn-primary" data-ok>${L('រក្សាទុក', 'Save')}</button></div></div>`;
+    document.getElementById('modal-container').appendChild(bd);
+    const $ = q => bd.querySelector(q);
+    if (t) $('[data-hist]').onclick = () => {
+      const h = SetupData.audit().filter(a => String(a.target || '').split(' · ')[0] === t.code || String(a.target || '').indexOf(t.code + ' ·') === 0);
+      UI.detailModal({ id: L('ប្រវត្តិកែប្រែ', 'Change history'), sub: UI.esc(t.code + ' · ' + t.name),
+        sections: [{ title: L('ការកែប្រែ', 'Changes'), html: h.length ? UI.table([{ label: i18n.t('au_time') }, { label: i18n.t('au_user') }, { label: i18n.t('au_action') }, { label: i18n.t('au_detail') }],
+          h.map(a => [`<span class="muted-sm" style="white-space:nowrap">${a.at}</span>`, UI.esc(a.user), `<strong>${UI.esc(a.what)}</strong>`, `<span class="muted-sm">${UI.esc(a.detail || '')}</span>`])) : `<div class="muted">${L('មិនទាន់មានការកែប្រែ', 'No change yet')}</div>` }] });
+    };
+    const optBind = root => root.addEventListener('change', e => { const c = e.target; if (!c.dataset || !c.dataset.opt) return; const w = c.closest('.tf-opt-date'), inp = w.querySelector('input[type=date]'), ns = w.querySelector('.tf-noset');
+      inp.hidden = !c.checked; ns.hidden = c.checked; if (!c.checked) inp.value = ''; else if (typeof inp.showPicker === 'function') { try { inp.showPicker(); } catch (_) {} } });
+    optBind(bd);
+    const fmt = d => d ? d.split('-').reverse().join('/') : L('មិនកំណត់', 'no end');
+    const render = () => {
+      const cur = $('#tf-cur').value, unit = $('#tf-unit').value;
+      const today = new Date().toISOString().slice(0, 10), u = unit || 'kWh', rc = cur && unit ? cur + '/' + unit : '';
+      $('#tf-periods').innerHTML = periods.length ? periods.map((p, i) => { const now = p.from <= today && (!p.to || p.to >= today);
+        return `<div class="pc${now ? ' pc-now' : ''}" data-pd="${i}">
+          <div class="pc-head"><span class="pc-date">${UI.icon('clock', { cls: 'ic-inline' })} ${fmt(p.from)} → ${fmt(p.to)}</span>${now ? `<span class="badge badge-success">${L('កំពុងប្រើ', 'In force')}</span>` : ''}
+            <span class="pc-acts"><button type="button" class="btn btn-ghost btn-sm" data-pd-ed="${i}">${UI.icon('edit', { cls: 'ic-inline' })} ${L('កែប្រែ', 'Edit')}</button><button type="button" class="btn btn-ghost btn-sm pc-del" data-pd-del="${i}">${UI.icon('x', { cls: 'ic-inline' })} ${L('លុប', 'Delete')}</button></span></div>
+          <table class="pc-table"><thead><tr><th>${L('ថាមពល', 'Energy')} (${u})</th><th class="ta-r">${L('អត្រា', 'Rate')}${rc ? ' (' + rc + ')' : ''}</th><th>${L('គណនី', 'Account')}</th><th>${L('ចំណាំ/សម្គាល់', 'Note')}</th></tr></thead><tbody>` +
+          p.rows.map((r, j) => { const last = j === p.rows.length - 1, from = j ? +p.rows[j - 1].upto + 1 : 0;
+            return `<tr><td>${UI.num(from, 0)} – ${last ? L('មិនកំណត់', 'no limit') : UI.num(+r.upto, 0)}</td><td class="ta-r num"><strong>${r.rate}</strong></td><td>${UI.esc(r.acct || '—')}</td><td class="muted-sm">${UI.esc(r.note || '')}</td></tr>`; }).join('') + '</tbody></table></div>'; }).join('')
+        : `<div class="pc-empty">${UI.icon('plus')} <div><strong>${L('មិនទាន់មានរយៈពេល', 'No period yet')}</strong><div class="muted-sm">${L('ចុច «បន្ថែមរយៈពេល» ដើម្បីកំណត់ថ្ងៃប្រសិទ្ធភាព និងអត្រា', 'Click “Add period” to set the effective date and rates')}</div></div></div>`;
+      bd.querySelectorAll('[data-pd-ed]').forEach(el => el.onclick = () => periodDlg(+el.dataset.pdEd));
+      bd.querySelectorAll('[data-pd-del]').forEach(el => el.onclick = () => { periods.splice(+el.dataset.pdDel, 1); render(); });
+    };
+    /* period dialog (Oone «កែប្រែ តារាងតម្លៃ»): header shown read-only, effective from–until, rows energy · rate · note */
+    const periodDlg = idx => {
+      const calc = $('#tf-calc').value, cur = $('#tf-cur').value, unit = $('#tf-unit').value;
+      const last = periods.length ? periods[periods.length - 1] : null;
+      let p = idx >= 0 ? JSON.parse(JSON.stringify(periods[idx])) : { from: '', to: '', rows: (last ? JSON.parse(JSON.stringify(last.rows)) : [{ upto: '', rate: '', acct: '', note: '' }]) };
+      let rsel = -1;
+      const d = document.createElement('div');
+      d.className = 'modal-backdrop';
+      d.innerHTML = `<div class="modal modal-wide tf-modal tf-web">
+        <div class="modal-header"><div class="modal-title">${idx >= 0 ? L('កែប្រែ រយៈពេល', 'Edit period') : L('បន្ថែម រយៈពេល', 'Add period')} · ${UI.esc($('#tf-code').value || '')}</div></div>
+        <div class="modal-body">
+          <div id="pd-err"></div>
+          <div class="pd-sum"><strong>${UI.esc($('#tf-code').value || '—')}</strong> · ${UI.esc($('#tf-name').value || '—')}<span class="pd-chip">${L(GenConf.CALC.find(c => c.id === calc).km, GenConf.CALC.find(c => c.id === calc).en)}</span><span class="pd-chip">${cur}/${unit}</span></div>
+          <div class="tf-row2">
+            <div class="form-group"><label class="form-label">${L('ប្រសិទ្ធភាពចាប់ពី', 'Effective from')} <span class="req">*</span></label><input class="form-input" id="pd-from" type="date" value="${p.from}"></div>
+            <div class="form-group"><label class="form-label">${L('ប្រសិទ្ធភាពដល់', 'Effective until')}</label><input class="form-input" id="pd-to" type="date" value="${p.to}"></div>
+          </div>
+          <div class="tf-sec tf-sec-bar"><span>${L('អត្រា', 'Rates')} <span class="req">*</span></span>${calc === 'step' || calc === 'prog' ? `<button type="button" class="btn btn-ghost btn-sm" data-pr-add>${UI.icon('plus')} ${L('បន្ថែមកម្រិតថាមពល', 'Add energy step')}</button>` : ''}</div>
+          <div id="pd-rows"></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-ghost" data-x>${L('បិទ', 'Close')}</button><button class="btn btn-primary" data-ok>${L('យល់ព្រម', 'OK')}</button></div></div>`;
+      document.getElementById('modal-container').appendChild(d);
+      optBind(d);
+      const q = x => d.querySelector(x);
+      const rrender = () => {
+        q('#pd-rows').innerHTML = `<table class="pc-table pr-edit"><thead><tr><th>${L('ថាមពលពី', 'Energy from')}</th><th>${L('ថាមពលដល់', 'Energy up to')} (${unit})</th><th>${L('អត្រា', 'Rate')} (${cur}/${unit}) <span class="req">*</span></th><th>${L('គណនី', 'Account')} <span class="req">*</span></th><th>${L('ចំណាំ/សម្គាល់', 'Note')}</th><th></th></tr></thead><tbody>` +
+          p.rows.map((r, j) => { const lastRow = j === p.rows.length - 1, from = j ? (String(p.rows[j - 1].upto).trim() === '' ? '…' : UI.num(+p.rows[j - 1].upto + 1, 0)) : 0;
+            return `<tr><td class="muted-sm">${from}</td>
+              <td>${lastRow ? `<span class="muted-sm">${L('មិនកំណត់', 'No limit')}</span>` : `<input class="form-input pr-f" data-j="${j}" data-k="upto" inputmode="numeric" value="${r.upto}">`}</td>
+              <td><input class="form-input pr-f ta-r" data-j="${j}" data-k="rate" inputmode="decimal" value="${r.rate}"></td>
+              <td><input class="form-input pr-f" data-j="${j}" data-k="acct" value="${UI.esc(r.acct || '')}"></td>
+              <td><input class="form-input pr-f" data-j="${j}" data-k="note" value="${UI.esc(r.note || '')}"></td>
+              <td>${!lastRow ? `<button type="button" class="btn btn-ghost btn-sm pc-del" data-pr-del="${j}" title="${L('លុបជួរ', 'Delete row')}">✕</button>` : ''}</td></tr>`; }).join('') + '</tbody></table>';
+        d.querySelectorAll('.pr-f').forEach(el => el.addEventListener('input', () => { p.rows[+el.dataset.j][el.dataset.k] = el.value; }));
+        /* "energy from" follows the row above as it is typed, without redrawing (the cursor stays) */
+        const fromSync = () => d.querySelectorAll('#pd-rows tbody tr').forEach((tr, j) => { if (!j) return; const u = String(p.rows[j - 1].upto).trim(); tr.cells[0].textContent = u === '' || isNaN(+u) ? '…' : UI.num(+u + 1, 0); });
+        d.querySelectorAll('.pr-f[data-k=upto]').forEach(el => el.addEventListener('input', fromSync));
+        d.querySelectorAll('[data-pr-del]').forEach(el => el.onclick = () => { p.rows.splice(+el.dataset.prDel, 1); rrender(); });
+      };
+      if (calc === 'step' || calc === 'prog') {
+        q('[data-pr-add]').onclick = () => { p.rows.splice(p.rows.length - 1, 0, { upto: '', rate: '', acct: '', note: '' }); rrender(); };
+      } else p.rows = p.rows.slice(-1);
+      rrender();
+      q('[data-x]').onclick = () => d.remove();
+      q('[data-ok]').onclick = () => {
+        p.from = q('#pd-from').value; p.to = q('#pd-to').value;
+        const others = periods.filter((_, i) => i !== idx).map(x => Object.assign({}, x));
+        /* a new period after an open-ended one closes it the day before (months before keep the old rate) */
+        if (p.from) others.forEach(x => { if (!x.to && x.from < p.from) { const dd = new Date(p.from); dd.setDate(dd.getDate() - 1); x.to = dd.toISOString().slice(0, 10); } });
+        const e = GenConf.periodCheck(p, calc, others.concat([p]));
+        if (e.length) { q('#pd-err').innerHTML = `<div class="form-err fx-err">${UI.icon('alert-triangle')} <div>${e.map(UI.esc).join('<br>')}</div></div>`; return; }
+        periods = idx >= 0 ? others.slice(0, idx).concat([p], others.slice(idx)) : others.concat([p]);
+        periods.sort((a, b) => a.from.localeCompare(b.from)); sel = periods.indexOf(p);
+        d.remove(); render();
+      };
+    };
+    ['#tf-unit', '#tf-cur'].forEach(k => $(k).addEventListener('change', render));
+    if (t && periods.length) ['#tf-unit', '#tf-cur'].forEach(k => { $(k).disabled = true; if ($(k)._ssSync) $(k)._ssSync(); });
+    ['#tf-code', '#tf-name', '#tf-cur', '#tf-calc', '#tf-unit'].forEach(k => ['input', 'change'].forEach(ev => $(k).addEventListener(ev, () => { if (!String($(k).value || '').trim()) return; $(k).classList.remove('is-invalid'); const g = $(k).closest('.form-group'), n = g && g.querySelector('.tf-need'); if (n) n.remove(); })));
+    $('[data-pd-add]').onclick = () => {
+      const need = [['#tf-code', L('សូមបញ្ចូលលេខកូដ', 'Enter the code')], ['#tf-name', L('សូមបញ្ចូលឈ្មោះ', 'Enter the name')], ['#tf-cur', L('សូមជ្រើសរូបិយប័ណ្ណ', 'Choose the currency')], ['#tf-calc', L('សូមជ្រើសការគណនា', 'Choose the calculation')], ['#tf-unit', L('សូមជ្រើសថ្នាក់នាឡិកា', 'Choose the meter unit')]]
+        .filter(([k]) => !String($(k).value || '').trim());
+      bd.querySelectorAll('.tf-need').forEach(x => x.remove()); bd.querySelectorAll('.is-invalid').forEach(x => x.classList.remove('is-invalid'));
+      if (need.length) { need.forEach(([k, m]) => { const el = $(k), g = el.closest('.form-group'); el.classList.add('is-invalid'); if (g) g.insertAdjacentHTML('beforeend', `<div class="tf-need">${m}</div>`); }); return; }
+      periodDlg(-1);
+    };
+    render();
+    $('[data-x]').onclick = () => bd.remove();
+    $('[data-ok]').onclick = () => {
+      const x = { code: $('#tf-code').value, name: $('#tf-name').value, use: $('#tf-use').value, company: $('#tf-company').value, currency: $('#tf-cur').value, unit: $('#tf-unit').value, calc: $('#tf-calc').value,
+        show: { from: $('#tf-sfrom').value, to: $('#tf-sto').value }, note: $('#tf-note').value, periods };
+      const e = GenConf.tarSave(x, t ? t.code : null);
+      if (e.length) { $('#tf-err').innerHTML = `<div class="form-err fx-err">${UI.icon('alert-triangle')} <div>${e.map(UI.esc).join('<br>')}</div></div>`; bd.querySelector('.modal-body').scrollTop = 0; return; }
+      bd.remove(); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
+    };
+  }
+
   /* ═══ 4. Users and roles ═════════════════════════════ */
   function _users() {
     const R = SetupData.roles();
@@ -481,8 +832,8 @@ const SetupScreen = (() => {
     const unitName = u => u === 'HQ' ? i18n.t('us_hq') : (SetupData.units().find(x => x.ab === u) ? L(SetupData.units().find(x => x.ab === u).km, SetupData.units().find(x => x.ab === u).en) : u);
     const tg = (r, p) => `<button class="perm-tg ${r[p] ? 'on' : ''}" data-role="${r.role}" data-perm="${p}" data-need="enter:setup" title="${i18n.t('pm_' + p)}">${UI.icon(r[p] ? 'check' : 'minus')}</button>`;
     const roleRows = R.map(r => [`<strong>${i18n.t(r.role)}</strong>`, `<span class="muted-sm">${i18n.t('sc_' + r.role.slice(5))}</span>`,
-      tg(r, 'view'), tg(r, 'enter'), tg(r, 'confirm'), tg(r, 'thresh'), U.filter(u => u.role === r.role && u.active).length]);
-    /* access by menu: View when the menu is in scope; Enter / Confirm on the role's own menus */
+      tg(r, 'view'), tg(r, 'enter'), tg(r, 'thresh'), U.filter(u => u.role === r.role && u.active).length]);
+    /* access by menu: View when the menu is in scope; Enter on the role's own menus */
     const MENUS = ['setup', 'meter', 'gen', 'trn', 'dst', 'bal', 'bill'];
     const RT = SetupData.RIGHTS;
     const cell = (r, mn) => {
@@ -492,7 +843,6 @@ const SetupScreen = (() => {
       if (!r.view || !r.menus.includes(mn)) return '<span class="muted-sm">—</span>';
       const lv = [i18n.t('pm_view')];
       if (has('enter')) lv.push(i18n.t('pm_enter'));
-      if (has('confirm')) lv.push(i18n.t('pm_confirm'));
       if (has('thresh')) lv.push(i18n.t('pm_thresh'));
       const pages = r.pages && mn === 'dst' ? `<div class="sub-date">${r.pages.map(pg => i18n.t(Sidebar.findItem(pg).label)).join(' · ')} · ${L('តែខេត្តខ្លួន', 'own province')}</div>` : '';
       return `<span class="pm-lv pm-${lv.length}">${lv.join(' · ')}</span>${pages}`;
@@ -508,7 +858,7 @@ const SetupScreen = (() => {
       actions: `<button class="btn btn-primary btn-sm" id="us-add" data-need="enter:setup">${UI.icon('plus')} ${i18n.t('us_add')}</button>`,
       html: `<div class="note-box mb-md">${i18n.t('us_sub')}</div>` +
         UI.card({ title: i18n.t('us_roles'), sub: i18n.t('us_rule'),
-          body: UI.table([{ label: i18n.t('us_role') }, { label: i18n.t('us_scope') }, { label: i18n.t('pm_view'), cls: 'ta-c' }, { label: i18n.t('pm_enter'), cls: 'ta-c' }, { label: i18n.t('pm_confirm'), cls: 'ta-c' }, { label: i18n.t('pm_thresh'), cls: 'ta-c' }, { label: i18n.t('us_n'), align: 'r' }], roleRows, { cls: 'perm-table' }), cls: 'mb-md' }) +
+          body: UI.table([{ label: i18n.t('us_role') }, { label: i18n.t('us_scope') }, { label: i18n.t('pm_view'), cls: 'ta-c' }, { label: i18n.t('pm_enter'), cls: 'ta-c' }, { label: i18n.t('pm_thresh'), cls: 'ta-c' }, { label: i18n.t('us_n'), align: 'r' }], roleRows, { cls: 'perm-table' }), cls: 'mb-md' }) +
         UI.card({ title: i18n.t('us_menus'),
           body: UI.table([{ label: i18n.t('us_role') }].concat(MENUS.map(mn => ({ label: i18n.t('nav_' + mn) }))), menuRows), cls: 'mb-md' }) +
         UI.card({ title: i18n.t('us_list'), body: UI.table([{ label: i18n.t('us_login') }, { label: i18n.t('us_name') }, { label: i18n.t('us_role') }, { label: i18n.t('us_unit') }, { label: i18n.t('us_last') }, { label: i18n.t('status') }, { label: '' }], userRows) }),
@@ -556,6 +906,7 @@ const SetupScreen = (() => {
 
   /* ═══ 5. Audit log ═══════════════════════════════════ */
   function _audit() {
+    if (_isGen()) _auDept = 'gen';
     const all = SetupData.audit();
     const tr = s => (s && i18n.t(s) !== s ? i18n.t(s) : s) || '';
     const acts = [...new Set(all.map(a => a.what))];
@@ -565,14 +916,36 @@ const SetupScreen = (() => {
     return {
       month: false,
       actions: `<button class="btn btn-ghost btn-sm" id="au-csv">${i18n.t('export_csv')}</button>`,
-      html: `<div class="filter-bar"><div class="filter-controls">${deptSel('au-dept', _auDept)}
+      html: `<div class="filter-bar"><div class="filter-controls">${_isGen() ? UI.deptChip('gen') : deptSel('au-dept', _auDept)}
           <select class="filter-select" id="au-act"><option value="all">${i18n.t('all_actions')}</option>${acts.map(a => `<option value="${UI.esc(a)}" ${_auAct === a ? 'selected' : ''}>${UI.esc(tr(a))}</option>`).join('')}</select></div></div>` +
-        UI.card({ title: i18n.t('pg_setup_audit'), sub: L('ការបញ្ចូលដោយដៃ ការ Upload ការគណនាឡើងវិញ ការកែ និងការបញ្ជាក់ទាំងអស់ ត្រូវកត់ត្រា', 'Every manual entry, upload, recalculation, change and confirmation is recorded'),
-          body: UI.table([{ label: i18n.t('au_time') }, { label: i18n.t('au_user') }, { label: i18n.t('department') }, { label: i18n.t('au_action') }, { label: i18n.t('au_object') }, { label: i18n.t('au_detail') }],
-            shown.map(a => [`<span class="muted-sm">${a.at}</span>`, UI.esc(a.user), a.dept ? UI.deptChip(a.dept) : '—', `<strong>${UI.esc(tr(a.what))}</strong>`, UI.esc(a.target), `<span class="muted-sm">${UI.esc(a.seed ? tr(a.detail) : a.detail)}</span>`]))
+        UI.card({ title: i18n.t('pg_setup_audit'), sub: L('ការបញ្ចូលដោយដៃ ការ Upload ការគណនាឡើងវិញ និងការកែប្រែទាំងអស់ ត្រូវកត់ត្រា', 'Every manual entry, upload, recalculation and change is recorded'),
+          body: UI.table([{ label: i18n.t('au_time') }, { label: i18n.t('au_user') }, { label: i18n.t('department') }, { label: i18n.t('au_action') }, { label: i18n.t('au_object') }, { label: i18n.t('au_detail') }, { label: '' }],
+            shown.map((a, i) => ({ attrs: `data-au="${i}" style="cursor:pointer"`, cells: [`<span class="muted-sm" style="white-space:nowrap">${a.at}</span>`, UI.esc(a.user), a.dept ? UI.deptChip(a.dept) : '—', `<strong>${UI.esc(tr(a.what))}</strong>`, UI.esc(a.target), `<span class="muted-sm">${UI.esc(a.seed ? tr(a.detail) : a.detail)}</span>`, `<button class="btn btn-ghost btn-sm" data-au="${i}">${L('លម្អិត', 'Details')} →</button>`] })))
             + ElmsPager.foot('au', shown.length, list.length) }),
       bind($c) {
-        $c.querySelector('#au-dept').onchange = e => { _auDept = e.target.value; Router.reload(); };
+        const ad = $c.querySelector('#au-dept'); if (ad) ad.onchange = e => { _auDept = e.target.value; Router.reload(); };
+        /* one entry: what it was before, what it became, the reason and the reference */
+        $c.querySelectorAll('[data-au]').forEach(el => el.addEventListener('click', e => {
+          e.stopPropagation();
+          const a = shown[+el.dataset.au]; if (!a) return;
+          const det = a.seed ? tr(a.detail) : a.detail;
+          let before = a.before, after = a.after, reason = a.reason, ref = a.ref;
+          if (!a.rich && det && det.indexOf(' → ') > 0) {   /* entries written as "before → after · reason" */
+            const k = det.indexOf(' → '), rest = det.slice(k + 3), d = rest.indexOf(' · ');
+            before = det.slice(0, k); after = d > 0 ? rest.slice(0, d) : rest; reason = reason || (d > 0 ? rest.slice(d + 3) : '');
+          }
+          const row = (l, v) => v ? `<tr><th style="width:34%;text-align:left;font-weight:600;padding:8px 0;color:var(--c-muted)">${l}</th><td style="padding:8px 0">${v}</td></tr>` : '';
+          UI.detailModal({ id: UI.esc(tr(a.what)), badge: a.dept ? UI.deptChip(a.dept) : '', sub: UI.esc(a.target),
+            kpis: [{ label: i18n.t('au_time'), value: UI.esc(a.at) }, { label: i18n.t('au_user'), value: UI.esc(a.user) }],
+            sections: [
+              before !== undefined && after !== undefined ? { title: L('ការប្រែប្រួល', 'Change'), html: `<div style="display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center">
+                  <div class="note-box" style="margin:0"><div class="muted-sm">${L('មុន', 'Before')}</div><strong>${UI.esc(before || '—')}</strong></div>
+                  <div style="font-size:1.2rem;color:var(--c-muted)">→</div>
+                  <div class="note-box" style="margin:0;border-color:var(--c-primary)"><div class="muted-sm">${L('ក្រោយ', 'After')}</div><strong>${UI.esc(after || '—')}</strong></div></div>` } : null,
+              { title: L('ព័ត៌មាន', 'Information'), html: `<table style="width:100%;border-collapse:collapse">
+                  ${row(i18n.t('au_object'), UI.esc(a.target))}${row(i18n.t('reason'), UI.esc(reason || ''))}${row(L('ឯកសារយោង', 'Reference'), UI.esc(ref || ''))}${a.rich ? '' : row(i18n.t('au_detail'), UI.esc(det || ''))}</table>` },
+            ].filter(Boolean) });
+        }));
         $c.querySelector('#au-act').onchange = e => { _auAct = e.target.value; Router.reload(); };
         $c.querySelector('#au-csv').onclick = () => ExportService.csv('ELMS_audit_log', ['Time', 'User', 'Department', 'Action', 'Object', 'Detail'],
           list.map(a => [a.at, a.user, a.dept, tr(a.what), a.target, a.seed ? tr(a.detail) : a.detail]));

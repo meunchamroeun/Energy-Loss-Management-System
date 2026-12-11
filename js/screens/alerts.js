@@ -46,6 +46,21 @@ const AlertsScreen = (() => {
     return i18n.t(it.label) + (seg ? ' › ' + seg.label : '');
   };
   const placeOf = a => (a.province ? i18n.t('pv_' + a.province) + ' · ' : '') + a.where;
+  function showDetail(a, trigger) {
+    const fields = [
+      [i18n.t('department'), UI.deptLabel(a.dept)],
+      [L('ប្រភេទការជូនដំណឹង', 'Alert type'), i18n.t(a.type)],
+      [L('ភាពធ្ងន់ធ្ងរ', 'Severity'), i18n.t('al_sev_' + a.sev)],
+      [L('ភាគរយ', 'Percentage'), a.pct == null ? '—' : UI.num(a.pct, 2) + '%'],
+      [L('បរិមាណថាមពល', 'Energy'), a.kwh == null ? '—' : UI.num(a.kwh) + ' ' + (a.unit || 'kWh')],
+    ];
+    if (a.limit != null) fields.push([i18n.t('al_limits'), UI.num(a.limit, 2) + '%']);
+    if (a.reason) fields.push([i18n.t('reason'), i18n.t(a.reason)]);
+    if (a.example) fields.push([i18n.t('source'), i18n.t('al_example')]);
+    if (a.ackReason) fields.push([i18n.t('al_reason_q'), a.ackReason]);
+    if (a.finding) fields.push([i18n.t('al_cause'), a.finding.cause], [i18n.t('al_action'), a.finding.action], [i18n.t('al_date'), a.finding.date]);
+    UI.detailModal({ id: UI.esc(placeOf(a)), sub: UI.esc(UI.monthLabel(a.month)), badge: stBadge(a.state), fields, trigger });
+  }
 
   function flowLine(a) {
     const f = AlertService.FLOW[a.dept], at = f.indexOf(a.state);
@@ -54,19 +69,19 @@ const AlertsScreen = (() => {
 
   function card(a) {
     const nx = AlertService.nextStep(a);
-    const vals = [a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', a.kwh === null ? '' : UI.num(a.kwh) + ' kWh'].filter(Boolean).join(' · ');
+    const vals = [a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', a.kwh === null ? '' : UI.num(a.kwh) + ' ' + (a.unit || 'kWh')].filter(Boolean).join(' · ');
     const notes = [];
     if (a.ackReason) notes.push(`<strong>${i18n.t('al_st_ack')}:</strong> ${UI.esc(a.ackReason)}`);
     if (a.finding) notes.push(`<strong>${i18n.t('al_st_inspected')}:</strong> ${UI.esc(a.finding.cause)} · ${UI.esc(a.finding.action)} · ${UI.esc(a.finding.date)}`);
     return `<div class="alr-card alr-card--${a.sev}${a.state === 'closed' ? ' alr-card--closed' : ''}" data-key="${UI.esc(a.key)}">
       <div class="alr-card-icon">${UI.icon(SEV_ICON[a.sev])}</div>
       <div class="alr-card-body">
-        <div class="alr-card-head"><span class="alr-card-title">${UI.esc(placeOf(a))} · ${vals}</span>
+        <div class="alr-card-head"><button type="button" class="alr-card-title record-title-link">${UI.esc(placeOf(a))} · ${vals}</button>
           <div class="alr-card-meta">${a.state === 'new' ? '<span class="alr-pulse-dot"></span>' : ''}<span class="alr-time">${UI.monthLabel(a.month)}</span></div></div>
         <div class="alr-card-desc">${i18n.t(a.type)}${a.reason ? ' · ' + i18n.t(a.reason) : ''}</div>
         ${flowLine(a)}
         ${notes.length ? `<div class="alr-card-notes">${notes.join('<br>')}</div>` : ''}
-        <div class="alr-card-foot">${UI.deptChip(a.dept)}${a.province ? `<span class="alr-zone-chip">${i18n.t('pv_' + a.province)}</span>` : ''}${stBadge(a.state)}
+        <div class="alr-card-foot">${UI.deptChip(a.dept)}${a.province ? `<span class="alr-zone-chip">${i18n.t('pv_' + a.province)}</span>` : ''}${stBadge(a.state)}${a.example ? `<span class="badge badge-neutral">${i18n.t('al_example')}</span>` : ''}
           <span class="alr-foot-gap"></span>
           ${nx ? `<button class="btn btn-primary btn-sm" data-step="${nx}">${i18n.t('al_do_' + nx)}</button>` : ''}
           <button class="alr-view-btn" data-go="${a.link}">${pageName(a.link)} ${UI.icon('arrow-right')}</button></div>
@@ -103,7 +118,7 @@ const AlertsScreen = (() => {
 
     /* limits of the departments the user sees, from Configuration › Thresholds */
     const th = SetupData.thresholds().filter(t => D.includes(t.dept) && (_dept === 'all' || t.dept === _dept) && t.pct !== undefined);
-    const limits = th.map(t => `${UI.deptLabel(t.dept)} · ${i18n.t(t.alert)} <strong>${t.pct}% · ${UI.num(t.kwh)} kWh</strong>`).join(' &nbsp;·&nbsp; ');
+    const limits = th.map(t => `${UI.deptLabel(t.dept)} · ${i18n.t(t.alert)} <strong>${t.pct}%${t.kwh == null ? '' : ' · ' + UI.num(t.kwh) + ' kWh'}</strong>`).join(' &nbsp;·&nbsp; ');
     const own = Access.province();
     const anyStep = inDept.some(a => AlertService.inCharge(a) || AlertService.canInspect(a));
 
@@ -130,6 +145,15 @@ const AlertsScreen = (() => {
       b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
     });
     $c.querySelectorAll('.alr-view-btn[data-go]').forEach(b => b.onclick = () => Router.go(b.dataset.go));
+    const shownByKey = new Map(shown.map(a => [a.key, a]));
+    $c.querySelectorAll('.alr-card[data-key]').forEach(el => {
+      const trigger = el.querySelector('.record-title-link');
+      el.addEventListener('click', e => {
+        const control = e.target.closest('button, a, input, select, textarea, label');
+        if (control && control !== trigger) return;
+        showDetail(shownByKey.get(el.dataset.key), trigger);
+      });
+    });
     $c.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
       const a = all.find(x => x.key === b.closest('.alr-card').dataset.key);
       if (a) _doStep(a, b.dataset.step);

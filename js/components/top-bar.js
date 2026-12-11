@@ -13,7 +13,7 @@ i18n.add({
   wn_2:       { en: 'Network tree GS → Feeder → Cabin → customers', km: 'មែកធាងបណ្តាញ GS → Feeder → កាប៊ីន → អតិថិជន' },
   wn_3:       { en: 'System configuration hub: network, meters, thresholds, users & roles, audit log', km: 'ទំព័រការកំណត់ប្រព័ន្ធ៖ បណ្តាញ នាឡិកាស្ទង់ កម្រិតជូនដំណឹង អ្នកប្រើ និងតួនាទី Audit log' },
   wn_4:       { en: 'Rights from Users & roles apply to menus and buttons', km: 'សិទ្ធិពី អ្នកប្រើ និងតួនាទី អនុវត្តលើ Menu និងប៊ូតុង' },
-  wn_5:       { en: 'Energy balance: five levels, TL and NTL, monthly confirmation', km: 'តុល្យភាពថាមពល៖ ៥ កម្រិត TL និង NTL ការបញ្ជាក់ប្រចាំខែ' },
+  wn_5:       { en: 'Energy balance: five levels, TL and NTL', km: 'តុល្យភាពថាមពល៖ ៥ កម្រិត TL និង NTL' },
   wn_6:       { en: 'Setup, meter data and billing data pages', km: 'ទំព័រ ការកំណត់ ទិន្នន័យនាឡិកាស្ទង់ និងទិន្នន័យ Billing' },
 });
 
@@ -39,13 +39,11 @@ const TopBar = (() => {
 
   let _bound = false;
 
-  /* open alerts the user may see (Monitoring › Alerts) */
-  function _alertCount() { return AlertService.openCount(DataService.getMonth()); }
-
   function render() {
     const $bar = document.getElementById('top-bar');
     if (!$bar) return;
     const user = AuthService.getUser();
+    const alertCount = AlertService.openCount(DataService.getMonth());
     const km = i18n.getLang() === 'km';
     $bar.innerHTML = `
       <button class="topbar-hamburger" id="topbar-hamburger" title="Menu">${ICONS.menu}</button>
@@ -61,7 +59,7 @@ const TopBar = (() => {
         </button>
         <button class="topbar-whats-new" id="topbar-whats-new-btn" title="${i18n.t('wn_title')}">${ICONS.help}<span>${i18n.t('wn_title')}</span></button>
         <button class="topbar-btn" id="topbar-theme-btn" title="Light / Dark">${ThemeService.isDark() ? ICONS.sun : ICONS.moon}</button>
-        <button class="topbar-btn" id="topbar-bell-btn" title="${i18n.t('nv_alerts')}">${ICONS.bell}${_alertCount() > 0 ? `<span class="tb-count">${_alertCount() > 99 ? '99+' : _alertCount()}</span>` : ''}</button>
+        <button class="topbar-btn" id="topbar-bell-btn" title="${i18n.t('nv_alerts')}">${ICONS.bell}${alertCount > 0 ? `<span class="tb-count">${alertCount > 99 ? '99+' : alertCount}</span>` : ''}</button>
         <div class="topbar-avatar" id="topbar-avatar" title="${user ? UI.esc(user.name) : ''}">${user ? UI.esc(user.initials) : 'U'}</div>
       </div>`;
 
@@ -143,9 +141,9 @@ const TopBar = (() => {
       <div class="tb-alert" data-go-alerts>
         ${UI.deptChip(a.dept)}
         <div class="tb-alert-body"><div class="tb-alert-where">${UI.esc((a.province ? i18n.t('pv_' + a.province) + ' · ' : '') + a.where)}</div>
-          <div class="tb-alert-type">${i18n.t(a.type)} · ${i18n.t('al_st_' + a.state)} · ${UI.monthLabel(a.month)}</div></div>
-        <div class="tb-alert-kwh">${a.kwh === null ? UI.noData() : UI.num(a.kwh) + ' kWh'}</div>
-      </div>`).join('') : `<div class="tb-alert"><span class="muted-sm">${i18n.t('no_data')}</span></div>`) +
+          <div class="tb-alert-type">${i18n.t(a.type)}${a.example ? ' · ' + i18n.t('al_example') : ''} · ${i18n.t('al_st_' + a.state)} · ${UI.monthLabel(a.month)}</div></div>
+        <div class="tb-alert-kwh">${a.kwh === null ? UI.noData() : UI.num(a.kwh) + ' ' + (a.unit || 'kWh')}</div>
+      </div>`).join('') : `<div class="tb-alert"><span class="muted-sm">${i18n.L('គ្មានការជូនដំណឹងនៅបើក', 'No open alerts')}</span></div>`) +
       (Access.canRoute('/dst/alerts') ? `<button type="button" class="tb-pop-all" data-go-alerts>${i18n.t('nv_alerts')} ${UI.icon('arrow-right')}</button>` : '');
     document.body.appendChild(div);
     div.querySelectorAll('[data-go-alerts]').forEach(el => el.onclick = () => { if (!Access.canRoute('/dst/alerts')) return; _close('tb-bell-pop'); Router.go('/dst/alerts'); });

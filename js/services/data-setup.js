@@ -31,6 +31,13 @@ const SetupData = (() => {
       if (p.direct) rows.push({ lv: 'plant_fd', from: p.code, to: DIRECT_FD[p.code], via: '22 kV', since: p.cod, kv: p.kv });
       else rows.push({ lv: 'plant_gs', from: p.code, to: PLANT_GS[p.code][0], via: PLANT_GS[p.code][1], since: p.cod, kv: p.kv });
     });
+    /* every plant of the Generation list: a plant created in the plant form shows here until it is linked */
+    const saved = Storage.get('setup_links') || [];
+    if (typeof GenReport !== 'undefined') GenReport.rows().slice().reverse().forEach(r => {   /* newest first */
+      const code = GenReport.METER_CODE[r.name] || r.name;
+      const linked = DataService.PLANTS.some(p => p.code === code) || saved.some(l => (l.lv === 'plant_gs' || l.lv === 'plant_fd') && (l.from === r.name || l.from === code));
+      if (!linked) rows.push({ lv: r.direct === 'yes' ? 'plant_fd' : 'plant_gs', from: r.name, to: '', via: '', since: '', kv: r.kv ? r.kv + ' kV' : '', pid: r.id, unlinked: true });
+    });
     TrnData.SEGMENTS.forEach(s => rows.push({ lv: 'gs_gs', from: s.from, to: s.to, via: 'Line ' + s.id, since: s.since || '2012-01-01', kv: s.kv + ' kV' }));
     TrnData.CD.forEach(c => rows.push({ lv: 'gs_cd', from: c.gs, to: c.name, via: c.code, since: '2019-01-01', kv: c.kv }));
     TrnData.FEEDERS.forEach(f => rows.push({ lv: 'gs_fd', from: f.gs, to: f.key, via: f.f, since: '2016-01-01', kv: '22 kV' }));
@@ -58,8 +65,19 @@ const SetupData = (() => {
     return Math.round(p / s * (v ? v[0] / v[1] : 1));
   }
   let _points = null;
+  /* meters mapped to a plant in the plant form (Generation › Meters), for plants not in the sample list above */
+  function genExtra() {
+    if (typeof GenMeter === 'undefined' || typeof GenReport === 'undefined') return [];
+    return GenMeter.list().filter(m => m.plantId).map(m => {
+      const r = GenReport.find(m.plantId); if (!r) return null;
+      const code = GenReport.METER_CODE[r.name] || r.name;
+      if (DataService.PLANTS.some(p => p.code === code)) return null;
+      return { id: 'GM‑' + m.id, dept: 'gen', node: r.name, point: GenMeter.pointName(GenMeter.ptKey(m)) + ' · ' + m.role, role: m.role, meter: m.brand + ' ' + m.serial, brand: m.brand,
+        kv: r.kv ? r.kv + ' kV' : '—', ct: '—', mult: 1, dir: 'exp', type: m.data === 'HES' ? 'hes' : 'offline', since: m.install, reg: (m.regs || [])[0] || '' };
+    }).filter(Boolean);
+  }
   function points() {
-    if (_points) return applyEdits(_points);
+    if (_points) return applyEdits(_points.concat(genExtra()));
     const P = [];
     const brandOf = s => ['Landis+Gyr', 'EDMI', 'Landis+Gyr', 'Mitsubishi'][Math.floor(_u(s) * 4)];
     DataService.PLANTS.forEach(p => {
@@ -93,7 +111,7 @@ const SetupData = (() => {
     });
     P.forEach(p => { p.mult = mult(p.ct, p.kv); });
     _points = P;
-    return applyEdits(P);
+    return applyEdits(P.concat(genExtra()));
   }
   function applyEdits(P) {
     const ed = Storage.get('setup_mult') || {};
@@ -119,7 +137,7 @@ const SetupData = (() => {
 
   /* ── 3. Alert thresholds per department ──────────────── */
   const THRESH_BASE = [
-    { key: 'gen_mb',   dept: 'gen', alert: 'al_mb',       pct: 0.4, kwh: 10000, to: 'role_gen', ch: 'ch_inapp', since: '2026-01-01' },
+    { key: 'gen_mb',   dept: 'gen', alert: 'al_mb',       pct: 0.4, /* Generation: 0.4% only, no minimum kWh (study: only 0.4% requested) */ to: 'role_gen', ch: 'ch_inapp', since: '2026-01-01' },
     { key: 'gen_miss', dept: 'gen', alert: 'al_missing',  days: 2, to: 'role_gen', ch: 'ch_inapp', since: '2026-01-01' },
     { key: 'trn_mb',   dept: 'trn', alert: 'al_mb',       pct: 0.4, kwh: 10000, to: 'role_trn', ch: 'ch_inapp', since: '2026-01-01' },
     { key: 'trn_miss', dept: 'trn', alert: 'al_missing',  days: 2, to: 'role_trn', ch: 'ch_inapp', since: '2026-01-01' },
@@ -131,7 +149,7 @@ const SetupData = (() => {
   ];
   function thresholds() {
     const ed = Storage.get('setup_thresh') || {};
-    return THRESH_BASE.map(t => ed[t.key] ? Object.assign({}, t, ed[t.key]) : t);
+    return THRESH_BASE.map(t => { const x = ed[t.key] ? Object.assign({}, t, ed[t.key]) : t; if (x.key === 'gen_mb' && x.kwh !== undefined) { const y = Object.assign({}, x); delete y.kwh; return y; } return x; });
   }
   function saveThreshold(key, v) {
     const ed = Storage.get('setup_thresh') || {};
@@ -144,18 +162,36 @@ const SetupData = (() => {
     ['2026-11-18 09:12', 'Sophea · EDC‑ICT', 'au_upload', 'Phnom Penh · 2026-10', 'au_d_rows', 'dst'],
     ['2026-11-17 16:40', 'Dara', 'au_manual', 'GS39 · Transformer 4', 'au_d_reading', 'trn'],
     ['2026-11-17 10:05', 'Vanna', 'au_ack', 'HPLSS2 · M2/B2', 'au_d_ack', 'gen'],
-    ['2026-11-12 14:22', 'System', 'au_recalc', '2026-10 · L1–L2', 'au_d_recalc', 'trn'],
-    ['2026-11-06 08:51', 'Vanna', 'au_confirm', '2026-10 · A', 'au_d_pending', 'gen'],
-    ['2026-10-18 15:30', 'Sokha', 'au_confirm', '2026-09 · L3–L5', 'au_d_ok', 'dst'],
+    ['2026-11-12 14:22', 'System', 'au_recalc', ['2026-10 · Loss បញ្ជូន', '2026-10 · Transmission loss'], 'au_d_recalc', 'trn'],
     ['2026-10-14 11:02', 'Dara', 'au_meter', 'GS10 · Feeder 5', 'au_d_replace', 'trn'],
-    ['2026-10-12 17:45', 'Dara', 'au_confirm', '2026-09 · B, E', 'au_d_ok', 'trn'],
-    ['2026-10-06 09:20', 'Vanna', 'au_confirm', '2026-09 · A', 'au_d_ok', 'gen'],
     ['2026-09-02 10:10', 'Sophea · EDC‑ICT', 'au_thresh', 'dst_cab', 'au_d_thresh', 'dst'],
     ['2026-08-03 13:15', 'Sophea · EDC‑ICT', 'au_mult', 'P415', 'au_d_mult', 'dst'],
-  ].map(r => ({ at: r[0], user: r[1], what: r[2], target: r[3], detail: r[4], dept: r[5], seed: true }));
+  ].map(r => ({ at: r[0], user: r[1], what: r[2], get target() { return Array.isArray(r[3]) ? i18n.L(r[3][0], r[3][1]) : r[3]; }, detail: r[4], dept: r[5], seed: true }))
+  /* Generation Dept: the kinds of change seen in the study, each with what it was before, what it became, the reason and the reference */
+  .concat([
+    { at: '2026-11-19 09:40', user: 'Vanna', what: ['បញ្ចូលអំណានដោយដៃ', 'Manual reading'], target: ['Kirirom III · M1 · 2026-10', 'Kirirom III · M1 · 2026-10'],
+      before: ['បាត់អំណាន ២ ថ្ងៃ (HES)', 'Missing 2 days (HES)'], after: ['Export 2.8.0 = 12,451,020 kWh', 'Export 2.8.0 = 12,451,020 kWh'], reason: ['HES មិនបានទាញអំណានថ្ងៃ ៣០–៣១', 'HES did not read on the 30th and 31st'], ref: ['សន្លឹកអំណានរោងចក្រ', 'Plant reading sheet'] },
+    { at: '2026-11-10 10:30', user: 'Chanthou', what: ['កែប្រែផែនការ', 'Plan changed'], target: ['LSCR · ផែនការ ២០២៦', 'LSCR · 2026 plan'],
+      before: ['1,250,000,000 kWh', '1,250,000,000 kWh'], after: ['1,180,000,000 kWh', '1,180,000,000 kWh'], reason: ['រដូវប្រាំង ទឹកតិច', 'Dry season, low water'], ref: ['BR‑12', 'BR‑12'] },
+    { at: '2026-11-03 08:45', user: 'System', what: ['គណនាថាមពលចេញ', 'Energy out calculated'], target: ['2026-10 · រោងចក្រ ៤៨', '2026-10 · 48 plants'],
+      before: ['—', '—'], after: ['1,764,000 MWh', '1,764,000 MWh'], reason: ['អំណាន OMMD ម៉ោង 24:00 ថ្ងៃចុងខែ', 'OMMD readings at 24:00 on the last day'], ref: ['OMMD'] },
+    { at: '2026-10-28 16:20', user: 'Vanna', what: ['កែប្រែតារាងតម្លៃ', 'Tariff changed'], target: ['IPP-HYD · LSCR', 'IPP-HYD · LSCR'],
+      before: ['0.0750 USD/kWh', '0.0750 USD/kWh'], after: ['0.0745 USD/kWh ចាប់ពី 2026-11-01', '0.0745 USD/kWh from 2026-11-01'], reason: ['កែតម្រូវអត្រា', 'Rate change'], ref: ['—'] },
+    { at: '2026-10-20 09:00', user: 'Vanna', what: ['បង្កើតរោងចក្រ', 'New plant'], target: ['Prime Solar (Tai Seng) 5MW', 'Prime Solar (Tai Seng) 5MW'],
+      before: ['—', '—'], after: ['IPP · Solar · រូបមន្ត Export − Import · COD 2026-10-15', 'IPP · Solar · formula Export − Import · COD 2026-10-15'], reason: ['COD', 'COD'], ref: ['—'] },
+    { at: '2026-10-02 13:30', user: 'Vanna', what: ['បន្ថែម Register', 'Add register'], target: ['4.8.0', '4.8.0'],
+      before: ['—', '—'], after: ['Export varh · kVarh', 'Export varh · kVarh'], reason: ['IPP ថ្មីវាស់ kVarh', 'A new IPP measures kVarh'], ref: [''] },
+    { at: '2026-01-02 09:00', user: 'Sophea · EDC‑ICT', what: ['កែប្រែកម្រិតជូនដំណឹង', 'Alert threshold changed'], target: ['Main ធៀប Backup', 'Main vs Backup'],
+      before: ['0.5% · 10,000 kWh', '0.5% · 10,000 kWh'], after: ['0.4% · 10,000 kWh ចាប់ពី 2026-01-01', '0.4% · 10,000 kWh from 2026-01-01'], reason: ['តាមការស្នើរបស់នាយកដ្ឋានផលិតកម្ម', 'Requested by the Generation Dept'], ref: [''] },
+  ].map(r => {
+    const t = x => Array.isArray(x) ? (x.length > 1 ? i18n.L(x[0], x[1]) : x[0]) : x;
+    return { at: r.at, user: r.user, dept: 'gen', seed: true, rich: true,
+      get what() { return t(r.what); }, get target() { return t(r.target); }, get before() { return t(r.before); }, get after() { return t(r.after); },
+      get reason() { return t(r.reason); }, get ref() { return t(r.ref); }, get detail() { return t(r.before) + ' → ' + t(r.after) + (t(r.reason) ? ' · ' + t(r.reason) : ''); } };
+  }));
   function audit() {
     const mine = (Storage.get('audit') || []).map(a => Object.assign({ dept: '' }, a));
-    return mine.concat(AUDIT_BASE);
+    return mine.concat(AUDIT_BASE).sort((a, b) => String(b.at).localeCompare(String(a.at)));
   }
 
   /* ── 5. HES status (meter_type = Smart Meter HES / Offline) ── */
@@ -170,7 +206,7 @@ const SetupData = (() => {
     const d = DstData.month(m);
     const pilot = d.cabins.filter(c => c.hasMeter);
     /* meters connected to HES that sent no data this month */
-    const silent = pts.filter(p => p.type === 'hes').filter(p => _u('sil' + p.id + m) < (m === '2026-10' ? 0.035 : 0.015)).slice(0, 12).map(p => {
+    const silent = pts.filter(p => p.type === 'hes').filter(p => _u('sil' + p.id + m) < (m === DataService.OPEN_MONTH ? 0.035 : 0.015)).slice(0, 12).map(p => {
       const days = 1 + Math.floor(_u('sd' + p.id + m) * 9);
       return Object.assign({}, p, { last: m + '-' + pad(30 - days, 2) + ' ' + pad(Math.floor(_u('h' + p.id) * 24), 2) + ':00', days });
     });
@@ -186,27 +222,42 @@ const SetupData = (() => {
      Offline meters come in Main / Backup pairs (Main odd, Backup even); an odd last meter has no Backup.
      In the open month (Oct 2026) six readings are left waiting so the entry flow can be shown:
      three plant meters and three GS meters (GS05 Line 1, GS Takeo Line 272, Line 172 → GS 10). */
-  const MANUAL_WAIT = { '2026-10': ['gen|K1|1', 'gen|C7|1', 'gen|IED|1', 'trn|GS05|1', 'trn|GS Takeo|1', 'trn|GS10|1'] };
+  const MANUAL_WAIT = { [DataService.OPEN_MONTH]: ['gen|K1|1', 'gen|C7|1', 'gen|IED|1', 'trn|GS05|1', 'trn|GS Takeo|1', 'trn|GS10|1'] };
   const READ_DAYS = 2;   /* reading window after month end 24:00 (Configuration › Thresholds, missing reading) */
   function trnPairName(code, p) {
     if (code === 'GS Takeo' && p === 1) return 'Line 272';
     if (code === 'GS10' && p === 1) return 'Line 172 → GS 10';
     return p <= 2 ? 'Line ' + p : p <= 4 ? 'Transformer ' + (p - 2) : 'Feeder ' + (p - 4);
   }
-  function monthEnd(m) { const [y, mo] = m.split('-').map(Number); return m + '-' + pad(new Date(y, mo, 0).getDate(), 2); }
-  function nextMonth(m) { const [y, mo] = m.split('-').map(Number); return mo === 12 ? (y + 1) + '-01' : y + '-' + pad(mo + 1, 2); }
+  function monthEnd(m) {
+    const [year, month] = m.split('-').map(Number);
+    const date = new Date(0);
+    date.setUTCFullYear(year, month, 0);
+    return m + '-' + pad(date.getUTCDate(), 2);
+  }
+  function nextMonth(m) { const [y, mo] = m.split('-').map(Number); return mo === 12 ? pad(y + 1, 4) + '-01' : m.slice(0, 4) + '-' + pad(mo + 1, 2); }
+  function previousMonth(m) { const [y, mo] = m.split('-').map(Number); return mo === 1 ? pad(y - 1, 4) + '-12' : m.slice(0, 4) + '-' + pad(mo - 1, 2); }
   function manualWaiting(m, key) { return (MANUAL_WAIT[m] || []).includes(key) && !(Storage.get('manual_' + m) || {})[key]; }
 
   function manualRows(m) {
     const saved = Storage.get('manual_' + m) || {};
-    const prevM = DataService.MONTHS[DataService.MONTHS.indexOf(m) - 1] || '2025-12';
+    const prevM = previousMonth(m);
+    const [year, month] = m.split('-').map(Number);
+    const idx = (year - 2026) * 12 + month - 1;
     const W = MANUAL_WAIT[m] || [];
     const rows = [];
-    DataService.PLANTS.filter(p => p.offline).forEach(p => {
-      for (let i = 1; i <= p.offline; i++) {
-        const n = Math.ceil(i / 2), role = i % 2 ? 'Main' : 'Backup', name = 'M' + n + '/B' + n;
-        rows.push({ key: 'gen|' + p.code + '|' + i, dept: 'gen', node: p.code, name, role, pair: 'gen|' + p.code + '|' + n, point: name + ' · ' + role, kv: p.direct ? '22 kV' : p.kv });
-      }
+    /* Generation: every plant meter in ELMS whose data is entered by hand (Generation › Meters), mapped to a plant */
+    /* one line per reading code of the meter (kWh and kVar alike); Main and Backup are paired per line and per code */
+    if (typeof GenMeter !== 'undefined') GenMeter.list().filter(x => x.data === 'manual' && x.plantId).forEach(x => {
+      const p = (typeof GenReport !== 'undefined' && GenReport.find(x.plantId)) || {}, pk = GenMeter.ptKey(x), role = x.role || 'Main';
+      /* a meter is listed only from the month it was installed (install date in the plant form) */
+      const inst = (Object.values(GenMeter.regStart(x)).find(o => o.install) || {}).install || x.install || '';
+      if (inst && inst.slice(0, 7) > m) return;
+      (x.regs && x.regs.length ? x.regs : ['2.8.0']).forEach((c, j) => {
+        const g = typeof GenConf !== 'undefined' && GenConf.reg(c), unit = g ? g.unit : 'kWh';
+        rows.push({ key: 'gen|m|' + x.id + (j ? '|' + c : ''), dept: 'gen', node: p.name || x.plantId, code: p.code || '', name: x.serial, role, pair: 'gen|' + x.plantId + '|' + pk + '|' + c,
+          point: x.serial + ' · ' + c + ' (' + unit + ') · ' + GenMeter.pointName(pk) + ' · ' + role, kv: p.kv ? p.kv + ' kV' : '', gm: x, reg: c, unit });
+      });
     });
     TrnData.readings(m).forEach(r => {
       for (let i = 1; i <= r.offline; i++) {
@@ -217,16 +268,25 @@ const SetupData = (() => {
     });
     const nm = nextMonth(m);
     return rows.map(r => {
-      const pt = points().find(p => p.dept === r.dept && p.node === r.node) || { mult: 1 };
+      const pt = r.gm ? { mult: +r.gm.mult || 1 } : points().find(p => p.dept === r.dept && p.node === r.node) || { mult: 1 };
       /* register in kWh on the meter (secondary side); energy = Δregister × multiplier */
       let target;
-      if (r.dept === 'gen') { const p = DataService.PLANTS.find(x => x.code === r.node); target = Math.max(60000, Math.abs(p.outOct) * 1e6 / Math.max(1, p.meters / 2)); }
+      if (r.dept === 'gen') { const p = DataService.PLANTS.find(x => x.code === r.code || x.code === r.node); target = p ? Math.max(60000, Math.abs(p.outOct) * 1e6 / Math.max(1, p.meters / 2)) : 300000 + _u('g' + r.key) * 700000; }
       else { const g = TrnData.GS.find(x => x.code === r.node); target = 1.5e6 + g.share * 60e6 * (0.6 + _u('t' + r.key)); }
       const step = Math.round(target / pt.mult * (0.92 + _u('s' + r.key + m) * 0.16) * 100) / 100;
       const step0 = target / pt.mult;
-      const idx = DataService.MONTHS.indexOf(m);
-      const prev = Math.round((step0 * (40 + _u('b' + r.key) * 300) + step0 * idx) * 100) / 100;
+      const prev = Math.round(Math.max(0, step0 * (40 + _u('b' + r.key) * 300) + step0 * idx) * 100) / 100;
       const s = saved[r.key];
+      /* Generation meters from ELMS: no sample figures. The previous reading is last month's entered reading, or the start reading set in the plant form; the month waits until a reading is entered */
+      if (r.gm) {
+        const c0 = r.reg || (r.gm.regs || [])[0], st = GenMeter.regStart(r.gm)[c0] || {}, ps = (Storage.get('manual_' + prevM) || {})[r.key];
+        const prv = ps ? +ps.value : +(st.first || 0), s0 = saved[r.key], mlt = s0 && s0.mult ? s0.mult : pt.mult;
+        /* last month's register step, to warn on a reading over 3 times it; none yet for a new meter (no warning) */
+        const pps = (Storage.get('manual_' + previousMonth(prevM)) || {})[r.key], lastStep = ps && pps ? +ps.value - +pps.value : 0;
+        return Object.assign(r, { prev: prv, prevDate: ps ? ps.date : (st.install ? st.install + ' · ' + i18n.L('អំណានចាប់ផ្តើម', 'start reading') : '—'),
+          cur: s0 ? s0.value : null, curDate: s0 ? s0.date : null, by: s0 ? s0.by : '', reader: s0 ? (s0.reader || s0.by) : '', at: s0 ? s0.at : '', src: s0 ? (s0.src || 'hand') : '', file: s0 ? s0.file || '' : '',
+          mult: mlt, multCfg: pt.mult, digits: parseInt(r.gm.digits, 10) || 0, dec: parseInt(r.gm.dec, 10) || 0, step: lastStep > 0 ? lastStep : 0, expect: null, kwh: s0 ? (s0.value - prv) * mlt : null, saved: !!s0, waiting: !s0 });
+      }
       const wait = W.includes(r.key);
       const cur = s ? s.value : wait ? null : Math.round((prev + step) * 100) / 100;
       const mult = s && s.mult ? s.mult : pt.mult;
@@ -239,6 +299,36 @@ const SetupData = (() => {
         mult, multCfg: pt.mult, step: step0, expect: Math.round((prev + step) * 100) / 100, kwh: cur === null ? null : (cur - prev) * mult, saved: !!s, waiting: cur === null });
     });
   }
+  function recordedReadingPeriod(m) {
+    return { month: m, current: Storage.get('manual_' + m) || {}, previous: Storage.get('manual_' + previousMonth(m)) || {} };
+  }
+
+  function recordedMeterEnergy(period, key, meter, reg, multiplier = 1) {
+    const current = period.current[key];
+    const configured = meter?.regStart?.[reg];
+    const first = configured?.install?.slice(0, 7) === period.month
+      ? { value: configured.first, date: configured.install } : null;
+    const previous = first || period.previous[key];
+    const numeric = value => value !== null && value !== undefined && String(value).trim() !== '' && Number.isFinite(Number(value));
+    if (!numeric(current?.value) || !numeric(previous?.value)) return null;
+    const start = String(previous.date || '').replace('T', ' ');
+    const end = String(current.date || '').replace('T', ' ');
+    if (!start || !end || start >= end) return null;
+    const mult = Number(current.mult ?? multiplier);
+    if (!Number.isFinite(mult) || mult <= 0 || (previous.mult != null && Number(previous.mult) !== mult)) return null;
+
+    const from = Number(previous.value), to = Number(current.value);
+    if (from < 0 || to < 0) return null;
+    let delta = to - from;
+    if (delta < 0) {
+      const max = meter && GenMeter.rollover(meter.digits, meter.dec);
+      if (!Number.isFinite(max) || from > max || to > max) return null;
+      delta += max + 10 ** -(Number(meter.dec) || 0);
+    }
+    const energy = delta * mult;
+    return Number.isFinite(energy) ? { energy, start, end } : null;
+  }
+
   /* d: { value, date, by, reader, mult, src ('hand' | 'import'), file } */
   function saveManual(m, key, value, date, by, wasWaiting, d) {
     const s = Storage.get('manual_' + m) || {};
@@ -260,7 +350,7 @@ const SetupData = (() => {
     if (main.kwh === null || bk.kwh === null) return Object.assign(out, { state: 'pending' });
     const t = thresholds().find(x => x.key === r.dept + '_mb') || { pct: 0.4, kwh: 10000 };
     const diff = main.kwh ? (main.kwh - bk.kwh) / main.kwh * 100 : 0, gap = Math.abs(main.kwh - bk.kwh);
-    const raise = Math.abs(diff) > t.pct && gap >= t.kwh;
+    const raise = Math.abs(diff) > t.pct && (t.kwh === undefined || gap >= t.kwh);
     const all = Storage.get('mb_manual_' + m) || {};
     all[r.pair] = { dept: r.dept, node: r.node, name: r.name, diff, gap, raise };
     Storage.set('mb_manual_' + m, all);
@@ -300,21 +390,21 @@ const SetupData = (() => {
   function uploads(m) {
     const us = units();
     const extra = (Storage.get('bill_up') || []).filter(x => x.m === m);
-    const oct = m === '2026-10';
+    const oct = m === DataService.OPEN_MONTH;
     return us.map((u, i) => {
       const cyc = cycleOf(u);
       const [y, mo] = m.split('-').map(Number);
       const last = new Date(y, mo, 0).getDate();
       const start = cyc === 'R1' ? m + '-01' : (mo === 1 ? (y - 1) + '-12' : y + '-' + pad(mo - 1, 2)) + '-20';
       const end = cyc === 'R1' ? m + '-' + last : m + '-19';
-      const added = extra.find(x => x.unit === u.ab);
+      const added = extra.findLast(x => x.unit === u.ab);
       const done = added || !oct || i % 3 === 0;
-      const rows = Math.round(u.cust * (1 + _u('gr' + u.ab + m) * 0.01));
-      const unmatched = Math.round(rows * (0.0005 + _u('um' + u.ab + m) * 0.004));
+      const rows = added?.rows ?? Math.round(u.cust * (1 + _u('gr' + u.ab + m) * 0.01));
+      const unmatched = added?.unmatched ?? Math.round(rows * (0.0005 + _u('um' + u.ab + m) * 0.004));
       const day = 3 + Math.floor(_u('ud' + u.ab + m) * 10);
       const nm = mo === 12 ? (y + 1) + '-01' : y + '-' + pad(mo + 1, 2);
-      return { unit: u, ab: u.ab, cycle: cyc, start, end, done: !!done,
-        file: done ? 'Consumption_' + u.ab + '_' + m.replace('-', '') + '.xlsx' : null,
+      return { unit: u, ab: u.ab, cycle: cyc, start: added?.start || start, end: added?.end || end, done: !!done,
+        file: added?.file || (done ? 'Consumption_' + u.ab + '_' + m.replace('-', '') + '.xlsx' : null),
         rows: done ? rows : null, kwh: done ? rows * (95 + _u('kw' + u.ab) * 160) : null, unmatched: done ? unmatched : null,
         at: added ? added.at : (done ? nm + '-' + pad(day, 2) + ' ' + pad(8 + Math.floor(_u('uh' + u.ab + m) * 9), 2) + ':' + pad(Math.floor(_u('um2' + u.ab) * 60), 2) : null),
         by: added ? added.by : (done ? 'Sophea · EDC‑ICT' : null) };
@@ -366,14 +456,14 @@ const SetupData = (() => {
     const genMiss = g[0].nodata;
     const r = TrnData.readings(m);
     const trnManual = r.reduce((s, x) => s + x.manualIn, 0);
-    const trnMiss = r.reduce((s, x) => s + (x.offline - x.manualIn), 0) + (m === '2026-10' ? 2 : 0);
+    const trnMiss = r.reduce((s, x) => s + (x.offline - x.manualIn), 0) + (m === DataService.OPEN_MONTH ? 2 : 0);
     const d = DstData.month(m);
     const pilot = d.cabins.filter(c => c.hasMeter);
     const cnt = st => pilot.filter(c => c.status === st).length;
     const mk = (tot, manual, est, miss) => ({ total: tot, manual, est, miss, measured: tot - manual - est - miss });
     return {
       gen: mk(324, genManual, genEst, genMiss),
-      trn: mk(r.reduce((s, x) => s + x.meters, 0), trnManual, m === '2026-10' ? 3 : 1, trnMiss),
+      trn: mk(r.reduce((s, x) => s + x.meters, 0), trnManual, m === DataService.OPEN_MONTH ? 3 : 1, trnMiss),
       dst: mk(pilot.length, cnt('manual'), 0, cnt('missing')),
     };
   }
@@ -382,20 +472,19 @@ const SetupData = (() => {
   /* ── 10. Users and roles ─────────────────────────────
      Users sign in with OMMD (ELMS does not rebuild user management);
      this sets what each role can do in Loss Management. Sample users. */
-  const PERMS = ['view', 'enter', 'confirm', 'thresh'];
+  const PERMS = ['view', 'enter', 'thresh'];
   const ROLE_BASE = [
-    { role: 'role_gen',  dept: 'gen', view: true, enter: true,  confirm: true,  thresh: true,  menus: ['gen', 'meter', 'bal'] },
-    { role: 'role_trn',  dept: 'trn', view: true, enter: true,  confirm: true,  thresh: true,  menus: ['trn', 'meter', 'bal'] },
-    { role: 'role_dst',  dept: 'dst', view: true, enter: true,  confirm: true,  thresh: true,  menus: ['dst', 'meter', 'bill', 'bal'] },
-    { role: 'role_prov', dept: 'dst', view: true, enter: false, confirm: false, thresh: false, menus: ['dst'], own: true, pages: ['/dst/alerts', '/dst/province'] },
-    { role: 'role_loss', dept: '',    view: true, enter: false, confirm: false, thresh: false, menus: ['trn', 'meter', 'bal'], setupPages: ['/setup/thresholds'] },
-    { role: 'role_mgmt', dept: '',    view: true, enter: false, confirm: false, thresh: false, menus: ['bal'] },
-    { role: 'role_ict',  dept: '',    view: true, enter: true,  confirm: false, thresh: true,  menus: ['setup', 'meter', 'bill'] },
+    { role: 'role_gen',  dept: 'gen', view: true, enter: true, thresh: true,  menus: ['gen', 'meter', 'bal'] },
+    { role: 'role_trn',  dept: 'trn', view: true, enter: true, thresh: true,  menus: ['trn', 'meter', 'bal'] },
+    { role: 'role_dst',  dept: 'dst', view: true, enter: true, thresh: true,  menus: ['dst', 'meter', 'bill', 'bal'] },
+    { role: 'role_prov', dept: 'dst', view: true, enter: false, thresh: false, menus: ['dst'], own: true, pages: ['/dst/alerts', '/dst/province'] },
+    { role: 'role_loss', dept: '',    view: true, enter: false, thresh: false, menus: ['trn', 'meter', 'bal'], setupPages: ['/setup/thresholds'] },
+    { role: 'role_mgmt', dept: '',    view: true, enter: false, thresh: false, menus: ['bal'] },
+    { role: 'role_ict',  dept: '',    view: true, enter: true, thresh: true,  menus: ['setup', 'meter', 'bill'] },
   ];
   /* Where each right applies, by role and menu. View follows ROLE_BASE.menus. */
   const RIGHTS = {
     enter:   { role_gen: ['gen', 'meter'], role_trn: ['trn', 'meter'], role_dst: ['dst', 'meter', 'bill'], role_prov: ['dst'], role_loss: ['dst'], role_mgmt: [], role_ict: ['setup', 'meter', 'bill'] },
-    confirm: { role_gen: ['gen', 'bal'], role_trn: ['trn', 'bal'], role_dst: ['dst', 'bal'], role_prov: [], role_loss: [], role_mgmt: ['bal'], role_ict: [] },
     thresh:  { role_gen: ['gen'], role_trn: ['trn'], role_dst: ['dst'], role_prov: [], role_loss: ['gen', 'trn', 'dst'], role_mgmt: [], role_ict: ['gen', 'trn', 'dst'] },
   };
   function roles() {
@@ -405,7 +494,7 @@ const SetupData = (() => {
   function setPerm(role, perm, on) {
     const ed = Storage.get('setup_roles') || {};
     ed[role] = Object.assign({}, ed[role], { [perm]: on });
-    if (perm === 'view' && !on) Object.assign(ed[role], { enter: false, confirm: false, thresh: false });
+    if (perm === 'view' && !on) Object.assign(ed[role], { enter: false, thresh: false });
     if (perm !== 'view' && on) ed[role].view = true;
     Storage.set('setup_roles', ed);
   }
@@ -509,6 +598,6 @@ const SetupData = (() => {
   function addHistImport(x) { const l = histImports(); l.push(x); Storage.set('hist_imports', l); }
 
   return { PERMS, RIGHTS, roles, setPerm, users, addUser, setUser, links, addLink, linkChanges, points, editPoint, meterLog, thresholds, saveThreshold, audit,
-    MANUAL_WAIT, hesStatus, manualRows, saveManual, manualCheck, manualChecks, manualWaiting, readingCalendar, units, cycleOf, uploads, addUpload, customers, setLink, dataStatus,
+    MANUAL_WAIT, hesStatus, monthEnd, manualRows, recordedReadingPeriod, recordedMeterEnergy, saveManual, manualCheck, manualChecks, manualWaiting, readingCalendar, units, cycleOf, uploads, addUpload, customers, setLink, dataStatus,
     checkRows, saveCheck, plans, setPlan, genPlan, histImports, addHistImport };
 })();

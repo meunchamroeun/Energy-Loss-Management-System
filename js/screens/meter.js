@@ -12,21 +12,21 @@ i18n.add({
   hes_conn:      { en: 'Connected to HES',              km: 'ភ្ជាប់ HES' },
   hes_off:       { en: 'Offline (no network)',          km: 'Offline (គ្មានបណ្តាញ)' },
   hes_nodata:    { en: 'Connected, no data this month', km: 'ភ្ជាប់ តែគ្មានទិន្នន័យខែនេះ' },
-  hes_silent:    { en: 'Meters on HES that sent no data', km: 'នាឡិកាស្ទង់ក្នុង HES ដែលមិនបានផ្ញើទិន្នន័យ' },
+  hes_silent:    { en: 'Meters on HES that sent no data', km: 'នាឡិកាស្ទង់ក្នុង HES ដែលមិនបានបញ្ជូនទិន្នន័យ' },
   hes_last:      { en: 'Last data',                     km: 'ទិន្នន័យចុងក្រោយ' },
   hes_days:      { en: 'Days',                          km: 'ថ្ងៃ' },
   hes_by_dept:   { en: 'Connection by department',      km: 'ការភ្ជាប់តាមនាយកដ្ឋាន' },
   mn_prev:       { en: 'Previous reading',              km: 'អំណានមុន' },
   mn_cur:        { en: 'Reading at month end',          km: 'អំណានចុងខែ' },
-  mn_when:       { en: 'Read at',                       km: 'ពេលស្រង់' },
+  mn_when:       { en: 'Reading date',                  km: 'ថ្ងៃស្រង់' },
   mn_by:         { en: 'Entered by',                    km: 'បញ្ចូលដោយ' },
   mn_energy:     { en: 'Energy (kWh)',                  km: 'ថាមពល (kWh)' },
   mn_enter:      { en: 'Enter reading',                 km: 'បញ្ចូលអំណាន' },
-  mn_fix:        { en: 'Edit reading',                  km: 'កែអំណាន' },
+  mn_fix:        { en: 'Edit reading',                  km: 'កែប្រែអំណាន' },
   mn_new:        { en: 'Enter readings',                km: 'បញ្ចូលអំណាន' },
   mn_import:     { en: 'Import file',                   km: 'នាំចូលឯកសារ' },
   mn_imp_file:   { en: 'Excel / CSV of readings, or a file exported from the meter (CSV / DLMS)', km: 'Excel / CSV នៃអំណាន ឬឯកសារនាំចេញពីនាឡិកាស្ទង់ (CSV / DLMS)' },
-  mn_imp_intro:  { en: 'Columns: location, meter, reading at month end 24:00, read at, read by. The file is checked against the offline meter list before import.', km: 'ជួរឈរ៖ ទីតាំង នាឡិកាស្ទង់ អំណានចុងខែ ២៤:០០ ពេលស្រង់ អ្នកស្រង់។ ឯកសារត្រូវពិនិត្យធៀបនឹងបញ្ជីនាឡិកាស្ទង់ Offline មុននាំចូល។' },
+  mn_imp_intro:  { en: 'Columns: location, meter, reading at month end 24:00, reading date, read by. The file is checked against the offline meter list before import.', km: 'ជួរឈរ៖ ទីតាំង នាឡិកាស្ទង់ អំណានចុងខែ ២៤:០០ ថ្ងៃស្រង់ អ្នកស្រង់។ ឯកសារត្រូវពិនិត្យធៀបនឹងបញ្ជីនាឡិកាស្ទង់ Offline មុននាំចូល។' },
   mn_src_import: { en: 'Manual import',                 km: 'នាំចូលដោយដៃ' },
   mn_entered_by: { en: 'Entered by {{who}} · {{at}}',   km: 'បញ្ចូលដោយ {{who}} · {{at}}' },
   mn_reader:     { en: 'Read by (staff)',               km: 'ស្រង់ដោយ (បុគ្គលិក)' },
@@ -72,11 +72,11 @@ i18n.add({
   ds_title:      { en: 'Data status by department',     km: 'ស្ថានភាពទិន្នន័យតាមនាយកដ្ឋាន' },
   ds_complete:   { en: 'Complete',                      km: 'ភាពពេញលេញ' },
   ds_rule:       { en: 'A blank is never shown as 0. Values that are missing or partial are left out of rankings, and every loss figure shows its coverage.', km: 'តម្លៃទទេ មិនបង្ហាញជា 0 ទេ។ តម្លៃបាត់ ឬមិនពេញ មិនចូលក្នុងចំណាត់ថ្នាក់ ហើយតួលេខ Loss នីមួយៗបង្ហាញភាពគ្របដណ្តប់។' },
-  ds_trend:      { en: 'Measured share by month (%)',   km: 'ចំណែកវាស់ដោយនាឡិកាស្ទង់ តាមខែ (%)' },
+  ds_trend:      { en: 'HES data share by month (%)',   km: 'ចំណែកទិន្នន័យពី HES តាមខែ (%)' },
 });
 
 i18n.add({
-  mv_l12:        { en: 'Levels 1–2 (plants, GS)',       km: 'កម្រិត ១–២ (រោងចក្រ GS)' },
+  mv_l12:        { en: 'Plants and GS',                 km: 'រោងចក្រ និង GS' },
   mv_chk:        { en: 'EDC CHECK (cabins)',            km: 'EDC CHECK (កាប៊ីន)' },
   ck_title:      { en: 'EDC CHECK meters not on HES',   km: 'នាឡិកាស្ទង់ EDC CHECK មិនទាន់ភ្ជាប់ HES' },
   ck_sub:        { en: 'Read by hand or with a Handheld at month end 24:00 · energy = (reading − previous) × multiplier', km: 'ស្រង់ដោយដៃ ឬ Handheld នៅចុងខែ ២៤:០០ · ថាមពល = (អំណាន − អំណានមុន) × មេគុណ' },
@@ -95,19 +95,90 @@ i18n.add({
 
 const MeterScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
-  let _dept = 'all', _wait = false, _mv = 'l12';
+  let _dept = 'all', _wait = false, _mv = 'l12', _deptSet = false, _manualMonth = '';
+  const recordDetails = [];
+  let detailEvents;
 
   function mount(params, path) {
     const $c = document.getElementById('content');
     const page = { '/meter/hes': _hes, '/meter/manual': _manual, '/meter/upload': _upload, '/meter/status': _status }[path] || _hes;
+    recordDetails.length = 0;
     const body = page();
     $c.innerHTML = UI.pageHeader({
       title: UI.titleFor(path),
       sub: i18n.t('md_sub'), tabs: Sidebar.groupItems('meter'), active: path, actions: body.actions || '',
+      month: path !== '/meter/manual' || _mv !== 'l12',
     }) + body.html;
     UI.bindPage($c);
     ElmsPager.bind($c);
+    detailEvents?.abort();
+    detailEvents = new AbortController();
+    $c.addEventListener('click', e => {
+      const button = e.target.closest('[data-meter-detail]');
+      const row = e.target.closest('tr[data-meter-row]');
+      if (button) recordDetails[button.dataset.meterDetail](button);
+      else if (row && !e.target.closest('a, button, input, select, label')) {
+        const trigger = row.querySelector('[data-meter-detail]');
+        recordDetails[trigger.dataset.meterDetail](trigger);
+      }
+    }, { signal: detailEvents.signal });
     if (body.bind) body.bind($c);
+  }
+  function detailButton(label, show, accessibleLabel = '') {
+    const index = recordDetails.push(show) - 1;
+    return `<button type="button" class="meter-detail-link" data-meter-detail="${index}"${accessibleLabel ? ` aria-label="${UI.esc(accessibleLabel)}"` : ''}>${label}</button>`;
+  }
+  function detailRow(cells, column, show, cls = '') {
+    cells[column] = detailButton(cells[column], show);
+    return { cls, attrs: 'data-meter-row', cells };
+  }
+  const locationLabel = () => L('ទីតាំង', 'Location');
+  const totalLabel = () => L('សរុប', 'Total');
+  const meterCountLabel = () => L('នាឡិកាស្ទង់', 'Meters');
+  const fileLabel = () => L('ឯកសារ', 'File');
+  const readingStatus = r => r.waiting ? 'missing' : 'manual';
+  function detailModal(title, month, fields, trigger, { subtitle = '', badge = '', sections = [] } = {}) {
+    UI.detailModal({
+      id: UI.esc(title),
+      sub: UI.esc([subtitle, UI.monthLabel(month)].filter(Boolean).join(' · ')),
+      badge, fields, sections, trigger,
+    }).classList.add('meter-detail-modal');
+  }
+  function hesGroupDetail(m, g, trigger) {
+    detailModal(UI.deptLabel(g.dept), m, [
+      [totalLabel(), UI.num(g.total)], [i18n.t('hes_conn'), UI.num(g.hes)], [i18n.t('hes_off'), UI.num(g.total - g.hes)],
+      [i18n.t('hes_nodata'), UI.num(g.nodata)], [L('ភាគរយភ្ជាប់ HES', 'HES connection rate'), UI.num(g.hes / g.total * 100, 1) + '%'],
+    ], trigger, { subtitle: L(...g.label) });
+  }
+  function silentDetail(m, p, trigger) {
+    detailModal(p.meter, m, [
+      [i18n.t('department'), UI.deptLabel(p.dept)], [locationLabel(), p.node], [i18n.t('mp_point'), p.point],
+      [i18n.t('hes_last'), p.last], [i18n.t('hes_days'), UI.num(p.days)],
+    ], trigger, { badge: UI.status(p.days > 3 ? 'missing' : 'partial') });
+  }
+  function stationDetail(m, r, trigger) {
+    detailModal(r.code, m, [
+      [meterCountLabel(), UI.num(r.meters)], [i18n.t('hes_conn'), UI.num(r.hes)], [i18n.t('hes_off'), UI.num(r.offline)],
+      [L('អំណាន Offline បានបញ្ចូល', 'Offline readings entered'), UI.num(r.manualIn)], [i18n.t('mn_waiting'), UI.num(r.offline - r.manualIn)],
+    ], trigger, { subtitle: UI.deptLabel('trn') });
+  }
+  function summaryDetail(key, m, trigger) {
+    const separator = key.indexOf(':');
+    const type = key.slice(0, separator);
+    const id = key.slice(separator + 1);
+    if (type === 'reading') {
+      const record = SetupData.manualRows(m).find(x => x.key === id);
+      if (record) readingDetail(m, record, [record], trigger);
+    } else if (type === 'dept') {
+      const group = SetupData.hesStatus(m).groups.find(x => x.dept === id);
+      if (group) hesGroupDetail(m, group, trigger);
+    } else if (type === 'silent') {
+      const meter = SetupData.hesStatus(m).silent.find(x => String(x.id) === id);
+      if (meter) silentDetail(m, meter, trigger);
+    } else if (type === 'gs') {
+      const station = TrnData.readings(m).find(x => x.code === id);
+      if (station) stationDetail(m, station, trigger);
+    }
   }
   const bar = p => `<div class="mini-bar"><div style="width:${Math.max(0, Math.min(100, p))}%"></div></div> ${UI.num(p, 0)}%`;
   const deptSel = v => `<select class="filter-select" id="m-dept"><option value="all">${i18n.t('all_depts')}</option>${['gen', 'trn', 'dst'].map(d => `<option value="${d}" ${v === d ? 'selected' : ''}>${UI.deptLabel(d)}</option>`).join('')}</select>`;
@@ -117,7 +188,7 @@ const MeterScreen = (() => {
     const m = DataService.getMonth();
     const H = SetupData.hesStatus(m);
     const tot = H.groups.reduce((s, g) => s + g.total, 0), hes = H.groups.reduce((s, g) => s + g.hes, 0), nod = H.groups.reduce((s, g) => s + g.nodata, 0);
-    const rows = H.groups.map(g => [UI.deptChip(g.dept) + `<div class="sub-date">${L(g.label[0], g.label[1])}</div>`, UI.num(g.total), UI.num(g.hes), UI.num(g.total - g.hes), g.nodata ? `<span class="badge badge-warning">${g.nodata}</span>` : '0', bar(g.hes / g.total * 100)]);
+    const rows = H.groups.map(g => detailRow([UI.deptChip(g.dept) + `<span class="sub-date meter-detail-sub">${L(...g.label)}</span>`, UI.num(g.total), UI.num(g.hes), UI.num(g.total - g.hes), g.nodata ? `<span class="badge badge-warning">${g.nodata}</span>` : '0', bar(g.hes / g.total * 100)], 0, trigger => hesGroupDetail(m, g, trigger)));
     return {
       html: `<div class="kpi-grid">
           ${UI.kpi({ label: L('នាឡិកាស្ទង់', 'Meters'), value: UI.num(tot), sub: L('រោងចក្រ GS និង EDC CHECK សាកល្បង', 'plants, GS and EDC CHECK pilot') })}
@@ -130,15 +201,18 @@ const MeterScreen = (() => {
             body: UI.table([{ label: i18n.t('department') }, { label: L('សរុប', 'Total'), align: 'r' }, { label: 'HES', align: 'r' }, { label: 'Offline', align: 'r' }, { label: L('គ្មានទិន្នន័យ', 'No data'), align: 'r' }, { label: i18n.t('hes_conn') }], rows) })}
           ${UI.card({ title: L('HES ធៀប Offline', 'HES and offline'), body: '<div id="hes-chart"></div>' })}
         </div>` +
-        UI.card({ title: i18n.t('hes_silent') + ' · ' + UI.monthLabel(m), sub: L('រាយបញ្ជីពេលនាឡិកាស្ទង់មិនផ្ញើ Load Profile លើសពី ១ ថ្ងៃ', 'Listed when a meter sends no load profile for more than 1 day'),
+        UI.card({ title: i18n.t('hes_silent') + ' · ' + UI.monthLabel(m), sub: L('រាយបញ្ជីពេលនាឡិកាស្ទង់មិនបញ្ជូន Load Profile លើសពី ១ ថ្ងៃ', 'Listed when a meter sends no load profile for more than 1 day'),
           body: UI.table([{ label: i18n.t('department') }, { label: L('ទីតាំង', 'Location') }, { label: i18n.t('mp_point') }, { label: i18n.t('mp_meter') }, { label: i18n.t('hes_last') }, { label: i18n.t('hes_days'), align: 'r' }, { label: i18n.t('status') }],
-            H.silent.map(p => [UI.deptChip(p.dept), `<strong>${UI.esc(p.node)}</strong>`, p.point, `<span class="muted-sm">${UI.esc(p.meter)}</span>`, p.last, p.days, UI.status(p.days > 3 ? 'missing' : 'partial')]),
+            H.silent.map(p => detailRow([UI.deptChip(p.dept), `<strong>${UI.esc(p.node)}</strong>`, UI.esc(p.point), UI.esc(p.meter), p.last, p.days, UI.status(p.days > 3 ? 'missing' : 'partial')], 3, trigger => silentDetail(m, p, trigger))),
             { empty: L('នាឡិកាស្ទង់ទាំងអស់ផ្ញើទិន្នន័យ', 'All meters sent data') }) }),
       bind($c) {
         Chart.bar($c.querySelector('#hes-chart'), [
           { label: 'HES', color: 'var(--c-chart-1)', data: H.groups.map(g => g.hes) },
           { label: 'Offline', color: 'var(--c-chart-4)', data: H.groups.map(g => g.total - g.hes) },
-        ], H.groups.map(g => UI.deptLabel(g.dept)), { stacked: true, height: 220 });
+        ], H.groups.map(g => UI.deptLabel(g.dept)), {
+          stacked: true, height: 220,
+          onDetail: ({ index }, trigger) => hesGroupDetail(m, H.groups[index], trigger),
+        });
       },
     };
   }
@@ -149,113 +223,197 @@ const MeterScreen = (() => {
   const bindMv = $c => $c.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { _mv = b.dataset.mv; Router.reload(); });
   /* departments whose offline readings this user may enter (enter:gen / enter:trn, admin) */
   const entryDepts = () => ['gen', 'trn'].filter(d => Access.can('enter', d));
+  /* a reading shown with the meter's own reading digits and decimals (e.g. 00000000.00) when the meter sets them */
+  const rd = (r, v) => { if (v === null || v === undefined || isNaN(v)) return '—'; if (!r || !r.digits) return UI.num(v, 2); const [ip, fp = ''] = (+v).toFixed(r.dec || 0).split('.'); return ip.padStart(r.digits, '0') + (r.dec ? '.' + fp : ''); };
+  function readingDetail(m, r, records, trigger) {
+    const registers = UI.table([
+      { label: L('កូដអំណាន', 'Reading code') }, { label: i18n.t('mn_prev') }, { label: i18n.t('mn_cur') + ' 24:00' },
+      { label: i18n.t('mp_mult') }, { label: i18n.t('mn_energy') }, { label: i18n.t('status') },
+    ], records.map(x => [
+      UI.esc(x.reg ? x.reg + ' (' + x.unit + ')' : 'kWh'),
+      rd(x, x.prev) + `<div class="sub-date">${UI.esc(x.prevDate || '—')}</div>`,
+      rd(x, x.cur) + `<div class="sub-date">${UI.esc(x.curDate || '—')}</div>`,
+      '×' + UI.num(x.mult), x.kwh == null ? UI.noData() : UI.num(x.kwh), UI.status(readingStatus(x)),
+    ]));
+    const sections = [{ title: i18n.t('mn_cur'), html: registers }];
+    const saved = records.filter(x => !x.waiting);
+    if (saved.length) sections.push({ title: i18n.t('mn_by'), html: UI.table([
+      { label: L('កូដអំណាន', 'Reading code') }, { label: i18n.t('mn_reader') }, { label: i18n.t('mn_by') },
+      { label: i18n.t('ck_how') }, { label: fileLabel() },
+    ], saved.map(x => [
+      UI.esc(x.reg || 'kWh'), UI.esc(x.reader || '—'), UI.esc([x.by, x.at].filter(Boolean).join(' · ') || '—'),
+      x.src === 'import' ? i18n.t('mn_src_import') : i18n.t('ck_hand'), UI.esc(x.file || '—'),
+    ])) });
+    detailModal(r.name, m, [
+      [i18n.t('department'), UI.deptLabel(r.dept)], [locationLabel(), r.node], [i18n.t('mp_point'), r.point],
+    ], trigger, { badge: UI.status(records.some(x => x.waiting) ? 'missing' : 'manual'), sections });
+  }
+  /* reading time: the current date and time by default (local time) */
+  const _nowLocal = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+  /* reading date: today by default (date only) */
+  const _today = () => _nowLocal().slice(0, 10);
+  /* the current month (today), when it is in the month list; else the month shown */
+  const _curMonth = m => { const c = _today().slice(0, 7); return DataService.MONTHS.includes(c) ? c : m; };
   const srcLine = r => r.waiting ? '' : `<div class="sub-date">${r.src === 'import' ? i18n.t('mn_src_import') + ' · ' : ''}${i18n.t('mn_entered_by', { who: UI.esc(r.by || '—'), at: r.at || '—' })}</div>`;
 
   function _manualL12() {
-    const m = DataService.getMonth();
-    const all = SetupData.manualRows(m);
+    const m = _manualMonth || DataService.getMonth();
+    const raw = SetupData.manualRows(m);
+    /* a Generation meter is one row (its reading codes are entered together in the form): location = serial · line · Main/Backup; readings and energy are not shown here */
+    const all = raw.filter(r => !r.gm || raw.find(y => y.gm && y.gm.id === r.gm.id) === r).map(r => r.gm ? Object.assign({}, r, {
+      point: [r.name, r.gm.line, r.gm.point ? GenMeter.pointName(r.gm.point, '') : '', r.role].filter(Boolean).join(' · '), waiting: raw.some(y => y.gm && y.gm.id === r.gm.id && y.waiting), hideVals: true }) : r);
+    /* a user who enters readings for one department only (e.g. Generation) starts on that department */
+    if (!_deptSet) { const ed = entryDepts(); if (ed.length === 1) _dept = ed[0]; _deptSet = true; }
     const list = all.filter(r => (_dept === 'all' || r.dept === _dept) && (!_wait || r.waiting));
+    const noVals = list.length > 0 && list.every(r => r.hideVals);
     const shown = ElmsPager.slice('mn', list);
     const wait = all.filter(r => r.waiting).length;
     const ED = entryDepts();
-    const rows = shown.map(r => ({ cls: r.waiting ? 'row-hl' : '', cells: [UI.deptChip(r.dept), `<strong>${UI.esc(r.node)}</strong>`, UI.esc(r.point), `${UI.num(r.prev, 2)}<div class="sub-date">${r.prevDate}</div>`,
-      r.cur === null ? UI.noData() : `${UI.num(r.cur, 2)}<div class="sub-date">${r.curDate}</div>`, `<span class="nw">×${UI.num(r.mult)}</span>`, r.kwh === null ? UI.noData() : UI.num(r.kwh),
+    const rows = shown.map(r => detailRow([UI.deptChip(r.dept), `<strong>${UI.esc(r.node)}</strong>`, UI.esc(r.point), r.hideVals ? '' : `${rd(r, r.prev)}<div class="sub-date">${r.prevDate}</div>`,
+      r.hideVals ? '' : r.cur === null ? UI.noData() : `${rd(r, r.cur)}<div class="sub-date">${r.curDate}</div>`, `<span class="nw">×${UI.num(r.mult)}</span>`, r.hideVals ? '' : r.kwh === null ? UI.noData() : UI.num(r.kwh),
       UI.status(r.waiting ? 'missing' : 'manual') + srcLine(r),
-      `<button class="btn ${r.waiting ? 'btn-primary' : 'btn-ghost'} btn-sm nw" data-mn="${r.key}" data-need="enter:${r.dept}">${r.waiting ? i18n.t('mn_enter') : i18n.t('mn_fix')}</button>`] }));
+      `<button class="btn ${r.waiting ? 'btn-primary' : 'btn-ghost'} btn-sm nw" data-mn="${UI.esc(r.key)}" data-need="enter:${r.dept}">${r.waiting ? i18n.t('mn_enter') : i18n.t('mn_fix')}</button>`], 2,
+      trigger => readingDetail(m, r, r.gm ? raw.filter(x => x.gm?.id === r.gm.id) : [r], trigger), r.waiting ? 'row-hl' : ''));
     const tools = ED.length ? `<div class="mn-tools"><button class="btn btn-primary btn-sm" id="mn-new">${UI.icon('plus')} ${i18n.t('mn_new')}</button>
         <button class="btn btn-ghost btn-sm" id="mn-imp">${UI.icon('upload')} ${i18n.t('mn_import')}</button></div>` : '';
     return {
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: L('នាឡិកាស្ទង់ Offline', 'Offline meters'), value: all.length, sub: L('ផលិតកម្ម និងបញ្ជូន · កម្រិត ១–២', 'Generation and Transmission · levels 1–2') })}
+          ${UI.kpi({ label: L('នាឡិកាស្ទង់ Offline', 'Offline meters'), value: all.length, sub: L('ផលិតកម្ម និងបញ្ជូន', 'Generation and Transmission') })}
           ${UI.kpi({ label: L('បានបញ្ចូល', 'Entered'), value: all.length - wait, sub: UI.monthLabel(m) })}
           ${UI.kpi({ label: L('កំពុងរង់ចាំ', 'Waiting'), value: wait, sub: wait ? L('ខែមិនទាន់គណនាបានពេញ', 'the month cannot be completed yet') : L('អំណានគ្រប់', 'all readings in'), tone: wait ? 'warn' : '' })}
           ${UI.kpi({ label: L('ពេលស្រង់', 'Reading time'), value: '24:00', sub: L('ចុងខែ · ថ្ងៃស្រង់លេខ ២ ថ្ងៃ', 'month end · 2 reading days') })}
         </div>` +
         `<div class="filter-bar"><div class="filter-controls">${mvSeg()}${deptSel(_dept)}
+          ${UI.monthYearPicker({ id: 'mn-month', value: m })}
           <label class="chk-inline"><input type="checkbox" id="mn-wait" ${_wait ? 'checked' : ''}> ${i18n.t('mn_waiting')}</label></div></div>` +
         UI.card({ title: i18n.t('pg_meter_manual') + ' · ' + UI.monthLabel(m), sub: i18n.t('mn_rule'), right: tools,
-          body: UI.table([{ label: i18n.t('department') }, { label: L('ទីតាំង', 'Location') }, { label: i18n.t('mp_point') }, { label: i18n.t('mn_prev'), align: 'r' }, { label: i18n.t('mn_cur'), align: 'r' },
-            { label: i18n.t('mp_mult'), align: 'r' }, { label: i18n.t('mn_energy'), align: 'r' }, { label: i18n.t('status') }, { label: '' }], rows) + ElmsPager.foot('mn', shown.length, list.length) }),
+          body: UI.table([{ label: i18n.t('department') }, { label: L('ទីតាំង', 'Location') }, { label: i18n.t('mp_point') }, { label: i18n.t('mn_prev'), align: 'r', drop: noVals }, { label: i18n.t('mn_cur'), align: 'r', drop: noVals },
+            { label: i18n.t('mp_mult'), align: 'r' }, { label: i18n.t('mn_energy'), align: 'r', drop: noVals }, { label: i18n.t('status') }, { label: '' }].filter(c => !c.drop),
+            noVals ? rows.map(x => ({ cls: x.cls, cells: x.cells.filter((_, i) => ![3, 4, 6].includes(i)) })) : rows) + ElmsPager.foot('mn', shown.length, list.length) }),
       bind($c) {
         bindMv($c);
+        UI.bindMonthYearPicker($c);
+        $c.querySelector('#mn-month').onchange = e => { _manualMonth = e.target.value; ElmsPager.reset('mn'); Router.reload(); };
         $c.querySelector('#m-dept').onchange = e => { _dept = e.target.value; ElmsPager.reset('mn'); Router.reload(); };
         $c.querySelector('#mn-wait').onchange = e => { _wait = e.target.checked; ElmsPager.reset('mn'); Router.reload(); };
         $c.querySelectorAll('[data-mn]').forEach(b => b.onclick = () => _entryForm(m, b.dataset.mn));
         const nb = $c.querySelector('#mn-new'); if (nb) nb.onclick = () => _entryForm(m, null);
-        const ib = $c.querySelector('#mn-imp'); if (ib) ib.onclick = () => _importFile(m);
+        const ib = $c.querySelector('#mn-imp'); if (ib) ib.onclick = _importFile;
       },
     };
   }
 
-  /* Enter readings: department → location (searchable) → meter; previous reading filled in;
-     energy = (reading − previous) × multiplier shown live; Main/Backup check on Save */
+  /* Enter readings, one meter at a time, without leaving the form:
+     type the reading → Enter saves it and opens the next meter (cursor stays in the reading box);
+     Shift+Enter goes back, Alt+↓ jumps to the next meter not entered yet.
+     Previous reading and multiplier are filled in; energy and the Main/Backup gap show while typing.
+     The Main/Backup results of every meter saved are shown together when the form is closed. */
   function _entryForm(m, key) {
-    const all = SetupData.manualRows(m);
+    let all = SetupData.manualRows(m);
     const ED = entryDepts();
     if (!ED.length) return;
     let r = key ? all.find(x => x.key === key) : (all.find(x => x.waiting && ED.includes(x.dept) && (_dept === 'all' || x.dept === _dept)) || all.find(x => ED.includes(x.dept)));
     if (!r || !ED.includes(r.dept)) return;
-    const end = m + '-' + String(new Date(+m.slice(0, 4), +m.slice(5), 0).getDate()).padStart(2, '0');
+    const end = SetupData.monthEnd(m);
     const me = (AuthService.getUser() || {}).name || '';
+    const done = [];   /* keys saved while the form was open */
     const bd = document.createElement('div');
     bd.className = 'modal-backdrop';
     const nodes = d => [...new Set(all.filter(x => x.dept === d).map(x => x.node))];
     const optsNode = d => nodes(d).map(n => { const w = all.filter(x => x.dept === d && x.node === n && x.waiting).length; return `<option value="${UI.esc(n)}">${UI.esc(n)}${w ? ' · ' + i18n.t('st_missing') + ' ' + w : ''}</option>`; }).join('');
-    const optsMeter = (d, n) => all.filter(x => x.dept === d && x.node === n).map(x => `<option value="${x.key}">${UI.esc(x.point)}${x.waiting ? ' · ' + i18n.t('st_missing') : ''}</option>`).join('');
+    /* a Generation meter has one line per reading code (kWh, kVar): the form enters them all at once, one meter per step */
+    const grp = x => x.gm ? all.filter(y => y.gm && y.gm.id === x.gm.id) : [x];
+    const isRep = x => !x.gm || grp(x)[0].key === x.key;
+    const gWait = x => grp(x).some(y => y.waiting);
+    const gLabel = x => x.gm ? UI.esc(x.name + ' · ' + GenMeter.pointName(GenMeter.ptKey(x.gm)) + ' · ' + x.role + ' · ' + grp(x).map(y => y.reg).join(', ')) : UI.esc(x.point);
+    const optsMeter = (d, n) => all.filter(x => x.dept === d && x.node === n && isRep(x)).map(x => `<option value="${x.key}">${gLabel(x)}${gWait(x) ? ' · ' + i18n.t('st_missing') : ''}</option>`).join('');
     bd.innerHTML = `<div class="modal mn-modal">
-      <div class="modal-header"><div class="modal-title">${i18n.t('mn_new')} · ${UI.monthLabel(m)}</div></div>
-      <div class="modal-body"><p class="form-intro">${i18n.t('mn_rule')}</p>
+      <div class="modal-header"><div class="modal-title">${i18n.t('mn_new')} · ${UI.monthLabel(m)} <span id="mf-dept-chip"></span></div><span class="badge badge-neutral" id="mf-pos"></span></div>
+      <div class="modal-body">
+        <input type="hidden" id="mf-dept">
         <div class="form-row">
-          <div class="form-group"><label class="form-label">${i18n.t('department')}</label><select class="form-input" id="mf-dept">${ED.map(d => `<option value="${d}">${UI.deptLabel(d)}</option>`).join('')}</select></div>
           <div class="form-group"><label class="form-label">${L('ទីតាំង (GS / រោងចក្រ)', 'Location (GS / plant)')}</label><select class="form-input" id="mf-node" data-ss-always></select></div>
+          <div class="form-group"><label class="form-label">${i18n.t('mp_meter')}</label><select class="form-input" id="mf-key"></select></div>
         </div>
-        <div class="form-group"><label class="form-label">${i18n.t('mp_meter')}</label><select class="form-input" id="mf-key"></select></div>
-        <div class="form-group"><label class="form-label">${i18n.t('mn_prev')}</label><div class="form-static" id="mf-prev"></div></div>
-        <div class="form-row">
-          <div class="form-group"><label class="form-label">${i18n.t('mn_cur')} 24:00 (kWh register)</label><input class="form-input" id="mf-val" type="number" step="0.01"></div>
-          <div class="form-group"><label class="form-label">${i18n.t('mn_when')}</label><input class="form-input" id="mf-date" type="datetime-local" value="${end}T23:59"><div class="form-hint">${L('ចុងខែ ២៤:០០', 'Month end 24:00')}</div></div>
+        <div id="mf-stage">
+        <div class="mf-now" id="mf-now"></div>
+        <div class="mf-read">
+          <div class="mf-prev"><div class="form-label">${i18n.t('mn_prev')} <span class="mf-code" id="mf-code"></span></div><div class="mf-prev-v" id="mf-prev"></div><div class="form-hint" id="mf-prev-d"></div></div>
+          <div class="mf-arrow">→</div>
+          <div class="form-group mf-cur"><label class="form-label">${i18n.t('mn_cur')} 24:00 <span class="req">*</span></label><input class="form-input mf-val" id="mf-val" inputmode="decimal" autocomplete="off"></div>
+          <div class="mf-arrow">×</div>
+          <div class="form-group mf-mult"><label class="form-label">${i18n.t('mp_mult')} <span class="req">*</span></label><input class="form-input" id="mf-mult" inputmode="decimal"><div class="form-hint" id="mf-mult-hint"></div></div>
         </div>
-        <div class="form-row">
-          <div class="form-group"><label class="form-label">${i18n.t('mp_mult')}</label><input class="form-input" id="mf-mult" type="number" step="any"><div class="form-hint" id="mf-mult-hint"></div></div>
-          <div class="form-group"><label class="form-label">${i18n.t('mn_reader')}</label><input class="form-input" id="mf-reader" value="${UI.esc(me)}"></div>
-        </div>
-        <div class="form-group" id="mf-reason-g"><label class="form-label">${i18n.t('reason')}</label><input class="form-input" id="mf-reason"></div>
+        <div id="mf-more"></div>
         <div class="mn-live" id="mf-live"></div>
+        </div>
         <div class="form-err" hidden></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">${i18n.t('mn_reader')}</label><input class="form-input" id="mf-reader" value="${UI.esc(me)}" readonly tabindex="-1" title="${L('យកពីគណនីដែលបានចូល', 'Taken from the signed-in account')}"><div class="form-hint">${L('យកពីគណនីដែលបានចូល', 'Taken from the signed-in account')}</div></div>
+          <div class="form-group"><label class="form-label">${i18n.t('mn_when')}</label><input class="form-input" id="mf-date" type="date" value="${_today()}" max="${_today()}"></div>
+        </div>
+        <div class="mf-saved" id="mf-saved" hidden></div>
+        <div class="mf-keys"><span><kbd>Enter</kbd> ${L('រក្សាទុក និងទៅបន្ទាប់', 'save and next')}</span><span><kbd>Shift</kbd>+<kbd>Enter</kbd> ${L('ត្រឡប់ក្រោយ', 'back')}</span><span><kbd>Alt</kbd>+<kbd>↓</kbd> ${L('ទៅដែលមិនទាន់បញ្ចូល', 'next not entered')}</span><span><kbd>Esc</kbd> ${L('បិទ', 'close')}</span></div>
       </div>
-      <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${i18n.t('save')}</button></div></div>`;
+      <div class="modal-footer"><button class="btn btn-ghost" data-x>${L('បិទ', 'Close')}</button><button class="btn btn-ghost" data-prev>← ${L('មុន', 'Back')}</button><button class="btn btn-primary" data-ok>${L('រក្សាទុក និងបន្ទាប់', 'Save and next')} →</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
     const $ = id => bd.querySelector('#' + id);
-    const close = () => bd.remove();
+    const close = () => {
+      bd.remove();
+      if (!done.length) return;
+      Sidebar.render(); TopBar.render(); Router.reload();
+      const pairs = [...new Set(done.map(k => all.find(x => x.key === k).pair))];
+      _checkResult(pairs.map(p => SetupData.manualCheck(m, all.find(x => x.pair === p).key)));
+    };
     bd.querySelector('[data-x]').onclick = close;
     bd.addEventListener('click', e => { if (e.target === bd) close(); });
 
-    /* keep the searchable box label in step when a value is set from code */
     const sync = id => { const ss = bd.querySelector('#' + id + '-ss .ss-label'), el = $(id); if (ss && el.selectedIndex >= 0) ss.textContent = el.options[el.selectedIndex].textContent; };
-    function setMeter(k) {
-      r = all.find(x => x.key === k);
+    const seq = () => all.filter(x => x.dept === $('mf-dept').value && isRep(x));   /* order of the department: location, then meter */
+    function pos() {
+      const q = seq(), i = q.findIndex(x => x.key === r.key), left = q.filter(x => gWait(x)).length;
+      $('mf-pos').textContent = (i + 1) + ' / ' + q.length + (left ? ' · ' + L('នៅសល់ ', 'left ') + left : ' · ' + L('គ្រប់', 'all in'));
+      bd.querySelector('[data-prev]').disabled = i <= 0;
+    }
+    function setMeter(k, dir) {
+      r = all.find(x => x.key === k); if (r && !isRep(r)) r = grp(r)[0];
+      /* the meter in use: its number in bold with Main / Backup, so a switch between Main and Backup is easy to see */
+      const serial = r.gm ? r.gm.serial : r.name;
+      $('mf-now').innerHTML = `${i18n.t('mp_meter')} <span class="mf-serial">${UI.esc(serial)}</span> <span class="badge ${r.role === 'Main' ? 'badge-info' : 'badge-warning'}">${UI.esc(r.role || '')}</span> <span class="muted-sm">${UI.esc(r.node)}${r.gm && r.gm.line ? ' · ' + UI.esc(r.gm.line) : ''}</span>`;
+      const $st = bd.querySelector('.modal-body');   /* the whole body slides, not only the reading */
+      if (dir) { $st.classList.remove('mf-slide-next', 'mf-slide-prev'); void $st.offsetWidth; $st.classList.add(dir < 0 ? 'mf-slide-prev' : 'mf-slide-next'); }
+      if ($('mf-node').value !== r.node) { $('mf-node').value = r.node; sync('mf-node'); $('mf-key').innerHTML = optsMeter(r.dept, r.node); }
       $('mf-key').value = r.key; sync('mf-key');
-      $('mf-prev').textContent = UI.num(r.prev, 2) + ' · ' + r.prevDate;
+      $('mf-prev').textContent = rd(r, r.prev);
+      $('mf-prev-d').textContent = r.prevDate;
       $('mf-val').value = r.cur === null ? '' : r.cur;
       $('mf-mult').value = r.mult;
+      /* Generation does not set multipliers: shown read-only (grey) */
+      const ro = typeof Access !== 'undefined' && (Access.role() || {}).role === 'role_gen';
+      $('mf-mult').readOnly = ro; $('mf-mult').classList.toggle('is-ro', ro);
       $('mf-mult-hint').textContent = L('តាមការកំណត់', 'Configured') + ' ×' + UI.num(r.multCfg);
-      $('mf-reason-g').hidden = r.waiting;
-      $('mf-reason').value = '';
-      live();
+      /* the meter's other reading codes: one line each, entered with the first */
+      const G = grp(r);
+      $('mf-code').textContent = r.gm ? r.reg + ' (' + (r.unit || 'kWh') + ')' : '';
+      $('mf-more').innerHTML = G.slice(1).map(y => `<div class="mf-read mf-read2"><div class="mf-prev"><div class="form-label">${i18n.t('mn_prev')} <span class="mf-code">${UI.esc(y.reg + ' (' + (y.unit || 'kWh') + ')')}</span></div><div class="mf-prev-v">${rd(y, y.prev)}</div></div>
+        <div class="mf-arrow">→</div><div class="form-group mf-cur"><label class="form-label">${i18n.t('mn_cur')} 24:00 <span class="req">*</span></label><input class="form-input mf-val mf-val2" data-k2="${y.key}" inputmode="decimal" autocomplete="off" value="${y.cur === null ? '' : y.cur}"></div>
+        <div class="mf-arrow">×</div><div class="form-group mf-mult"><label class="form-label">${i18n.t('mp_mult')}</label><input class="form-input is-ro mf-mult2" readonly tabindex="-1" value="${$('mf-mult').value || y.mult}"><div class="form-hint">${L('តាមការកំណត់', 'Configured')} ×${UI.num(y.multCfg ?? y.mult)}</div></div></div>`).join('');
+      bd.querySelectorAll('.mf-val2').forEach(el => el.oninput = () => { el.classList.remove('is-invalid'); bd.querySelector('.form-err').hidden = true; live(); });
+      bd.querySelector('.form-err').hidden = true;
+      $('mf-val').classList.remove('is-invalid');
+      live(); pos();
+      $('mf-val').focus(); $('mf-val').select();
     }
-    function setNode(n) {
+    function setNode(n, dir) {
       $('mf-node').value = n; sync('mf-node');
       $('mf-key').innerHTML = optsMeter($('mf-dept').value, n);
-      const first = all.find(x => x.dept === $('mf-dept').value && x.node === n && x.waiting) || all.find(x => x.dept === $('mf-dept').value && x.node === n);
-      setMeter(first.key);
+      const first = all.find(x => x.dept === $('mf-dept').value && x.node === n && isRep(x) && gWait(x)) || all.find(x => x.dept === $('mf-dept').value && x.node === n && isRep(x));
+      setMeter(first.key, dir);
     }
-    function setDept(d) {
-      $('mf-dept').value = d;
-      $('mf-node').innerHTML = optsNode(d);
-    }
-    /* energy and the Main/Backup preview, as the user types */
+    /* the department is not chosen in the form: it follows the user's department role (or the meter opened) */
+    function setDept(d) { $('mf-dept').value = d; $('mf-node').innerHTML = optsNode(d); $('mf-dept-chip').innerHTML = UI.deptChip(d); }
     function live() {
-      const v = parseFloat($('mf-val').value), k = parseFloat($('mf-mult').value) || r.mult;
+      const v = parseFloat($('mf-val').value.replace(/,/g, '')), k = parseFloat($('mf-mult').value) || r.mult;
       const mate = all.find(x => x.pair === r.pair && x.key !== r.key);
       const e = isNaN(v) ? null : (v - r.prev) * k;
       const t = SetupData.thresholds().find(x => x.key === r.dept + '_mb') || {};
@@ -264,39 +422,78 @@ const MeterScreen = (() => {
       else if (mate.kwh === null) mb = `<div class="muted-sm">${i18n.t('mn_mate_wait', { m: UI.esc(mate.point) })}</div>`;
       else {
         const main = r.role === 'Main' ? e : mate.kwh, bk = r.role === 'Main' ? mate.kwh : e;
-        const diff = e === null || !main ? null : (main - bk) / main * 100;
-        mb = `<div class="muted-sm">${UI.esc(mate.point)}: <strong>${UI.num(mate.kwh)} kWh</strong>${diff === null ? '' : ` · ${L('ខុសគ្នា', 'difference')} <strong>${UI.num(diff, 2)}%</strong> · ${UI.num(Math.abs(main - bk))} kWh · ${L('កម្រិត', 'limit')} ${t.pct}% · ${UI.num(t.kwh)} kWh`}</div>`;
+        const diff = e === null || !main ? null : (main - bk) / main * 100, over = diff !== null && Math.abs(diff) > t.pct && Math.abs(main - bk) > t.kwh;
+        mb = `<div class="muted-sm${over ? ' mf-over' : ''}">${UI.esc(mate.point)}: <strong>${UI.num(mate.kwh)} ${r.unit || 'kWh'}</strong>${diff === null ? '' : ` · ${L('ខុសគ្នា', 'difference')} <strong>${UI.num(diff, 2)}%</strong> · ${L('កម្រិត', 'limit')} ${t.pct}%${over ? ' ⚠' : ' ✓'}`}</div>`;
       }
-      $('mf-live').innerHTML = `<div class="mn-live-row"><span>${i18n.t('mn_energy_f')}</span><strong>${e === null ? '—' : UI.num(e) + ' kWh'}</strong></div>
-        <div class="muted-sm">${isNaN(v) ? '' : `(${UI.num(v, 2)} − ${UI.num(r.prev, 2)}) × ${UI.num(k)}`}</div>${mb}`;
+      $('mf-live').innerHTML = `<div class="mn-live-row"><span>${i18n.t('mn_energy_f')}</span><strong>${e === null ? '—' : UI.num(e) + ' ' + (r.unit || 'kWh')}</strong></div>
+        <div class="muted-sm">${isNaN(v) ? '' : `(${rd(r, v)} − ${rd(r, r.prev)}) × ${UI.num(k)}`}</div>${mb}`;
+    }
+    const step = d => { const q = seq(), i = q.findIndex(x => x.key === r.key) + d; if (q[i]) setMeter(q[i].key, d); };
+    function nextWaiting() {
+      const q = seq(), i = q.findIndex(x => x.key === r.key);
+      const n = q.slice(i + 1).concat(q.slice(0, i)).find(x => gWait(x));
+      if (n) setMeter(n.key, 1); else Toast.show(L('បានបញ្ចូលគ្រប់នាឡិកាស្ទង់', 'Every meter is entered'), 'success');
+    }
+    /* save the current meter; true when saved (or nothing changed) */
+    function save() {
+      const reader = me || '—', k = parseFloat($('mf-mult').value);
+      const $e = bd.querySelector('.form-err');
+      const items = grp(r).map((y, j) => ({ y, el: j ? bd.querySelector(`[data-k2="${y.key}"]`) : $('mf-val') }));
+      const fail = (msg, el) => { $e.textContent = msg; $e.hidden = false; el.classList.add('is-invalid'); el.focus(); el.select && el.select(); return false; };
+      const todo = [];
+      for (const { y, el } of items) {
+        const raw = el.value.replace(/,/g, '').trim(), v = parseFloat(raw);
+        if (!y.waiting && raw !== '' && v === y.cur && k === y.mult) continue;   /* unchanged */
+        const tag = items.length > 1 ? y.reg + '៖ ' : '';
+        const bad = isNaN(v) ? L('បញ្ចូលអំណាន', 'Enter the reading')
+          : (y.digits ? !new RegExp('^\\d{1,' + y.digits + '}' + (y.dec ? '(\\.\\d{1,' + y.dec + '})?' : '') + '$').test(raw) : !/^\d+(\.\d{1,2})?$/.test(raw)) ? (y.digits ? L('អំណានយ៉ាងច្រើន ' + y.digits + ' ខ្ទង់ និងទសភាគ ' + y.dec + ' ខ្ទង់', 'At most ' + y.digits + ' digits and ' + y.dec + ' decimals') : L('ទសភាគយ៉ាងច្រើន ២ ខ្ទង់', 'At most 2 decimals'))
+          : v < y.prev ? i18n.t('mn_low') : y.step > 0 && (v - y.prev) > y.step * 3 ? i18n.t('mn_high') : '';
+        if (bad) return fail(tag + bad, el);
+        todo.push({ y, v });
+      }
+      if (!(k > 0)) return fail(L('បញ្ចូលមេគុណ', 'Enter the multiplier'), $('mf-mult'));
+      if (!todo.length) return true;   /* nothing changed: just move on */
+      const day = $('mf-date').value;
+      if (!day) return fail(L('បញ្ចូលថ្ងៃស្រង់', 'Enter the reading date'), $('mf-date'));
+      const date = day === end ? end + ' 24:00' : day;
+      todo.forEach(({ y, v }) => {
+        SetupData.saveManual(m, y.key, v, date, me || reader, y.waiting, { reader, mult: k, src: 'hand' });
+        DataService.logAudit(i18n.t('au_manual'), y.node + ' · ' + y.point + ' · ' + m, UI.num(v, 2) + ' × ' + UI.num(k) + ' · ' + L('ស្រង់ដោយ', 'read by') + ' ' + reader, y.dept);
+        const c = SetupData.manualCheck(m, y.key);
+        if (c && (c.state === 'ok' || c.state === 'raise')) DataService.logAudit(i18n.t('mn_check'), y.node + ' · ' + y.name + ' · ' + m, UI.num(c.diff, 2) + '% · ' + UI.num(c.gap) + ' ' + (y.unit || 'kWh') + ' · ' + i18n.t(c.state === 'raise' ? 'mn_chk_raise' : 'mn_chk_ok'), y.dept);
+        if (!done.includes(y.key)) done.push(y.key);
+      });
+      const k0 = r.key;
+      all = SetupData.manualRows(m);   /* fresh rows: these codes are no longer waiting */
+      r = all.find(x => x.key === k0);
+      $('mf-node').innerHTML = optsNode(r.dept); $('mf-node').value = r.node; sync('mf-node');
+      $('mf-key').innerHTML = optsMeter(r.dept, r.node);
+      $('mf-saved').hidden = false;
+      $('mf-saved').innerHTML = `✓ ${L('បានរក្សាទុក', 'Saved')} ${done.length} · ${UI.esc(r.node)} ${UI.esc(r.gm ? r.name : r.point)} = ${todo.map(t => (todo.length > 1 ? t.y.reg + ' ' : '') + UI.num(t.v, 2)).join(' · ')}`;
+      return true;
     }
     setDept(r.dept);
     SearchKit.searchSelect($('mf-node'));
-    setNode(r.node); setMeter(r.key);
-    $('mf-dept').onchange = () => { setDept($('mf-dept').value); setNode(nodes($('mf-dept').value)[0]); };
-    $('mf-node').onchange = () => setNode($('mf-node').value);
-    $('mf-key').onchange = () => setMeter($('mf-key').value);
-    $('mf-val').oninput = live; $('mf-mult').oninput = live;
-    $('mf-val').focus();
-
-    bd.querySelector('[data-ok]').onclick = () => {
-      const v = parseFloat($('mf-val').value), k = parseFloat($('mf-mult').value), reader = $('mf-reader').value.trim(), reason = $('mf-reason').value.trim();
-      const err = isNaN(v) ? L('សូមបញ្ចូលអំណាន', 'Enter the reading') : v < r.prev ? i18n.t('mn_low') : (v - r.prev) > r.step * 3 ? i18n.t('mn_high')
-        : !(k > 0) ? L('សូមបញ្ចូលមេគុណ', 'Enter the multiplier') : !reader ? L('សូមបញ្ចូលឈ្មោះបុគ្គលិកដែលស្រង់', 'Enter the staff member who read it')
-        : !r.waiting && !reason ? L('សូមបញ្ចូលមូលហេតុនៃការកែ', 'Enter a reason for the correction') : '';
-      const $e = bd.querySelector('.form-err');
-      if (err) { $e.textContent = err; $e.hidden = false; return; }
-      let date = $('mf-date').value.replace('T', ' ');
-      if (date === end + ' 23:59') date = end + ' 24:00';
-      SetupData.saveManual(m, r.key, v, date, me || reader, r.waiting, { reader, mult: k, src: 'hand' });
-      DataService.logAudit(i18n.t('au_manual'), r.node + ' · ' + r.point + ' · ' + m, UI.num(v, 2) + ' × ' + UI.num(k) + ' · ' + L('ស្រង់ដោយ', 'read by') + ' ' + reader + (reason ? ' · ' + reason : ''), r.dept);
-      close();
-      const c = SetupData.manualCheck(m, r.key);
-      if (c && (c.state === 'ok' || c.state === 'raise')) DataService.logAudit(i18n.t('mn_check'), r.node + ' · ' + r.name + ' · ' + m, UI.num(c.diff, 2) + '% · ' + UI.num(c.gap) + ' kWh · ' + i18n.t(c.state === 'raise' ? 'mn_chk_raise' : 'mn_chk_ok'), r.dept);
-      Toast.show(i18n.t('saved_ok'), 'success');
-      Sidebar.render(); TopBar.render(); Router.reload();
-      _checkResult([c]);
+    { const k0 = r.key; setNode(r.node); setMeter(k0); }   /* open on the meter clicked, not the first one waiting at that location */
+    $('mf-node').onchange = () => setNode($('mf-node').value, 1);
+    $('mf-key').onchange = () => { const q = seq(), a = q.findIndex(x => x.key === r.key), b = q.findIndex(x => x.key === $('mf-key').value); setMeter($('mf-key').value, b < a ? -1 : 1); };
+    $('mf-val').oninput = () => { $('mf-val').classList.remove('is-invalid'); bd.querySelector('.form-err').hidden = true; live(); };
+    $('mf-mult').oninput = () => { bd.querySelectorAll('.mf-mult2').forEach(i => i.value = $('mf-mult').value); live(); };   /* the other reading codes use the same multiplier */
+    const saveNext = () => {
+      if (!save()) return;
+      const q = seq(), i = q.findIndex(x => x.key === r.key);
+      if (q[i + 1]) setMeter(q[i + 1].key, 1);
+      else { const w = q.find(x => gWait(x)); if (w) setMeter(w.key, 1); else { Toast.show(L('បានបញ្ចូលគ្រប់នាឡិកាស្ទង់', 'Every meter is entered'), 'success'); close(); } }
     };
+    bd.querySelector('[data-ok]').onclick = saveNext;
+    bd.querySelector('[data-prev]').onclick = () => step(-1);
+    bd.addEventListener('keydown', e => {
+      if (e.target.tagName === 'SELECT' && e.key !== 'Escape') return;
+      if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); step(-1); }
+      else if (e.key === 'Enter') { e.preventDefault(); saveNext(); }
+      else if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); nextWaiting(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+    });
   }
 
   /* result of the Main/Backup check, shown right after Save or Import */
@@ -314,51 +511,112 @@ const MeterScreen = (() => {
       fields: [{ id: 'r', label: '', type: 'static', value: `<div class="cf-checks">${list.map(line).join('')}</div>` }] });
   }
 
-  /* Import file: Excel/CSV of readings, or a file exported from the meter (CSV/DLMS) → preview → Import */
-  function _importFile(m) {
+  /* templates for the import: month-end readings, or the load profile exported from the meter (one row per interval) */
+  function _importTemplates(dept) {
+    const rows = SetupData.manualRows(DataService.getMonth()).filter(r => r.dept === dept).slice(0, 2);
+    const loc = rows[0] ? rows[0].node : 'GS01', mt = rows[0] ? (rows[0].gm ? rows[0].gm.serial : rows[0].name) : 'Line 1 · Main';
+    const url = (head, lines) => URL.createObjectURL(new Blob(['\ufeff' + head.join(',') + '\n' + lines.join('\n') + '\n'], { type: 'text/csv' }));
+    const day = _today();
+    const lp = Array.from({ length: 4 }, (_, i) => [loc, mt, '1.8.0', day + ' ' + String((i + 1) * 15 / 60 | 0).padStart(2, '0') + ':' + String((i + 1) * 15 % 60).padStart(2, '0'), (1250.25 + i * 0.42).toFixed(2), '15'].join(','));
+    const card = (title, desc, name, head, lines) => `<div class="imp-tpl">
+        <div class="imp-tpl-h">${UI.icon('file-text', { cls: 'imp-tpl-ic' })}<div><strong>${title}</strong><div class="muted-sm">${desc}</div></div></div>
+        <div class="imp-cols">${head.map(h => `<code>${h}</code>`).join('')}</div>
+        <a class="btn btn-ghost btn-sm imp-dl" href="${url(head, lines)}" download="${name}">${UI.icon('download')} ${L('ទាញយក', 'Download')} <span class="muted-sm">${name}</span></a></div>`;
+    return `<div class="imp-tpls">
+      ${card(L('អំណានចុងខែ', 'Month-end readings'), L('មួយជួរ សម្រាប់អំណានមួយ នៅ ២៤:០០', 'One row per reading at 24:00'), 'readings-template.csv',
+        ['location', 'meter', 'reading_code', 'reading_24h', 'reading_date', 'read_by'], [[loc, mt, '1.8.0', '00012345.67', day, 'Staff name'].join(',')])}
+      ${card('Load Profile', L('មួយជួរ សម្រាប់ចន្លោះពេលនីមួយៗ (ឧ. ១៥ នាទី)', 'One row per interval (e.g. 15 min)'), 'load-profile-template.csv',
+        ['location', 'meter', 'reading_code', 'timestamp', 'register_value', 'interval_min'], lp)}</div>`;
+  }
+  /* Import file: month (MonthYearPicker) → drop or choose the file → Check file (preview) → Import.
+     The department follows the user's role (asked only when the user enters for more than one); the month starts on the current month */
+  function _importFile() {
     const ED = entryDepts();
+    const d0 = _dept !== 'all' && ED.includes(_dept) ? _dept : ED[0];
+    const bd = document.createElement('div');
+    bd.className = 'modal-backdrop';
+    bd.innerHTML = `<div class="modal imp-modal">
+      <div class="modal-header"><div><div class="modal-title">${i18n.t('mn_import')}</div><div class="muted-sm imp-sub">${i18n.t('mn_imp_intro')}</div></div></div>
+      <div class="modal-body">
+        <div class="form-row imp-meta">
+          <div class="form-group"><label class="form-label">${i18n.t('month')}</label>${UI.monthYearPicker({ id: 'imp-month', value: _manualMonth || _today().slice(0, 7) })}</div>
+          <div class="form-group"><label class="form-label">${i18n.t('department')}</label>${ED.length > 1
+            ? `<select class="form-input" id="imp-dept">${ED.map(d => `<option value="${d}"${d === d0 ? ' selected' : ''}>${UI.deptLabel(d)}</option>`).join('')}</select>`
+            : `<div class="imp-dept">${UI.deptChip(d0)}</div><input type="hidden" id="imp-dept" value="${d0}">`}</div>
+        </div>
+        <label class="imp-drop" id="imp-drop">
+          <input type="file" id="imp-file" accept=".xlsx,.xls,.csv,.txt,.xml,.dlms" hidden>
+          <span class="imp-drop-ic">${UI.icon('upload')}</span>
+          <strong>${L('ទាញឯកសារមកដាក់ទីនេះ ឬ', 'Drop the file here or')} <span class="link">${L('ចុចដើម្បីជ្រើស', 'click to choose')}</span></strong>
+          <span class="muted-sm">${i18n.t('mn_imp_file')}</span>
+        </label>
+        <div class="imp-chosen" id="imp-chosen" hidden></div>
+        <div class="form-err" hidden></div>
+        <div class="imp-sec">${L('ឯកសារគំរូ', 'Templates')}</div>
+        <div id="imp-tpl">${_importTemplates(d0)}</div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok disabled>${i18n.t('ck_preview')}</button></div></div>`;
+    document.getElementById('modal-container').appendChild(bd);
+    UI.bindMonthYearPicker(bd);
+    const $ = id => bd.querySelector('#' + id), ok = bd.querySelector('[data-ok]'), err = bd.querySelector('.form-err');
+    let file = null;
+    const size = n => n >= 1048576 ? UI.num(n / 1048576, 1) + ' MB' : UI.num(Math.max(1, n / 1024), 0) + ' KB';
+    const setFile = f => {
+      file = f || null; err.hidden = true; ok.disabled = !file;
+      $('imp-drop').hidden = !!file; $('imp-chosen').hidden = !file;
+      $('imp-chosen').innerHTML = file ? `${UI.icon('file-text', { cls: 'imp-tpl-ic' })}<div class="imp-chosen-t"><strong>${UI.esc(file.name)}</strong><span class="muted-sm">${size(file.size)}</span></div>
+        <button type="button" class="btn btn-ghost btn-sm" data-rm title="${L('ដកឯកសារចេញ', 'Remove the file')}">${UI.icon('x')}</button>` : '';
+      if (!file) $('imp-file').value = '';
+    };
+    $('imp-file').onchange = () => setFile($('imp-file').files[0]);
+    $('imp-chosen').addEventListener('click', e => { if (e.target.closest('[data-rm]')) setFile(null); });
+    const drop = $('imp-drop');
+    ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) setFile(f); });
+    $('imp-dept').onchange = () => { $('imp-tpl').innerHTML = _importTemplates($('imp-dept').value); };
+    const close = () => bd.remove();
+    bd.querySelector('[data-x]').onclick = close;
+    bd.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    ok.onclick = () => {
+      if (!file) { err.textContent = i18n.t('up_need_file'); err.hidden = false; return; }
+      const v = { file: file.name, dept: $('imp-dept').value || d0, month: $('imp-month').value };
+      close(); _importPreview(v);
+    };
+  }
+  /* preview of the file: rows matched to an offline meter, rows not matched; Import saves the matched ones */
+  function _importPreview(v) {
+    const rows = SetupData.manualRows(v.month).filter(r => r.dept === v.dept);
+    const waiting = rows.filter(r => r.waiting);
+    const read = waiting.length ? waiting : rows.slice(0, 6);
+    /* reading in the file: Main follows its Backup closely, a meter without a pair follows its usual step */
+    const valOf = r => { const mate = rows.find(x => x.pair === r.pair && x.key !== r.key && x.kwh !== null); return mate ? Math.round((r.prev + mate.kwh / r.mult * 1.0012) * 100) / 100 : r.expect; };
+    const extra = [{ id: v.dept === 'gen' ? 'K3 · M9/B9' : 'GS01 · Line 9', note: L('នាឡិកាស្ទង់មិនមានក្នុងបញ្ជី', 'meter not in the meter list') },
+      { id: v.dept === 'gen' ? 'HPLSS2 · M1/B1' : 'GS KDS · Line 1', note: L('នាឡិកាស្ទង់ភ្ជាប់ HES រួចហើយ', 'meter already on HES') }];
+    const prevRows = read.map(r => `<tr><td><strong>${UI.esc(r.node)}</strong></td><td>${UI.esc(r.point)}</td><td class="ta-r num">${UI.num(valOf(r), 2)}</td><td><span class="badge badge-success">${i18n.t('ck_matched')}</span></td></tr>`).join('') +
+      extra.map(x => `<tr><td colspan="2">${UI.esc(x.id)}</td><td class="ta-r num">—</td><td><span class="badge badge-warning">${i18n.t('ck_unmatched')}</span> <span class="muted-sm">${x.note}</span></td></tr>`).join('');
     UI.formModal({
-      title: i18n.t('mn_import'),
-      intro: i18n.t('mn_imp_intro'),
-      fields: [
-        { id: 'file', label: i18n.t('mn_imp_file'), type: 'file', accept: '.xlsx,.xls,.csv,.txt,.xml,.dlms' },
-        { id: 'dept', label: i18n.t('department'), type: 'select', half: true, options: ED.map(d => [d, UI.deptLabel(d)]), value: _dept !== 'all' && ED.includes(_dept) ? _dept : ED[0] },
-        { id: 'month', label: i18n.t('month'), type: 'select', half: true, options: DataService.MONTHS.map(x => [x, UI.monthLabel(x)]), value: m },
-      ],
-      confirmText: i18n.t('ck_preview'),
-      validate: v => v.file ? '' : i18n.t('up_need_file'),
-      onSave: v => {
-        const rows = SetupData.manualRows(v.month).filter(r => r.dept === v.dept);
-        const waiting = rows.filter(r => r.waiting);
-        const read = waiting.length ? waiting : rows.slice(0, 6);
-        /* reading in the file: Main follows its Backup closely, a meter without a pair follows its usual step */
-        const valOf = r => { const mate = rows.find(x => x.pair === r.pair && x.key !== r.key && x.kwh !== null); return mate ? Math.round((r.prev + mate.kwh / r.mult * 1.0012) * 100) / 100 : r.expect; };
-        const extra = [{ id: v.dept === 'gen' ? 'K3 · M9/B9' : 'GS01 · Line 9', note: L('នាឡិកាស្ទង់មិនមានក្នុងបញ្ជី', 'meter not in the meter list') },
-          { id: v.dept === 'gen' ? 'HPLSS2 · M1/B1' : 'GS KDS · Line 1', note: L('នាឡិកាស្ទង់ភ្ជាប់ HES រួចហើយ', 'meter already on HES') }];
-        const prevRows = read.map(r => `<tr><td><strong>${UI.esc(r.node)}</strong></td><td>${UI.esc(r.point)}</td><td class="ta-r num">${UI.num(valOf(r), 2)}</td><td><span class="badge badge-success">${i18n.t('ck_matched')}</span></td></tr>`).join('') +
-          extra.map(x => `<tr><td colspan="2">${UI.esc(x.id)}</td><td class="ta-r num">—</td><td><span class="badge badge-warning">${i18n.t('ck_unmatched')}</span> <span class="muted-sm">${x.note}</span></td></tr>`).join('');
-        UI.formModal({
-          title: i18n.t('ck_preview') + ' · ' + UI.esc(v.file),
-          fields: [{ id: 'pv', label: `${UI.deptLabel(v.dept)} · ${UI.monthLabel(v.month)}`, type: 'static', value: `<div class="cf-checks">
-              ${UI.checkLine(true, L(`${read.length} អំណានត្រូវនឹងនាឡិកាស្ទង់ Offline`, `${read.length} readings match an offline meter`))}
-              ${UI.checkLine(false, L(`${extra.length} ជួរមិនត្រូវគ្នា · មិននាំចូល`, `${extra.length} rows not matched · not imported`))}
-              ${UI.checkLine(true, L('ពេលស្រង់ ចុងខែ ២៤:០០', 'Read at month end 24:00'))}
-            </div>
-            <div class="table-wrap" style="max-height:260px;overflow:auto;margin-top:8px;"><table class="data-table"><thead><tr><th>${L('ទីតាំង', 'Location')}</th><th>${i18n.t('mp_point')}</th><th class="ta-r">${i18n.t('mn_cur')}</th><th>${i18n.t('status')}</th></tr></thead><tbody>${prevRows}</tbody></table></div>` }],
-          confirmText: i18n.t('up_import'),
-          onSave: () => {
-            const end = v.month + '-' + String(new Date(+v.month.slice(0, 4), +v.month.slice(5), 0).getDate()).padStart(2, '0') + ' 24:00';
-            const me = (AuthService.getUser() || {}).name || '—';
-            read.forEach(r => SetupData.saveManual(v.month, r.key, valOf(r), end, me, r.waiting, { reader: me, mult: r.mult, src: 'import', file: v.file }));
-            DataService.logAudit(i18n.t('mn_import'), UI.deptLabel(v.dept) + ' · ' + v.file, i18n.t('ck_imported', { n: read.length }) + ' · ' + i18n.t('mn_src_import') + ' · ' + UI.monthLabel(v.month), v.dept);
-            const pairs = [...new Set(read.map(r => r.pair))];
-            const res = pairs.map(p => SetupData.manualCheck(v.month, read.find(r => r.pair === p).key));
-            res.filter(c => c && (c.state === 'ok' || c.state === 'raise')).forEach(c => DataService.logAudit(i18n.t('mn_check'), c.node + ' · ' + c.name + ' · ' + v.month, UI.num(c.diff, 2) + '% · ' + i18n.t(c.state === 'raise' ? 'mn_chk_raise' : 'mn_chk_ok'), c.dept));
-            Toast.show(i18n.t('ck_imported', { n: read.length }), 'success');
-            Sidebar.render(); TopBar.render(); Router.reload();
-            _checkResult(res);
-          },
-        });
+      title: i18n.t('ck_preview') + ' · ' + UI.esc(v.file),
+      fields: [{ id: 'pv', label: `${UI.deptLabel(v.dept)} · ${UI.monthLabel(v.month)}`, type: 'static', value: `<div class="cf-checks">
+          ${UI.checkLine(true, L(`${read.length} អំណានត្រូវនឹងនាឡិកាស្ទង់ Offline`, `${read.length} readings match an offline meter`))}
+          ${UI.checkLine(false, L(`${extra.length} ជួរមិនត្រូវគ្នា · មិននាំចូល`, `${extra.length} rows not matched · not imported`))}
+          ${UI.checkLine(true, L('អំណានចុងខែ ២៤:០០', 'Reading at month end 24:00'))}
+        </div>
+        <div class="table-wrap" style="max-height:260px;overflow:auto;margin-top:8px;"><table class="data-table"><thead><tr><th>${L('ទីតាំង', 'Location')}</th><th>${i18n.t('mp_point')}</th><th class="ta-r">${i18n.t('mn_cur')}</th><th>${i18n.t('status')}</th></tr></thead><tbody>${prevRows}</tbody></table></div>` }],
+      confirmText: i18n.t('up_import'),
+      onSave: () => {
+        const end = SetupData.monthEnd(v.month) + ' 24:00';
+        const me = (AuthService.getUser() || {}).name || '—';
+        read.forEach(r => SetupData.saveManual(v.month, r.key, valOf(r), end, me, r.waiting, { reader: me, mult: r.mult, src: 'import', file: v.file }));
+        DataService.logAudit(i18n.t('mn_import'), UI.deptLabel(v.dept) + ' · ' + v.file, i18n.t('ck_imported', { n: read.length }) + ' · ' + i18n.t('mn_src_import') + ' · ' + UI.monthLabel(v.month), v.dept);
+        const pairs = [...new Set(read.map(r => r.pair))];
+        const res = pairs.map(p => SetupData.manualCheck(v.month, read.find(r => r.pair === p).key));
+        res.filter(c => c && (c.state === 'ok' || c.state === 'raise')).forEach(c => DataService.logAudit(i18n.t('mn_check'), c.node + ' · ' + c.name + ' · ' + v.month, UI.num(c.diff, 2) + '% · ' + i18n.t(c.state === 'raise' ? 'mn_chk_raise' : 'mn_chk_ok'), c.dept));
+        Toast.show(i18n.t('ck_imported', { n: read.length }), 'success');
+        _manualMonth = v.month;
+        ElmsPager.reset('mn');
+        Sidebar.render(); TopBar.render(); Router.reload();
+        _checkResult(res);
       },
     });
   }
@@ -372,7 +630,13 @@ const MeterScreen = (() => {
       const c = C.cells[l.dept + '|' + l.node + '|' + mm];
       if (!c) return '—';
       const t = c.st === 'missed' ? `${c.miss}/${c.n}` : c.st === 'late' ? `${c.late}/${c.n}` : `${c.n}`;
-      return `<span class="badge ${ST[c.st]} rc-cell" title="${i18n.t('rc_' + c.st)} · ${t}">${i18n.t('rc_' + c.st)}${c.st === 'missed' || c.st === 'late' ? ' ' + t : ''}</span>`;
+      const status = i18n.t('rc_' + c.st);
+      const badge = `<span class="badge ${ST[c.st]} rc-cell" title="${status} · ${t}">${status}${c.st === 'missed' || c.st === 'late' ? ' ' + t : ''}</span>`;
+      return detailButton(badge, trigger => detailModal(l.node, mm, [
+        [i18n.t('department'), UI.deptLabel(l.dept)], [i18n.t('status'), status],
+        [meterCountLabel(), UI.num(c.n)], [i18n.t('rc_due'), SetupData.monthEnd(mm) + ' 24:00'],
+        [i18n.t('rc_missed'), c.miss], [i18n.t('rc_late'), c.late],
+      ], trigger), `${l.node} · ${UI.monthLabel(mm)} · ${status}`);
     };
     const count = st => locs.reduce((s, l) => s + C.months.filter(mm => (C.cells[l.dept + '|' + l.node + '|' + mm] || {}).st === st).length, 0);
     const head = [{ label: i18n.t('department') }, { label: L('ទីតាំង', 'Location') }].concat(C.months.map(mm => ({ label: UI.monthLabel(mm).replace(' 2026', '').replace(' ២០២៦', '') })));
@@ -402,11 +666,18 @@ const MeterScreen = (() => {
     const shown = ElmsPager.slice('ck', list);
     const wait = all.filter(r => r.waiting).length;
     const T = DstData.PILOT_TOTAL;
-    const rows = shown.map(r => ({ cls: r.waiting ? 'row-hl' : '', cells: [`<strong>${r.dp}</strong>`, r.feeder, i18n.t('ty_' + r.type), `<span class="nw">${r.brand} · ${r.serial}</span>`,
-      `${UI.num(r.prev, 2)}<div class="sub-date">${r.prevDate}</div>`, r.cur === null ? UI.noData() : `${UI.num(r.cur, 2)}<div class="sub-date">${r.curDate}</div>`,
+    const rows = shown.map(r => detailRow([`<strong>${UI.esc(r.dp)}</strong>`, r.feeder, i18n.t('ty_' + r.type), `<span class="nw">${UI.esc(r.brand)} · ${UI.esc(r.serial)}</span>`,
+      `${rd(r, r.prev)}<div class="sub-date">${r.prevDate}</div>`, r.cur === null ? UI.noData() : `${rd(r, r.cur)}<div class="sub-date">${r.curDate}</div>`,
       `<span class="nw">×${UI.num(r.mult)}</span>`, r.kwh === null ? UI.noData() : UI.num(r.kwh), UI.status(r.waiting ? 'missing' : 'manual'),
       r.how ? i18n.t(r.how === 'handheld' ? 'ck_handheld' : 'ck_hand') : '—', UI.esc(r.by || '—'),
-      `<button class="btn ${r.waiting ? 'btn-primary' : 'btn-ghost'} btn-sm" data-ck="${r.key}" data-need="enter:dst">${r.waiting ? i18n.t('mn_enter') : i18n.t('mn_fix')}</button>`] }));
+      `<button class="btn ${r.waiting ? 'btn-primary' : 'btn-ghost'} btn-sm" data-ck="${UI.esc(r.key)}" data-need="enter:dst">${r.waiting ? i18n.t('mn_enter') : i18n.t('mn_fix')}</button>`], 3,
+      trigger => detailModal(r.serial, m, [
+        [i18n.t('cabin'), r.dp], ['Feeder', r.feeder], [L('ម៉ាក', 'Brand'), r.brand], ['CT', r.ct],
+        [i18n.t('mn_prev'), [rd(r, r.prev), r.prevDate].filter(Boolean).join(' · ')],
+        [i18n.t('mn_cur'), [rd(r, r.cur), r.curDate].filter(Boolean).join(' · ')],
+        [i18n.t('mp_mult'), '×' + UI.num(r.mult)], [i18n.t('mn_energy'), r.kwh == null ? null : UI.num(r.kwh)],
+        [i18n.t('ck_how'), r.how ? i18n.t(r.how === 'handheld' ? 'ck_handheld' : 'ck_hand') : null], [i18n.t('mn_by'), r.by || null],
+      ], trigger, { badge: UI.status(readingStatus(r)) }), r.waiting ? 'row-hl' : ''));
     return {
       actions: `<button class="btn btn-primary btn-sm" id="ck-import" data-need="enter:dst">${UI.icon('upload')} ${i18n.t('ck_import')}</button>`,
       html: `<div class="kpi-grid">
@@ -437,9 +708,9 @@ const MeterScreen = (() => {
       title: (r.waiting ? i18n.t('mn_enter') : i18n.t('mn_fix')) + ' · ' + r.dp + ' · ' + r.serial,
       intro: i18n.t('mn_rule'),
       fields: [
-        { id: 'prev', label: i18n.t('mn_prev'), type: 'static', value: UI.num(r.prev, 2) + ' · ' + r.prevDate },
+        { id: 'prev', label: i18n.t('mn_prev'), type: 'static', value: rd(r, r.prev) + ' · ' + r.prevDate },
         { id: 'value', label: i18n.t('mn_cur') + ' 24:00 (kWh register)', type: 'number', step: '0.01', half: true, value: r.cur === null ? '' : r.cur },
-        { id: 'date', label: i18n.t('mn_when'), type: 'datetime-local', half: true, value: end },
+        { id: 'date', label: i18n.t('mn_when'), type: 'date', half: true, value: _today() },
         { id: 'mult', label: i18n.t('mp_mult'), type: 'static', value: '×' + UI.num(r.mult) + ' · CT ' + r.ct },
         { id: 'by', label: i18n.t('mn_by'), half: true, value: (AuthService.getUser() || {}).name || '' },
         { id: 'reason', label: i18n.t('reason'), half: true, value: r.waiting ? L('ស្រង់លេខនៅនឹងកន្លែង', 'Read on site') : '' },
@@ -448,8 +719,8 @@ const MeterScreen = (() => {
         const n = parseFloat(v.value);
         if (isNaN(n)) return L('សូមបញ្ចូលអំណាន', 'Enter the reading');
         if (n < r.prev) return i18n.t('mn_low');
-        if (n - r.prev > r.step * 3) return i18n.t('mn_high');
-        if (!r.waiting && !v.reason) return L('សូមបញ្ចូលមូលហេតុនៃការកែ', 'Enter a reason for the correction');
+        if (r.step > 0 && n - r.prev > r.step * 3) return i18n.t('mn_high');
+        if (!r.waiting && !v.reason) return L('សូមបញ្ចូលមូលហេតុនៃការកែប្រែ', 'Enter a reason for the correction');
         return '';
       },
       onSave: v => {
@@ -467,7 +738,7 @@ const MeterScreen = (() => {
       fields: [
         { id: 'file', label: i18n.t('ck_file'), type: 'file', accept: '.csv,.txt,.xml' },
         { id: 'unit', label: i18n.t('up_unit'), type: 'select', half: true, options: units.map(u => [u.ab, L(u.km, u.en)]), value: (units.find(u => u.ab === 'PP') || units[0]).ab },
-        { id: 'month', label: i18n.t('month'), type: 'select', half: true, options: DataService.MONTHS.map(x => [x, UI.monthLabel(x)]), value: m },
+        { id: 'month', label: i18n.t('month'), type: 'select', half: true, options: DataService.MONTHS.slice().reverse().map(x => [x, UI.monthLabel(x)]), value: _curMonth(m) },
       ],
       confirmText: i18n.t('ck_preview'),
       validate: v => v.file ? '' : i18n.t('ck_no_file'),
@@ -503,30 +774,44 @@ const MeterScreen = (() => {
     const m = DataService.getMonth();
     const U = SetupData.uploads(m);
     const done = U.filter(u => u.done);
-    const rows = U.map(u => ({ cls: u.done ? '' : 'row-agg', cells: [`<strong>${L(u.unit.km, u.unit.en)}</strong>`, `<span class="cyc cyc-${u.cycle}" title="${i18n.t('up_' + u.cycle.toLowerCase())}">${u.cycle === 'R1' ? '24:00' : '20 → 19'}</span>`, `<span class="nw">${u.start.slice(5)} → ${u.end.slice(5)}</span>`,
+    const rows = U.map(u => detailRow([`<strong>${UI.esc(L(u.unit.km, u.unit.en))}</strong>`, `<span class="cyc cyc-${u.cycle}" title="${i18n.t('up_' + u.cycle.toLowerCase())}">${u.cycle === 'R1' ? '24:00' : '20 → 19'}</span>`, `<span class="nw">${UI.esc(u.start.slice(5))} → ${UI.esc(u.end.slice(5))}</span>`,
       u.done ? `<span class="muted-sm nw">${UI.esc(u.file)}</span>` : '—', u.done ? UI.num(u.rows) : UI.noData(), u.done ? (u.unmatched ? `<span class="badge badge-warning">${UI.num(u.unmatched)}</span>` : '0') : '—',
-      u.done ? `<span class="muted-sm nw">${u.at}</span>` : '—', u.done ? UI.status('measured').replace(i18n.t('st_measured'), i18n.t('up_done')) : `<span class="badge badge-neutral">${i18n.t('up_waiting')}</span>`] }));
-    const cols = [['customer_code', L('កូដអតិថិជន Oone Billing', 'Oone Billing customer code')], ['meter_no', L('លេខនាឡិកាស្ទង់', 'Meter number')], ['cycle_start', i18n.t('up_start')], ['cycle_end', i18n.t('up_end')],
-      ['kwh', L('ថាមពលប្រើប្រាស់ kWh', 'Consumption kWh')], ['account_status', L('ស្ថានភាពគណនី', 'Account status')]];
+      u.done ? `<span class="muted-sm nw">${UI.esc(u.at)}</span>` : '—', uploadBadge(u)], 0, trigger => detailModal(L(u.unit.km, u.unit.en), m, [
+        [i18n.t('up_cycle'), i18n.t('up_' + u.cycle.toLowerCase())], [i18n.t('up_start'), u.start], [i18n.t('up_end'), u.end],
+        [fileLabel(), u.file], [i18n.t('up_rows'), u.rows == null ? null : UI.num(u.rows)],
+        [i18n.t('up_unmatched'), u.unmatched == null ? null : UI.num(u.unmatched)],
+        [i18n.t('up_at'), u.at], [i18n.t('mn_by'), u.by],
+      ], trigger, { badge: uploadBadge(u) }), u.done ? '' : 'row-agg'));
     return {
       actions: `<button class="btn btn-primary btn-sm" id="up-new" data-need="enter:bill">${UI.icon('upload')} ${i18n.t('up_new')}</button>`,
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: i18n.t('up_units') + ' · ' + UI.monthLabel(m), value: done.length + ' / ' + U.length, sub: done.length < U.length ? L('Loss L3–L5 គណនាក្រោយគ្រប់អង្គភាព Upload', 'L3–L5 loss is calculated when all units are uploaded') : L('គ្រប់អង្គភាព', 'all units'), tone: done.length < U.length ? 'warn' : '' })}
+          ${UI.kpi({ label: i18n.t('up_units') + ' · ' + UI.monthLabel(m), value: done.length + ' / ' + U.length, sub: done.length < U.length ? L('Loss ចែកចាយគណនាក្រោយគ្រប់អង្គភាព Upload', 'Distribution loss is calculated when all units are uploaded') : L('គ្រប់អង្គភាព', 'all units'), tone: done.length < U.length ? 'warn' : '' })}
           ${UI.kpi({ label: L('ជួរអតិថិជន', 'Customer rows'), value: done.length ? UI.num(done.reduce((s, u) => s + u.rows, 0)) : UI.noData(), sub: L('ក្នុងឯកសារដែលបាន Upload', 'in uploaded files') })}
           ${UI.kpi({ label: i18n.t('up_unmatched'), value: done.length ? UI.num(done.reduce((s, u) => s + u.unmatched, 0)) : UI.noData(), sub: L('មើល ទិន្នន័យ Billing › ការភ្ជាប់កូដអតិថិជន', 'see Billing data › Customer code links') })}
           ${UI.kpi({ label: i18n.t('up_r1'), value: U.filter(u => u.cycle === 'R1').length, sub: L('អង្គភាព · រយៈពេលដូច EDC CHECK', 'units · same period as EDC CHECK') })}
         </div>` +
         `<div>
-          ${UI.card({ cls: 'mb-md', title: i18n.t('pg_meter_upload') + ' · ' + UI.monthLabel(m), sub: L('ឯកសារមួយក្នុងមួយអង្គភាព ក្នុងមួយខែ · Upload ម្តងទៀតជំនួសឯកសារមុន', 'One file per unit per month · a new upload replaces the earlier file'),
+          ${UI.card({ title: i18n.t('pg_meter_upload') + ' · ' + UI.monthLabel(m), sub: L('ឯកសារមួយក្នុងមួយអង្គភាព ក្នុងមួយខែ · Upload ម្តងទៀតជំនួសឯកសារមុន', 'One file per unit per month · a new upload replaces the earlier file'),
             body: UI.table([{ label: i18n.t('up_unit') }, { label: i18n.t('up_cycle') }, { label: L('រយៈពេល', 'Period') }, { label: L('ឯកសារ', 'File') }, { label: i18n.t('up_rows'), align: 'r' }, { label: i18n.t('up_unmatched'), align: 'r' }, { label: i18n.t('up_at') }, { label: i18n.t('status') }], rows) })}
-          ${UI.card({ title: i18n.t('up_cols'), sub: L('Excel ឬ CSV · មួយជួរក្នុងមួយអតិថិជន', 'Excel or CSV · one row per customer'),
-            body: `<table class="data-table"><tbody>${cols.map(c => `<tr><td><code>${c[0]}</code></td><td>${c[1]}</td></tr>`).join('')}</tbody></table>
-              <div class="note-line">${L('ថ្ងៃចាប់ផ្តើម និងបញ្ចប់វដ្ត ត្រូវមានគ្រប់ជួរ ដើម្បីពិនិត្យរយៈពេលដូចគ្នាជាមួយ EDC CHECK។', 'Cycle start and end dates are needed on every row to check the same period as EDC CHECK.')}</div>` })}
         </div>`,
       bind($c) {
         $c.querySelector('#up-new').onclick = () => openUpload(m);
       },
     };
+  }
+  function uploadBadge(u) {
+    return u.done ? `<span class="badge badge-success">${i18n.t('up_done')}</span>` : `<span class="badge badge-neutral">${i18n.t('up_waiting')}</span>`;
+  }
+  /* columns the consumption file needs: shown in the Upload dialog, with a template to download */
+  const UP_COLS = () => [['customer_code', L('កូដអតិថិជន Oone Billing', 'Oone Billing customer code')], ['meter_no', L('លេខនាឡិកាស្ទង់', 'Meter number')], ['cycle_start', i18n.t('up_start')], ['cycle_end', i18n.t('up_end')],
+    ['kwh', L('ថាមពលប្រើប្រាស់ kWh', 'Consumption kWh')], ['account_status', L('ស្ថានភាពគណនី', 'Account status')]];
+  function _colsHelp() {
+    const cols = UP_COLS();
+    const csv = '\ufeff' + cols.map(c => c[0]).join(',') + '\n' + 'C0001234,46100231,2026-09-01,2026-09-30,152.40,active\n';
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    return `<details class="up-cols"><summary>${i18n.t('up_cols')} · ${L('មួយជួរក្នុងមួយអតិថិជន', 'one row per customer')}</summary>
+      <div class="up-cols-list">${cols.map(c => `<span><code>${c[0]}</code> ${c[1]}</span>`).join('')}</div></details>
+      <a class="btn btn-ghost btn-sm" href="${url}" download="consumption-template.csv">${UI.icon('download')} ${L('ទាញយកឯកសារគំរូ (CSV)', 'Download template (CSV)')}</a>`;
   }
   /* Upload consumption: also opened from Billing Data › Upload */
   function openUpload(m) {
@@ -539,6 +824,7 @@ const MeterScreen = (() => {
       fields: [
         { id: 'unit', label: i18n.t('up_unit'), type: 'select', options: pick.map(u => [u.ab, L(u.unit.km, u.unit.en) + (u.done ? ' · ' + i18n.t('up_done') : '')]), value: first.ab },
         { id: 'file', label: i18n.t('up_file'), type: 'file', accept: '.xlsx,.xls,.csv' },
+        { id: 'cols', label: '', type: 'static', value: _colsHelp() },
         { id: 'start', label: i18n.t('up_start'), type: 'date', half: true, value: first.start },
         { id: 'end', label: i18n.t('up_end'), type: 'date', half: true, value: first.end },
       ],
@@ -564,7 +850,7 @@ const MeterScreen = (() => {
       onSave: () => {
         const at = new Date().toISOString().replace('T', ' ').slice(0, 16);
         const by = (AuthService.getUser() || {}).name || '—';
-        SetupData.addUpload({ m, unit: u.ab, at, by, file: v.file, start: v.start, end: v.end });
+        SetupData.addUpload({ m, unit: u.ab, at, by, file: v.file, start: v.start, end: v.end, rows, unmatched: unm });
         DataService.logAudit(i18n.t('au_upload'), L(u.unit.km, u.unit.en) + ' · ' + m, UI.num(rows) + ' ' + i18n.t('up_rows'), 'dst');
         Toast.show(i18n.t('up_done'), 'success'); Router.reload();
       },
@@ -572,30 +858,77 @@ const MeterScreen = (() => {
   }
 
   /* ═══ 4. Data status ═════════════════════════════════ */
+  const statusPercent = (x, count) => x.total ? UI.num(count / x.total * 100, 1) + '%' : '—';
+  function statusFields(x) {
+    return [
+      [totalLabel(), UI.num(x.total)], [i18n.t('st_measured'), UI.num(x.measured)],
+      [i18n.t('st_estimated'), UI.num(x.est)], [i18n.t('st_manual'), UI.num(x.manual)], [i18n.t('st_missing'), UI.num(x.miss)],
+      [i18n.t('ds_complete'), statusPercent(x, x.total - x.miss)], [L('ចំណែកទិន្នន័យពី HES', 'HES data share'), statusPercent(x, x.measured)],
+    ];
+  }
   function _status() {
     const m = DataService.getMonth();
     const S = SetupData.dataStatus(m);
     const depts = ['gen', 'trn', 'dst'];
     const seg = (x, k, cls) => x[k] ? `<div class="ds-seg ${cls}" style="width:${x[k] / x.total * 100}%" title="${UI.num(x[k])}"></div>` : '';
-    const rows = depts.map(d => { const x = S[d]; const comp = (x.total - x.miss) / x.total * 100; return [UI.deptChip(d), UI.num(x.total), UI.num(x.measured), UI.num(x.est), UI.num(x.manual), x.miss ? `<span class="err-txt">${UI.num(x.miss)}</span>` : '0',
-      `<div class="ds-bar">${seg(x, 'measured', 'st-m')}${seg(x, 'est', 'st-e')}${seg(x, 'manual', 'st-h')}${seg(x, 'miss', 'st-x')}</div>`, `<strong>${UI.num(comp, 1)}%</strong>`]; });
+    const rows = depts.map(d => { const x = S[d]; return detailRow([UI.deptChip(d), UI.num(x.total), UI.num(x.measured), UI.num(x.est), UI.num(x.manual), x.miss ? `<span class="err-txt">${UI.num(x.miss)}</span>` : '0',
+      `<div class="ds-bar">${seg(x, 'measured', 'st-m')}${seg(x, 'est', 'st-e')}${seg(x, 'manual', 'st-h')}${seg(x, 'miss', 'st-x')}</div>`, `<strong>${statusPercent(x, x.total - x.miss)}</strong>`], 0,
+      trigger => detailModal(UI.deptLabel(d), m, statusFields(x), trigger)); });
     const ms = DataService.MONTHS;
-    const trend = depts.map(d => ms.map(x => { const s = SetupData.dataStatus(x)[d]; return +(s.measured / s.total * 100).toFixed(1); }));
-    const comp = ms.map(x => { const s = SetupData.dataStatus(x); const cell = d => { const v = (s[d].total - s[d].miss) / s[d].total * 100; return `<span class="${v < 99 ? 'warn-txt' : ''}">${UI.num(v, 1)}%</span>`; };
-      return { cls: x === m ? 'row-hl' : '', cells: [UI.monthLabel(x), cell('gen'), cell('trn'), cell('dst')] }; });
+    const monthlyStatus = ms.map(SetupData.dataStatus);
+    const trend = depts.map(d => monthlyStatus.map(s => s[d].total ? +(s[d].measured / s[d].total * 100).toFixed(1) : null));
+    const showMonth = (x, j, title) => trigger => {
+      const entries = depts.map(d => statusFields(monthlyStatus[j][d]));
+      const cols = [i18n.t('department'), ...entries[0].map(([label]) => label)].map(label => ({ label }));
+      const detail = UI.table(cols, depts.map((d, i) => [UI.deptLabel(d), ...entries[i].map(([, value]) => value)]));
+      detailModal(title, x, [], trigger, { sections: [{ title: i18n.t('ds_title'), html: detail }] });
+    };
+    /* HES data share compared month by month: the % of each department and its change from the month before */
+    const shareCell = (i, j) => {
+      const value = trend[i][j], previous = j ? trend[i][j - 1] : null;
+      const delta = value === null || previous === null ? null : +(value - previous).toFixed(1);
+      return `<strong>${value === null ? '—' : UI.num(value, 1) + '%'}</strong>${delta === null ? '' : ` <span class="muted-sm ${delta < 0 ? 'err-txt' : delta > 0 ? 'ok-txt' : ''}" title="${L('ធៀបខែមុន', 'vs the month before')}">${delta > 0 ? '▲ +' : delta < 0 ? '▼ ' : '± '}${UI.num(delta, 1)}</span>`}`;
+    };
+    const share = ms.map((x, j) => detailRow([UI.monthLabel(x), ...depts.map((d, i) => shareCell(i, j))], 0, showMonth(x, j, i18n.t('ds_trend')), x === m ? 'row-hl' : '')).reverse();
+    const comp = ms.map((x, j) => {
+      const cell = d => {
+        const s = monthlyStatus[j][d];
+        return `<span class="${s.total && (s.total - s.miss) / s.total < .99 ? 'warn-txt' : ''}">${statusPercent(s, s.total - s.miss)}</span>`;
+      };
+      return detailRow([UI.monthLabel(x), ...depts.map(cell)], 0, showMonth(x, j, i18n.t('ds_complete')), x === m ? 'row-hl' : '');
+    });
     return {
       html: `<div class="note-box mb-md">${i18n.t('ds_rule')}</div>` + `<div class="mb-md">${UI.statusLegend()}</div>` +
         UI.card({ title: i18n.t('ds_title') + ' · ' + UI.monthLabel(m), sub: L('ចំនួនតម្លៃ (នាឡិកាស្ទង់) តាមស្ថានភាព', 'Number of values (meters) by status'),
           body: UI.table([{ label: i18n.t('department') }, { label: L('សរុប', 'Total'), align: 'r' }, { label: i18n.t('st_measured'), align: 'r' }, { label: i18n.t('st_estimated'), align: 'r' }, { label: i18n.t('st_manual'), align: 'r' }, { label: i18n.t('st_missing'), align: 'r' }, { label: '' }, { label: i18n.t('ds_complete'), align: 'r' }], rows), cls: 'mb-md' }) +
         `<div class="dashboard-grid-2">
-          ${UI.card({ title: i18n.t('ds_trend'), body: '<div id="ds-chart"></div>' })}
+          ${UI.card({ title: i18n.t('ds_trend'), body: '<div id="ds-chart"></div>' +
+            `<div class="table-wrap" style="max-height:300px;overflow:auto;margin-top:10px">${UI.table([{ label: i18n.t('month') }].concat(depts.map(d => ({ label: UI.deptLabel(d) + ' (%)', align: 'r' }))), share)}</div>` })}
           ${UI.card({ title: i18n.t('ds_complete') + ' · 2026', body: UI.table([{ label: i18n.t('month') }, { label: UI.deptLabel('gen'), align: 'r' }, { label: UI.deptLabel('trn'), align: 'r' }, { label: UI.deptLabel('dst'), align: 'r' }], comp) })}
         </div>`,
       bind($c) {
-        Chart.line($c.querySelector('#ds-chart'), depts.map((d, i) => ({ label: UI.deptLabel(d), color: `var(--c-chart-${i + 1})`, data: trend[i] })), ms.map(x => UI.monthLabel(x, true)), { unit: '%', height: 240 });
+        Chart.line($c.querySelector('#ds-chart'), depts.map((d, i) => ({
+          label: UI.deptLabel(d), color: `var(--c-chart-${i + 1})`, data: trend[i],
+        })), ms.map(x => UI.monthLabel(x, true)), {
+          unit: '%', height: 240, pointLabels: ms.map(x => UI.monthLabel(x)),
+          onDetail: ({ index, seriesIndex, series }, trigger) => {
+            const fields = statusFields(monthlyStatus[index][depts[seriesIndex]]);
+            const previous = index ? trend[seriesIndex][index - 1] : null;
+            if (previous !== null) {
+              const delta = trend[seriesIndex][index] - previous;
+              fields.push([L('ធៀបខែមុន', 'Change from previous month'), `${delta > 0 ? '+' : ''}${UI.num(delta, 1)} ${L('ពិន្ទុភាគរយ', 'percentage points')}`]);
+            }
+            detailModal(series, ms[index], fields, trigger);
+          },
+        });
       },
     };
   }
 
-  return { mount, unmount() {}, openUpload };
+  function unmount() {
+    detailEvents?.abort();
+    recordDetails.length = 0;
+    document.querySelector('.meter-detail-modal')?.remove();
+  }
+  return { mount, unmount, openUpload, summaryDetail };
 })();

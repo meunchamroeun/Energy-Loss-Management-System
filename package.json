@@ -1,0 +1,8 @@
+{
+  "name": "elms-ui-prototype",
+  "private": true,
+  "description": "ELMS UI prototype (static) with one Netlify Function that stores shared data in Neon Postgres",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0"
+  }
+}

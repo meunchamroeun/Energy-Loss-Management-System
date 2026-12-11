@@ -12,8 +12,17 @@
 const DataService = (() => {
 
   /* ── Months (data is monthly) ────────────────────────── */
-  const MONTHS = ['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10'];
-  const DEFAULT_MONTH = '2026-09'; /* L1–L5 all have data in Sep 2026 */
+  /* Jan 2026 up to the current month (at least Oct 2026); months after Oct 2026 have no sample figures yet: they fill as data is entered */
+  const MONTHS = (() => { const now = new Date(), cur = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'), last = cur > '2026-10' ? cur : '2026-10', out = [];
+    for (let y = 2026, mo = 1; ; mo++) { if (mo > 12) { y++; mo = 1; } const k = y + '-' + String(mo).padStart(2, '0'); out.push(k); if (k >= last) break; }
+    return out; })();
+  const DEFAULT_MONTH = MONTHS[MONTHS.length - 1]; /* the current month: every month has figures */
+
+  /* Latest month with figures: the "Latest month" chip opens this one, not an empty month */
+  function latestDataMonth() { const ms = MONTHS.filter(m => A_TRN[m] != null); return ms[ms.length - 1] || MONTHS[MONTHS.length - 1]; }
+
+  /* once: a month saved after the latest month with figures moves back to it */
+  try { if (!localStorage.getItem('elms_month_fix1')) { const m0 = Storage.get('month'); if (m0 && m0 > latestDataMonth()) Storage.set('month', latestDataMonth()); localStorage.setItem('elms_month_fix1', '1'); } } catch (e) {}
 
   function getMonth() { const m = Storage.get('month'); return MONTHS.includes(m) ? m : DEFAULT_MONTH; }
   function setMonth(m) {
@@ -38,14 +47,14 @@ const DataService = (() => {
   const A_TRN = {
     '2026-01': 1561.4e6, '2026-02': 1518.9e6, '2026-03': 1842.6e6, '2026-04': 1931.2e6,
     '2026-05': 1902.8e6, '2026-06': 1764.5e6, '2026-07': 1722.1e6, '2026-08': 1709.7e6,
-    '2026-09': 1704.3e6, '2026-10': 1781.7e6,
+    '2026-09': 1704.3e6, '2026-10': 1781.7e6, '2026-11': 1748.6e6, '2026-12': 1772.3e6,
   };
 
   /* Transmission loss % (L1 + L2). Jan–Oct 2026 = 2.70% (study, section 2).
      Oct uses the four parts of the Oct letter (study 6.A.1); other months: sample. */
   const TRN_PCT = {
     '2026-01': 2.74, '2026-02': 2.66, '2026-03': 2.76, '2026-04': 2.79, '2026-05': 2.72,
-    '2026-06': 2.65, '2026-07': 2.61, '2026-08': 2.68, '2026-09': 2.70,
+    '2026-06': 2.65, '2026-07': 2.61, '2026-08': 2.68, '2026-09': 2.70, '2026-11': 2.71, '2026-12': 2.69,
   };
 
   /* October 2026 transmission parts (study 6.A.1, letter to the Director General) */
@@ -63,8 +72,14 @@ const DataService = (() => {
      October: consumption not uploaded yet → missing. */
   const DST_PCT = {
     '2026-01': 1.60, '2026-02': -0.40, '2026-03': 4.97, '2026-04': 2.70, '2026-05': 2.40,
-    '2026-06': 2.20, '2026-07': 2.30, '2026-08': 0.01, '2026-09': 3.40, '2026-10': null,
+    '2026-06': 2.20, '2026-07': 2.30, '2026-08': 0.01, '2026-09': 3.40, '2026-10': null, '2026-11': 2.35, '2026-12': 2.48,
   };
+  /* any later month (the list runs to the current month): sample figures so every month shows data */
+  MONTHS.forEach(m => { if (A_TRN[m] == null) A_TRN[m] = Math.round(1760e6 * (1 + _noise('a' + m, 0.03)));
+    if (m !== '2026-10' && TRN_PCT[m] == null) TRN_PCT[m] = +(2.70 + _noise('t' + m, 0.06)).toFixed(2);
+    if (DST_PCT[m] === undefined) DST_PCT[m] = +(2.45 + _noise('d' + m, 0.3)).toFixed(2); });
+  /* the month whose sample shows the open-month cases (alerts, waiting readings, billing not uploaded): Oct 2026, as before */
+  const OPEN_MONTH = '2026-10';
   const DST_STUDY_MONTHS = ['2026-03', '2026-08', '2026-09'];
 
   const L1_SHARE   = 40430364 / 47934406; /* share of transmission loss on lines (Oct parts) */
@@ -100,7 +115,7 @@ const DataService = (() => {
       A, aTrn, direct, B, CD, E,
       l1: { kwh: l1, pct: l1 / aTrn * 100, status: m === '2026-10' ? 'partial' : 'measured' }, /* Oct: line 172 reading missing */
       l2: { kwh: l2, pct: l2 / B * 100,    status: 'measured' },
-      trn: { kwh: trnLoss, pct: trnLoss / aTrn * 100, src: m === '2026-10' ? 'study' : 'sample' },
+      trn: { kwh: trnLoss, pct: trnLoss / aTrn * 100, status: m === '2026-10' ? 'partial' : 'measured', src: m === '2026-10' ? 'study' : 'sample' },
       dst: {
         inKwh: dIn, kwh: dLoss, pct: dPct, sold,
         status: dPct === null ? 'missing' : 'measured',
@@ -133,29 +148,7 @@ const DataService = (() => {
     l5: { pct: null, kwh: null,   status: 'missing',  note_km: 'កាប៊ីន EDC CHECK លើ GS11‑F9 · Billing មិនទាន់ស្ថិតក្នុងរយៈពេលដូចគ្នា', note_en: 'EDC CHECK cabins on GS11‑F9 · billing not yet in the same period' },
   };
 
-  /* ── Monthly confirmation by department ──────────────── */
   const DEPTS = ['gen', 'trn', 'dst'];
-  function confirmation(m) {
-    const saved = Storage.get('confirm_' + m) || {};
-    const idx = MONTHS.indexOf(m);
-    const last = MONTHS.length - 1;
-    const base = {
-      gen: idx < last ? { state: 'confirmed', by: 'role_gen', date: _confirmDate(m, 6) } : { state: 'pending' },
-      trn: idx < last ? { state: 'confirmed', by: 'role_trn', date: _confirmDate(m, 12) } : { state: 'pending' },
-      dst: idx < last ? { state: 'confirmed', by: 'role_dst', date: _confirmDate(m, 18) } : { state: 'not_ready' },
-    };
-    return Object.assign(base, saved);
-  }
-  function setConfirmed(m, dept, who) {
-    const saved = Storage.get('confirm_' + m) || {};
-    saved[dept] = { state: 'confirmed', by: who, date: new Date().toISOString().slice(0, 10) };
-    Storage.set('confirm_' + m, saved);
-  }
-  function _confirmDate(m, addDays) {
-    const [y, mo] = m.split('-').map(Number);
-    const d = new Date(Date.UTC(y, mo, addDays)); /* next month + N days */
-    return d.toISOString().slice(0, 10);
-  }
 
   /* ════════════════════════════════════════════════════════
      GENERATION
@@ -175,23 +168,56 @@ const DataService = (() => {
   /* Plants shown in the prototype (codes from the study list; other fields sample).
      outOct = physical energy out, GWh, October 2026 (sample). direct = supplies 22/35 kV directly. */
   const PLANTS = [
-    { code: 'HPLSS2',  type: 't_hydro',   kv: '230 kV', lc: 'lc_commercial', meters: 8,  offline: 0, outOct: 190.4, cod: '2018-12-20' },
-    { code: 'LSRC',    type: 't_hydro',   kv: '230 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 168.2, cod: '2015-01-15' },
-    { code: 'Tatay',   type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 92.5,  cod: '2015-03-01' },
-    { code: 'Kamchay', type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 61.3,  cod: '2011-12-07' },
-    { code: 'Atay',    type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 2, outOct: 38.7,  cod: '2014-05-01' },
-    { code: 'K3',      type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 0, outOct: 9.8,   cod: '2013-01-01' },
-    { code: 'K1',      type: 't_hydro',   kv: '22 kV',  lc: 'lc_commercial', meters: 2,  offline: 2, outOct: 3.6,   cod: '2002-05-01', direct: true },
-    { code: 'CEL',     type: 't_coal',    kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 0, outOct: 142.6, cod: '2014-06-01' },
-    { code: 'CEL‑II',  type: 't_coal',    kv: '230 kV', lc: 'lc_commercial', meters: 4,  offline: 0, outOct: 175.9, cod: '2016-07-01' },
-    { code: 'CIIDG',   type: 't_coal',    kv: '230 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 236.4, cod: '2019-08-01' },
-    { code: 'HSPGC',   type: 't_coal',    kv: '230 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 248.1, cod: '2023-03-01' },
-    { code: 'ODMPI',   type: 't_coal',    kv: '230 kV', lc: 'lc_trial',      meters: 4,  offline: 0, outOct: 41.2,  cod: '2026-12-01' },
-    { code: 'KEP',     type: 't_fuel',    kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 2, outOct: 12.4,  cod: '2009-01-01' },
-    { code: 'C7',      type: 't_fuel',    kv: '22 kV',  lc: 'lc_commercial', meters: 4,  offline: 4, outOct: -0.12, cod: '2006-01-01', direct: true },
-    { code: 'IED',     type: 't_biomass', kv: '22 kV',  lc: 'lc_commercial', meters: 2,  offline: 2, outOct: 2.9,   cod: '2017-04-01', direct: true },
-    { code: 'SNTF',    type: 't_solar',   kv: '22 kV',  lc: 'lc_commercial', meters: 10, offline: 0, outOct: 7.8,   cod: '2019-09-01', direct: true },
-    { code: 'Tai Seng',type: 't_solar',   kv: '22 kV',  lc: 'lc_commercial', meters: 8,  offline: 0, outOct: 5.1,   cod: '2026-06-15', direct: true },
+    { code: 'HPLSS2',  owner: 'IPP', type: 't_hydro',   kv: '230 kV', lc: 'lc_commercial', meters: 8,  offline: 0, outOct: 190.4, cod: '2018-12-20' },
+    { code: 'LSRC',    owner: 'IPP', type: 't_hydro',   kv: '230 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 168.2, cod: '2015-01-15' },
+    { code: 'Tatay',   owner: 'IPP', type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 92.5,  cod: '2015-03-01' },
+    { code: 'Kamchay', owner: 'IPP', type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 61.3,  cod: '2011-12-07' },
+    { code: 'Atay',    owner: 'IPP', type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 2, outOct: 38.7,  cod: '2014-05-01' },
+    { code: 'K3',      owner: 'IPP', type: 't_hydro',   kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 0, outOct: 9.8,   cod: '2013-01-01' },
+    { code: 'K1',      owner: 'IPP', type: 't_hydro',   kv: '22 kV',  lc: 'lc_commercial', meters: 2,  offline: 2, outOct: 3.6,   cod: '2002-05-01', direct: true },
+    { code: 'CEL',     owner: 'IPP', type: 't_coal',    kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 0, outOct: 142.6, cod: '2014-06-01' },
+    { code: 'CEL‑II',  owner: 'IPP', type: 't_coal',    kv: '230 kV', lc: 'lc_commercial', meters: 4,  offline: 0, outOct: 175.9, cod: '2016-07-01' },
+    { code: 'CIIDG',   owner: 'IPP', type: 't_coal',    kv: '230 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 236.4, cod: '2019-08-01' },
+    { code: 'HSPGC',   owner: 'IPP', type: 't_coal',    kv: '230 kV', lc: 'lc_commercial', meters: 6,  offline: 0, outOct: 248.1, cod: '2023-03-01' },
+    { code: 'ODMPI',   owner: 'IPP', type: 't_coal',    kv: '230 kV', lc: 'lc_trial',      meters: 4,  offline: 0, outOct: 41.2,  cod: '2026-12-01' },
+    { code: 'KEP',     owner: 'EDC', type: 't_fuel',    kv: '115 kV', lc: 'lc_commercial', meters: 4,  offline: 2, outOct: 12.4,  cod: '2009-01-01' },
+    { code: 'C7',      owner: 'EDC', type: 't_fuel',    kv: '22 kV',  lc: 'lc_commercial', meters: 4,  offline: 4, outOct: -0.12, cod: '2006-01-01', direct: true },
+    { code: 'IED',     owner: 'IPP', type: 't_biomass', kv: '22 kV',  lc: 'lc_commercial', meters: 2,  offline: 2, outOct: 2.9,   cod: '2017-04-01', direct: true },
+    { code: 'SNTF',    owner: 'IPP', type: 't_solar',   kv: '22 kV',  lc: 'lc_commercial', meters: 10, offline: 0, outOct: 7.8,   cod: '2019-09-01', direct: true },
+    { code: 'Tai Seng', owner: 'IPP', type: 't_solar',   kv: '22 kV',  lc: 'lc_commercial', meters: 8,  offline: 0, outOct: 5.1,   cod: '2026-06-15', direct: true },
+  ];
+
+  /* Status by date of each source (sample dates; COD from the plant list).
+     testing → commercial (COD) → suspended → retired. planned = date given by Planning, not reached yet. */
+  const STATUS_EXTRA = {
+    'ODMPI':    [{ st: 'st_testing', from: '2026-08-05' }, { st: 'st_commercial', from: '2026-12-01', planned: true }],
+    'Tai Seng': [{ st: 'st_testing', from: '2026-04-02' }, { st: 'st_commercial', from: '2026-06-15' }],
+    'C7':       [{ st: 'st_commercial', from: '2006-01-01' }, { st: 'st_suspended', from: '2025-07-01' }],
+  };
+  function _baseStatus(code) {
+    if (STATUS_EXTRA[code]) return STATUS_EXTRA[code];
+    const x = (Storage.get('gen_sources_extra') || []).find(e => e.code === code);
+    if (x) return [{ st: x.status, from: x.from }];
+    const p = PLANTS.find(e => e.code === code) || IMPORT_SOURCES.find(e => e.code === code);
+    return p ? [{ st: 'st_commercial', from: p.cod }] : [];
+  }
+  function statusPeriods(code) {
+    const added = (Storage.get('gen_status_extra') || {})[code] || [];
+    return _baseStatus(code).concat(added).slice().sort((x, y) => x.from.localeCompare(y.from));
+  }
+  function addStatus(code, st, from) {
+    const all = Storage.get('gen_status_extra') || {};
+    (all[code] = all[code] || []).push({ st, from });
+    Storage.set('gen_status_extra', all);
+  }
+  function statusAt(code, date) {
+    const ps = statusPeriods(code).filter(e => e.from <= date);
+    return ps.length ? ps[ps.length - 1] : { st: 'st_none', from: null };
+  }
+  /* Import sources (energy is one aggregate row in Energy out; meter points sample) */
+  const IMPORT_SOURCES = [
+    { code: 'EVN', owner: 'import', type: 't_import', country_km: 'វៀតណាម', country_en: 'Vietnam', kv: '230 kV', meters: 4, offline: 0, cod: '2009-12-01' },
+    { code: 'EDL', owner: 'import', type: 't_import', country_km: 'ឡាវ', country_en: 'Laos', kv: '115 kV', meters: 2, offline: 0, cod: '2010-01-01' },
   ];
 
   /* Generation per plant for a month (kWh). Rows: listed plants + aggregate rows so totals match the balance. */
@@ -206,9 +232,9 @@ const DataService = (() => {
       if (p.code === 'C7') phys = p.outOct * 1e6 * (1 + n);                                   /* standby: imports for aux */
       const test = _testEnergy(p.code, m);
       const preCod = (phys !== null && m < p.cod.slice(0, 7)) ? phys - test : 0;
-      const billable = phys === null ? null : phys - test - preCod;
+      const billable = phys === null ? null : phys - test; /* energy before COD stays in energy out; shown separately (tariff differs) */
       let status = p.offline === p.meters ? 'manual' : (p.offline > 0 ? 'manual' : 'measured');
-      if (p.code === 'Atay' && m === '2026-10') status = 'estimated';
+      if (p.code === 'Atay' && m === OPEN_MONTH) status = 'estimated';
       if (phys === null) status = (p.code === 'ODMPI' || p.code === 'Tai Seng') ? 'na' : 'missing';
       return { code: p.code, type: p.type, kv: p.kv, direct: !!p.direct, phys, test, preCod, billable, status, src: 'sample' };
     });
@@ -251,52 +277,82 @@ const DataService = (() => {
 
   /* Formula versions (BR‑02, BR‑10). HPLSS2 example from the study. */
   const FORMULAS = [
-    { plant: 'HPLSS2', ver: 'v1', expr: 'Export − Import − Auxiliary', from: '2018-12-20', ref: 'PPA 2013', state: 'formula_old',
+    { plant: 'HPLSS2', ver: 'v1', expr: 'Export − Import − Auxiliary', from: '2018-12-20', ref: '—', state: 'formula_old',
       terms: [['Export', 'HPLSS2‑M1 · 2.8.0', 1], ['Import', 'HPLSS2‑M1 · 1.8.0', 1], ['Auxiliary', 'HPLSS2‑AUX · 1.8.0', 1]] },
-    { plant: 'HPLSS2', ver: 'v2', expr: 'Export − Import − Auxiliary − Wheeling', from: '2021-10-13', ref: 'PPA amendment 2021', state: 'formula_current',
+    { plant: 'HPLSS2', ver: 'v2', expr: 'Export − Import − Auxiliary − Wheeling', from: '2021-10-13', ref: 'Minutes 13 Oct 2021', state: 'formula_current',
       terms: [['Export', 'HPLSS2‑M1 · 2.8.0', 1], ['Import', 'HPLSS2‑M1 · 1.8.0', 1], ['Auxiliary', 'HPLSS2‑AUX · 1.8.0', 1], ['Wheeling', null, 0]] },
-    { plant: 'LSRC', ver: 'v1', expr: 'Export − Import − Auxiliary', from: '2015-01-15', ref: 'PPA 2010', state: 'formula_current',
+    { plant: 'LSRC', ver: 'v1', expr: 'Export − Import − Auxiliary', from: '2015-01-15', ref: '—', state: 'formula_current',
       terms: [['Export', 'LSRC‑M1 · 2.8.0', 1], ['Import', 'LSRC‑M1 · 1.8.0', 1], ['Auxiliary', 'LSRC‑AUX · 1.8.0', 1]] },
-    { plant: 'Tai Seng', ver: 'v1', expr: 'Export − Import', from: '2026-06-15', ref: 'PPA 2025', state: 'formula_current',
+    { plant: 'Tai Seng', ver: 'v1', expr: 'Export − Import', from: '2026-06-15', ref: '—', state: 'formula_current',
       terms: [['Export', 'TSG‑M1 · 2.8.0', 1], ['Import', 'TSG‑M1 · 1.8.0', 1]] },
-    { plant: 'CEL‑II', ver: 'v1', expr: 'Export − Import − Auxiliary', from: '2016-07-01', ref: 'PPA 2013', state: 'formula_current',
+    { plant: 'CEL‑II', ver: 'v1', expr: 'Export − Import − Auxiliary', from: '2016-07-01', ref: '—', state: 'formula_current',
       terms: [['Export', 'CEL2‑M1 · 2.8.0', 1], ['Import', 'CEL2‑M1 · 1.8.0', 1], ['Auxiliary', 'CEL2‑AUX · 1.8.0', 1]] },
   ];
 
-  /* Main vs Backup checks for a month (sample). Threshold 0.4% (study). */
-  function mainBackup(m) {
-    const pairs = [
-      ['HPLSS2',  'M1/B1', '2.8.0'], ['HPLSS2', 'M2/B2', '2.8.0'], ['LSRC', 'M1/B1', '2.8.0'],
-      ['Tatay',   'M1/B1', '2.8.0'], ['Kamchay', 'M1/B1', '2.8.0'], ['Atay', 'M1/B1', '2.8.0'],
-      ['CEL',     'M1/B1', '2.8.0'], ['CEL‑II', 'M1/B1', '2.8.0'], ['CIIDG', 'M1/B1', '2.8.0'],
-      ['HSPGC',   'M1/B1', '2.8.0'], ['KEP', 'M1/B1', '2.8.0'], ['SNTF', 'M1/B1', '2.8.0'],
-      ['HSPGC',   'M1/B1', '1.8.0'],
-    ];
-    const gen = genEnergy(m);
-    const acked = Storage.get('mb_ack_' + m) || {};
-    return pairs.map(([plant, pair, reg], i) => {
-      const g = gen.find(r => r.code === plant);
-      const offline = (PLANTS.find(p => p.code === plant) || {}).offline > 0;
-      let main = reg === '1.8.0' ? 412560 : (g && g.phys ? g.phys / (plant === 'HPLSS2' ? 2 : 1) : null);
-      let diff = _noise(plant + pair + reg + m, 0.18);
-      if (m === '2026-10') {
-        if (plant === 'HPLSS2' && pair === 'M2/B2') diff = 0.62;
-        if (plant === 'Atay') diff = -0.47;
-        if (plant === 'HSPGC' && reg === '1.8.0') diff = 1.85; /* small register */
-        if (plant === 'KEP') diff = 0.44;
-      }
-      const backup = main === null ? null : main * (1 - diff / 100);
-      const gap = main === null ? null : Math.abs(main - backup);
-      const over = Math.abs(diff) > 0.4;
-      const minKwh = 10000; /* sample minimum gap (BR‑09, to confirm) */
-      const raise = over && gap >= minKwh;
-      const key = plant + pair + reg;
-      let state = raise ? 'mb_state_open' : 'mb_state_ok';
-      if (raise && acked[key]) state = 'mb_state_ack';
-      return { key, plant, pair, reg, main, backup, diff, gap, over, raise, state, reason: acked[key] || '',
-        source: offline ? 'src_manual' : 'src_hes', status: offline ? 'manual' : 'measured' };
-    });
+  function mainBackupPeriod(m, includePractice = false) {
+    const period = SetupData.recordedReadingPeriod(m);
+    const practice = includePractice && Storage.get('gen_mb_practice_' + m);
+    return practice ? { ...period, practice: { ...practice, month: m } } : period;
   }
+
+  function compareMainBackup(m, mainMeter, backupMeter, reg, period = mainBackupPeriod(m), tests = Storage.get('test_extra') || []) {
+    const key = meter => 'gen|m|' + meter.id + (meter.regs[0] === reg ? '' : '|' + reg);
+    const mainKey = key(mainMeter), backupKey = key(backupMeter);
+    const practice = period.practice && !period.current[mainKey] && !period.current[backupKey];
+    const readings = practice ? period.practice : period;
+    const mainRecord = SetupData.recordedMeterEnergy(readings, mainKey, mainMeter, reg, Number(mainMeter.mult) || 1);
+    const backupRecord = SetupData.recordedMeterEnergy(readings, backupKey, backupMeter, reg, Number(backupMeter.mult) || 1);
+    if (!mainRecord || !backupRecord || mainRecord.start !== backupRecord.start || mainRecord.end !== backupRecord.end) return null;
+
+    const testEnergy = meter => tests.reduce((total, test) => {
+      if (!test.start || !test.end || test.start < mainRecord.start || test.end > mainRecord.end) return total;
+      return total + (Number(test.byMeter?.[meter.id]?.[reg]) || 0);
+    }, 0);
+    const mainTest = testEnergy(mainMeter), backupTest = testEnergy(backupMeter);
+    const main = mainRecord.energy - mainTest, backup = backupRecord.energy - backupTest;
+    if (main < 0 || backup < 0) return null;
+    const limit = SetupData.thresholds().find(t => t.key === 'gen_mb').pct;
+    const diff = main ? (main - backup) / main * 100 : backup === 0 ? 0 : null;
+    return {
+      main, backup, diff, gap: Math.abs(main - backup), over: diff === null || Math.abs(diff) > limit, limit,
+      testOut: mainTest + backupTest, practice: !!practice,
+    };
+  }
+
+  function mainBackup(m, includePractice = false) {
+    const period = mainBackupPeriod(m, includePractice);
+    const tests = Storage.get('test_extra') || [];
+    const acked = Storage.get('mb_ack_' + m) || {};
+    const mapped = GenMeter.list().filter(meter => meter.point && meter.plantId);
+    const rows = [];
+    for (const plant of GenReport.rows()) {
+      const meters = mapped.filter(meter => meter.plantId === plant.id);
+      for (const main of meters.filter(meter => meter.role === 'Main')) {
+        const point = GenMeter.ptKey(main);
+        const backup = meters.find(meter => meter.role === 'Backup' && GenMeter.ptKey(meter) === point);
+        if (!backup) continue;
+        for (const reg of main.regs || []) {
+          if (!(backup.regs || []).includes(reg)) continue;
+          const mainInstall = GenMeter.regStart(main)[reg]?.install;
+          const backupInstall = GenMeter.regStart(backup)[reg]?.install;
+          if ([mainInstall, backupInstall].some(date => date && date.slice(0, 7) > m)) continue;
+          const figures = compareMainBackup(m, main, backup, reg, period, tests);
+          const key = ['mapped', plant.id, main.id, backup.id, reg].join('|');
+          const reason = figures?.over && !figures.practice ? acked[key] || '' : '';
+          const state = !figures ? 'pending' : figures.over ? (reason ? 'mb_state_ack' : 'mb_state_open') : 'mb_state_ok';
+          rows.push({
+            main: null, backup: null, diff: null, gap: null, over: false, ...figures,
+            key, plant: GenReport.METER_CODE[plant.name] || plant.code || plant.name,
+            plantName: plant.name, pair: main.serial + ' / ' + backup.serial, reg, line: main.line,
+            reactive: GenConf.reg(reg)?.unit === 'kVar', raise: !!figures?.over, state, reason,
+            status: figures ? 'manual' : 'missing',
+          });
+        }
+      }
+    }
+    return rows;
+  }
+
   function ackMainBackup(m, key, reason) {
     const acked = Storage.get('mb_ack_' + m) || {};
     acked[key] = reason || '—';
@@ -308,19 +364,7 @@ const DataService = (() => {
      ALERTS (all departments, ranked by kWh)
      ════════════════════════════════════════════════════════ */
   function alerts(m) {
-    const list = [];
-    mainBackup(m).filter(r => r.raise && r.state === 'mb_state_open').forEach(r => list.push({
-      key: 'gen|mb|' + m + '|' + r.key, dept: 'gen', where: r.plant + ' ' + r.pair + ' · ' + r.reg, type_km: 'Main ធៀប Backup', type_en: 'Main vs Backup',
-      pct: r.diff, kwh: r.gap, month: m, src: 'sample',
-    }));
-    if (typeof TrnData !== 'undefined') TrnData.alerts(m).forEach(a => list.push(Object.assign({ key: 'trn|' + m + '|' + a.where }, a)));
-    if (typeof DstData !== 'undefined') DstData.alerts(m).filter(a => a.raised && a.state !== 'ack').forEach(a => list.push({
-      key: 'dst|' + a.key, dept: 'dst', province: a.province, where: i18n.t('pv_' + a.province) + ' · ' + a.cabin,
-      type_km: i18n.t(a.grp), type_en: i18n.t(a.grp), pct: a.pct, kwh: a.kwh, month: a.month, src: a.src,
-    }));
-    /* alerts closed in Monitoring › Alerts leave the dashboard list */
-    return list.filter(a => typeof AlertService === 'undefined' || !AlertService.isClosed(a.key))
-      .sort((a, b) => (Math.abs(b.kwh || 0)) - (Math.abs(a.kwh || 0)));
+    return AlertService.collect(m).filter(a => a.state !== 'closed');
   }
   function alertCount() { return alerts(getMonth()).length; }
 
@@ -341,11 +385,11 @@ const DataService = (() => {
   }
 
   return {
-    MONTHS, getMonth, setMonth,
+    MONTHS, OPEN_MONTH, latestDataMonth, getMonth, setMonth,
     balance, ytd, TRN_OCT_PARTS, TRN_OCT_LETTER_TOTAL, PILOT_LEVELS,
-    DEPTS, confirmation, setConfirmed,
-    GEN_INVENTORY, GEN_TOTALS, GEN_OFFLINE_METERS, PLANTS, genEnergy, TEST_PERIODS, COD_TARIFF, FORMULAS,
-    mainBackup, ackMainBackup,
+    DEPTS,
+    GEN_INVENTORY, GEN_TOTALS, GEN_OFFLINE_METERS, PLANTS, IMPORT_SOURCES, statusPeriods, statusAt, addStatus, genEnergy, TEST_PERIODS, COD_TARIFF, FORMULAS,
+    mainBackup, mainBackupPeriod, compareMainBackup, ackMainBackup,
     alerts, alertCount, COVERAGE, logAudit,
   };
 })();

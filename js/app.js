@@ -12,13 +12,16 @@
   if (AuthService.isLoggedIn() && !(Access.me() && Access.me().active)) AuthService.logout();
   Router.setAuthCheck(() => AuthService.isLoggedIn());
   /* rights from Setup › Users & roles: guard each page, then strip controls the role may not use */
-  Router.setGuard(path => Access.canRoute(path), Access.DeniedScreen, $c => Access.apply($c));
+  Router.setGuard(path => Access.canRoute(path), Access.DeniedScreen, $c => {
+    Access.apply($c);
+    RecordDetails.attach($c);
+  });
 
   Router.register('/login',     LoginScreen);
   Router.register('/dashboard', DashboardScreen);
 
   /* Generation menu */
-  ['/gen/plants', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm']
+  ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out']
     .forEach(r => Router.register(r, GenerationScreen));
 
   /* Transmission menu */
@@ -36,7 +39,7 @@
   Router.register('/dst/alerts', AlertsScreen);
 
   /* Energy balance menu (the Dashboard is its first page) */
-  ['/bal/levels', '/bal/tl-ntl', '/bal/confirm']
+  ['/bal/levels', '/bal/tl-ntl']
     .forEach(r => Router.register(r, BalanceScreen));
 
   /* Setup, Meter data and Billing data menus */
@@ -44,6 +47,8 @@
   Router.register('/setup', SetupScreen);
   Router.register('/setup/formulas', SetupScreen);
   Router.register('/setup/plans', SetupScreen);
+  Router.register('/setup/registers', SetupScreen);
+  Router.register('/setup/tariffs', SetupScreen);
   Router.register('/knowledge', KnowledgeScreen);
   /* old link: Generation › Formula now lives in System Configuration › Formulas */
   Router.register('/gen/formula', { mount() {
@@ -57,6 +62,9 @@
   /* Pages of other menus show "built in the next step" until added */
   Router.setFallback(UI.NextStepScreen);
 
+  /* Demo preview of the Generation update (Netlify deploy preview): open signed in as the Generation Dept.
+     Only on deploy-preview hosts and only when nobody is signed in; the main site keeps its login page. */
+  if (!AuthService.isLoggedIn() && /^deploy-preview-\d+--/.test(window.location.hostname)) AuthService.login('generation', 'edc1234');
   const hash = window.location.hash.replace('#', '').split('?')[0];
   if (AuthService.isLoggedIn()) { Sidebar.render(); TopBar.render(); }
   Router.go(AuthService.isLoggedIn() ? (hash && hash !== '/login' ? hash : Access.home()) : '/login');
@@ -75,3 +83,10 @@
     if (AuthService.isLoggedIn() && Router.current() !== '/login') Router.reload();
   });
 })();
+
+/* text cut with … shows its full text on hover */
+document.addEventListener('mouseover', e => {
+  const el = e.target;
+  if (!(el instanceof HTMLElement) || el.title || el.closest('svg')) return;
+  if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).textOverflow === 'ellipsis') el.title = el.innerText.trim();
+});

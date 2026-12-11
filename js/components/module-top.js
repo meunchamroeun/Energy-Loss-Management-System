@@ -16,19 +16,19 @@ i18n.add({
   mt_phys:        { en: 'Physical out',                   km: 'ថាមពលចេញជាក់ស្តែង' },
   mt_test:        { en: 'Test energy',                    km: 'ថាមពលតេស្ត' },
   mt_precod:      { en: 'Before COD',                     km: 'មុន COD' },
-  mt_billable:    { en: 'Energy out (A)',                 km: 'ថាមពលចេញ (A)' },
+  mt_billable:    { en: 'Energy out',                 km: 'ថាមពលចេញ' },
   mt_mb_diff:     { en: 'Main/Backup',                    km: 'Main/Backup' },
   mt_ref04:       { en: '0.4% limit',                     km: 'កម្រិត 0.4%' },
   mt_lines:       { en: 'Line segments by loss',          km: 'ចន្លោះខ្សែតាម Loss' },
   mt_lines_sub:   { en: 'Sending − receiving ÷ sending · top 10', km: 'ចុងផ្ញើ − ចុងទទួល ÷ ចុងផ្ញើ · ១០ ខ្ពស់បំផុត' },
   mt_gs_rank:     { en: 'Substations by loss',            km: 'អនុស្ថានីយ៍តាម Loss' },
   mt_gs_rank_sub: { en: 'Busbar + transformer + MV ÷ energy in', km: 'Busbar + ត្រង់ស្វូ + MV ÷ ថាមពលចូល' },
-  mt_pairs:       { en: 'Feeder pairs by L3 loss',        km: 'គូ Feeder តាម Loss L3' },
-  mt_pairs_sub:   { en: 'E = F1 + F2 + TL + NTL, by pair because of the open point', km: 'E = F1 + F2 + TL + NTL តាមគូ ព្រោះមាន Open point' },
+  mt_pairs:       { en: 'Feeder pairs by feeder loss',    km: 'គូ Feeder តាម Loss Feeder' },
+  mt_pairs_sub:   { en: 'Calculated by pair because of the open point', km: 'គណនាតាមគូ ព្រោះមាន Open point' },
   mt_cabins:      { en: 'Cabins by loss',                 km: 'កាប៊ីនតាម Loss' },
   mt_cabins_sub:  { en: 'EDC CHECK − sales ÷ EDC CHECK, same period only', km: 'EDC CHECK − លក់ ÷ EDC CHECK តែរយៈពេលដូចគ្នា' },
   mt_levels:      { en: 'Loss by level',                  km: 'Loss តាមកម្រិត' },
-  mt_levels_sub:  { en: 'L1 to L5 for the month',         km: 'L1 ដល់ L5 ក្នុងខែ' },
+  mt_levels_sub:  { en: 'From plant to customer, for the month', km: 'ពីរោងចក្រដល់អតិថិជន ក្នុងខែ' },
   mt_prov:        { en: 'Provinces, Jan–Sep 2026',        km: 'ខេត្ត មករា–កញ្ញា ២០២៦' },
   mt_prov_sub:    { en: 'Loss against the 2026 plan',     km: 'Loss ធៀបផែនការ ២០២៦' },
   mt_hes_rank:    { en: 'HES connection by substation',   km: 'ការភ្ជាប់ HES តាមអនុស្ថានីយ៍' },
@@ -73,26 +73,52 @@ const ModuleTop = (() => {
   const card = (title, sub, body, right = '') => `<div class="card">
       <div class="card-header"><div><div class="card-title">${title}</div>${sub ? `<div class="card-subtitle">${sub}</div>` : ''}</div>${right}</div>
       <div style="padding:4px 0;">${body}</div></div>`;
-  const attCard = (items, n) => `<div class="card" style="flex:1;">
-      <div class="card-header"><div class="card-title">${UI.icon('alert-triangle')} ${i18n.t('att_title')}</div><span class="badge ${n ? 'badge-error' : 'badge-success'}">${n}</span></div>
-      <div>${UI.attention(items)}</div></div>`;
+  const attCard = (items, n, { scroll = false } = {}) => {
+    const title = i18n.t('att_title');
+    const scrollAttrs = scroll && items.length ? ` class="meter-attention-list" role="region" aria-label="${UI.esc(title)}" tabindex="0"` : '';
+    return `<div class="card"${scroll ? '' : ' style="flex:1;"'}>
+      <div class="card-header"><div class="card-title">${UI.icon('alert-triangle')} ${title}</div><span class="badge ${n ? 'badge-error' : 'badge-success'}">${n}</span></div>
+      <div${scrollAttrs}>${UI.attention(items)}</div></div>`;
+  };
   const row = (left, right) => `<div class="fl-main-grid elms-main-row" style="margin-bottom:var(--space-md);">${left}<div style="display:flex;flex-direction:column;gap:var(--space-md);min-width:0;">${right}</div></div>`;
-  const pill = n => n ? `<span class="badge badge-warning">${i18n.t('att_pill', { n })}</span>` : '';
   const opts = (allKey, list) => [['all', i18n.t(allKey)]].concat(list);
   const kpiGrid = cards => `<div class="kpi-grid">${cards.join('')}</div>`;
+  const substationsLabel = () => L('អនុស្ថានីយ៍', 'Substations');
+  function rankGroup(group, rows, childLabel) {
+    const summary = group.val === undefined
+      ? { ...group, val: UI.num(rows.length), right: UI.esc(childLabel) }
+      : group;
+    return `<details class="rank-disclosure" data-srch-disclosure>
+      ${UI.rankRow(summary, { summary: true })}
+      <div class="rank-disclosure-list">
+        ${group.val === undefined ? '' : `<div class="rank-disclosure-head">
+          <span>${UI.esc(childLabel)} · ${UI.num(rows.length)}</span>
+          ${group.key ? `<button type="button" class="record-detail-button" data-detail="${UI.esc(group.key)}" aria-label="${UI.esc(group.id + ' · ' + i18n.t('details'))}">${i18n.t('details')}</button>` : ''}
+        </div>`}
+        ${UI.rankRows(rows)}
+      </div>
+    </details>`;
+  }
+
+  function groupedRankRows(rows, groups, childLabel) {
+    if (!rows.length) return UI.rankRows(rows);
+    return `<div class="grouped-ranking">${groups.map(([key, group]) => {
+      const members = rows.filter(row => row.group === key);
+      return members.length ? rankGroup(group, members, group.childLabel || childLabel) : '';
+    }).join('')}</div>`;
+  }
 
   /* ═══ Generation ═════════════════════════════════════ */
   const TYPE_COL = { t_hydro: '#3B82F6', t_coal: '#64748B', t_fuel: '#F59E0B', t_biomass: '#10B981', t_solar: '#F97316' };
   const gen = {
     id: 'gen',
-    routes: ['/gen/plants', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out', '/gen/confirm'],
+    routes: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out'],
     /* these views open on their own table, so the plant cards are not repeated */
-    noMain: ['/gen/energy-out', '/gen/confirm'],
+    noMain: ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out'],
     filters: () => [
       { id: 'type', options: opts('mt_all_types', Object.keys(TYPE_COL).map(t => [t, i18n.t(t)])) },
       { id: 'kv', options: opts('mt_all_kv', [['230 kV', '230 kV'], ['115 kV', '115 kV'], ['22 kV', '22 kV']]) },
     ],
-    pill: m => pill(DataService.mainBackup(m).filter(r => r.raise && r.state === 'mb_state_open').length),
     kpis: m => {
       const b = DataService.balance(m);
       const mb = DataService.mainBackup(m);
@@ -100,10 +126,10 @@ const ModuleTop = (() => {
       const est = DataService.genEnergy(m).filter(r => r.status === 'estimated').length;
       const hes = 324 - DataService.GEN_OFFLINE_METERS;
       return kpiGrid([
-        UI.kpi({ icon: 'zap', label: i18n.t('mt_billable'), value: UI.gwh(b.A) + ' <small>GWh</small>', sub: L('ប្រគល់ទៅកម្រិត ១', 'handed to level 1') }),
+        UI.kpi({ icon: 'zap', label: i18n.t('mt_billable'), value: UI.mwh(b.A) + ' <small>MWh</small>', sub: L('ប្រគល់ទៅប្រព័ន្ធបញ្ជូន', 'handed to Transmission') }),
         UI.kpi({ icon: 'gauge', label: L('នាឡិកាស្ទង់រោងចក្រ', 'Plant meters'), value: 324, sub: L(`${hes} ភ្ជាប់ HES`, `${hes} on HES`), ring: hes / 324 * 100, tone: 'ok' }),
-        UI.kpi({ icon: 'alert-triangle', label: i18n.t('pg_gen_mb'), value: open, sub: L('លើសកម្រិត 0.4%', 'above the 0.4% limit'), tone: open ? 'warn' : 'ok', ring: open / Math.max(1, mb.length) * 100 }),
-        UI.kpi({ icon: 'activity', label: L('តម្លៃប៉ាន់ស្មាន', 'Estimated values'), value: est, sub: L('ត្រូវអនុម័តមុនបញ្ជាក់', 'need approval before confirming'), tone: est ? 'warn' : 'ok', ring: est ? 50 : 100 }),
+        UI.kpi({ icon: 'alert-triangle', label: i18n.t('pg_gen_mb'), value: open, sub: L('លើសកម្រិត 0.4%', 'above the 0.4% limit'), tone: open ? 'warn' : 'ok', ring: open / Math.max(1, mb.filter(r => r.state !== 'pending').length) * 100 }),
+        UI.kpi({ icon: 'activity', label: L('តម្លៃប៉ាន់ស្មាន', 'Estimated values'), value: est, sub: L('ត្រូវពិនិត្យ', 'to check'), tone: est ? 'warn' : 'ok', ring: est ? 50 : 100 }),
       ]);
     },
     main: m => {
@@ -116,15 +142,15 @@ const ModuleTop = (() => {
         const mx = d.length ? Math.max(...d) : null;
         const c = mx === null ? 'var(--c-muted)' : mx > 0.4 ? '#EF4444' : mx > 0.3 ? '#F59E0B' : '#10B981';
         const tc = TYPE_COL[p.type];
-        const g = v => v === null || v === undefined ? UI.noData() : UI.num(v / 1e6, 2);
+        const g = v => UI.mwh(v, 2);
         return `<div class="gl-src-card" data-detail="${p.code}" style="cursor:pointer;">
           <div class="gl-src-card-header">
             <div class="gl-src-icon" style="background:${tc}20;color:${tc};">${UI.icon('zap')}</div>
-            <div class="gl-src-info"><div class="gl-src-name">${p.code}</div><div class="gl-src-meta">${i18n.t(p.lc)} · COD ${p.cod}</div></div>
+            <div class="gl-src-info"><div class="gl-src-name">${p.code}</div><div class="gl-src-meta">${(st => i18n.t(st.st) + (st.from ? ' · ' + st.from : ''))(DataService.statusAt(p.code, m + '-31'))} · ${i18n.t('own_' + p.owner)}</div></div>
             ${UI.status(r.status || 'missing')}
           </div>
           <div class="gl-src-metrics">
-            <div class="gl-src-metric"><div class="gl-src-metric-val" style="color:${tc};">${g(r.phys)}</div><div class="gl-src-metric-label">${i18n.t('mt_phys')} GWh</div></div>
+            <div class="gl-src-metric"><div class="gl-src-metric-val" style="color:${tc};">${g(r.phys)}</div><div class="gl-src-metric-label">${i18n.t('mt_phys')} MWh</div></div>
             <div class="gl-src-metric"><div class="gl-src-metric-val" style="color:var(--c-warning);">${g(r.test)}</div><div class="gl-src-metric-label">${i18n.t('mt_test')}</div></div>
             <div class="gl-src-metric"><div class="gl-src-metric-val">${g(r.preCod)}</div><div class="gl-src-metric-label">${i18n.t('mt_precod')}</div></div>
             <div class="gl-src-metric"><div class="gl-src-metric-val">${g(r.billable)}</div><div class="gl-src-metric-label">${i18n.t('mt_billable')}</div></div>
@@ -146,7 +172,7 @@ const ModuleTop = (() => {
       const tot = Object.values(byT).reduce((s, v) => s + v, 0);
       const seg = Object.keys(byT).map(t => ({ label: i18n.t(t), pct: byT[t] / tot * 100, color: TYPE_COL[t] }));
       const mixLeg = seg.map(s => `<div style="display:flex;justify-content:space-between;font-size:0.75rem;padding:3px 0;"><span><span class="dot" style="background:${s.color}"></span>${s.label}</span><strong>${UI.num(s.pct, 1)}%</strong></div>`).join('');
-      const att = mb.filter(r => r.raise).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff)).map(r => ({ key: r.plant, id: `${r.plant} · ${r.pair}`, val: UI.num(r.diff, 2) + '%', sub: `Register ${r.reg} · ${UI.num(r.gap)} kWh`, sev: r.state === 'mb_state_open' ? 'error' : 'info' }));
+      const att = mb.filter(r => r.raise).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff)).map(r => ({ key: r.plant, id: `${r.plant} · ${r.pair}`, val: UI.num(r.diff, 2) + '%', sub: `Register ${r.reg} · ${UI.num(r.gap)} ${r.reactive ? 'kVarh' : 'kWh'}`, sev: r.state === 'mb_state_open' ? 'error' : 'info' }));
       return row(
         card(`${UI.icon('zap')} ${i18n.t('mt_plants')}`, i18n.t('mt_plants_sub'), `<div class="gl-cards-grid">${cards}</div>`),
         card(i18n.t('mt_mix'), UI.monthLabel(m), `<div id="mt-mix" class="donut-wrap"></div>${mixLeg}`) + attCard(att, att.length) +
@@ -161,10 +187,10 @@ const ModuleTop = (() => {
       if (!p) return;
       const r = DataService.genEnergy(m).find(x => x.code === code) || {};
       const mb = DataService.mainBackup(m).filter(x => x.plant === code);
-      const g = v => v === null || v === undefined ? UI.noData() : UI.num(v / 1e6, 2);
+      const g = v => UI.mwh(v, 2);
       UI.detailModal({
-        id: code, badge: UI.status(r.status || 'missing'), sub: `${i18n.t(p.type)} · ${p.direct ? '22 kV' : p.kv} · ${i18n.t(p.lc)} · COD ${p.cod}`,
-        kpis: [{ label: i18n.t('mt_phys') + ' GWh', value: g(r.phys) }, { label: i18n.t('mt_test'), value: g(r.test) }, { label: i18n.t('mt_precod'), value: g(r.preCod) },
+        id: code, badge: UI.status(r.status || 'missing'), sub: `${i18n.t(p.type)} · ${p.direct ? '22 kV' : p.kv} · ${i18n.t('own_' + p.owner)} · ${i18n.t(DataService.statusAt(p.code, m + '-31').st)} · COD ${p.cod}`,
+        kpis: [{ label: i18n.t('mt_phys') + ' MWh', value: g(r.phys) }, { label: i18n.t('mt_test'), value: g(r.test) }, { label: i18n.t('mt_precod'), value: g(r.preCod) },
           { label: i18n.t('mt_billable'), value: g(r.billable), color: 'var(--c-primary)' }, { label: i18n.t('mt_meters'), value: p.meters }, { label: 'Offline', value: p.offline, color: p.offline ? '#F59E0B' : '' }],
         sections: [{ title: i18n.t('pg_gen_mb'), html: mb.length ? UI.table([{ label: 'Main/Backup' }, { label: 'Register' }, { label: '%', align: 'r' }, { label: 'kWh', align: 'r' }, { label: i18n.t('status') }],
           mb.map(x => [x.pair, x.reg, x.main === null ? UI.noData() : UI.num(x.diff, 2) + '%', x.gap === null ? '—' : UI.num(x.gap), UI.status(x.status)])) : `<div class="muted-sm">${i18n.t('no_data')}</div>` }],
@@ -186,9 +212,9 @@ const ModuleTop = (() => {
     const b = DataService.balance(m);
     const rd = TrnData.readings(m), ok = rd.filter(r => r.complete).length;
     return kpiGrid([
-      UI.kpi({ icon: 'activity', label: 'L1', value: pctTxt(b.l1.pct), sub: UI.gwh(b.l1.kwh, 2) + ' GWh', badge: UI.status(b.l1.status) }),
-      UI.kpi({ icon: 'activity', label: 'L2', value: pctTxt(b.l2.pct), sub: UI.gwh(b.l2.kwh, 2) + ' GWh', badge: UI.status(b.l2.status) }),
-      UI.kpi({ icon: 'layers', label: L('Loss បញ្ជូន', 'Transmission loss'), value: pctTxt(b.trn.pct), sub: UI.gwh(b.trn.kwh, 2) + ' GWh', badge: UI.status(b.trn.status) }),
+      UI.kpi({ icon: 'activity', label: i18n.t('nm_l1'), value: pctTxt(b.l1.pct), sub: UI.mwh(b.l1.kwh, 2) + ' MWh', badge: UI.status(b.l1.status) }),
+      UI.kpi({ icon: 'activity', label: i18n.t('nm_l2'), value: pctTxt(b.l2.pct), sub: UI.mwh(b.l2.kwh, 2) + ' MWh', badge: UI.status(b.l2.status) }),
+      UI.kpi({ icon: 'layers', label: L('Loss បញ្ជូន', 'Transmission loss'), value: pctTxt(b.trn.pct), sub: UI.mwh(b.trn.kwh, 2) + ' MWh', badge: UI.status(b.trn.status) }),
       UI.kpi({ icon: 'check-circle', label: L('GS អំណានគ្រប់', 'GS with all readings'), value: `${ok}/${rd.length}`, sub: L('ថ្ងៃកត់ ២៤:០០', 'cut-off 24:00'), ring: ok / rd.length * 100, tone: ok === rd.length ? 'ok' : 'warn' }),
     ]);
   };
@@ -203,7 +229,7 @@ const ModuleTop = (() => {
       const code = key.slice(3);
       const g = TrnData.gsLoss(m).find(x => x.code === code), r = TrnData.readings(m).find(x => x.code === code) || {};
       UI.detailModal({ id: code, badge: g ? UI.status(g.status) : '', sub: g ? `${g.kv} · ${i18n.L(TrnData.ZONES[g.zone].km, TrnData.ZONES[g.zone].en)}` : '',
-        kpis: [{ label: i18n.t('mt_energy_in') + ' GWh', value: g ? UI.gwh(g.eIn, 2) : UI.noData() }, { label: i18n.t('mt_loss') + ' %', value: g ? pctTxt(g.pct) : UI.noData(), color: g ? col(g.pct, 0.5, 1) : '' },
+        kpis: [{ label: i18n.t('mt_energy_in') + ' MWh', value: g ? UI.mwh(g.eIn, 2) : UI.noData() }, { label: i18n.t('mt_loss') + ' %', value: g ? pctTxt(g.pct) : UI.noData(), color: g ? col(g.pct, 0.5, 1) : '' },
           { label: i18n.t('mt_meters'), value: r.meters }, { label: 'HES', value: r.hes }, { label: 'Offline', value: r.offline }, { label: L('បានបញ្ចូល', 'Entered'), value: r.manualIn }],
         sections: g ? [{ title: L('Loss ក្នុង GS', 'Loss inside the GS'), html: UI.table([{ label: '' }, { label: 'kWh', align: 'r' }], [['TR', UI.num(g.tr)], ['MV', UI.num(g.mv)], ['22 kV import', UI.num(g.imp)], ['Busbar 230 kV', g.bus230 === null ? '—' : UI.num(g.bus230)]]) }] : [] });
       return;
@@ -219,7 +245,6 @@ const ModuleTop = (() => {
     id: 'trn',
     routes: ['/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld'],
     filters: trnFilters,
-    pill: m => pill(trnAtt(m).length),
     kpis: trnKpis,
     main: m => {
       const segs = TrnData.lineLoss(m).filter(s => !s.agg && (f('trn', 'zone') === 'all' || s.zone === f('trn', 'zone')) && (f('trn', 'kv') === 'all' || String(s.kv) === f('trn', 'kv')))
@@ -234,13 +259,13 @@ const ModuleTop = (() => {
     id: 'stations',
     routes: ['/trn/substations'],
     filters: () => [trnFilters()[0]],
-    pill: m => pill(trnAtt(m).length),
     kpis: trnKpis,
     main: m => {
       const gs = TrnData.gsLoss(m).filter(g => !g.agg && (f('stations', 'zone') === 'all' || g.zone === f('stations', 'zone'))).sort((a, b) => b.pct - a.pct);
-      const rows = gs.map(g => ({ key: 'gs:' + g.code, id: g.code, sub: `${g.kv} · ${i18n.L(TrnData.ZONES[g.zone].km, TrnData.ZONES[g.zone].en)}`, val: pctTxt(g.pct), bar: g.pct / 1.5 * 100, color: col(g.pct, 0.5, 1), right: UI.gwh(g.eIn, 1) + ' GWh' }));
+      const rows = gs.map(g => ({ group: g.zone, key: 'gs:' + g.code, id: g.code, sub: g.kv, val: pctTxt(g.pct), bar: g.pct / 1.5 * 100, color: col(g.pct, 0.5, 1), right: UI.mwh(g.eIn, 1) + ' MWh' }));
+      const zones = Object.entries(TrnData.ZONES).map(([key, zone]) => [key, { id: UI.esc(L(zone.km, zone.en)) }]);
       const att = trnAtt(m);
-      return row(card(`${UI.icon('activity')} ${i18n.t('mt_gs_rank')}`, i18n.t('mt_gs_rank_sub'), UI.rankRows(rows)), attCard(att, att.length));
+      return row(card(`${UI.icon('activity')} ${i18n.t('mt_gs_rank')}`, i18n.t('mt_gs_rank_sub'), groupedRankRows(rows, zones, substationsLabel())), attCard(att, att.length));
     },
     detail: trnDetail,
   };
@@ -253,13 +278,12 @@ const ModuleTop = (() => {
       { id: 'gs', options: opts('mt_all_gs', ['GS01', 'GS02', 'GS09', 'GS11'].map(g => [g, g])) },
       { id: 'set', options: opts('mt_all_sets', DstData.SETS.map(s => [String(s.id), i18n.t('set') + ' ' + s.id])) },
     ],
-    pill: m => pill(DstData.month(m).pairs.filter(p => p.status !== 'measured').length),
     kpis: m => {
       const d = DstData.month(m), T = DstData.PILOT_TOTAL, p1 = d.pairs[0];
       const ok = d.pairs.filter(p => p.pct !== null).length;
       const same = d.cabins.filter(c => c.type === 'check' && c.lossPct !== null).length;
       return kpiGrid([
-        UI.kpi({ icon: 'activity', label: 'L3 · P1', value: pctTxt(p1.pct), sub: p1.a + ' / ' + p1.b, badge: UI.status(p1.status) }),
+        UI.kpi({ icon: 'activity', label: i18n.t('nm_l3') + ' · P1', value: pctTxt(p1.pct), sub: p1.a + ' / ' + p1.b, badge: UI.status(p1.status) }),
         UI.kpi({ icon: 'gauge', label: 'EDC CHECK · HES', value: `${T.connected}/${T.meters}`, sub: T.pct + '%', ring: T.pct, tone: 'warn' }),
         UI.kpi({ icon: 'layers', label: L('គូ Feeder មាន Loss', 'Pairs with loss'), value: `${ok}/${d.pairs.length}`, sub: L('៨ Feeder · ៣ សំណុំ', '8 feeders · 3 sets'), ring: ok / d.pairs.length * 100 }),
         UI.kpi({ icon: 'check-circle', label: L('កាប៊ីនរយៈពេលដូចគ្នា', 'Cabins, same period'), value: same, sub: L(`ក្នុង ${T.check} EDC CHECK`, `of ${T.check} EDC CHECK`), ring: same / T.check * 100 }),
@@ -269,19 +293,20 @@ const ModuleTop = (() => {
       const d = DstData.month(m);
       const pairs = d.pairs.filter(p => (f('feeder', 'set') === 'all' || String(p.set) === f('feeder', 'set')) && (f('feeder', 'gs') === 'all' || p.a.indexOf(f('feeder', 'gs')) === 0 || p.b.indexOf(f('feeder', 'gs')) === 0))
         .sort((a, b) => (b.pct === null ? -1 : b.pct) - (a.pct === null ? -1 : a.pct));
-      const rows = pairs.map(p => ({ key: p.id, id: p.id, sub: `${p.a} ${UI.icon('arrow-left-right', { cls: 'ic-inline' })} ${p.b} · ${i18n.t('set')} ${p.set}`, val: pctTxt(p.pct), bar: p.pct === null ? 0 : p.pct / 5 * 100, color: col(p.pct, 3, 5), right: UI.gwh(p.e, 2) + ' GWh E' }));
+      const rows = pairs.map(p => ({ group: String(p.set), key: p.id, id: p.id, sub: `${p.a} ${UI.icon('arrow-left-right', { cls: 'ic-inline' })} ${p.b}`, val: pctTxt(p.pct), bar: p.pct === null ? 0 : p.pct / 5 * 100, color: col(p.pct, 3, 5), right: UI.mwh(p.e, 2) + ' MWh' }));
+      const sets = DstData.SETS.map(s => [String(s.id), { id: `${i18n.t('set')} ${s.id}` }]);
       const att = d.pairs.filter(p => p.status !== 'measured').map(p => ({ key: p.id, id: `${p.id} · ${i18n.t('set')} ${p.set}`, val: i18n.t('st_' + p.status), sub: `${p.a} / ${p.b}`, sev: p.status === 'missing' ? 'error' : 'warning' }));
       DstData.SETS.filter(s => s.connected < s.meters).forEach(s => att.push({ id: i18n.t('set') + ' ' + s.id, val: `${s.connected}/${s.meters}`, sub: L('EDC CHECK មិនទាន់ភ្ជាប់ HES ទាំងអស់', 'EDC CHECK not all on HES'), sev: s.connected ? 'warning' : 'error' }));
-      return row(card(`${UI.icon('activity')} ${i18n.t('mt_pairs')}`, i18n.t('mt_pairs_sub'), UI.rankRows(rows)), attCard(att, att.length));
+      return row(card(`${UI.icon('activity')} ${i18n.t('mt_pairs')}`, i18n.t('mt_pairs_sub'), groupedRankRows(rows, sets, L('គូ Feeder', 'Feeder pairs'))), attCard(att, att.length));
     },
-    detail: (id, m) => {
+    detail: (id, m, trigger) => {
       const p = DstData.month(m).pairs.find(x => x.id === id);
       if (!p) return;
       const cs = DstData.month(m).cabins.filter(c => c.pair === id);
       const cnt = t => cs.filter(c => c.type === t).length;
-      UI.detailModal({ id: p.id, badge: UI.status(p.status), sub: `${p.a} / ${p.b} · ${i18n.t('set')} ${p.set}`,
-        kpis: [{ label: 'E · ' + p.a, value: UI.gwh(p.ea, 2) }, { label: 'E · ' + p.b, value: UI.gwh(p.eb, 2) }, { label: 'E GWh', value: UI.gwh(p.e, 2) },
-          { label: 'L3 %', value: pctTxt(p.pct), color: col(p.pct, 3, 5) }, { label: i18n.t('mt_loss') + ' kWh', value: p.loss === null ? UI.noData() : UI.num(p.loss) }],
+      return UI.detailModal({ id: p.id, badge: UI.status(p.status), sub: `${p.a} / ${p.b} · ${i18n.t('set')} ${p.set}`, trigger,
+        kpis: [{ label: p.a + ' (MWh)', value: UI.mwh(p.ea, 2) }, { label: p.b + ' (MWh)', value: UI.mwh(p.eb, 2) }, { label: L('ថាមពលគូ (MWh)', 'Pair energy (MWh)'), value: UI.mwh(p.e, 2) },
+          { label: 'Loss %', value: pctTxt(p.pct), color: col(p.pct, 3, 5) }, { label: i18n.t('mt_loss') + ' kWh', value: p.loss === null ? UI.noData() : UI.num(p.loss) }],
         sections: [{ title: L('កាប៊ីនលើគូនេះ', 'Cabins on this pair'), html: UI.table([{ label: 'MV' }, { label: 'LV' }, { label: 'EDC CHECK' }, { label: L('គ្មាននាឡិកាស្ទង់', 'No meter') }], [[cnt('mv'), cnt('lv'), cnt('check'), cnt('none')]]) }] });
     },
   };
@@ -294,7 +319,6 @@ const ModuleTop = (() => {
       { id: 'feeder', options: opts('mt_all_feeders', DstData.SETS.flatMap(s => s.feeders).map(x => [x, x])) },
       { id: 'st', options: opts('mt_all_status', [['above', i18n.t('mt_above')], ['missing', i18n.t('st_missing')]]) },
     ],
-    pill: m => pill(DstData.month(m).cabins.filter(c => c.lossPct !== null && c.lossPct >= DstData.THRESHOLD.pct && c.lossKwh >= DstData.THRESHOLD.kwh).length),
     main: m => {
       const T = DstData.THRESHOLD;
       let cs = DstData.month(m).cabins.filter(c => c.type === 'check' && (f('cabin', 'feeder') === 'all' || c.feeder === f('cabin', 'feeder')));
@@ -321,46 +345,59 @@ const ModuleTop = (() => {
   const levelsOf = m => {
     const b = DataService.balance(m), P = DstData.pilotLevels(m);
     return [
-      { k: 'L1', dept: 'trn', pct: b.l1.pct, kwh: b.l1.kwh, st: b.l1.status, f: 'A = B + TL + NTL' },
-      { k: 'L2', dept: 'trn', pct: b.l2.pct, kwh: b.l2.kwh, st: b.l2.status, f: 'B = C + D + E + TL + NTL' },
-      { k: 'L3–L5', dept: 'dst', pct: b.dst.pct, kwh: b.dst.kwh, st: b.dst.status, f: L('ចែកចាយសរុប', 'Distribution total') },
-      { k: 'L3', dept: 'dst', pct: P.l3.pct, kwh: P.l3.kwh, st: P.l3.status, f: 'E = F1 + F2 + TL + NTL' },
-      { k: 'L4', dept: 'dst', pct: P.l4.pct, kwh: P.l4.kwh, st: P.l4.status, f: 'F1 = F1‑1 + F1‑2 + TL + NTL' },
-      { k: 'L5', dept: 'dst', pct: P.l5.pct, kwh: P.l5.kwh, st: P.l5.status, f: 'F2 = F2‑1 + F2‑2 + TL + NTL' },
+      { k: 'L1', n: i18n.t('nm_l1'), dept: 'trn', pct: b.l1.pct, kwh: b.l1.kwh, st: b.l1.status, f: i18n.t('lv_l1') },
+      { k: 'L2', n: i18n.t('nm_l2'), dept: 'trn', pct: b.l2.pct, kwh: b.l2.kwh, st: b.l2.status, f: i18n.t('lv_l2') },
+      { k: 'L3–L5', n: i18n.t('nm_dst_tot'), dept: 'dst', pct: b.dst.pct, kwh: b.dst.kwh, st: b.dst.status, f: L('ថាមពលចែកចាយ − ថាមពលប្រើប្រាស់', 'dispatched − sold') },
+      { k: 'L3', n: i18n.t('nm_l3'), dept: 'dst', pct: P.l3.pct, kwh: P.l3.kwh, st: P.l3.status, f: 'GS01‑F40 / GS11‑F9' },
+      { k: 'L4', n: i18n.t('nm_cab') + ' · GS01‑F40', dept: 'dst', pct: P.l4.pct, kwh: P.l4.kwh, st: P.l4.status, f: L('កាប៊ីន EDC CHECK', 'EDC CHECK cabins') },
+      { k: 'L5', n: i18n.t('nm_cab') + ' · GS11‑F9', dept: 'dst', pct: P.l5.pct, kwh: P.l5.kwh, st: P.l5.status, f: L('កាប៊ីន EDC CHECK', 'EDC CHECK cabins') },
     ];
   };
   const balAtt = m => {
-    const cf = DataService.confirmation(m);
-    const out = ['gen', 'trn', 'dst'].filter(d => cf[d].state !== 'confirmed').map(d => ({ id: UI.deptLabel(d), val: i18n.t(cf[d].state === 'pending' ? 'cf_pending' : 'cf_not_ready'), sub: i18n.t('pg_bal_confirm'), sev: cf[d].state === 'pending' ? 'warning' : 'error' }));
-    levelsOf(m).filter(l => l.pct === null).forEach(l => out.push({ key: l.k, id: l.k, val: i18n.t('st_missing'), sub: l.f, sev: 'warning' }));
+    const out = [];
+    levelsOf(m).filter(l => l.pct === null).forEach(l => out.push({ key: l.k, id: l.n, val: i18n.t('st_missing'), sub: l.f, sev: 'warning' }));
     return out;
   };
+  function transmissionTotal(m) {
+    const total = DataService.balance(m).trn;
+    return { k: 'trn-total', n: UI.deptLabel('trn'), dept: 'trn', pct: total.pct, kwh: total.kwh, st: total.status, f: 'L1 + L2' };
+  }
+  function levelRanking(l) {
+    return { key: l.k, id: l.n, sub: l.f, val: pctTxt(l.pct), bar: l.pct === null ? 0 : Math.abs(l.pct) / 6 * 100, color: col(l.pct, 3, 5),
+      right: l.kwh === null || l.kwh === undefined ? '' : (Math.abs(l.kwh) >= 1e6 ? UI.mwh(l.kwh, 2) + ' MWh' : UI.num(l.kwh) + ' kWh') };
+  }
   const bal = {
     id: 'bal',
-    routes: ['/bal/levels', '/bal/tl-ntl', '/bal/confirm'],
+    routes: ['/bal/levels', '/bal/tl-ntl'],
     filters: () => [{ id: 'dept', options: opts('mt_all_depts', [['trn', UI.deptLabel('trn')], ['dst', UI.deptLabel('dst')]]) }],
-    pill: m => pill(balAtt(m).length),
     kpis: m => {
       const b = DataService.balance(m);
       const tot = b.dst.kwh === null ? null : (b.trn.kwh + b.dst.kwh) / b.A * 100;
       return kpiGrid([
-        UI.kpi({ icon: 'zap', label: 'A · ' + i18n.t('mt_billable'), value: UI.gwh(b.A) + ' <small>GWh</small>', sub: L('ផ្គត់ផ្គង់ផ្ទាល់ ', 'direct supply ') + UI.gwh(b.direct) + ' GWh' }),
-        UI.kpi({ icon: 'layers', label: L('Loss សរុប', 'Total loss'), value: pctTxt(tot), sub: L('(L1 + L2 + L3–L5) ÷ A', '(L1 + L2 + L3–L5) ÷ A'), badge: UI.status(b.dst.status), tone: tot === null ? 'warn' : '' }),
-        UI.kpi({ icon: 'activity', label: 'L1 + L2', value: pctTxt(b.trn.pct), sub: UI.gwh(b.trn.kwh, 2) + ' GWh', badge: UI.status(b.trn.status) }),
-        UI.kpi({ icon: 'activity', label: 'L3–L5', value: pctTxt(b.dst.pct), sub: b.dst.kwh === null ? i18n.t('dash_dst_missing') : UI.gwh(b.dst.kwh, 2) + ' GWh', badge: UI.status(b.dst.status), tone: b.dst.negative ? 'neg' : '' }),
+        UI.kpi({ icon: 'zap', label: i18n.t('nm_a'), value: UI.mwh(b.A) + ' <small>MWh</small>', sub: L('ផ្គត់ផ្គង់ផ្ទាល់ ', 'direct supply ') + UI.mwh(b.direct) + ' MWh' }),
+        UI.kpi({ icon: 'layers', label: L('Loss សរុប', 'Total loss'), value: pctTxt(tot), sub: L('Loss ទាំងអស់ ÷ ថាមពលចេញ', 'all loss ÷ energy out'), badge: UI.status(b.dst.status), tone: tot === null ? 'warn' : '' }),
+        UI.kpi({ icon: 'activity', label: i18n.t('dash_kpi_trn'), value: pctTxt(b.trn.pct), sub: UI.mwh(b.trn.kwh, 2) + ' MWh', badge: UI.status(b.trn.status) }),
+        UI.kpi({ icon: 'activity', label: i18n.t('dash_kpi_dst'), value: pctTxt(b.dst.pct), sub: b.dst.kwh === null ? i18n.t('dash_dst_missing') : UI.mwh(b.dst.kwh, 2) + ' MWh', badge: UI.status(b.dst.status), tone: b.dst.negative ? 'neg' : '' }),
       ]);
     },
     main: m => {
-      const lv = levelsOf(m).filter(l => f('bal', 'dept') === 'all' || l.dept === f('bal', 'dept'));
-      const rows = lv.map(l => ({ key: l.k, id: l.k, sub: `${l.f} · ${UI.deptLabel(l.dept)}`, val: pctTxt(l.pct), bar: l.pct === null ? 0 : Math.abs(l.pct) / 6 * 100, color: col(l.pct, 3, 5), right: l.kwh === null || l.kwh === undefined ? '' : (Math.abs(l.kwh) >= 1e6 ? UI.gwh(l.kwh, 2) + ' GWh' : UI.num(l.kwh) + ' kWh') }));
+      const levels = levelsOf(m);
+      const distribution = levels.find(l => l.k === 'L3–L5');
+      const dept = f('bal', 'dept');
+      const rows = levels.filter(l => l !== distribution && (dept === 'all' || dept === l.dept))
+        .map(l => ({ ...levelRanking(l), group: l.dept }));
+      const departments = [
+        ['trn', levelRanking(transmissionTotal(m))],
+        ['dst', { ...levelRanking(distribution), id: UI.deptLabel('dst'), childLabel: L('កម្រិត Loss ក្នុងគម្រោងសាកល្បង', 'Pilot loss levels') }],
+      ];
       const att = balAtt(m);
-      return row(card(`${UI.icon('layers')} ${i18n.t('mt_levels')}`, i18n.t('mt_levels_sub'), UI.rankRows(rows)), attCard(att, att.length));
+      return row(card(`${UI.icon('layers')} ${i18n.t('mt_levels')}`, i18n.t('mt_levels_sub'), groupedRankRows(rows, departments, L('កម្រិត Loss', 'Loss levels'))), attCard(att, att.length));
     },
-    detail: (k, m) => {
-      const l = levelsOf(m).find(x => x.k === k);
+    detail: (k, m, trigger) => {
+      const l = k === 'trn-total' ? transmissionTotal(m) : levelsOf(m).find(x => x.k === k);
       if (!l) return;
-      UI.detailModal({ id: l.k, badge: UI.status(l.st), sub: `${l.f} · ${UI.deptLabel(l.dept)} · ${UI.monthLabel(m)}`,
-        kpis: [{ label: 'Loss %', value: pctTxt(l.pct), color: col(l.pct, 3, 5) }, { label: 'Loss', value: l.kwh === null || l.kwh === undefined ? UI.noData() : (Math.abs(l.kwh) >= 1e6 ? UI.gwh(l.kwh, 2) + ' GWh' : UI.num(l.kwh) + ' kWh') }],
+      UI.detailModal({ id: l.n, badge: UI.status(l.st), sub: `${l.f} · ${UI.deptLabel(l.dept)} · ${UI.monthLabel(m)}`, trigger,
+        kpis: [{ label: 'Loss %', value: pctTxt(l.pct), color: col(l.pct, 3, 5) }, { label: 'Loss', value: l.kwh === null || l.kwh === undefined ? UI.noData() : (Math.abs(l.kwh) >= 1e6 ? UI.mwh(l.kwh, 2) + ' MWh' : UI.num(l.kwh) + ' kWh') }],
         insight: l.pct === null ? { level: 'warning', text: L('គ្មានទិន្នន័យសម្រាប់ខែនេះ · មិនបង្ហាញជា 0', 'No data for this month · not shown as 0') } : null });
     },
   };
@@ -370,10 +407,6 @@ const ModuleTop = (() => {
     id: 'trend',
     routes: ['/dst/province'],
     filters: () => Access.province() ? [] : [{ id: 'prov', options: opts('mt_all_prov', DstData.PROVINCES.map(p => [p.ab, i18n.L(p.km, p.en)])) }],
-    pill: () => {
-      const own = Access.provinceInfo();
-      return pill(DstData.PROVINCES.filter(p => (!own || p.ab === own.ab) && (p.neg >= 2 || p.y26 < 0)).length);
-    },
     main: () => {
       const own = Access.provinceInfo();
       const P = DstData.PROVINCES.filter(p => (own ? p.ab === own.ab : (f('trend', 'prov') === 'all' || p.ab === f('trend', 'prov')))).slice().sort((a, b) => b.y26 - a.y26);
@@ -398,7 +431,6 @@ const ModuleTop = (() => {
     /* the HES card shows on HES and Status only */
     noMain: ['/meter/manual', '/meter/upload'],
     filters: () => [{ id: 'dept', options: opts('mt_all_depts', ['gen', 'trn', 'dst'].map(d => [d, UI.deptLabel(d)])) }],
-    pill: m => pill(SetupData.manualRows(m).filter(r => r.waiting).length + SetupData.hesStatus(m).silent.length),
     kpis: m => {
       const H = SetupData.hesStatus(m), tot = H.groups.reduce((s, g) => s + g.total, 0), hes = H.groups.reduce((s, g) => s + g.hes, 0);
       const wait = SetupData.manualRows(m).filter(r => r.waiting).length;
@@ -414,12 +446,15 @@ const ModuleTop = (() => {
       const rd = TrnData.readings(m).slice().sort((a, b) => a.hes / a.meters - b.hes / b.meters);
       const rows = (dept === 'all' || dept === 'trn') ? rd.map(r => ({ key: 'gs:' + r.code, id: r.code, sub: `${r.hes}/${r.meters} HES · ${r.offline} Offline`, val: UI.num(r.hes / r.meters * 100, 0) + '%', bar: r.hes / r.meters * 100, color: r.hes === r.meters ? '#10B981' : r.hes / r.meters >= 0.75 ? '#F59E0B' : '#EF4444', right: r.complete ? i18n.t('st_manual') : i18n.t('mt_waiting', { n: r.offline - r.manualIn }) })) : [];
       const H = SetupData.hesStatus(m);
-      const groupRows = H.groups.filter(g => dept === 'all' || g.dept === dept).map(g => ({ id: UI.deptLabel(g.dept), sub: i18n.L(g.label[0], g.label[1]), val: UI.num(g.hes / g.total * 100, 0) + '%', bar: g.hes / g.total * 100, color: 'var(--c-primary)', right: `${UI.num(g.hes)}/${UI.num(g.total)}` }));
-      const att = SetupData.manualRows(m).filter(r => r.waiting && (dept === 'all' || r.dept === dept)).map(r => ({ id: `${r.node} · ${r.point}`, val: i18n.t('st_missing'), sub: L('អំណានចុងខែរង់ចាំ', 'Month-end reading waiting'), sev: 'error' }))
-        .concat(H.silent.filter(p => dept === 'all' || p.dept === dept).map(p => ({ id: `${p.node} · ${p.point}`, val: p.days + ' ' + L('ថ្ងៃ', 'days'), sub: L('ភ្ជាប់ HES តែមិនផ្ញើទិន្នន័យ', 'On HES, no data sent'), sev: p.days > 3 ? 'error' : 'warning' })));
-      return row(card(`${UI.icon('gauge')} ${i18n.t('mt_hes_rank')}`, i18n.t('mt_hes_rank_sub'), UI.rankRows(groupRows.concat(rows))), attCard(att.slice(0, 12), att.length));
+      const groupRows = H.groups.filter(g => dept === 'all' || g.dept === dept).map(g => ({ key: 'dept:' + g.dept, id: UI.deptLabel(g.dept), sub: i18n.L(g.label[0], g.label[1]), val: UI.num(g.hes / g.total * 100, 0) + '%', bar: g.hes / g.total * 100, color: 'var(--c-primary)', right: `${UI.num(g.hes)}/${UI.num(g.total)}` }));
+      const ranking = groupRows.map(group => group.key === 'dept:trn' && rows.length
+        ? rankGroup(group, rows, substationsLabel())
+        : UI.rankRow(group)).join('');
+      const att = SetupData.manualRows(m).filter(r => r.waiting && (dept === 'all' || r.dept === dept)).map(r => ({ key: 'reading:' + r.key, id: UI.esc(`${r.node} · ${r.point}`), val: i18n.t('st_missing'), sub: L('អំណានចុងខែរង់ចាំ', 'Month-end reading waiting'), sev: 'error' }))
+        .concat(H.silent.filter(p => dept === 'all' || p.dept === dept).map(p => ({ key: 'silent:' + p.id, id: UI.esc(`${p.node} · ${p.point}`), val: p.days + ' ' + L('ថ្ងៃ', 'days'), sub: L('ភ្ជាប់ HES តែមិនផ្ញើទិន្នន័យ', 'On HES, no data sent'), sev: p.days > 3 ? 'error' : 'warning' })));
+      return row(card(`${UI.icon('gauge')} ${i18n.t('mt_hes_rank')}`, i18n.t('mt_hes_rank_sub'), `<div class="grouped-ranking">${ranking}</div>`), attCard(att, att.length, { scroll: true }));
     },
-    detail: (key, m) => trnDetail(key, m),
+    detail: (key, m, trigger) => MeterScreen.summaryDetail(key, m, trigger),
   };
 
   /* ═══ Billing Data ═══════════════════════════════════ */
@@ -427,13 +462,13 @@ const ModuleTop = (() => {
     id: 'bill',
     routes: ['/bill/upload', '/bill/links'],
     filters: () => [{ id: 'cyc', options: opts('mt_all_cycles', [['R1', i18n.t('up_r1')], ['R2', i18n.t('up_r2')]]) }],
-    pill: m => pill(SetupData.uploads(m).filter(u => !u.done).length),
     main: m => {
       const U = SetupData.uploads(m).filter(u => f('bill', 'cyc') === 'all' || u.cycle === f('bill', 'cyc'));
       const mx = Math.max(1, ...U.filter(u => u.done).map(u => u.unmatched));
-      const rows = U.slice().sort((a, b) => (b.unmatched || -1) - (a.unmatched || -1)).map(u => ({ key: u.ab, id: i18n.L(u.unit.km, u.unit.en), sub: `${u.cycle === 'R1' ? '24:00' : '20 → 19'} · ${u.start} → ${u.end}`, val: u.done ? UI.num(u.unmatched) : UI.noData(), bar: u.done ? u.unmatched / mx * 100 : 0, color: u.done ? '#F59E0B' : 'var(--c-muted)', right: u.done ? UI.num(u.rows) + ' ' + i18n.t('mt_rows') : i18n.t('up_waiting') }));
+      const rows = U.slice().sort((a, b) => (b.unmatched || -1) - (a.unmatched || -1)).map(u => ({ group: u.cycle, key: u.ab, id: i18n.L(u.unit.km, u.unit.en), sub: `${u.start} → ${u.end}`, val: u.done ? UI.num(u.unmatched) : UI.noData(), bar: u.done ? u.unmatched / mx * 100 : 0, color: u.done ? '#F59E0B' : 'var(--c-muted)', right: u.done ? UI.num(u.rows) + ' ' + i18n.t('mt_rows') : i18n.t('up_waiting') }));
+      const cycles = ['R1', 'R2'].map(cycle => [cycle, { id: cycle, sub: i18n.t('up_' + cycle.toLowerCase()) }]);
       const att = U.filter(u => !u.done).map(u => ({ key: u.ab, id: i18n.L(u.unit.km, u.unit.en), val: i18n.t('up_waiting'), sub: `${u.start} → ${u.end}`, sev: 'warning' }));
-      return row(card(`${UI.icon('database')} ${i18n.t('mt_units')}`, i18n.t('mt_units_sub') + ' · ' + UI.monthLabel(m), UI.rankRows(rows)), attCard(att, att.length));
+      return row(card(`${UI.icon('database')} ${i18n.t('mt_units')}`, i18n.t('mt_units_sub') + ' · ' + UI.monthLabel(m), groupedRankRows(rows, cycles, L('អង្គភាព', 'Units'))), attCard(att, att.length));
     },
     detail: (ab, m) => {
       const u = SetupData.uploads(m).find(x => x.ab === ab);
@@ -460,7 +495,9 @@ const ModuleTop = (() => {
       (kg || fb).insertAdjacentHTML('afterend', mod.main(m));
       const mr = root.querySelector('.elms-main-row');
       if (mod.after) mod.after(mr);
-      mr.querySelectorAll('[data-detail]').forEach(el => { el.style.cursor = 'pointer'; el.addEventListener('click', () => mod.detail && mod.detail(el.dataset.detail, m)); });
+      mr.querySelectorAll('[data-detail]').forEach(el => {
+        if (mod.detail) RecordDetails.bind(el, () => mod.detail(el.dataset.detail, m, el));
+      });
     }
   }
 

@@ -4,8 +4,7 @@
    (Monitoring › Alerts, the sidebar badge and the bell).
 
    Limits come from Configuration › Thresholds (SetupData.thresholds()).
-   Sources: DataService.mainBackup (Generation), TrnData.alerts
-   (Transmission), DstData.alerts and the feeder pairs (Distribution).
+   Sources: recorded meter comparisons and labelled prototype alerts.
 
    Status flow:
      new → ack (reason) → sent (Distribution only) → inspected (finding) → closed
@@ -17,6 +16,7 @@
    ═══════════════════════════════════════════════════════════ */
 
 i18n.add({
+  al_example:      { en: 'Sample alert',          km: 'ការជូនដំណឹងគំរូ' },
   al_st_new:       { en: 'New',                   km: 'ថ្មី' },
   al_st_ack:       { en: 'Acknowledged',          km: 'បានទទួលស្គាល់' },
   al_st_sent:      { en: 'Sent to province',      km: 'បានផ្ញើទៅខេត្ត' },
@@ -33,18 +33,8 @@ const AlertService = (() => {
 
   function th(key) { return SetupData.thresholds().find(t => t.key === key) || {}; }
 
-  /* ── Collect the alerts of a month ── */
-  function collect(m) {
+  function archivedExamples(m) {
     const out = [];
-
-    /* Generation: Main vs Backup over the limit (% and kWh together) */
-    const gmb = th('gen_mb');
-    DataService.mainBackup(m).forEach(r => {
-      if (r.gap === null || !(Math.abs(r.diff) > gmb.pct && r.gap >= gmb.kwh)) return;
-      out.push({ key: 'gen|mb|' + m + '|' + r.key, dept: 'gen', type: 'al_mb', where: r.plant + ' ' + r.pair + ' · ' + r.reg,
-        pct: r.diff, kwh: r.gap, month: m, limit: gmb.pct, link: '/gen/main-backup', ref: r.key,
-        legacy: r.state === 'mb_state_ack' ? { st: 'ack', reason: r.reason } : null, src: 'sample' });
-    });
     /* Generation: Offline meter readings still waiting at month end */
     SetupData.manualRows(m).filter(r => r.dept === 'gen' && r.waiting).forEach(r => out.push({
       key: 'gen|miss|' + m + '|' + r.key, dept: 'gen', type: 'al_missing', where: r.node + ' · ' + r.point,
@@ -81,7 +71,44 @@ const AlertService = (() => {
       out.push({ key: 'dst|fd|' + m + '|' + p.id, dept: 'dst', type: 'al_feeder', where: p.id + ' · ' + p.a + ' / ' + p.b, province: 'pp',
         pct: p.pct, kwh: p.loss, month: m, limit: fd.pct, link: '/dst/feeders', src: p.src || 'sample' });
     });
+    return out.map(alert => ({ ...alert, example: true }));
+  }
 
+  /* ── Collect the alerts of a month ── */
+  function collect(m, includeExamples = true) {
+    const out = [];
+
+    DataService.mainBackup(m).filter(r => r.raise).forEach(r => {
+      out.push({ key: 'gen|mb|' + m + '|' + r.key, dept: 'gen', type: 'al_mb',
+        where: [r.plantName, r.pair, r.line, r.reg].filter(Boolean).join(' · '),
+        pct: r.diff, kwh: r.gap, unit: r.reactive ? 'kVarh' : 'kWh', month: m, limit: r.limit,
+        link: '/gen/main-backup', ref: r.key, src: 'manual',
+        legacy: r.state === 'mb_state_ack' ? { st: 'ack', reason: r.reason } : null });
+    });
+
+    const period = SetupData.recordedReadingPeriod(m);
+    if (Object.keys(period.current).some(key => key.startsWith('trn|'))) {
+      const readings = SetupData.manualRows(m).filter(r => r.dept === 'trn' && r.saved);
+      const backups = new Map(readings.filter(r => r.role === 'Backup').map(r => [r.pair, r]));
+      const threshold = th('trn_mb');
+      for (const main of readings.filter(r => r.role === 'Main')) {
+        const backup = backups.get(main.pair);
+        if (!backup) continue;
+        const a = SetupData.recordedMeterEnergy(period, main.key, null, null, main.mult);
+        const b = SetupData.recordedMeterEnergy(period, backup.key, null, null, backup.mult);
+        if (!a || !b || a.start !== b.start || a.end !== b.end) continue;
+        const gap = Math.abs(a.energy - b.energy);
+        const pct = a.energy ? (a.energy - b.energy) / a.energy * 100 : b.energy === 0 ? 0 : null;
+        if (gap < (threshold.kwh || 0) || (pct !== null && Math.abs(pct) <= threshold.pct)) continue;
+        out.push({ key: 'trn|mbm|' + m + '|' + main.pair, dept: 'trn', type: 'al_mb', where: main.node + ' · ' + main.name,
+          pct, kwh: gap, month: m, limit: threshold.pct, link: '/trn/loss', src: 'manual' });
+      }
+    }
+
+    if (includeExamples) {
+      const existing = new Set(out.map(alert => alert.key));
+      out.push(...archivedExamples(m).filter(alert => !existing.has(alert.key)));
+    }
     const saved = Storage.get(KEY) || {};
     out.forEach(a => {
       const s = saved[a.key] || a.legacy || {};
@@ -90,8 +117,8 @@ const AlertService = (() => {
       a.finding = s.cause ? { cause: s.cause, action: s.action, date: s.date } : null;
       a.sev = sev(a);
     });
-    /* ranked by kWh, largest first; alerts without kWh at the end */
-    return out.sort((x, y) => (y.kwh === null ? -1 : Math.abs(y.kwh)) - (x.kwh === null ? -1 : Math.abs(x.kwh)));
+    const energyRank = alert => alert.unit === 'kVarh' || alert.kwh === null ? -1 : Math.abs(alert.kwh);
+    return out.sort((x, y) => energyRank(y) - energyRank(x));
   }
 
   /* critical: twice the % limit or more · info: no data to rank · warning: the rest */
@@ -130,6 +157,7 @@ const AlertService = (() => {
   }
   /* the next step this user may take on an alert, or null */
   function nextStep(a) {
+    if (a.example) return null;
     const f = FLOW[a.dept], i = f.indexOf(a.state), nx = f[i + 1];
     if (!nx) return null;
     if (nx === 'inspected') return canInspect(a) ? nx : null;

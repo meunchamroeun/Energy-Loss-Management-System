@@ -3,7 +3,6 @@
    Access — applies Setup › Users & roles to the UI.
    View    : which menus and pages a role can open (sidebar, tabs, URL guard)
    Enter   : add / save / record / correct / upload / send buttons
-   Confirm : monthly confirmation and change requests
    Thresh  : alert thresholds of the role's own department
    The OMMD administrator account has every right.
    A provincial role sees only its own province (unit of the user).
@@ -53,19 +52,25 @@ const Access = (() => {
     if (path === '/dst/alerts') return AlertService.depts().length > 0;   /* each role sees its own department's alerts */
     if (path === '/trn/report') return reportViews().length > 0;
     if (path === '/setup/formulas') return formulaViews().length > 0;
+    /* Registers and tariff tables: the Generation Dept (edits) and the loss office (views); administrators */
+    if (path === '/setup/registers' || path === '/setup/tariffs') return r.role === 'role_gen' || r.role === 'role_loss';
+    if (path === '/setup/plans' && r.role === 'role_gen') return false;
+    /* Generation also sees its own audit log */
+    if (path === '/setup/audit' && r.role === 'role_gen') return true;   /* Generation keeps its plan on each plant (annual kWh) */
     if (path === '/setup/plans') return ['/setup/network', '/setup/meters', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
     if (path === '/gen/formula') return canRoute('/setup/formulas');   /* old link, opens /setup/formulas */
+    if (path === '/gen/test-cod') return canRoute('/gen/plants');      /* old link: status by date and tests are in the Plants tab */
     if (path === '/setup/thresholds' && r.thresh && (SetupData.RIGHTS.thresh[r.role] || []).length) return true;
     if ((r.setupPages || []).includes(path)) return true;
     /* the configuration hub opens when at least one of its pages opens */
-    if (path === '/setup') return ['/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
+    if (path === '/setup') return ['/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/registers', '/setup/tariffs', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
     const g = Sidebar.groupOf(path);
     if (!g || !r.menus.includes(g)) return false;
     if (r.pages && g === 'dst' && !r.pages.includes(path)) return false;
     return true;
   }
 
-  /* Enter, confirm, thresh on a menu or department */
+  /* Enter, thresh on a menu or department */
   function can(perm, menu) {
     if (isAdmin()) return true;
     const r = role();
