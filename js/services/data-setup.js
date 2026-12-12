@@ -195,25 +195,40 @@ const SetupData = (() => {
   }
 
   /* ── 5. HES status (meter_type = Smart Meter HES / Offline) ── */
+  function silentHesPoints(pts, m) {
+    return pts.filter(p => p.type === 'hes' && _u('sil' + p.id + m) < (m === DataService.OPEN_MONTH ? 0.035 : 0.015)).slice(0, 12).map(p => {
+      const days = 1 + Math.floor(_u('sd' + p.id + m) * 9);
+      return { ...p, last: m + '-' + pad(30 - days, 2) + ' ' + pad(Math.floor(_u('h' + p.id) * 24), 2) + ':00', days };
+    });
+  }
+
   function hesStatus(m) {
     const pts = points();
-    const by = d => {
-      const p = pts.filter(x => x.dept === d);
-      return { listed: p.length, hes: p.filter(x => x.type === 'hes').length };
-    };
     const trnR = TrnData.readings(m);
     const gsMeters = trnR.reduce((s, r) => s + r.meters, 0), gsHes = trnR.reduce((s, r) => s + r.hes, 0);
-    const d = DstData.month(m);
-    const pilot = d.cabins.filter(c => c.hasMeter);
-    /* meters connected to HES that sent no data this month */
-    const silent = pts.filter(p => p.type === 'hes').filter(p => _u('sil' + p.id + m) < (m === DataService.OPEN_MONTH ? 0.035 : 0.015)).slice(0, 12).map(p => {
-      const days = 1 + Math.floor(_u('sd' + p.id + m) * 9);
-      return Object.assign({}, p, { last: m + '-' + pad(30 - days, 2) + ' ' + pad(Math.floor(_u('h' + p.id) * 24), 2) + ':00', days });
+    const meters = GenMeter.list();
+    const registry = new Map(GenReport.rows().map(plant => [plant.id, plant]));
+    const byPlant = new Map();
+    meters.forEach(meter => {
+      const plant = registry.get(meter.plantId);
+      const id = plant?.id || 'unmapped';
+      if (!byPlant.has(id)) byPlant.set(id, { id, name: plant?.name || i18n.L('នាឡិកាស្ទង់មិនទាន់ភ្ជាប់រោងចក្រ', 'Unmapped meters'),
+        total: 0, hes: 0, unmapped: !plant, context: plant?.code || '' });
+      const entry = byPlant.get(id);
+      entry.total++;
+      if (meter.data === 'HES') entry.hes++;
     });
+    const stations = trnR.map(r => ({ id: r.code, name: r.code, total: r.meters, hes: r.hes, manualIn: r.manualIn }));
+    const sets = DstData.SETS.map(s => ({
+      id: String(s.id), name: i18n.L('ក្រុមសាកល្បង ', 'Pilot set ') + s.id, total: s.meters, hes: s.connected,
+      context: s.feeders.join(' · '), feeders: s.feeders,
+    }));
+    const silent = silentHesPoints(pts, m).filter(p => p.dept !== 'gen');
     const groups = [
-      { dept: 'gen', label: ['នាឡិកាស្ទង់រោងចក្រ', 'Plant meters'], total: 324, hes: 324 - DataService.GEN_OFFLINE_METERS, nodata: silent.filter(x => x.dept === 'gen').length },
-      { dept: 'trn', label: ['នាឡិកាស្ទង់ GS (១២ GS ក្នុងបញ្ជី)', 'GS meters (12 GS listed)'], total: gsMeters, hes: gsHes, nodata: silent.filter(x => x.dept === 'trn').length },
-      { dept: 'dst', label: ['EDC CHECK សាកល្បង', 'EDC CHECK pilot'], total: DstData.PILOT_TOTAL.meters, hes: DstData.PILOT_TOTAL.connected, nodata: silent.filter(x => x.dept === 'dst').length },
+      { dept: 'gen', label: ['នាឡិកាស្ទង់ក្នុង ELMS', 'Meters in ELMS'], total: meters.length,
+        hes: meters.filter(meter => meter.data === 'HES').length, locations: [...byPlant.values()], nodata: 0 },
+      { dept: 'trn', label: ['នាឡិកាស្ទង់ GS (១២ GS ក្នុងបញ្ជី)', 'GS meters (12 GS listed)'], total: gsMeters, hes: gsHes, locations: stations, nodata: silent.filter(x => x.dept === 'trn').length },
+      { dept: 'dst', label: ['EDC CHECK សាកល្បង', 'EDC CHECK pilot'], total: DstData.PILOT_TOTAL.meters, hes: DstData.PILOT_TOTAL.connected, locations: sets, nodata: silent.filter(x => x.dept === 'dst').length },
     ];
     return { groups, silent, pts };
   }
@@ -242,6 +257,7 @@ const SetupData = (() => {
   function manualRows(m) {
     const saved = Storage.get('manual_' + m) || {};
     const prevM = previousMonth(m);
+    const sample = DataService.hasSampleMonth(m);
     const [year, month] = m.split('-').map(Number);
     const idx = (year - 2026) * 12 + month - 1;
     const W = MANUAL_WAIT[m] || [];
@@ -275,7 +291,8 @@ const SetupData = (() => {
       else { const g = TrnData.GS.find(x => x.code === r.node); target = 1.5e6 + g.share * 60e6 * (0.6 + _u('t' + r.key)); }
       const step = Math.round(target / pt.mult * (0.92 + _u('s' + r.key + m) * 0.16) * 100) / 100;
       const step0 = target / pt.mult;
-      const prev = Math.round(Math.max(0, step0 * (40 + _u('b' + r.key) * 300) + step0 * idx) * 100) / 100;
+      const old = (Storage.get('manual_' + prevM) || {})[r.key];
+      const prev = sample ? Math.round(Math.max(0, step0 * (40 + _u('b' + r.key) * 300) + step0 * idx) * 100) / 100 : (old?.value ?? null);
       const s = saved[r.key];
       /* Generation meters from ELMS: no sample figures. The previous reading is last month's entered reading, or the start reading set in the plant form; the month waits until a reading is entered */
       if (r.gm) {
@@ -287,16 +304,17 @@ const SetupData = (() => {
           cur: s0 ? s0.value : null, curDate: s0 ? s0.date : null, by: s0 ? s0.by : '', reader: s0 ? (s0.reader || s0.by) : '', at: s0 ? s0.at : '', src: s0 ? (s0.src || 'hand') : '', file: s0 ? s0.file || '' : '',
           mult: mlt, multCfg: pt.mult, digits: parseInt(r.gm.digits, 10) || 0, dec: parseInt(r.gm.dec, 10) || 0, step: lastStep > 0 ? lastStep : 0, expect: null, kwh: s0 ? (s0.value - prv) * mlt : null, saved: !!s0, waiting: !s0 });
       }
-      const wait = W.includes(r.key);
+      const wait = !sample || W.includes(r.key);
       const cur = s ? s.value : wait ? null : Math.round((prev + step) * 100) / 100;
       const mult = s && s.mult ? s.mult : pt.mult;
       /* seeded entries: entered on the 1st of the next month in the morning; a few after the reading window */
       const late = _u('lt' + r.key + m) < 0.012;
       const seedAt = nm + '-' + (late ? '0' + (4 + Math.floor(_u('ld' + r.key) * 3)) : '01') + ' ' + pad(8 + Math.floor(_u('eh' + r.key + m) * 3), 2) + ':' + pad(Math.floor(_u('em' + r.key + m) * 60), 2);
       const who = r.dept === 'gen' ? 'Vanna' : 'Dara';
-      return Object.assign(r, { prev, prevDate: monthEnd(prevM) + ' 24:00', cur, curDate: s ? s.date : (cur === null ? null : monthEnd(m) + ' 24:00'),
+      return Object.assign(r, { prev, prevDate: sample ? monthEnd(prevM) + ' 24:00' : (old?.date || '—'), cur, curDate: s ? s.date : (cur === null ? null : monthEnd(m) + ' 24:00'),
         by: s ? s.by : (cur === null ? '' : who), reader: s ? (s.reader || s.by) : (cur === null ? '' : who), at: s ? s.at : (cur === null ? '' : seedAt), src: s ? (s.src || 'hand') : (cur === null ? '' : 'hand'), file: s ? s.file || '' : '',
-        mult, multCfg: pt.mult, step: step0, expect: Math.round((prev + step) * 100) / 100, kwh: cur === null ? null : (cur - prev) * mult, saved: !!s, waiting: cur === null });
+        mult, multCfg: pt.mult, step: sample ? step0 : 0, expect: sample ? Math.round((prev + step) * 100) / 100 : null,
+        kwh: cur === null || prev === null ? null : (cur - prev) * mult, saved: !!s, waiting: cur === null });
     });
   }
   function recordedReadingPeriod(m) {
@@ -391,18 +409,17 @@ const SetupData = (() => {
     const us = units();
     const extra = (Storage.get('bill_up') || []).filter(x => x.m === m);
     const oct = m === DataService.OPEN_MONTH;
+    const sample = DataService.hasSampleMonth(m);
     return us.map((u, i) => {
       const cyc = cycleOf(u);
-      const [y, mo] = m.split('-').map(Number);
-      const last = new Date(y, mo, 0).getDate();
-      const start = cyc === 'R1' ? m + '-01' : (mo === 1 ? (y - 1) + '-12' : y + '-' + pad(mo - 1, 2)) + '-20';
-      const end = cyc === 'R1' ? m + '-' + last : m + '-19';
+      const start = cyc === 'R1' ? m + '-01' : previousMonth(m) + '-20';
+      const end = cyc === 'R1' ? monthEnd(m) : m + '-19';
       const added = extra.findLast(x => x.unit === u.ab);
-      const done = added || !oct || i % 3 === 0;
+      const done = added || (sample && (!oct || i % 3 === 0));
       const rows = added?.rows ?? Math.round(u.cust * (1 + _u('gr' + u.ab + m) * 0.01));
       const unmatched = added?.unmatched ?? Math.round(rows * (0.0005 + _u('um' + u.ab + m) * 0.004));
       const day = 3 + Math.floor(_u('ud' + u.ab + m) * 10);
-      const nm = mo === 12 ? (y + 1) + '-01' : y + '-' + pad(mo + 1, 2);
+      const nm = nextMonth(m);
       return { unit: u, ab: u.ab, cycle: cyc, start: added?.start || start, end: added?.end || end, done: !!done,
         file: added?.file || (done ? 'Consumption_' + u.ab + '_' + m.replace('-', '') + '.xlsx' : null),
         rows: done ? rows : null, kwh: done ? rows * (95 + _u('kw' + u.ab) * 160) : null, unmatched: done ? unmatched : null,
@@ -449,11 +466,9 @@ const SetupData = (() => {
 
   /* ── 9. Data status per department and month (SYS-03, SYS-05) ── */
   function dataStatus(m) {
-    const H = hesStatus(m);
-    const g = H.groups;
     const genManual = DataService.GEN_OFFLINE_METERS;
     const genEst = DataService.genEnergy(m).filter(r => r.status === 'estimated').length * 2;
-    const genMiss = g[0].nodata;
+    const genMiss = silentHesPoints(points(), m).filter(p => p.dept === 'gen').length;
     const r = TrnData.readings(m);
     const trnManual = r.reduce((s, x) => s + x.manualIn, 0);
     const trnMiss = r.reduce((s, x) => s + (x.offline - x.manualIn), 0) + (m === DataService.OPEN_MONTH ? 2 : 0);
@@ -533,9 +548,11 @@ const SetupData = (() => {
      Register values are sample values, sized from the cabin energy and the CT ratio. */
   function checkRows(m) {
     const saved = Storage.get('chk_' + m) || {};
-    const prevM = DataService.MONTHS[DataService.MONTHS.indexOf(m) - 1] || '2025-12';
-    const endOf = x => { const [y, mo] = x.split('-').map(Number); return x + '-' + String(new Date(y, mo, 0).getDate()).padStart(2, '0') + ' 24:00'; };
-    const mc = DstData.month(m).cabins;
+    const prevM = previousMonth(m);
+    const previous = Storage.get('chk_' + prevM) || {};
+    const sample = DataService.hasSampleMonth(m);
+    const endOf = x => monthEnd(x) + ' 24:00';
+    const mc = sample ? DstData.month(m).cabins : [];
     const latest = m === DataService.MONTHS[DataService.MONTHS.length - 1];
     return DstData.cabins().filter(c => c.hasMeter && c.comm === 'none').map(c => {
       const x = mc.find(k => k.id === c.id) || {};
@@ -543,15 +560,15 @@ const SetupData = (() => {
       const kwh0 = x.kwh || (c.kva * 0.35 * 720);
       const step = Math.round(kwh0 / mult * (0.95 + _u('s' + c.id + m) * 0.1) * 100) / 100;
       const idx = DataService.MONTHS.indexOf(m);
-      const prev = Math.round((kwh0 / mult * (30 + _u('b' + c.id) * 200) + kwh0 / mult * idx) * 100) / 100;
       const key = 'chk|' + c.id;
+      const prev = sample ? Math.round((kwh0 / mult * (30 + _u('b' + c.id) * 200) + kwh0 / mult * idx) * 100) / 100 : (previous[key]?.value ?? null);
       const sv = saved[key];
-      const waiting = !sv && latest && _u('w' + c.id) < 0.35;
+      const waiting = !sv && (!sample || (latest && _u('w' + c.id) < 0.35));
       const cur = sv ? sv.value : waiting ? null : Math.round((prev + step) * 100) / 100;
       return { key, id: c.id, dp: c.dp, feeder: x.feeder || '—', set: c.set, type: c.type, brand: c.brand, ct: c.ct, mult,
-        serial: (c.brand === 'EDMI' ? 'E' : 'L') + String(41000000 + Math.floor(_u('n' + c.id) * 899999)), prev, prevDate: endOf(prevM),
+        serial: (c.brand === 'EDMI' ? 'E' : 'L') + String(41000000 + Math.floor(_u('n' + c.id) * 899999)), prev, prevDate: sample ? endOf(prevM) : (previous[key]?.date || '—'),
         cur, curDate: sv ? sv.date : cur === null ? null : endOf(m), by: sv ? sv.by : cur === null ? '' : 'Handheld', how: sv ? sv.how : cur === null ? '' : 'handheld',
-        step: kwh0 / mult, kwh: cur === null ? null : (cur - prev) * mult, waiting: cur === null };
+        step: sample ? kwh0 / mult : 0, kwh: cur === null || prev === null ? null : (cur - prev) * mult, waiting: cur === null };
     });
   }
   function saveCheck(m, key, value, date, by, how) {

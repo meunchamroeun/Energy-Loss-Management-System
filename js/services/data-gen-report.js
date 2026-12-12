@@ -124,7 +124,7 @@ const GenReport = (() => {
     return null;
   }
   function entered(r, m) { const v = (st('val') || {})[r.id]; return !!(v && v[m] !== undefined); }
-  function ytd(r, m) { return DataService.MONTHS.filter(x => x <= m).reduce((s, x) => s + (value(r, x) || 0), 0); }
+  function ytd(r, m) { return DataService.yearMonths(m).filter(x => x <= m).reduce((s, x) => s + (value(r, x) || 0), 0); }
   function hasData(r) { return DataService.MONTHS.some(m => { const v = value(r, m); return v !== null && v !== 0; }); }
   function total(list, m) { return list.reduce((s, r) => s + (value(r, m) || 0), 0); }
 
@@ -152,7 +152,7 @@ const GenReport = (() => {
     else if (!/^[A-Za-z0-9.\-]{2,15}$/.test(code)) e.push(i18n.L('លេខកូដរោងចក្រមាន 2–15 តួ (អក្សរ លេខ . ឬ -)', 'Plant code has 2–15 characters (letters, digits, . or -)'));
     else if (rows().some(r => r.id !== id && r.code && r.code.toLowerCase() === code.toLowerCase())) e.push(i18n.L('លេខកូដរោងចក្រនេះមានរួចហើយ', 'This plant code is already used'));
     const mw = String(x.mw === undefined || x.mw === null ? '' : x.mw).replace(/,/g, '').trim();
-    if (mw === '') { if (isNew) e.push(i18n.L('ត្រូវបញ្ចូលថាមពលអាចផលិតបាន (MW)', 'Available capacity (MW) is required')); }
+    if (mw === '') { if (isNew) e.push(i18n.L('ត្រូវបញ្ចូលថាមពលអាចផលិតបាន', 'Available generation energy is required')); }
     else if (isNaN(+mw) || +mw <= 0 || !/^\d+(\.\d{1,2})?$/.test(mw)) e.push(i18n.L('ថាមពលអាចផលិតបានត្រូវធំជាង 0 ទសភាគយ៉ាងច្រើន 2 ខ្ទង់', 'Available capacity must be above 0, at most 2 decimals'));
     if (!x.kv) { if (isNew) e.push(i18n.L('ត្រូវជ្រើសតង់ស្យុងភ្ជាប់', 'Choose the connection voltage')); }
     else if (!KVS.includes(String(x.kv))) e.push(i18n.L('តង់ស្យុងភ្ជាប់៖ 230, 115, 35 ឬ 22 kV', 'Connection voltage: 230, 115, 35 or 22 kV'));
@@ -182,7 +182,7 @@ const GenReport = (() => {
     return e;
   }
   const plan = x => +String(x.plan === undefined || x.plan === null ? '' : x.plan).replace(/,/g, '').trim() || 0;
-  const extra = x => ({ own: x.own || '', kind: x.kind || '', code: String(x.code || '').trim(), owner: String(x.owner || '').trim(), site: x.site || '', prov: x.prov || '', lat: String(x.lat || '').trim() === '' ? '' : +x.lat, lng: String(x.lng || '').trim() === '' ? '' : +x.lng, mw: String(x.mw || '').trim() === '' ? '' : +String(x.mw).replace(/,/g, ''), kv: String(x.kv || ''),
+  const extra = x => ({ own: x.own || '', kind: x.kind || '', code: String(x.code || '').trim(), owner: String(x.owner || '').trim(), site: x.site || '', prov: x.prov || '', location: x.location, lat: String(x.lat || '').trim() === '' ? '' : +x.lat, lng: String(x.lng || '').trim() === '' ? '' : +x.lng, mw: String(x.mw || '').trim() === '' ? '' : +String(x.mw).replace(/,/g, ''), kv: String(x.kv || ''),
     direct: x.direct === 'yes' ? 'yes' : 'no', cod: x.cod || '', note: String(x.note || '').trim(), tariffs: (x.tariffs || []).filter(t => t.reg || t.tariff).map(t => ({ meterId: t.meterId || '', reg: t.reg, tariff: t.tariff })) });
   function add(x) {
     const e = check(x, null); if (e.length) return e;
@@ -209,24 +209,39 @@ const GenReport = (() => {
     const edits = st('edit') || {};
     edits[id] = Object.assign({ src: x.src, type: x.type, name: x.name.trim(), plan: plan(x) }, extra(x));
     put('edit', edits);
-    const ch = ['kind', 'own', 'code', 'owner', 'site', 'prov', 'lat', 'lng', 'name', 'src', 'type', 'mw', 'kv', 'direct', 'cod', 'plan'].filter(k => String(old[k] === undefined ? '' : old[k]) !== String(edits[id][k])).map(k => k + ': ' + (old[k] === undefined ? '' : old[k]) + ' → ' + edits[id][k]);
+    const ch = ['kind', 'own', 'code', 'owner', 'site', 'lat', 'lng', 'name', 'src', 'type', 'mw', 'kv', 'direct', 'cod', 'plan'].filter(k => String(old[k] === undefined ? '' : old[k]) !== String(edits[id][k])).map(k => k + ': ' + (old[k] === undefined ? '' : old[k]) + ' → ' + edits[id][k]);
+    const oldLocation = CambodiaLocations.format(old.location, old.prov);
+    const newLocation = CambodiaLocations.format(x.location, x.prov);
+    if (oldLocation !== newLocation) ch.push(i18n.L('ទីតាំង', 'Location') + ' · ' + (oldLocation || '—') + ' → ' + (newLocation || '—'));
     const tf = l => (l || []).map(t => t.reg + '=' + t.tariff).join(', ');
     if (tf(old.tariffs) !== tf(edits[id].tariffs)) ch.push(i18n.L('តារាងតម្លៃ', 'tariffs') + ': ' + (tf(old.tariffs) || '—') + ' → ' + (tf(edits[id].tariffs) || '—'));
     DataService.logAudit(i18n.L('កែប្រែរោងចក្រ', 'Edit plant'), old.name, (ch.join(' · ') || '—') + (String(x.planWhy || '').trim() ? ' · ' + i18n.L('មូលហេតុកែប្រែផែនការ៖ ', 'plan reason: ') + String(x.planWhy).trim() : ''));
     return [];
   }
-  /* Annual plan: its own operation (one plant at a time or all plants in one table); a change needs a reason */
-  function setPlan(id, raw, why) {
+  function monthlyPlans(month) { return st('month_plan')?.[month] || {}; }
+
+  /* Save the plant's annual plan, or its plan for a selected month. */
+  function setPlan(id, raw, why, month = '') {
     const r = find(id); if (!r) return [i18n.L('រកមិនឃើញរោងចក្រ', 'Plant not found')];
+    if (month && !DataService.isMonth(month)) return [i18n.L('ខែផែនការមិនត្រឹមត្រូវ', 'Invalid plan month')];
     const p = String(raw === undefined || raw === null ? '' : raw).replace(/,/g, '').trim();
-    if (p === '' || isNaN(+p) || +p < 0 || !Number.isInteger(+p)) return [r.name + '៖ ' + i18n.L('ផែនការត្រូវជាចំនួនគត់ kWh មិនអវិជ្ជមាន', 'the plan must be a whole kWh number, not negative')];
-    const v = +p, old = +r.plan || 0;
+    if (p === '' || +p < 0 || !Number.isSafeInteger(+p)) return [r.name + '៖ ' + i18n.L('ផែនការត្រូវជាចំនួនគត់ kWh មិនអវិជ្ជមាន', 'the plan must be a whole kWh number, not negative')];
+    const v = +p, old = month ? (monthlyPlans(month)[id] ?? null) : (+r.plan || 0);
     if (v === old) return [];
-    if (old && !String(why || '').trim()) return [r.name + '៖ ' + i18n.L('ត្រូវបញ្ចូលមូលហេតុកែប្រែផែនការ', 'give the reason for changing the plan')];
-    const edits = st('edit') || {};
-    edits[id] = Object.assign({}, edits[id] || {}, { plan: v });
-    put('edit', edits);
-    DataService.logAudit(i18n.L('ផែនការប្រចាំឆ្នាំ', 'Annual plan'), r.name, fmt(old) + ' → ' + fmt(v) + ' kWh' + (String(why || '').trim() ? ' · ' + String(why).trim() : ''));
+    let stored;
+    if (month) {
+      const months = st('month_plan') || {};
+      months[month] = { ...months[month], [id]: v };
+      stored = put('month_plan', months);
+    } else {
+      const edits = st('edit') || {};
+      edits[id] = { ...edits[id], plan: v };
+      stored = put('edit', edits);
+    }
+    if (!stored) return [i18n.L('មិនអាចរក្សាទុកផែនការបានទេ', 'The plan could not be saved')];
+    const action = month ? i18n.L('ផែនការប្រចាំខែ', 'Monthly plan') : i18n.L('ផែនការប្រចាំឆ្នាំ', 'Annual plan');
+    const target = month ? r.name + ' · ' + month : r.name;
+    DataService.logAudit(action, target, (old === null ? '—' : fmt(old)) + ' → ' + fmt(v) + ' kWh' + (String(why || '').trim() ? ' · ' + String(why).trim() : ''));
     return [];
   }
   function remove(id) {
@@ -269,5 +284,5 @@ const GenReport = (() => {
     DataService.logAudit(i18n.L('លុបតម្លៃដែលបានបញ្ចូល', 'Delete entered value'), r.name + ' · ' + m, old === null ? '' : fmt(old) + ' kWh');
   }
 
-  return { ownOf, kindOf, MONTHS, SRCS, TYPES, KVS, PROVINCES, OMMD_SITES, TOTALS, METER_CODE, rows, find, value, entered, ytd, hasData, total, check, planFlags, add, edit, setPlan, remove, checkValue, setValue, clearValue };
+  return { ownOf, kindOf, MONTHS, SRCS, TYPES, KVS, PROVINCES, OMMD_SITES, TOTALS, METER_CODE, rows, find, value, entered, ytd, hasData, total, check, planFlags, add, edit, monthlyPlans, setPlan, remove, checkValue, setValue, clearValue };
 })();

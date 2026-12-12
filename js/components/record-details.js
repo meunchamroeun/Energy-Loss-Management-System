@@ -4,7 +4,7 @@ const RecordDetails = (() => {
   const controls = 'button, a, input, select, textarea, label, summary, [contenteditable], [role="button"], [data-go], .ss-box';
   const customRow = '[data-meter-row], [data-au]';
   const actionRow = '[data-tf-ed], [data-fx-open]';
-  const targets = 'table.data-table tbody tr, .fl-rank-row:not(summary), .fl-crit-item, .rank-row, .db-rail-row, .kpi-card.elms-kpi, .db-kpi, .flow-node, .flow-arrow';
+  const targets = 'table.data-table tbody tr, .fl-rank-row:not(summary), .fl-crit-item, .rank-row, .db-rail-row, .flow-node, .flow-arrow';
   const text = node => (node?.innerText ?? node?.textContent ?? '').replace(/\s+/g, ' ').trim();
   const visualClasses = /^(badge(-(?:success|warning|error|info|neutral))?|st-chip|st-(?:measured|manual|estimated|missing|partial|na)|dept-chip|dept-(?:gen|trn|dst)|sub-date|muted-sm|unit|err-txt|warn-txt|ok-txt)$/;
 

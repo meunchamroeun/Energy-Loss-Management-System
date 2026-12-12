@@ -1,11 +1,11 @@
 'use strict';
 /* ═══════════════════════════════════════════════════════════
-   Dashboard — Energy balance summary (landing page)
-   Five levels A → B → E → F → customers, monthly.
+   Dashboard — Generation Department (landing page): dispatch against
+   plan, the plants → substations flow (GenGrid), alerts and rankings.
+   levelsTable / flowHTML stay for the Loss reports.
    ═══════════════════════════════════════════════════════════ */
 const DashboardScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
-  let _dept = 'all', _deptFor = null;
 
   i18n.add({
     db_total:      { en: 'Total loss',                     km: 'Loss សរុប' },
@@ -25,149 +25,130 @@ const DashboardScreen = (() => {
     db_months:     { en: '{{n}} months with billing',      km: 'មាន Billing {{n}} ខែ' },
   });
 
-  /* Totals for the month, or Jan → month when the YTD preset is on */
-  function _agg(m) {
-    const ms = UI.isYtd() ? DataService.MONTHS.slice(0, DataService.MONTHS.indexOf(m) + 1) : [m];
-    const t = { A: 0, aTrn: 0, l1: 0, l2: 0, trn: 0, dIn: 0, dLoss: 0, dA: 0, dTrn: 0, dMonths: 0, tl: 0, ntl: 0 };
-    ms.forEach(x => {
-      const b = DataService.balance(x);
-      t.A += b.A; t.aTrn += b.aTrn; t.B = (t.B || 0) + b.B; t.l1 += b.l1.kwh; t.l2 += b.l2.kwh; t.trn += b.trn.kwh;
-      if (b.dst.kwh !== null) {
-        const q = BalanceScreen.tlntl(x).dst;
-        t.dIn += b.dst.inKwh; t.dLoss += b.dst.kwh; t.dA += b.A; t.dTrn += b.trn.kwh; t.dMonths++;
-        t.tl += q.tl; t.ntl += q.ntl;
-      }
-    });
-    t.trnPct = t.trn / t.aTrn * 100;
-    t.dstPct = t.dMonths ? t.dLoss / t.dIn * 100 : null;
-    t.totPct = t.dMonths ? (t.dTrn + t.dLoss) / t.dA * 100 : null;
-    t.totKwh = t.dMonths ? t.dTrn + t.dLoss : null;
-    t.n = ms.length;
-    return t;
+  /* ═══ Generation dashboard: only what belongs to the Generation Department ═══ */
+  const TYPE_ORDER = ['Hydro', 'Coal', 'Import', 'Laos (Hydro)', 'Solar', 'Fuel', 'Biomass', 'BESS'];
+  const daysIn = m => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
+  const isPlanYear = m => m.slice(0, 4) === '2026';   /* the plant plans in ELMS are the 2026 plans */
+  function _gen(m) {
+    const rows = GenReport.rows();
+    const val = (r, x) => GenReport.value(r, x);
+    const total = x => rows.reduce((a, r) => a + Math.max(0, val(r, x) || 0), 0);
+    const monthPlan = x => !isPlanYear(x) ? 0 : rows.reduce((a, r) => a + (GenReport.monthlyPlans(x)[r.id] ?? ((+r.plan || 0) * daysIn(x) / 365)), 0);
+    const year = DataService.yearMonths(m);
+    const upTo = year.filter(x => x <= m);
+    const planned = rows.filter(r => (+r.plan || 0) > 0);
+    return {
+      rows, m,
+      out: total(m) / 1e3,
+      prev: upTo.length > 1 ? total(upTo[upTo.length - 2]) / 1e3 : null,
+      plan: monthPlan(m) / 1e3,
+      ytd: upTo.reduce((a, x) => a + total(x), 0) / 1e3,
+      annual: isPlanYear(m) ? rows.reduce((a, r) => a + (+r.plan || 0), 0) / 1e3 : 0,
+      byMonth: year.map(x => x <= m ? total(x) / 1e3 : null),
+      planByMonth: year.map(x => monthPlan(x) / 1e3),
+      reported: planned.filter(r => val(r, m) !== null && val(r, m) !== undefined).length,
+      planned: planned.length,
+      year,
+    };
   }
 
   function mount() {
     const m = DataService.getMonth();
-    const b = DataService.balance(m);
-    /* a department user starts with its own department selected */
-    const me = Access.me();
-    if (_deptFor !== (me && me.login)) {
-      _deptFor = me && me.login;
-      const r = Access.role();
-      _dept = r && !Access.isAdmin() && DataService.DEPTS.includes(r.dept) ? r.dept : 'all';
-    }
-    const alerts = DataService.alerts(m).filter(a => Access.alertVisible(a) && (_dept === 'all' || a.dept === _dept));
-    const t = _agg(m);
-
+    const g = _gen(m);
+    const alerts = DataService.alerts(m).filter(a => a.dept === 'gen' && Access.alertVisible(a));
     const $c = document.getElementById('content');
     $c.innerHTML =
-      UI.pageHeader({ title: UI.titleFor('/dashboard'), sub: i18n.t('dash_sub', { month: '' }).replace(/\s·\s*$/, ''), ytd: true }) +
+      UI.pageHeader({ title: UI.titleFor('/dashboard'), sub: L('ផលិតកម្ម · ថាមពលបញ្ចេញពីរោងចក្រ និងការនាំចូល', 'Generation · energy dispatched by plants and imports') }) +
       `<div class="db2">` +
-      /* 1 ── hero KPI strip */
-      `<div class="db-hero">${_hero(t, m)}</div>` +
-      /* 2 ── energy-flow strip: A → B → Distribution → customers, losses peel off */
-      GridFlow.html(b) +
-      /* 3 ── trend (2/3) + attention rail (1/3) */
+      `<div class="db-hero">${_hero(g)}</div>` +
+      GenGrid.html(m) +
       `<div class="dashboard-grid db-reveal" style="margin-bottom:var(--space-md);">
-        ${UI.card({ title: UI.icon('trend-down') + ' ' + i18n.t('db_trend'), sub: i18n.t('db_trend_sub', { p: PLAN_TXT() }), cls: 'col-span-2',
-          right: `<div class="trend-legend">
-            <div class="trend-legend-item"><div class="trend-legend-swatch" style="background:#F59E0B;"></div><span>TL</span></div>
-            <div class="trend-legend-item"><div class="trend-legend-swatch" style="background:#EF4444;"></div><span>NTL</span></div>
-            <div class="trend-legend-item"><div class="trend-legend-line" style="border-color:#10B981;"></div><span style="color:#10B981;font-weight:600;">${i18n.t('db_plan_line', { p: PLAN_TXT() })}</span></div></div>`,
-          body: '<div id="dash-trend"></div>' })}
+        ${UI.card({ title: UI.icon('activity') + ' ' + L('ថាមពលបញ្ចេញប្រចាំខែ ធៀបផែនការ ឆ្នាំ ' + UI.khDigits(m.slice(0, 4)), 'Monthly dispatch vs plan, ' + m.slice(0, 4)), sub: L('ផែនការ (ប្រផេះ) · ជាក់ស្តែង (ពណ៌) · GWh', 'Plan (grey) · actual (colour) · GWh'), cls: 'col-span-2', body: '<div id="db-gen-chart"></div>' })}
         ${UI.card({ title: UI.icon('alert-triangle') + ' ' + L('ត្រូវយកចិត្តទុកដាក់', 'Needs attention'), sub: UI.monthLabel(m), right: `<span class="badge ${alerts.length ? 'badge-error' : 'badge-success'}">${alerts.length}</span>`, body: _rail(alerts) })}
       </div>` +
-      /* 4 ── levels table */
-      UI.card({ title: i18n.t('dash_levels'), sub: UI.monthLabel(m), body: _levelsTable(b), cls: 'mb-md db-reveal' }) +
-      /* 5 ── top loss feeders + meter coverage */
       `<div class="dashboard-grid-2 db-reveal">
-        ${UI.card({ title: UI.icon('activity') + ' ' + i18n.t('db_top_fd'), sub: i18n.t('db_top_fd_sub') + ' · ' + UI.monthLabel(m), body: _topFeeders(m) })}
-        ${UI.card({ title: i18n.t('dash_coverage'), sub: L('Smart Meter ភ្ជាប់ HES ធៀបនឹងសរុប', 'Smart Meters on HES vs total'), body: _coverageHTML() })}
+        ${UI.card({ title: UI.icon('layers') + ' ' + L('ថាមពលតាមប្រភេទប្រភព', 'Energy by source type'), sub: UI.monthLabel(m), body: _byType(g) })}
+        ${UI.card({ title: UI.icon('zap') + ' ' + L('រោងចក្របញ្ចេញថាមពលច្រើនបំផុត', 'Top plants by dispatch'), sub: UI.monthLabel(m), body: _topPlants(g) })}
       </div></div>`;
-
-    /* department filter on the left of the filter bar, as on the other pages */
-    $c.querySelector('.filter-controls').insertAdjacentHTML('afterbegin', `<select class="filter-select" id="db-dept">
-      <option value="all">${i18n.t('mt_all_depts')}</option>${DataService.DEPTS.map(d => `<option value="${d}" ${_dept === d ? 'selected' : ''}>${UI.deptLabel(d)}</option>`).join('')}</select>`);
-    $c.querySelector('#db-dept').addEventListener('change', e => { _dept = e.target.value; Router.reload(); });
-    _trendChart();
+    Chart.bar($c.querySelector('#db-gen-chart'), [
+      { label: L('ផែនការ', 'Plan'), color: 'var(--c-border-2)', data: g.planByMonth.map(v => v ? Math.round(v / 100) / 10 : null) },
+      { label: L('ជាក់ស្តែង', 'Actual'), color: 'var(--c-chart-1, #4F46E5)', data: g.byMonth.map(v => v === null ? null : Math.round(v / 100) / 10) },
+    ], g.year.map(x => UI.monthLabel(x, true)), { unit: 'GWh', height: 240, pointLabels: g.year.map(x => UI.monthLabel(x)) });
     UI.bindPage($c);
     _animate($c);
-    GridFlow.start($c);
-    const feederModule = ModuleTop.forRoute('/dst/pairs');
-    $c.querySelectorAll('[data-db-feeder]').forEach(row => RecordDetails.bind(row, () => {
-      const popup = feederModule.detail(row.dataset.dbFeeder, m, row);
-      if (popup && Access.canRoute('/dst/pairs')) {
-        const open = document.createElement('button');
-        open.className = 'btn btn-ghost';
-        open.textContent = L('មើលគូ Feeder', 'Open feeder pairs');
-        open.onclick = () => { popup.remove(); Router.go('/dst/pairs'); };
-        popup.querySelector('.fl-modal-footer').prepend(open);
-      }
-    }));
+    GenGrid.start($c, m);
     $c.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => Router.go(el.dataset.go)));
   }
 
-  /* ── Rich KPI cards (sample kpi-rich-card) ── */
-  /* EDC distribution loss plan from System Configuration › Plans (5.60% unless changed) */
-  const PLAN_V = () => SetupData.plans().edc;
-  const PLAN_TXT = () => PLAN_V().toFixed(2) + '%';
-  const G = v => v === null ? UI.noData() : UI.num(v / 1e3, 2);
-  const period = t => t.n > 1 ? i18n.t('dash_ytd', { m: UI.monthLabel(DataService.getMonth(), true) }) : UI.monthLabel(DataService.getMonth());
-  /* ── motion: on unless the user or the OS asks for less ── */
+  /* ── KPI cards ── */
   const _reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const _motion = () => Storage.get('motion') !== 'off' && !_reduced();
-  let _prev = {};   /* last shown values: numbers count from here on a month change */
+  let _prev = {};
 
-  /* sparkline: 0..1 path with pathLength 1 so it can draw in */
   function _spark(vals, cls) {
     const v = vals.filter(x => x !== null && !isNaN(x));
     if (v.length < 2) return '';
     const lo = Math.min(...v), hi = Math.max(...v), W = 120, H = 32;
     const pts = vals.map((x, i) => x === null || x === undefined || isNaN(x) ? null : [i / (vals.length - 1) * W, H - 3 - (hi === lo ? .5 : (x - lo) / (hi - lo)) * (H - 6)]).filter(Boolean);
     const d = 'M' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' L');
-        return `<svg class="db-spark ${cls || ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}"/></svg>`;
+    return `<svg class="db-spark ${cls || ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}"/></svg>`;
   }
-  function _hero(t, m) {
-    const ms = DataService.MONTHS.slice(0, DataService.MONTHS.indexOf(m) + 1);
-    const bs = ms.map(x => DataService.balance(x));
-    const prev = bs.length > 1 ? bs[bs.length - 2] : null, cur = bs[bs.length - 1];
-    const delta = (now, before, unit, better) => {   /* better: 'up' or 'down' */
+  function _hero(g) {
+    const pct = (a, b) => b ? a / b * 100 : null;
+    const delta = (now, before) => {
       if (now === null || before === null || before === undefined) return '';
-      const d = now - before, good = better === 'up' ? d >= 0 : d <= 0;
-      return `<span class="db-delta ${Math.abs(d) < 1e-9 ? '' : good ? 'good' : 'bad'}">${d >= 0 ? '▲' : '▼'} ${UI.num(Math.abs(d), unit === '%' ? 2 : 1)}${unit === '%' ? ' pp' : ' ' + unit}</span> <span class="db-delta-of">${L('ធៀបខែមុន', 'vs last month')}</span>`;
+      const d = now - before;
+      return `<span class="db-delta ${Math.abs(d) < 1e-9 ? '' : d >= 0 ? 'good' : 'bad'}">${d >= 0 ? '▲' : '▼'} ${UI.num(Math.abs(d), 1)} MWh</span> <span class="db-delta-of">${L('ធៀបខែមុន', 'vs last month')}</span>`;
     };
-    const cov = DataService.COVERAGE.reduce((a, c) => ({ h: a.h + c.hes, n: a.n + c.total }), { h: 0, n: 0 });
-    const covPct = cov.n ? cov.h / cov.n * 100 : 0;
-    const over = t.dstPct !== null && t.dstPct > PLAN_V();
-    const card = (i, o) => `<div class="db-kpi${o.tone ? ' ' + o.tone : ''}" style="--i:${i}">
+    const meters = GenMeter.list();
+    const hes = meters.filter(x => x.data && x.data !== 'manual').length;
+    const vsPlan = pct(g.out, g.plan), vsYear = pct(g.ytd, g.annual);
+    const GO = { out: '/gen/energy-out', plan: '/gen/annual-plan', ytd: '/report/gen-monthly', data: '/gen/report', hes: '/gen/meters' };
+    const card = (i, o) => `<div class="db-kpi${o.tone ? ' ' + o.tone : ''}" style="--i:${i}"${GO[o.key] ? ` data-kpi-go="${GO[o.key]}"` : ''}>
       <div class="db-kpi-top"><span class="db-kpi-dot" style="background:${o.color}"></span><span class="db-kpi-label" title="${UI.esc(o.label)}">${o.label}</span></div>
       <div class="db-kpi-val"><span class="num" data-to="${o.value === null ? '' : o.value}" data-dec="${o.dec}" data-key="${o.key}">${o.value === null ? '—' : UI.num(o.value, o.dec)}</span><span class="db-kpi-unit">${o.unit}</span></div>
-      <div class="db-kpi-sub">${o.badge ? o.badge + ' ' : ''}${o.sub || ''}</div>
+      <div class="db-kpi-sub">${o.sub || ''}</div>
       ${o.spark || ''}${o.bar !== undefined ? `<div class="db-kpi-bar"><i style="width:${Math.min(100, o.bar)}%"></i>${o.mark !== undefined ? `<b style="left:${o.mark}%"></b>` : ''}</div>` : ''}
     </div>`;
     return [
-      card(0, { key: 'A', label: L('ថាមពលចេញពីរោងចក្រ', 'Energy out of plants'), color: '#4F46E5', value: t.A / 1e3, dec: 1, unit: 'MWh', sub: delta(cur.A / 1e3, prev && prev.A / 1e3, 'MWh', 'up'), spark: _spark(bs.map(x => x.A), 'gen') }),
-      card(1, { key: 'B', label: L('ថាមពលទទួលនៅអនុស្ថានីយ៍', 'Received at substations'), color: '#0891B2', value: t.B / 1e3, dec: 1, unit: 'MWh', sub: delta(cur.B / 1e3, prev && prev.B / 1e3, 'MWh', 'up'), spark: _spark(bs.map(x => x.B), 'trn') }),
-      card(2, { key: 'tot', label: i18n.t('db_total'), color: '#64748B', value: t.totPct, dec: 2, unit: '%', sub: t.totPct === null ? i18n.t('db_no_dst') : delta(cur.dst.pct === null ? null : (cur.trn.kwh + cur.dst.kwh) / cur.A * 100, prev && prev.dst.pct !== null ? (prev.trn.kwh + prev.dst.kwh) / prev.A * 100 : null, '%', 'down'), spark: _spark(bs.map(x => x.dst.pct === null ? null : (x.trn.kwh + x.dst.kwh) / x.A * 100), 'neutral') }),
-      card(3, { key: 'dst', label: i18n.t('dash_kpi_dst'), color: '#0D9488', value: t.dstPct, dec: 2, unit: '%', tone: over ? 'bad' : '',
-        badge: t.dstPct === null ? '' : `<span class="db-kpi-badge ${over ? 'bad' : 'ok'}">${over ? i18n.t('db_over_plan') : i18n.t('db_on_plan')}</span>`,
-        sub: t.dstPct === null ? i18n.t('db_no_dst') : `${L('ផែនការ', 'Plan')} ${PLAN_TXT()}`,
-        bar: t.dstPct === null ? 0 : t.dstPct / 10 * 100, mark: PLAN_V() / 10 * 100 }),
-      card(4, { key: 'cov', label: L('ភាពពេញលេញទិន្នន័យ', 'Data completeness'), color: '#7C3AED', value: covPct, dec: 0, unit: '%', sub: `${L('នាឡិកាស្ទង់ HES', 'meters on HES')} ${cov.h}/${cov.n}`, bar: covPct }),
+      card(0, { key: 'out', label: L('ថាមពលបញ្ចេញសរុប', 'Total dispatch'), color: '#4F46E5', value: g.out, dec: 1, unit: 'MWh', sub: delta(g.out, g.prev), spark: _spark(g.byMonth, 'gen') }),
+      card(1, { key: 'plan', label: L('ធៀបផែនការខែ', 'Against the monthly plan'), color: '#0891B2', value: vsPlan, dec: 1, unit: '%', tone: vsPlan !== null && vsPlan < 90 ? 'bad' : '',
+        sub: g.plan ? `${L('ផែនការ', 'Plan')} ${UI.num(g.plan, 0)} MWh` : L('មិនទាន់មានផែនការ', 'No plan yet'), bar: vsPlan === null ? 0 : vsPlan }),
+      card(2, { key: 'ytd', label: L('សរុបពីដើមឆ្នាំ', 'Year to date'), color: '#0D9488', value: g.ytd, dec: 0, unit: 'MWh',
+        sub: g.annual ? `${UI.num(vsYear, 1)}% ${L('នៃផែនការឆ្នាំ', 'of the annual plan')}` : L('មិនទាន់មានផែនការ', 'No plan yet'), bar: vsYear === null ? 0 : vsYear }),
+      card(3, { key: 'data', label: L('រោងចក្រមានទិន្នន័យ', 'Plants reported'), color: '#7C3AED', value: g.planned ? g.reported / g.planned * 100 : null, dec: 0, unit: '%',
+        sub: `${g.reported} / ${g.planned} ${L('រោងចក្រ', 'plants')}`, bar: g.planned ? g.reported / g.planned * 100 : 0 }),
+      card(4, { key: 'hes', label: L('នាឡិកាស្ទង់ភ្ជាប់ HES', 'Plant meters on HES'), color: '#64748B', value: meters.length ? hes / meters.length * 100 : null, dec: 0, unit: '%',
+        sub: `${hes} / ${meters.length} ${L('នាឡិកាស្ទង់', 'meters')}`, bar: meters.length ? hes / meters.length * 100 : 0 }),
     ].join('');
   }
 
-  /* attention rail: the open alerts */
+  /* energy by source type: share bars */
+  function _byType(g) {
+    const sums = {};
+    g.rows.forEach(r => { const v = GenReport.value(r, g.m); if (v > 0) sums[r.type] = (sums[r.type] || 0) + v / 1e3; });
+    const tot = Object.values(sums).reduce((a, b) => a + b, 0);
+    const color = k => (GenGrid.TYPE[k === 'Laos (Hydro)' ? 'Import' : k] || {}).c || '#94A3B8';
+    const rows = TYPE_ORDER.filter(k => sums[k]).sort((a, b) => sums[b] - sums[a]).map(k => ({
+      id: k, sub: UI.num(sums[k] / tot * 100, 1) + '%', bar: sums[k] / tot * 100, color: color(k), val: UI.num(sums[k], 0) + ' MWh' }));
+    return `<div style="padding:4px 0;">${UI.rankRows(rows)}</div>`;
+  }
+  function _topPlants(g) {
+    const list = g.rows.map(r => ({ r, v: (GenReport.value(r, g.m) || 0) / 1e3 })).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 8);
+    const max = list.length ? list[0].v : 1;
+    return `<div style="padding:4px 0;">${UI.rankRows(list.map(({ r, v }) => ({ id: UI.esc(r.name), sub: UI.esc(r.src + ' · ' + r.type), bar: v / max * 100, val: UI.num(v, 0) + ' MWh' })))}</div>`;
+  }
+
+  /* attention rail: open Generation alerts */
   function _rail(alerts) {
     if (!alerts.length) return `<div class="db-rail-ok">${UI.icon('check-circle')} ${L('គ្មានអ្វីត្រូវយកចិត្តទុកដាក់', 'Nothing needs attention')}</div>`;
     return `<div class="db-rail">${alerts.slice(0, 5).map((a, i) => `
       <div class="db-rail-row" style="--i:${i}"><span class="db-rail-dot bad"></span>
-        <div class="db-rail-body"><div class="db-rail-where">${UI.esc(a.where)}</div><div class="db-rail-meta">${UI.deptChip(a.dept)} ${i18n.t(a.type)}${a.example ? ' · ' + i18n.t('al_example') : ''}</div></div>
-        <div class="db-rail-val">${a.pct === null ? '' : UI.num(a.pct, 2) + '%'}<div class="db-rail-kwh">${a.kwh === null ? '' : UI.num(a.kwh) + ' ' + (a.unit || 'kWh')}</div></div></div>`).join('')}
+        <div class="db-rail-body"><div class="db-rail-where">${UI.esc(a.where)}</div><div class="db-rail-meta">${i18n.t(a.type)}${a.example ? ' · ' + i18n.t('al_example') : ''}</div></div>
+        <div class="db-rail-val">${a.pct === null || a.pct === undefined ? '' : UI.num(a.pct, 2) + '%'}<div class="db-rail-kwh">${a.kwh === null || a.kwh === undefined ? '' : UI.num(a.kwh) + ' ' + (a.unit || 'kWh')}</div></div></div>`).join('')}
       ${Access.canRoute('/dst/alerts') ? `<div class="card-action db-rail-more" data-go="/dst/alerts">${i18n.t('details')} →</div>` : ''}</div>`;
   }
 
-  /* count-up numbers, staggered entrance, draw-in — once per render; off when motion is off */
   function _animate($c) {
     const on = _motion();
     document.documentElement.dataset.motion = on ? 'on' : 'off';
@@ -181,25 +162,8 @@ const DashboardScreen = (() => {
       requestAnimationFrame(step);
     });
     if (!on) { $c.querySelectorAll('.db-reveal').forEach(n => n.classList.add('is-in')); return; }
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { threshold: .15 });
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { threshold: .05 });
     $c.querySelectorAll('.db-reveal').forEach(n => io.observe(n));
-  }
-
-  function _topFeeders(m) {
-    const ps = DstData.month(m).pairs.slice().sort((a, b) => (b.pct === null ? -1 : b.pct) - (a.pct === null ? -1 : a.pct));
-    return ps.map(p => {
-      const col = p.pct === null ? 'var(--c-muted)' : p.pct > 5 ? '#EF4444' : p.pct > 3 ? '#F59E0B' : '#10B981';
-      const w = p.pct === null ? 0 : Math.min(110, p.pct / 5 * 110);
-      return `<div class="feeder-rank-item" data-db-feeder="${UI.esc(p.id)}">
-        <span class="feeder-rank-id">${p.id}</span>
-        <div class="feeder-rank-bar-wrap">
-          <div class="feeder-rank-bar-row"><div class="feeder-rank-bar" style="width:${w}px;background:${col};opacity:.8;"></div>
-            <span class="feeder-rank-pct" style="color:${col};">${p.pct === null ? UI.noData() : UI.num(p.pct, 2) + '%'}</span></div>
-          <div class="feeder-rank-sub">${p.a} / ${p.b} · ${i18n.t('set')} ${p.set}</div>
-        </div>
-        <span class="feeder-rank-arrow">${UI.icon('chevron-right')}</span>
-      </div>`;
-    }).join('');
   }
 
   /* ── Five-level flow: plants → substations → (large customers | 22 kV feeders) → customers ── */
@@ -246,7 +210,7 @@ const DashboardScreen = (() => {
     const N = {
       l1: L('Loss ខ្សែបញ្ជូន', 'Transmission line loss'), l2: L('Loss ក្នុងអនុស្ថានីយ៍', 'Loss inside substations'),
       dst: L('Loss ចែកចាយសរុប', 'Distribution loss, total'), l3: L('Loss Feeder 22 kV', '22 kV feeder loss'),
-      l4: L('Loss កាប៊ីន', 'Cabin loss'), l5: L('Loss កាប៊ីន', 'Cabin loss'),
+      l4: L('Loss កាប៊ីន · GS01‑F40', 'Cabin loss · GS01‑F40'), l5: L('Loss កាប៊ីន · GS11‑F9', 'Cabin loss · GS11‑F9'),
     };
     const sub = x => `<span class="lv-sub">${x}</span>`;
     const rows = [
@@ -264,25 +228,7 @@ const DashboardScreen = (() => {
       `<div class="note-line">${L('Loss Feeder និង Loss កាប៊ីន តាមគូ Feeder សំណុំ ១ (GS01‑F40 / GS11‑F9)។ Loss កាប៊ីនគណនាតែពេល EDC CHECK និង Billing ស្ថិតក្នុងរយៈពេលដូចគ្នា។', 'Feeder and cabin loss by feeder pair, Set 1 (GS01‑F40 / GS11‑F9). Cabin loss is calculated only when EDC CHECK and billing cover the same period.')}</div>`;
   }
 
-  function _trendChart() {
-    const ms = DataService.MONTHS;
-    const q = ms.map(x => { const b = DataService.balance(x), d = BalanceScreen.tlntl(x).dst; return b.dst.pct === null || b.dst.negative ? null : { tl: d.tl / d.base * 100, ntl: d.ntl / d.base * 100 }; });
-    Chart.stackedTrend(document.getElementById('dash-trend'), {
-      tech: q.map(v => v && +v.tl.toFixed(2)), ntl: q.map(v => v && +v.ntl.toFixed(2)),
-      months: ms.map(x => UI.monthLabel(x, true)), pointLabels: ms.map(x => UI.monthLabel(x)), plan: PLAN_V(), planLabel: PLAN_TXT(),
-    });
-  }
 
-  function _coverageHTML() {
-    return DataService.COVERAGE.filter(c => _dept === 'all' || c.dept === _dept).map(c => {
-      const p = c.hes / c.total * 100;
-      return `<div class="cov-row">
-        <div class="cov-head"><span>${UI.deptLabel(c.dept)}</span><strong>${c.hes} / ${c.total} · ${UI.num(p, 0)}%</strong></div>
-        <div class="cov-bar"><div class="cov-fill" style="width:${p}%"></div></div>
-        <div class="cov-sub">${i18n.L(c.label_km, c.label_en)} ${UI.srcBadge(c.src, c.src === 'study' ? '7.A.1' : '')}</div>
-      </div>`;
-    }).join('');
-  }
 
-  return { mount, unmount() { GridFlow.stop(); }, levelsTable: _levelsTable, flowHTML: _flowHTML };
+  return { mount, unmount() { GenGrid.stop(); }, levelsTable: _levelsTable, flowHTML: _flowHTML };
 })();

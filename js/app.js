@@ -17,33 +17,53 @@
     RecordDetails.attach($c);
   });
 
+  const samplePeriod = screen => ({
+    mount(params, path) {
+      if (DataService.hasSampleMonth(DataService.getMonth())) {
+        screen.mount(params, path);
+        return;
+      }
+      const root = document.getElementById('content');
+      const item = Sidebar.findItem(path);
+      const message = i18n.L('គ្មានទិន្នន័យសម្រាប់ខែដែលបានជ្រើស', 'No data for the selected month');
+      root.innerHTML = UI.pageHeader({ title: item ? i18n.t(item.label) : UI.titleFor(path), ytd: true }) +
+        UI.card({ title: message, sub: UI.monthLabel(DataService.getMonth()), cls: 'period-empty' });
+      UI.bindPage(root, { moduleTop: false, onExport() { Toast.show(message, 'info'); return true; } });
+    },
+    unmount() { screen.unmount?.(); },
+  });
+
   Router.register('/login',     LoginScreen);
-  Router.register('/dashboard', DashboardScreen);
+  Router.register('/dashboard', samplePeriod(DashboardScreen));
 
   /* Generation menu */
-  ['/gen/plants', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod', '/gen/energy-out']
+  ['/gen/plants', '/gen/annual-plan', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod']
     .forEach(r => Router.register(r, GenerationScreen));
+  Router.register('/gen/energy-out', samplePeriod(GenerationScreen));
 
   /* Transmission menu */
   ['/trn/substations', '/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld']
-    .forEach(r => Router.register(r, TransmissionScreen));
+    .forEach(r => Router.register(r, samplePeriod(TransmissionScreen)));
 
   /* Loss Reports: Generation | Transmission | Distribution | All levels */
-  Router.register('/trn/report', ReportsScreen);
+  Router.register('/trn/report', samplePeriod(ReportsScreen));
+  Router.register('/report/gen-monthly', GenReportSheetsScreen);   /* any month or year: the form shows what ELMS holds */
+  Router.register('/report/gen-meters', GenReportSheetsScreen);
+  Router.register('/report/gen-register', GenReportSheetsScreen);
 
   /* Distribution menu */
   ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period', '/dst/cabin', '/dst/province']
-    .forEach(r => Router.register(r, DistributionScreen));
+    .forEach(r => Router.register(r, samplePeriod(DistributionScreen)));
 
   /* Monitoring › Alerts: the alerts of all three departments (route kept) */
   Router.register('/dst/alerts', AlertsScreen);
 
   /* Energy balance menu (the Dashboard is its first page) */
   ['/bal/levels', '/bal/tl-ntl']
-    .forEach(r => Router.register(r, BalanceScreen));
+    .forEach(r => Router.register(r, samplePeriod(BalanceScreen)));
 
   /* Setup, Meter data and Billing data menus */
-  Router.register('/network/hierarchy', NetworkScreen);
+  Router.register('/network/hierarchy', samplePeriod(NetworkScreen));
   Router.register('/setup', SetupScreen);
   Router.register('/setup/formulas', SetupScreen);
   Router.register('/setup/plans', SetupScreen);
@@ -56,7 +76,8 @@
     setTimeout(() => { window.history.replaceState(null, '', '#/setup/formulas'); Router.go('/setup/formulas'); }, 0);
   }, unmount() {} });
   ['/setup/network', '/setup/meters', '/setup/thresholds', '/setup/users', '/setup/audit'].forEach(r => Router.register(r, SetupScreen));
-  ['/meter/hes', '/meter/manual', '/meter/upload', '/meter/status'].forEach(r => Router.register(r, MeterScreen));
+  ['/meter/hes', '/meter/status'].forEach(r => Router.register(r, samplePeriod(MeterScreen)));
+  ['/meter/manual', '/meter/upload'].forEach(r => Router.register(r, MeterScreen));
   ['/bill/upload', '/bill/links'].forEach(r => Router.register(r, BillingScreen));
 
   /* Pages of other menus show "built in the next step" until added */

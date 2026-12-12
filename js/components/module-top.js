@@ -31,7 +31,7 @@ i18n.add({
   mt_levels_sub:  { en: 'From plant to customer, for the month', km: 'ពីរោងចក្រដល់អតិថិជន ក្នុងខែ' },
   mt_prov:        { en: 'Provinces, Jan–Sep 2026',        km: 'ខេត្ត មករា–កញ្ញា ២០២៦' },
   mt_prov_sub:    { en: 'Loss against the 2026 plan',     km: 'Loss ធៀបផែនការ ២០២៦' },
-  mt_hes_rank:    { en: 'HES connection by substation',   km: 'ការភ្ជាប់ HES តាមអនុស្ថានីយ៍' },
+  mt_hes_rank:    { en: 'HES connection by department',   km: 'ការភ្ជាប់ HES តាមនាយកដ្ឋាន' },
   mt_hes_rank_sub:{ en: 'Lowest first · offline meters are read by hand', km: 'ទាបបំផុតមុន · នាឡិកាស្ទង់ Offline ស្រង់ដោយដៃ' },
   mt_units:       { en: 'Units by codes not linked',      km: 'អង្គភាពតាមកូដមិនទាន់ភ្ជាប់' },
   mt_units_sub:   { en: 'Monthly consumption upload',     km: 'Upload ថាមពលប្រើប្រាស់ប្រចាំខែ' },
@@ -84,7 +84,7 @@ const ModuleTop = (() => {
   const opts = (allKey, list) => [['all', i18n.t(allKey)]].concat(list);
   const kpiGrid = cards => `<div class="kpi-grid">${cards.join('')}</div>`;
   const substationsLabel = () => L('អនុស្ថានីយ៍', 'Substations');
-  function rankGroup(group, rows, childLabel) {
+  function rankGroup(group, rows, childLabel, childCount = rows.length) {
     const summary = group.val === undefined
       ? { ...group, val: UI.num(rows.length), right: UI.esc(childLabel) }
       : group;
@@ -92,7 +92,7 @@ const ModuleTop = (() => {
       ${UI.rankRow(summary, { summary: true })}
       <div class="rank-disclosure-list">
         ${group.val === undefined ? '' : `<div class="rank-disclosure-head">
-          <span>${UI.esc(childLabel)} · ${UI.num(rows.length)}</span>
+          <span>${UI.esc(childLabel)} · ${UI.num(childCount)}</span>
           ${group.key ? `<button type="button" class="record-detail-button" data-detail="${UI.esc(group.key)}" aria-label="${UI.esc(group.id + ' · ' + i18n.t('details'))}">${i18n.t('details')}</button>` : ''}
         </div>`}
         ${UI.rankRows(rows)}
@@ -443,13 +443,22 @@ const ModuleTop = (() => {
     },
     main: m => {
       const dept = f('meter', 'dept');
-      const rd = TrnData.readings(m).slice().sort((a, b) => a.hes / a.meters - b.hes / b.meters);
-      const rows = (dept === 'all' || dept === 'trn') ? rd.map(r => ({ key: 'gs:' + r.code, id: r.code, sub: `${r.hes}/${r.meters} HES · ${r.offline} Offline`, val: UI.num(r.hes / r.meters * 100, 0) + '%', bar: r.hes / r.meters * 100, color: r.hes === r.meters ? '#10B981' : r.hes / r.meters >= 0.75 ? '#F59E0B' : '#EF4444', right: r.complete ? i18n.t('st_manual') : i18n.t('mt_waiting', { n: r.offline - r.manualIn }) })) : [];
       const H = SetupData.hesStatus(m);
-      const groupRows = H.groups.filter(g => dept === 'all' || g.dept === dept).map(g => ({ key: 'dept:' + g.dept, id: UI.deptLabel(g.dept), sub: i18n.L(g.label[0], g.label[1]), val: UI.num(g.hes / g.total * 100, 0) + '%', bar: g.hes / g.total * 100, color: 'var(--c-primary)', right: `${UI.num(g.hes)}/${UI.num(g.total)}` }));
-      const ranking = groupRows.map(group => group.key === 'dept:trn' && rows.length
-        ? rankGroup(group, rows, substationsLabel())
-        : UI.rankRow(group)).join('');
+      const childLabels = { gen: L('រោងចក្រដែលមាននាឡិកាស្ទង់ភ្ជាប់', 'Plants with mapped meters'), trn: substationsLabel(), dst: L('ក្រុមសាកល្បង EDC CHECK', 'EDC CHECK pilot sets') };
+      const ranking = H.groups.filter(g => dept === 'all' || g.dept === dept).map(g => {
+        const coverage = g.total ? g.hes / g.total * 100 : null;
+        const group = { key: 'dept:' + g.dept, id: UI.deptLabel(g.dept), sub: L(...g.label), val: UI.pct(coverage, 0), bar: coverage,
+          color: 'var(--c-primary)', right: `${UI.num(g.hes)}/${UI.num(g.total)}` };
+        const rows = g.locations.map(r => {
+          const offline = r.total - r.hes;
+          const pct = r.hes / r.total * 100;
+          return { key: `hes:${g.dept}:${r.id}`, id: UI.esc(r.name), sub: `${r.hes}/${r.total} HES · ${offline} Offline`,
+            val: UI.num(pct, 0) + '%', bar: pct, color: pct === 100 ? '#10B981' : pct >= 75 ? '#F59E0B' : '#EF4444',
+            right: r.feeders ? r.feeders.length + ' Feeder' : r.manualIn === undefined ? ''
+              : r.manualIn === offline ? i18n.t('st_manual') : i18n.t('mt_waiting', { n: offline - r.manualIn }) };
+        }).sort((a, b) => a.bar - b.bar);
+        return rankGroup(group, rows, childLabels[g.dept], g.locations.filter(r => !r.unmapped).length);
+      }).join('');
       const att = SetupData.manualRows(m).filter(r => r.waiting && (dept === 'all' || r.dept === dept)).map(r => ({ key: 'reading:' + r.key, id: UI.esc(`${r.node} · ${r.point}`), val: i18n.t('st_missing'), sub: L('អំណានចុងខែរង់ចាំ', 'Month-end reading waiting'), sev: 'error' }))
         .concat(H.silent.filter(p => dept === 'all' || p.dept === dept).map(p => ({ key: 'silent:' + p.id, id: UI.esc(`${p.node} · ${p.point}`), val: p.days + ' ' + L('ថ្ងៃ', 'days'), sub: L('ភ្ជាប់ HES តែមិនផ្ញើទិន្នន័យ', 'On HES, no data sent'), sev: p.days > 3 ? 'error' : 'warning' })));
       return row(card(`${UI.icon('gauge')} ${i18n.t('mt_hes_rank')}`, i18n.t('mt_hes_rank_sub'), `<div class="grouped-ranking">${ranking}</div>`), attCard(att, att.length, { scroll: true }));

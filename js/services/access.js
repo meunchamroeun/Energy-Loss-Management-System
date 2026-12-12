@@ -51,6 +51,7 @@ const Access = (() => {
     if (path === '/dashboard') return r.menus.includes('bal');
     if (path === '/dst/alerts') return AlertService.depts().length > 0;   /* each role sees its own department's alerts */
     if (path === '/trn/report') return reportViews().length > 0;
+    if (['/report/gen-monthly', '/report/gen-meters', '/report/gen-register'].includes(path)) return reportViews().includes('gen');
     if (path === '/setup/formulas') return formulaViews().length > 0;
     /* Registers and tariff tables: the Generation Dept (edits) and the loss office (views); administrators */
     if (path === '/setup/registers' || path === '/setup/tariffs') return r.role === 'role_gen' || r.role === 'role_loss';

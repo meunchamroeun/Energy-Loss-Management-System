@@ -527,9 +527,9 @@ const SetupScreen = (() => {
     return {
       actions: `<button class="btn btn-ghost btn-sm" id="mp-csv">${i18n.t('export_csv')}</button>`,
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: L('ទីតាំងនាឡិកាស្ទង់', 'Meter locations'), value: UI.num(all.length), sub: L('រោងចក្រ GS និងកាប៊ីនសាកល្បង', 'plants, GS and pilot cabins') })}
-          ${UI.kpi({ label: 'Smart Meter · HES', value: UI.num(hes), sub: UI.num(hes / all.length * 100, 0) + '%' })}
-          ${UI.kpi({ label: 'Offline', value: UI.num(all.length - hes), sub: L('បញ្ចូលអំណានដោយដៃ', 'readings entered by hand'), tone: 'warn' })}
+          ${UI.kpi({ label: L('ទីតាំងនាឡិកាស្ទង់', 'Meter locations'), value: UI.num(all.length), sub: L('រោងចក្រ GS និងកាប៊ីនសាកល្បង', 'plants, GS and pilot cabins'), filter: '' })}
+          ${UI.kpi({ label: 'Smart Meter · HES', value: UI.num(hes), sub: UI.num(hes / all.length * 100, 0) + '%', filter: 'hes' })}
+          ${UI.kpi({ label: 'Offline', value: UI.num(all.length - hes), sub: L('បញ្ចូលអំណានដោយដៃ', 'readings entered by hand'), tone: 'warn', filter: 'offline' })}
           ${UI.kpi({ label: L('ទិសដៅបញ្ច្រាស', 'Reverse direction'), value: all.filter(p => p.dir === 'rev').length, sub: L('Import ជំនួស Export', 'import instead of export') })}
         </div>` +
         `<div class="filter-bar"><div class="filter-controls">${deptSel('mp-dept', _dept)}
@@ -544,6 +544,8 @@ const SetupScreen = (() => {
       bind($c) {
         $c.querySelector('#mp-dept').onchange = e => { _dept = e.target.value; ElmsPager.reset('mp'); Router.reload(); };
         $c.querySelector('#mp-type').onchange = e => { _mtype = e.target.value; ElmsPager.reset('mp'); Router.reload(); };
+        /* cards: all locations · Smart Meter HES · Offline = the meter-type filter */
+        UI.bindKpiFilters($c, _mtype === 'all' ? '' : _mtype, key => { _mtype = key || 'all'; ElmsPager.reset('mp'); Router.reload(); });
         $c.querySelector('#mp-csv').onclick = () => ExportService.csv('ELMS_meter_locations', ['Department', 'Location', 'Point', 'Meter', 'kV', 'CT', 'Multiplier', 'Direction', 'Register', 'Meter type', 'Since'],
           list.map(p => [p.dept, p.node, p.point, p.meter, p.kv, p.ct, p.mult, p.dir === 'rev' ? 'Import (reverse)' : 'Export', p.reg, p.type === 'hes' ? 'Smart Meter HES' : 'Offline', p.since]));
         $c.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => {

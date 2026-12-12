@@ -80,7 +80,7 @@ const SearchKit = (() => {
         sidebar item, cleared when the user leaves it ── */
   let _key = null, _q = '';
   const SKIP = ['/dashboard', '/setup', '/trn/sld', '/login'];
-  const CUSTOM = ['/network/hierarchy'];   /* the tree filters its own data */
+  const CUSTOM = ['/network/hierarchy', '/gen/annual-plan', '/report/gen-monthly', '/report/gen-meters', '/report/gen-register'];   /* these pages filter their own data */
   function navKey(path) {
     const it = typeof Sidebar !== 'undefined' && Sidebar.navItemFor ? Sidebar.navItemFor(path) : null;
     return it ? it.id : path;
@@ -105,7 +105,7 @@ const SearchKit = (() => {
       <span class="srch-icon">${ICO}</span>
       <input type="text" class="srch-input" id="${id}" placeholder="${UI.esc(ph)}" value="${UI.esc(value)}" autocomplete="off" spellcheck="false">
       <button type="button" class="srch-clear" data-srch-clear title="${UI.esc(i18n.t('sr_clear'))}" ${value ? '' : 'hidden'}>${XICO}</button>
-    </div><span class="srch-count" data-srch-count hidden></span>`;
+    </div>`;
   }
 
   /* ── Live filter of every list on the page ── */
@@ -148,12 +148,6 @@ const SearchKit = (() => {
       const any = [...sec.querySelectorAll('.alr-card')].some(c => !c.classList.contains('srch-hide') && c.style.display !== 'none');
       sec.classList.toggle('srch-hide', !!q && !any);
     });
-    const cnt = root.querySelector('[data-srch-count]');
-    if (cnt) {
-      const txt = q ? i18n.t('sr_of', { n: UI.num(n), m: UI.num(all.length) }) : '';
-      if (cnt.textContent !== txt) cnt.textContent = txt;
-      cnt.hidden = !q;
-    }
     const empty = root.querySelector('[data-srch-empty]');
     if (empty) {
       const show = !!q && n === 0;
@@ -238,7 +232,8 @@ const SearchKit = (() => {
   }
   function hl(text, q) {
     const esc = UI.esc;
-    if (!q) return esc(text);
+    // Splitting Khmer labels into inline elements breaks shaping across subscript consonants and vowels.
+    if (!q || /[\u1780-\u17ff]/u.test(text)) return esc(text);
     const n = norm(text);
     /* map positions: norm keeps length except for collapsed spaces, so match on a hyphen-folded copy */
     const fold = String(text).toLowerCase().replace(/[‐-―−­﹣－]/g, '-');
@@ -251,7 +246,10 @@ const SearchKit = (() => {
     const pop = document.createElement('div');
     pop.className = 'ss-pop';
     pop.innerHTML = `<div class="ss-search">${ICO}<input type="text" class="ss-input" placeholder="${UI.esc(i18n.t('sr_type'))}" autocomplete="off" spellcheck="false"></div><div class="ss-list" role="listbox"></div>`;
-    document.body.appendChild(pop);
+    const dialog = box.closest('dialog[open]');
+    if (dialog && typeof pop.showPopover === 'function') pop.setAttribute('popover', 'manual');
+    (dialog || document.body).appendChild(pop);
+    if (pop.hasAttribute('popover')) pop.showPopover();
     place(pop, box);
     const inp = pop.querySelector('.ss-input'), list = pop.querySelector('.ss-list');
     const opts = [...sel.options].map((o, i) => ({ i, v: o.value, t: o.textContent, all: o.value === 'all' || o.value === '' || i === 0 && /^(all|គ្រប់)/i.test(norm(o.textContent)), h: hay(o.textContent) }));
@@ -293,13 +291,14 @@ const SearchKit = (() => {
     act = Math.max(0, opts.findIndex(o => o.i === sel.selectedIndex));
     render();
     box.classList.add('open'); box.setAttribute('aria-expanded', 'true');
-    _open = { pop, box };
+    _open = { pop, box, dialog };
+    dialog?.addEventListener('close', close);
     inp.focus({ preventScroll: true });
   }
-  /* the list sits on the page body (fixed), so cards and tables never cut it off */
+  /* Position the list outside scrolling containers, including inside native dialogs. */
   function place(pop, box) {
     const r = box.getBoundingClientRect();
-    const w = Math.max(r.width, 220);
+    const w = Math.min(Math.max(r.width, 220), window.innerWidth - 16);
     pop.style.minWidth = w + 'px';
     const below = window.innerHeight - r.bottom;
     pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
@@ -310,6 +309,7 @@ const SearchKit = (() => {
   }
   function close() {
     if (!_open) return;
+    _open.dialog?.removeEventListener('close', close);
     _open.pop.remove(); _open.box.classList.remove('open'); _open.box.setAttribute('aria-expanded', 'false');
     _open = null;
   }

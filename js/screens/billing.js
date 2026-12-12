@@ -56,7 +56,7 @@ const BillingScreen = (() => {
   /* ═══ 1. Upload status ═══════════════════════════════ */
   function _upload() {
     const m = DataService.getMonth();
-    const ms = DataService.MONTHS;
+    const ms = DataService.yearMonths(m);
     const byM = Object.fromEntries(ms.map(x => [x, SetupData.uploads(x)]));
     const units = SetupData.units();
     const cur = byM[m];
@@ -75,7 +75,7 @@ const BillingScreen = (() => {
       actions: `<button class="btn btn-primary btn-sm" id="bl-up" data-need="enter:bill">${UI.icon('upload')} ${i18n.t('up_new')}</button>`,
       html: `<div class="kpi-grid">
           ${UI.kpi({ label: i18n.t('up_units') + ' · ' + UI.monthLabel(m), value: done + ' / ' + cur.length, sub: done < cur.length ? L('កំពុងរង់ចាំ ' + (cur.length - done) + ' អង្គភាព', (cur.length - done) + ' units waiting') : L('គ្រប់អង្គភាព', 'all units'), tone: done < cur.length ? 'warn' : '' })}
-          ${UI.kpi({ label: L('ខែដែលពេញ', 'Complete months'), value: ms.filter(x => byM[x].every(u => u.done)).length + ' / ' + ms.length, sub: '2026' })}
+          ${UI.kpi({ label: L('ខែដែលពេញ', 'Complete months'), value: ms.filter(x => byM[x].every(u => u.done)).length + ' / ' + ms.length, sub: m.slice(0, 4) })}
           ${UI.kpi({ label: i18n.t('up_r1'), value: r1.length, sub: L('អង្គភាព · Loss កាប៊ីនគណនាបាន', 'units · cabin loss can be calculated') })}
           ${UI.kpi({ label: i18n.t('up_r2'), value: r2.length, sub: L('អង្គភាព · ខុសរយៈពេល EDC CHECK', 'units · differ from the EDC CHECK period'), tone: 'warn' })}
         </div>` +
@@ -112,10 +112,10 @@ const BillingScreen = (() => {
     return {
       actions: `<button class="btn btn-ghost btn-sm" id="lk-csv">${i18n.t('export_csv')}</button>`,
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: L('អតិថិជនក្រោមកាប៊ីន EDC CHECK', 'Customers under EDC CHECK cabins'), value: UI.num(all.length), sub: L(`${cabins.length} កាប៊ីនសាកល្បង`, `${cabins.length} pilot cabins`) })}
-          ${UI.kpi({ label: i18n.t('lks_linked'), value: UI.num(cnt('linked')), sub: UI.num(cnt('linked') / all.length * 100, 1) + '%' })}
-          ${UI.kpi({ label: i18n.t('lk_problems'), value: UI.num(cnt('no_cabin') + cnt('no_meter')), sub: i18n.t('lks_no_cabin') + ' ' + cnt('no_cabin') + ' · ' + i18n.t('lks_no_meter') + ' ' + cnt('no_meter'), tone: 'warn' })}
-          ${UI.kpi({ label: i18n.t('lks_closed'), value: cnt('closed'), sub: L('មិនចូលក្នុងការលក់ខែនេះ', 'not in this month’s sales') })}
+          ${UI.kpi({ label: L('អតិថិជនក្រោមកាប៊ីន EDC CHECK', 'Customers under EDC CHECK cabins'), value: UI.num(all.length), sub: L(`${cabins.length} កាប៊ីនសាកល្បង`, `${cabins.length} pilot cabins`), filter: '' })}
+          ${UI.kpi({ label: i18n.t('lks_linked'), value: UI.num(cnt('linked')), sub: UI.num(cnt('linked') / all.length * 100, 1) + '%', filter: 'linked' })}
+          ${UI.kpi({ label: i18n.t('lk_problems'), value: UI.num(cnt('no_cabin') + cnt('no_meter')), sub: i18n.t('lks_no_cabin') + ' ' + cnt('no_cabin') + ' · ' + i18n.t('lks_no_meter') + ' ' + cnt('no_meter'), tone: 'warn', filter: 'problem' })}
+          ${UI.kpi({ label: i18n.t('lks_closed'), value: cnt('closed'), sub: L('មិនចូលក្នុងការលក់ខែនេះ', 'not in this month’s sales'), filter: 'closed' })}
         </div>` +
         `<div class="filter-bar"><div class="filter-controls">
           <select class="filter-select" id="lk-st">
@@ -129,6 +129,8 @@ const BillingScreen = (() => {
             { empty: L('គ្មានកូដត្រូវកែប្រែ', 'No codes to fix') }) + ElmsPager.foot('lk', shown.length, list.length) }),
       bind($c) {
         $c.querySelector('#lk-st').onchange = e => { _st = e.target.value; ElmsPager.reset('lk'); Router.reload(); };
+        /* cards = the link-state filter: all customers · linked · to fix · account closed */
+        UI.bindKpiFilters($c, _st === 'all' ? '' : _st, key => { _st = key || 'all'; ElmsPager.reset('lk'); Router.reload(); });
         $c.querySelector('#lk-cab').onchange = e => { _cab = e.target.value; ElmsPager.reset('lk'); Router.reload(); };
         $c.querySelector('#lk-csv').onclick = () => ExportService.csv('ELMS_customer_links', ['Customer code', 'Class', 'Meter', 'Cabin', 'Feeder', 'Account', 'Link', 'Since'],
           list.map(c => [c.code, c.cls, c.meter || '', c.cabin || '', c.cabin ? c.feeder : '', c.acct, c.link, c.since]));

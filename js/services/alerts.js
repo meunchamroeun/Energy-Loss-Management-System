@@ -105,7 +105,7 @@ const AlertService = (() => {
       }
     }
 
-    if (includeExamples) {
+    if (includeExamples && DataService.hasSampleMonth(m)) {
       const existing = new Set(out.map(alert => alert.key));
       out.push(...archivedExamples(m).filter(alert => !existing.has(alert.key)));
     }

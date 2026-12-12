@@ -90,16 +90,14 @@ const UI = (() => {
   function ytdLabel(m) { return i18n.L(`មករា–${monthLabel(m, true)} (YTD)`, `Jan–${monthLabel(m, true)} (YTD)`); }
 
   function monthSelect() {
-    const cur = DataService.getMonth();
-    return `<select class="filter-select" data-month-select title="${esc(i18n.t('month'))}">
-        ${DataService.MONTHS.slice().reverse().map(m => `<option value="${m}" ${m === cur ? 'selected' : ''}>${monthLabel(m)}</option>`).join('')}
-      </select>`;
+    return `<div class="period-month-picker">${monthYearPicker({ id: 'page-month', value: DataService.getMonth() })}</div>`;
   }
   function bindMonthSelect(root) {
-    root.querySelectorAll('[data-month-select]').forEach(sel => sel.addEventListener('change', e => {
+    bindMonthYearPicker(root);
+    root.querySelector('#page-month')?.addEventListener('change', e => {
       DataService.setMonth(e.target.value);
       Router.reload();
-    }));
+    });
   }
 
   const EXPORT_ICO = {
@@ -206,7 +204,7 @@ const UI = (() => {
       </div>`;
   }
 
-  function bindPage(root) {
+  function bindPage(root, { onExport, moduleTop = true } = {}) {
     bindMonthSelect(root);
     const path = Router.current();
     root.querySelectorAll('[data-seg]').forEach(b => b.addEventListener('click', () => Router.go(b.dataset.seg)));
@@ -233,7 +231,12 @@ const UI = (() => {
         menu.style.display = open ? 'none' : '';
         btn.classList.toggle('active', !open);
       });
-      menu.querySelectorAll('[data-exp]').forEach(it => it.addEventListener('click', () => { menu.style.display = 'none'; btn.classList.remove('active'); _doExport(it.dataset.exp, root); }));
+      if (onExport) menu.querySelector('[data-exp="xls"]').innerHTML = EXPORT_ICO.xls + ' Excel (.xlsx)';
+      menu.querySelectorAll('[data-exp]').forEach(it => it.addEventListener('click', () => {
+        menu.style.display = 'none';
+        btn.classList.remove('active');
+        if (!onExport || !onExport(it.dataset.exp)) _doExport(it.dataset.exp, root);
+      }));
     });
     if (!document.body.dataset.expBound) {
       document.body.dataset.expBound = '1';
@@ -242,8 +245,10 @@ const UI = (() => {
     /* older per-page CSV buttons move into the Export menu */
     root.querySelectorAll('.page-header-actions [id$="-csv"]').forEach(b => { b.setAttribute('data-legacy-csv', ''); b.style.display = 'none'; });
     /* module KPIs, ranking and attention row */
-    if (typeof ModuleTop !== 'undefined') ModuleTop.inject(root, path);
+    if (moduleTop && typeof ModuleTop !== 'undefined') ModuleTop.inject(root, path);
     drawRings(root);
+    /* after the page's own bind (filter cards are set there): next tick */
+    setTimeout(() => bindKpiLinks(root));
     if (typeof SearchKit !== 'undefined') SearchKit.attach(root, path);
   }
   function drawRings(root) {
@@ -252,7 +257,7 @@ const UI = (() => {
 
   /* ── KPI card (sample kpi-card): icon + label, value, sub-line,
      coloured status line, ring on the right ─────────────── */
-  function kpi({ label, value, sub = '', badge = '', tone = '', icon: ic = '', ring = null, ringColor = '', status = '' }) {
+  function kpi({ label, value, sub = '', badge = '', tone = '', icon: ic = '', ring = null, ringColor = '', status = '', filter = null, go = '', jump = '' }) {
     const name = ic || (tone === 'warn' ? 'alert-triangle' : tone === 'neg' ? 'trend-down' : 'activity');
     let r = ring;
     if (r === null || r === undefined) {
@@ -267,13 +272,62 @@ const UI = (() => {
     const line = badge && badge.trim() ? badge : status ? status
       : tone === 'warn' ? i18n.t('kpi_attention') : tone === 'neg' ? i18n.t('kpi_review') : monthLabel(DataService.getMonth());
     const cls = tone === 'warn' ? 'up' : tone === 'ok' ? 'down' : 'neutral';
-    return `<div class="kpi-card elms-kpi${r === null ? '' : ' has-ring'}">
+    /* filter: the card filters the table below it (UI.bindKpiFilters); '' = the card that clears the filter */
+    const f = filter === null || filter === undefined ? (go ? `" data-kpi-go="${esc(go)}` : jump ? `" data-kpi-jump="${esc(jump)}` : '')
+      : ` kpi-filter" data-kpi-filter="${esc(filter)}" role="button" tabindex="0" aria-pressed="false`;
+    return `<div class="kpi-card elms-kpi${r === null ? '' : ' has-ring'}${f}">
       <div class="kpi-card-category"${_tip(label, 20)}>${icon(name)} ${label}</div>
       <div class="kpi-card-value">${value}</div>
       <div class="kpi-card-label"${_tip(sub, 28)}>${sub}</div>
       <div class="kpi-card-delta ${cls}"${_tip(line, 28)}>${line}</div>
       ${r === null ? '' : `<div class="kpi-indicator" data-ring="${r}" data-ring-color="${col}"></div>`}
     </div>`;
+  }
+
+  /* Every other KPI card (and the dashboard cards) opens its details:
+     data-kpi-go → that page · data-kpi-jump → that element · otherwise the first card after the KPI row (the table or chart
+     the number comes from), scrolled into view and highlighted for a moment */
+  function bindKpiLinks(root) {
+    const cards = [...root.querySelectorAll('.kpi-card.elms-kpi:not(.kpi-filter):not(.kpi-click), .db-kpi:not(.kpi-click)')];
+    const after = el => [...root.querySelectorAll('.card:not(.srch-empty), .db-card, .chart-card')].find(c => !c.contains(el) && !c.querySelector('.kpi-card, .db-kpi') && !c.hidden && c.getClientRects().length &&
+      (el.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING));
+    cards.forEach(c => {
+      const go = c.dataset.kpiGo && (typeof Access === 'undefined' || Access.canRoute(c.dataset.kpiGo)) ? c.dataset.kpiGo : '';
+      const target = go ? null : (c.dataset.kpiJump ? root.querySelector(c.dataset.kpiJump) : after(c.closest('.kpi-grid, .kpi-grid-3, .db-kpis') || c));
+      if (!go && !target) return;
+      c.classList.add('kpi-click');
+      c.setAttribute('role', 'button'); c.tabIndex = 0;
+      const name = go ? (Sidebar.findItem(go) ? i18n.t(Sidebar.findItem(go).label) : go) : (target.querySelector('.card-title')?.textContent.trim() || '');
+      c.title = go ? L('ចុចដើម្បីបើក ', 'Click to open ') + name : L('ចុចដើម្បីមើលលម្អិត', 'Click to see the details') + (name ? ' · ' + name : '');
+      const open = () => {
+        if (go) { Router.go(go); return; }
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        target.classList.remove('kpi-target'); void target.offsetWidth; target.classList.add('kpi-target');
+        setTimeout(() => target.classList.remove('kpi-target'), 1600);
+      };
+      c.addEventListener('click', e => { if (!e.target.closest('a, button, select, input')) open(); });
+      c.addEventListener('keydown', e => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } });
+    });
+  }
+
+  /* KPI cards made with { filter }: click (or Enter / Space) picks that filter, a second click clears it.
+     current: the filter in use · onPick(key): apply it to the table · target: element scrolled into view */
+  function bindKpiFilters(root, current, onPick, target) {
+    const cards = [...root.querySelectorAll('.kpi-filter')];
+    if (!cards.length) return { set: () => {} };
+    const set = key => cards.forEach(c => { const on = c.dataset.kpiFilter === key && key !== ''; c.classList.toggle('active', on); c.setAttribute('aria-pressed', on); });
+    const pick = c => {
+      const k = c.dataset.kpiFilter, next = c.classList.contains('active') || k === '' ? '' : k;
+      set(next); onPick(next);
+      if (target && target.getBoundingClientRect().top > window.innerHeight * 0.6) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    cards.forEach(c => {
+      c.title = c.title || L('ចុចដើម្បីច្រោះតារាង', 'Click to filter the table');
+      c.addEventListener('click', () => pick(c));
+      c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(c); } });
+    });
+    set(current || '');
+    return { set };
   }
 
   /* ── Ranking card rows with a loss bar (sample fl-rank style) ──
@@ -470,6 +524,7 @@ const UI = (() => {
       const v = f.value === undefined || f.value === null ? '' : f.value;
       const input = f.type === 'select'
         ? `<select class="form-input" id="fm-${f.id}">${f.options.map(o => `<option value="${esc(o[0])}" ${String(o[0]) === String(v) ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>`
+        : f.type === 'month' ? monthYearPicker({ id: 'fm-' + f.id, value: v || DataService.getMonth() })
         : f.type === 'textarea' ? `<textarea class="form-input" id="fm-${f.id}" rows="2">${esc(v)}</textarea>`
         : f.type === 'static' ? `<div class="form-static">${v}</div>`
         : `<input class="form-input" id="fm-${f.id}" type="${f.type || 'text'}" value="${esc(v)}" ${f.step ? `step="${f.step}"` : ''} ${f.accept ? `accept="${f.accept}"` : ''}${f.readonly ? ' readonly disabled' : ''}>`;
@@ -483,6 +538,7 @@ const UI = (() => {
       <div class="modal-body">${intro ? `<p class="form-intro">${intro}</p>` : ''}${rows.join('')}<div class="form-err" hidden></div></div>
       <div class="modal-footer"><button class="btn btn-ghost" data-x>${i18n.t('cancel')}</button><button class="btn btn-primary" data-ok>${confirmText || i18n.t('save')}</button></div></div>`;
     document.getElementById('modal-container').appendChild(bd);
+    bindMonthYearPicker(bd);
     const get = () => Object.fromEntries(fields.filter(f => f.type !== 'static').map(f => { const el = bd.querySelector('#fm-' + f.id); return [f.id, f.type === 'file' ? (el.files[0] ? el.files[0].name : '') : el.value.trim()]; }));
     bd.querySelector('[data-x]').onclick = () => bd.remove();
     bd.addEventListener('click', e => { if (e.target === bd) bd.remove(); });
@@ -547,7 +603,7 @@ const UI = (() => {
       <div class="myp-pop" role="dialog" aria-label="${label}" hidden>
         <div class="myp-head">
           <button type="button" class="myp-nav" data-y="-1" aria-label="${L('ឆ្នាំមុន', 'Previous year')}">${icon('chevron-left')}</button>
-          <input type="text" class="myp-year" inputmode="numeric" maxlength="4" aria-label="${L('ឆ្នាំ', 'Year')}">
+          <button type="button" class="myp-year" aria-label="${L('ជ្រើសឆ្នាំ', 'Choose the year')}" title="${L('ចុចដើម្បីជ្រើសឆ្នាំ', 'Click to choose the year')}"></button>
           <button type="button" class="myp-nav" data-y="1" aria-label="${L('ឆ្នាំបន្ទាប់', 'Next year')}">${icon('chevron-right')}</button>
         </div>
         <fieldset class="myp-grid" aria-label="${label}"></fieldset>
@@ -558,70 +614,91 @@ const UI = (() => {
   document.addEventListener('click', e => {
     if (activeMonthPicker && !activeMonthPicker.element.contains(e.target)) activeMonthPicker.close();
   });
+  window.addEventListener('resize', () => activeMonthPicker?.place());
+  document.addEventListener('scroll', e => {
+    if (activeMonthPicker && !activeMonthPicker.element.contains(e.target)) activeMonthPicker.place();
+  }, true);
   function bindMonthYearPicker(root) {
     root.querySelectorAll('.myp:not([data-myp-on])').forEach(w => {
       w.dataset.mypOn = '1';
       const inp = w.querySelector('input[type="hidden"]'), btn = w.querySelector('.myp-btn'), pop = w.querySelector('.myp-pop');
       const year = w.querySelector('.myp-year'), grid = w.querySelector('.myp-grid');
       const previous = w.querySelector('[data-y="-1"]'), next = w.querySelector('[data-y="1"]');
+      const topLayer = typeof pop.showPopover === 'function';
+      if (topLayer) pop.setAttribute('popover', 'manual');
       const now = new Date(), cur = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-      let y = +inp.value.slice(0, 4);
-      const showYear = () => { year.value = i18n.isKhmer() ? khDigits(y) : String(y); };
+      let y = +inp.value.slice(0, 4), mode = 'month', y0 = y - 5;   /* mode: 'month' (12 months) or 'year' (12 years from y0) */
+      const yl = n => i18n.isKhmer() ? khDigits(n) : String(n);
+      const showYear = () => {
+        year.innerHTML = mode === 'year' ? yl(y0) + ' – ' + yl(y0 + 11) : yl(y) + icon('chevron-down', { cls: 'myp-year-chev' });
+        year.classList.toggle('on', mode === 'year');
+        year.setAttribute('aria-expanded', mode === 'year');
+      };
       const draw = () => {
+        showYear();
+        grid.classList.toggle('myp-years', mode === 'year');
+        if (mode === 'year') {
+          previous.disabled = y0 <= 1; next.disabled = y0 + 11 >= 9999;
+          const now = new Date().getFullYear();
+          grid.innerHTML = Array.from({ length: 12 }, (_, i) => y0 + i).map(n =>
+            `<button type="button" class="myp-m${n === y ? ' active' : ''}${n === now ? ' now' : ''}" data-yr="${n}">${yl(n)}</button>`).join('');
+          return;
+        }
         previous.disabled = y <= 1;
         next.disabled = y >= 9999;
-        grid.disabled = false;
         grid.innerHTML = MONTHS_EN.map((_, i) => {
           const k = String(y).padStart(4, '0') + '-' + String(i + 1).padStart(2, '0');
           return `<button type="button" class="myp-m${k === inp.value ? ' active' : ''}${k === cur ? ' now' : ''}" data-m="${k}">${monthLabel(k, true)}</button>`;
         }).join('');
       };
+      const place = () => {
+        if (!w.isConnected) { open(false); return; }
+        const rect = btn.getBoundingClientRect();
+        const width = pop.offsetWidth, height = pop.offsetHeight;
+        const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+        if (!topLayer) { pop.style.left = left - rect.left + 'px'; return; }
+        const below = rect.bottom + 6;
+        pop.style.left = left + 'px';
+        pop.style.top = Math.max(8, below + height <= window.innerHeight - 8 ? below : rect.top - height - 6) + 'px';
+      };
       const open = on => {
+        if (on) activeMonthPicker?.close();
+        else if (topLayer && pop.matches(':popover-open')) pop.hidePopover();
         pop.hidden = !on;
         btn.setAttribute('aria-expanded', on);
         w.classList.toggle('open', on);
         if (on) {
-          activeMonthPicker?.close();
-          activeMonthPicker = { element: w, close: () => open(false) };
-          y = +inp.value.slice(0, 4);
-          showYear();
+          activeMonthPicker = { element: w, close: () => open(false), place };
+          y = +inp.value.slice(0, 4); mode = 'month';
           draw();
+          if (topLayer) pop.showPopover();
+          place();
         } else if (activeMonthPicker?.element === w) {
           activeMonthPicker = undefined;
         }
       };
       btn.addEventListener('click', () => { btn.focus(); open(pop.hidden); });
-      year.addEventListener('focus', () => year.select());
-      year.addEventListener('input', () => {
-        const digits = year.value.replace(/[០-៩]/g, digit => KH_DIGITS.indexOf(digit));
-        if (!/^\d{1,4}$/.test(digits) || +digits === 0) { grid.disabled = true; return; }
-        y = +digits;
-        draw();
-      });
-      year.addEventListener('blur', () => { showYear(); grid.disabled = false; });
-      year.addEventListener('keydown', e => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          if (!grid.disabled) grid.querySelector('button').focus();
-        }
-      });
       pop.addEventListener('click', e => {
         const n = e.target.closest('[data-y]');
-        if (n && !n.disabled) { y += +n.dataset.y; showYear(); draw(); if (n.disabled) year.focus(); return; }
+        if (n && !n.disabled) { if (mode === 'year') y0 += 12 * n.dataset.y; else y += +n.dataset.y; draw(); return; }
+        if (e.target.closest('.myp-year')) { mode = mode === 'year' ? 'month' : 'year'; y0 = y - 5; draw(); return; }
+        const yr = e.target.closest('[data-yr]');
+        /* a year applies at once: the same month in the chosen year */
+        if (yr) { y = +yr.dataset.yr; mode = 'month'; }
         const m = e.target.closest('[data-m]');
-        const selected = m?.dataset.m || (e.target.closest('[data-today]') ? cur : '');
+        const selected = yr ? String(y).padStart(4, '0') + inp.value.slice(4) : m?.dataset.m || (e.target.closest('[data-today]') ? cur : '');
         if (!selected) return;
         inp.value = selected;
         w.querySelector('.myp-val').textContent = monthLabel(selected);
         open(false); btn.focus(); inp.dispatchEvent(new Event('change', { bubbles: true }));
       });
       w.addEventListener('focusout', e => { if (!pop.hidden && e.relatedTarget && !w.contains(e.relatedTarget)) open(false); });
-      w.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { e.stopPropagation(); open(false); btn.focus(); } });
+      w.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { e.preventDefault(); e.stopPropagation(); if (mode === 'year') { mode = 'month'; draw(); return; } open(false); btn.focus(); } });
     });
   }
 
   return {
-    L, esc, fixUnits, monthYearPicker, bindMonthYearPicker, khDigits, monthLabel, num, kwh, mwh, pct, lossPct, noData,
+    L, esc, fixUnits, monthYearPicker, bindMonthYearPicker, bindKpiFilters, bindKpiLinks, khDigits, monthLabel, num, kwh, mwh, pct, lossPct, noData,
     icon, dot, checkLine, formModal, status, statusLegend, sampleBadge, studyBadge, srcBadge, confirmBadge, who, deptLabel, deptChip,
     monthSelect, bindMonthSelect, pageHeader, filterBar, titleFor, bindPage, drawRings, kpi, rankRow, rankRows, attention, detailModal, isYtd, ytdLabel, activePreset, card, table, prompt, NextStepScreen,
   };

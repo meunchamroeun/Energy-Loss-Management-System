@@ -319,7 +319,7 @@ const DistributionScreen = (() => {
     return {
       html: `<div class="kpi-grid">
           ${UI.kpi({ label: L('កាប៊ីនគណនាបាន', 'Cabins calculated'), value: ok.length + ' <small>/ ' + cs.length + '</small>', sub: L('ផ្សេងទៀត៖ គ្មានអំណាន ឬរយៈពេលមិនដូចគ្នា', 'others: no reading or not the same period'), badge: UI.sampleBadge() })}
-          ${UI.kpi({ label: 'Loss ' + L('កាប៊ីន', 'cabins'), value: ok.length ? UI.pct((chk - sale) / chk * 100) : UI.noData(), sub: ok.length ? UI.kwh(chk - sale) + ' kWh' : i18n.t('no_data_hint'), badge: UI.sampleBadge() })}
+          ${UI.kpi({ label: 'Loss ' + L('កាប៊ីន', 'cabins'), value: ok.length ? UI.pct((chk - sale) / chk * 100) : UI.noData(), sub: ok.length ? UI.mwh(chk - sale, 3) + ' MWh' : i18n.t('no_data_hint'), badge: UI.sampleBadge() })}
           ${UI.kpi({ label: L('រូបមន្ត', 'Formula'), value: '<small>(EDC CHECK − ' + L('ប្រើប្រាស់', 'sold') + ') ÷ EDC CHECK</small>', sub: L('ជាមួយស្ថានភាពទិន្នន័យ', 'with the data status'), badge: UI.studyBadge('') })}
           ${UI.kpi({ label: L('ខែអវិជ្ជមាន', 'Negative'), value: ok.filter(c => c.lossPct < 0).length, sub: L('ទុកចេញពីចំណាត់ថ្នាក់ រហូតដល់ពិនិត្យ', 'held out of rankings until reviewed'), badge: UI.sampleBadge() })}
         </div>` +

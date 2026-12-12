@@ -11,6 +11,7 @@
 i18n.add({
   grp_overview:   { en: 'Overview',              km: 'ទិដ្ឋភាពទូទៅ' },
   grp_loss:       { en: 'Loss Analysis',         km: 'វិភាគ Loss' },
+  grp_gmeter:     { en: 'Meters',                km: 'នាឡិកាស្ទង់' },
   grp_bal:        { en: 'Energy Balance',        km: 'តុល្យភាពថាមពល' },
   grp_network:    { en: 'Network',               km: 'បណ្តាញ' },
   grp_monitoring: { en: 'Monitoring',            km: 'ការតាមដាន' },
@@ -20,6 +21,7 @@ i18n.add({
   grp_help:       { en: 'Help',                  km: 'ជំនួយ' },
   nv_kb:          { en: 'Knowledge Base',        km: 'មូលដ្ឋានចំណេះដឹង' },
   nv_gen:         { en: 'Generation',            km: 'ផលិតកម្ម' },
+  nv_gmeter:      { en: 'Plant meters',          km: 'នាឡិកាស្ទង់រោងចក្រ' },
   nv_trn:         { en: 'Transmission Loss',     km: 'Loss បញ្ជូន' },
   nv_feeder:      { en: 'Feeder Loss',           km: 'Loss Feeder' },
   nv_cabin:       { en: 'Cabin Loss',            km: 'Loss កាប៊ីន' },
@@ -32,6 +34,12 @@ i18n.add({
   nv_meter:       { en: 'Meter Data',            km: 'ទិន្នន័យនាឡិកាស្ទង់' },
   nv_bill:        { en: 'Billing Data',          km: 'ទិន្នន័យ Billing' },
   nv_reports:     { en: 'Loss Reports',          km: 'របាយការណ៍ Loss' },
+  rsg_loss:       { en: 'Loss',                  km: 'Loss' },
+  rsg_gen:        { en: 'Generation',            km: 'ផលិតកម្ម' },
+  sg_rep_loss:    { en: 'Loss by department',    km: 'Loss តាមនាយកដ្ឋាន' },
+  pg_rep_gen_monthly: { en: 'Monthly production report', km: 'របាយការណ៍ផលិតកម្មប្រចាំខែ' },
+  pg_rep_gen_meters:  { en: 'Plant meter inventory',     km: 'ទិន្នន័យនាឡិកាស្ទង់តាមរោងចក្រ' },
+  pg_rep_gen_register: { en: 'Plant meter details',      km: 'ព័ត៌មានលម្អិតនាឡិកាស្ទង់តាមរោងចក្រ' },
   nv_config:      { en: 'System Configuration',  km: 'ការកំណត់ប្រព័ន្ធ' },
   nv_audit:       { en: 'Audit log',             km: 'Audit log' },
   pg_net_tree:    { en: 'Network tree',          km: 'មែកធាងបណ្តាញ' },
@@ -42,6 +50,7 @@ i18n.add({
   gsg_month:      { en: 'Monthly work',          km: 'ការងារប្រចាំខែ' },
   sg_gen_report:  { en: 'Monthly report',        km: 'របាយការណ៍ប្រចាំខែ' },
   pg_gen_report:  { en: 'Monthly report',        km: 'របាយការណ៍ប្រចាំខែ' },
+  pg_gen_plan:    { en: 'Plan',                  km: 'ផែនការ' },
   sg_gen_mb:      { en: 'Main / Backup',         km: 'Main / Backup' },
   sg_gen_test:    { en: 'Status by date',        km: 'ស្ថានភាពតាមថ្ងៃ' },
   sg_gen_formula: { en: 'Formula',               km: 'រូបមន្ត' },
@@ -93,6 +102,7 @@ const Sidebar = (() => {
     gauge:       `<svg ${S}><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>`,
     database:    `<svg ${S}><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>`,
     users:       `<svg ${S}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    meterbox:    `<svg ${S}><rect x="4" y="3" width="16" height="18" rx="2"/><rect x="7" y="6" width="10" height="5" rx="1"/><circle cx="12" cy="16" r="2"/></svg>`,
     clipboard:   `<svg ${S}><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>`,
   };
 
@@ -100,7 +110,8 @@ const Sidebar = (() => {
   const PAGES = [
     { route: '/dashboard',         label: 'nav_dashboard',    menu: 'bal' },
     { route: '/gen/plants',        label: 'pg_gen_plants',    menu: 'gen', seg: 'sg_gen_plants', sub: 'gsg_master' },
-    { route: '/gen/meters',        label: 'pg_gen_meters',    menu: 'gen', seg: 'sg_gen_meters', sub: 'gsg_master' },
+    { route: '/gen/annual-plan',   label: 'pg_gen_plan',      menu: 'gen', sub: 'gsg_master' },
+    { route: '/gen/meters',        label: 'pg_gen_meters',    menu: 'gen' },   /* own sidebar module «នាឡិកាស្ទង់»; rights still follow the Generation menu */
     { route: '/gen/report',        label: 'pg_gen_report',    menu: 'gen', seg: 'sg_gen_report', sub: 'gsg_month' },
     { route: '/gen/main-backup',   label: 'pg_gen_mb',        menu: 'gen', seg: 'sg_gen_mb', sub: 'gsg_month' },
     { route: '/gen/energy-out',    label: 'pg_gen_out',       menu: 'gen', seg: 'sg_gen_out', sub: 'gsg_month' },
@@ -110,7 +121,10 @@ const Sidebar = (() => {
     { route: '/trn/cutoff',        label: 'pg_trn_cutoff',    menu: 'trn', seg: 'sg_trn_cutoff' },
     { route: '/trn/sld',           label: 'pg_trn_sld',       menu: 'trn', seg: 'sg_trn_sld' },
     { route: '/trn/substations',   label: 'pg_trn_gs',        menu: 'trn' },
-    { route: '/trn/report',        label: 'pg_trn_report',    menu: 'trn' },
+    { route: '/trn/report',        label: 'pg_trn_report',    menu: 'trn', seg: 'sg_rep_loss', sub: 'rsg_loss' },
+    { route: '/report/gen-monthly', label: 'pg_rep_gen_monthly', menu: 'gen', sub: 'rsg_gen' },   /* rights: Access.reportViews() includes 'gen' */
+    { route: '/report/gen-meters',  label: 'pg_rep_gen_meters',  menu: 'gen', sub: 'rsg_gen' },
+    { route: '/report/gen-register', label: 'pg_rep_gen_register', menu: 'gen', sub: 'rsg_gen' },
     { route: '/dst/feeders',       label: 'pg_dst_feeders',   menu: 'dst', seg: 'sg_dst_feeders' },
     { route: '/dst/pairs',         label: 'pg_dst_pairs',     menu: 'dst', seg: 'sg_dst_pairs' },
     { route: '/dst/check',         label: 'pg_dst_check',     menu: 'dst', seg: 'sg_dst_check' },
@@ -146,10 +160,13 @@ const Sidebar = (() => {
       { id: 'dashboard', label: 'nav_dashboard', icon: 'dashboard', route: '/dashboard', routes: ['/dashboard'] },
     ]},
     { group: 'grp_loss', items: [
-      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/meters', '/gen/main-backup', '/gen/energy-out', '/gen/report'], seg: true, expand: true },
+      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/annual-plan', '/gen/main-backup', '/gen/energy-out', '/gen/report'], seg: true, expand: true },
       { id: 'trn',    label: 'nv_trn',    icon: 'substation',  route: '/trn/loss',    routes: ['/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld'], seg: true },
       { id: 'feeder', label: 'nv_feeder', icon: 'feeder',      route: '/dst/feeders', routes: ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period'], seg: true },
       { id: 'cabin',  label: 'nv_cabin',  icon: 'transformer', route: '/dst/cabin',   routes: ['/dst/cabin'] },
+    ]},
+    { group: 'grp_gmeter', items: [
+      { id: 'gmeter', label: 'nv_gmeter', icon: 'meterbox',    route: '/gen/meters',  routes: ['/gen/meters'] },
     ]},
     { group: 'grp_bal', items: [
       { id: 'levels',  label: 'nv_levels',  icon: 'layers',      route: '/bal/levels',  routes: ['/bal/levels'] },
@@ -168,7 +185,7 @@ const Sidebar = (() => {
       { id: 'bill',  label: 'nv_bill',  icon: 'database', route: '/bill/upload', routes: ['/bill/upload', '/bill/links'], seg: true },
     ]},
     { group: 'grp_reports', items: [
-      { id: 'reports', label: 'nv_reports', icon: 'report', route: '/trn/report', routes: ['/trn/report'] },
+      { id: 'reports', label: 'nv_reports', icon: 'report', route: '/trn/report', routes: ['/trn/report', '/report/gen-monthly', '/report/gen-meters', '/report/gen-register'], expand: true },
     ]},
     { group: 'grp_config', items: [
       { id: 'config', label: 'nv_config', icon: 'settings', route: '/setup', routes: ['/setup', '/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/registers', '/setup/tariffs', '/setup/thresholds', '/setup/users'] },

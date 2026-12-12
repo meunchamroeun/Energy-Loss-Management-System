@@ -21,12 +21,12 @@ const DataService = (() => {
   /* Latest month with figures: the "Latest month" chip opens this one, not an empty month */
   function latestDataMonth() { const ms = MONTHS.filter(m => A_TRN[m] != null); return ms[ms.length - 1] || MONTHS[MONTHS.length - 1]; }
 
-  /* once: a month saved after the latest month with figures moves back to it */
-  try { if (!localStorage.getItem('elms_month_fix1')) { const m0 = Storage.get('month'); if (m0 && m0 > latestDataMonth()) Storage.set('month', latestDataMonth()); localStorage.setItem('elms_month_fix1', '1'); } } catch (e) {}
-
-  function getMonth() { const m = Storage.get('month'); return MONTHS.includes(m) ? m : DEFAULT_MONTH; }
+  function isMonth(m) { return typeof m === 'string' && /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(m); }
+  function yearMonths(m) { return Array.from({ length: 12 }, (_, i) => m.slice(0, 5) + String(i + 1).padStart(2, '0')); }
+  function hasSampleMonth(m) { return MONTHS.includes(m); }
+  function getMonth() { const m = Storage.get('month'); return isMonth(m) ? m : DEFAULT_MONTH; }
   function setMonth(m) {
-    if (!MONTHS.includes(m)) return;
+    if (!isMonth(m)) return;
     Storage.set('month', m);
     document.dispatchEvent(new CustomEvent('lms:monthchange', { detail: { month: m } }));
   }
@@ -88,6 +88,11 @@ const DataService = (() => {
 
   function balance(m) {
     const aTrn = A_TRN[m];
+    if (aTrn === undefined) {
+      const missing = { kwh: null, pct: null, status: 'missing' };
+      return { month: m, A: null, aTrn: null, direct: null, B: null, CD: null, E: null,
+        l1: { ...missing }, l2: { ...missing }, trn: { ...missing }, dst: { ...missing, inKwh: null, sold: null, negative: false } };
+    }
     let trnLoss, l1, l2;
     if (m === '2026-10') {
       l1 = TRN_OCT_PARTS[0].kwh;
@@ -126,7 +131,7 @@ const DataService = (() => {
   }
 
   function ytd(upTo) {
-    const ms = MONTHS.slice(0, MONTHS.indexOf(upTo) + 1);
+    const ms = MONTHS.filter(month => month.slice(0, 4) === upTo.slice(0, 4) && month <= upTo);
     let aTrn = 0, trnLoss = 0, dIn = 0, dLoss = 0, dMonths = 0;
     ms.forEach(m => {
       const b = balance(m);
@@ -135,7 +140,7 @@ const DataService = (() => {
     });
     return {
       months: ms.length,
-      trnPct: trnLoss / aTrn * 100,
+      trnPct: aTrn ? trnLoss / aTrn * 100 : null,
       dstPct: dMonths ? dLoss / dIn * 100 : null,
       dstMonths: dMonths,
     };
@@ -222,6 +227,7 @@ const DataService = (() => {
 
   /* Generation per plant for a month (kWh). Rows: listed plants + aggregate rows so totals match the balance. */
   function genEnergy(m) {
+    if (!hasSampleMonth(m)) return [];
     const b = balance(m);
     const fOct = A_TRN[m] / A_TRN['2026-10'];
     const rows = PLANTS.map(p => {
@@ -385,7 +391,7 @@ const DataService = (() => {
   }
 
   return {
-    MONTHS, OPEN_MONTH, latestDataMonth, getMonth, setMonth,
+    MONTHS, OPEN_MONTH, latestDataMonth, isMonth, yearMonths, hasSampleMonth, getMonth, setMonth,
     balance, ytd, TRN_OCT_PARTS, TRN_OCT_LETTER_TOTAL, PILOT_LEVELS,
     DEPTS,
     GEN_INVENTORY, GEN_TOTALS, GEN_OFFLINE_METERS, PLANTS, IMPORT_SOURCES, statusPeriods, statusAt, addStatus, genEnergy, TEST_PERIODS, COD_TARIFF, FORMULAS,
