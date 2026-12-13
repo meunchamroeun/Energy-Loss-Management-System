@@ -26,7 +26,19 @@ const Storage = (() => {
     if (!online) return;
     const set = pend, remove = [...pendRm]; pend = {}; pendRm = new Set();
     if (!Object.keys(set).length && !remove.length) return;
-    try { fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ set, remove }), keepalive: true }).catch(() => {}); } catch (e) { /* offline: kept locally */ }
+    /* a browser refuses a keepalive request above 64 KB (the 324 plant meters are about 120 KB):
+       large values go one per request, without keepalive, so they still reach the store */
+    const LIMIT = 60000, send = (body, keep) => { try { fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: keep }).catch(() => {}); } catch (e) { /* offline: kept locally */ } };
+    let small = {};
+    Object.keys(set).forEach(k => { const one = JSON.stringify({ set: { [k]: set[k] }, remove: [] }); if (one.length > LIMIT) send(one, false); else small[k] = set[k]; });
+    const body = JSON.stringify({ set: small, remove });
+    if (Object.keys(small).length || remove.length) {
+      if (body.length <= LIMIT) send(body, true);
+      else {
+        Object.keys(small).forEach(k => send(JSON.stringify({ set: { [k]: small[k] }, remove: [] }), true));
+        if (remove.length) send(JSON.stringify({ set: {}, remove }), true);
+      }
+    }
   }
   const queue = () => { if (online && !timer) timer = setTimeout(flush, 300); };
   window.addEventListener('pagehide', flush);

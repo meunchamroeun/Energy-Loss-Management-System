@@ -75,6 +75,16 @@ const GenMeter = (() => {
   const DOC_FLAG = 'genmeter_doc_20261212', BACKUP = 'genmeter_backup_20261212';
   const raw = () => {
     let v = Storage.get(KEY);
+    /* 2026-12-13: on the shared store the flag was saved but the 324 meters were not (a request above 64 KB was refused).
+       A list with no meter of the document is loaded again; meters a user created are kept, the first backup is kept. */
+    if (Storage.get(DOC_FLAG) && v && !v.some(m => /^GD\d+$/.test(m.id)) && !Storage.get('genmeter_doc_redo_20261213')) {
+      const doc = docMeters().map(x => Object.assign({}, x));
+      if (doc.length) {
+        if (!Storage.get(BACKUP)) Storage.set(BACKUP, v);
+        const own = v.filter(m => !SAMPLE_ID.test(m.id));
+        if (Storage.set(KEY, doc.concat(own))) { v = doc.concat(own); Storage.set('genmeter_doc_redo_20261213', 1); }
+      }
+    }
     // Upgrade only unchanged document defaults. Preserve manual edits and associations.
     if (Storage.get(DOC_FLAG) && v?.length && !Storage.get('genmeter_aligned_20261213')) {
       const docs = new Map(docMeters().map(d => [d.id, d]));
