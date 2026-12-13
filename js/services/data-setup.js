@@ -18,24 +18,13 @@ const SetupData = (() => {
   const pad = (n, w) => String(n).padStart(w, '0');
 
   /* ── 1. Network links (NODE + link with dates) ─────── */
-  const PLANT_GS = {
-    HPLSS2: ['GS Takeo', 'L‑230‑01'], LSRC: ['GS KDS', 'L‑230‑04'], Tatay: ['GS KPS', 'L‑115‑12'], Kamchay: ['GS Takeo', 'L‑115‑07'],
-    Atay: ['GS KPS', 'L‑115‑14'], K3: ['GS78', 'L‑115‑21'], CEL: ['GS39', 'L‑115‑09'], 'CEL‑II': ['GS12', 'L‑230‑06'],
-    CIIDG: ['GS12', 'L‑230‑08'], HSPGC: ['GS05', 'L‑230‑10'], ODMPI: ['GS12', 'L‑230‑11'], KEP: ['GS39', 'L‑115‑16'],
-  };
-  const DIRECT_FD = { K1: 'GS78‑F4', C7: 'GS02‑F12', IED: 'GS KPS‑F3', SNTF: 'GS39‑F6', 'Tai Seng': 'GS KDS‑F21' };
-
   function links() {
     const rows = [];
-    DataService.PLANTS.forEach(p => {
-      if (p.direct) rows.push({ lv: 'plant_fd', from: p.code, to: DIRECT_FD[p.code], via: '22 kV', since: p.cod, kv: p.kv });
-      else rows.push({ lv: 'plant_gs', from: p.code, to: PLANT_GS[p.code][0], via: PLANT_GS[p.code][1], since: p.cod, kv: p.kv });
-    });
     /* every plant of the Generation list: a plant created in the plant form shows here until it is linked */
     const saved = Storage.get('setup_links') || [];
-    if (typeof GenReport !== 'undefined') GenReport.rows().slice().reverse().forEach(r => {   /* newest first */
+    if (typeof GenReport !== 'undefined') GenReport.meterPlants().slice().reverse().forEach(r => {   /* newest first */
       const code = GenReport.METER_CODE[r.name] || r.name;
-      const linked = DataService.PLANTS.some(p => p.code === code) || saved.some(l => (l.lv === 'plant_gs' || l.lv === 'plant_fd') && (l.from === r.name || l.from === code));
+      const linked = saved.some(l => (l.lv === 'plant_gs' || l.lv === 'plant_fd') && (l.from === r.name || l.from === code));
       if (!linked) rows.push({ lv: r.direct === 'yes' ? 'plant_fd' : 'plant_gs', from: r.name, to: '', via: '', since: '', kv: r.kv ? r.kv + ' kV' : '', pid: r.id, unlinked: true });
     });
     TrnData.SEGMENTS.forEach(s => rows.push({ lv: 'gs_gs', from: s.from, to: s.to, via: 'Line ' + s.id, since: s.since || '2012-01-01', kv: s.kv + ' kV' }));
@@ -65,32 +54,19 @@ const SetupData = (() => {
     return Math.round(p / s * (v ? v[0] / v[1] : 1));
   }
   let _points = null;
-  /* meters mapped to a plant in the plant form (Generation › Meters), for plants not in the sample list above */
+  /* meters mapped to a plant in the plant form (Generation › Meters), including plants in the meter register only */
   function genExtra() {
     if (typeof GenMeter === 'undefined' || typeof GenReport === 'undefined') return [];
     return GenMeter.list().filter(m => m.plantId).map(m => {
       const r = GenReport.find(m.plantId); if (!r) return null;
-      const code = GenReport.METER_CODE[r.name] || r.name;
-      if (DataService.PLANTS.some(p => p.code === code)) return null;
       return { id: 'GM‑' + m.id, dept: 'gen', node: r.name, point: GenMeter.pointName(GenMeter.ptKey(m)) + ' · ' + m.role, role: m.role, meter: m.brand + ' ' + m.serial, brand: m.brand,
-        kv: r.kv ? r.kv + ' kV' : '—', ct: '—', mult: 1, dir: 'exp', type: m.data === 'HES' ? 'hes' : 'offline', since: m.install, reg: (m.regs || [])[0] || '' };
+        kv: r.kv ? r.kv + ' kV' : '—', ct: '—', mult: m.mult || 1, dir: 'exp', type: m.data === 'HES' ? 'hes' : 'offline', since: m.install, reg: (m.regs || [])[0] || '' };
     }).filter(Boolean);
   }
   function points() {
     if (_points) return applyEdits(_points.concat(genExtra()));
     const P = [];
     const brandOf = s => ['Landis+Gyr', 'EDMI', 'Landis+Gyr', 'Mitsubishi'][Math.floor(_u(s) * 4)];
-    DataService.PLANTS.forEach(p => {
-      const kv = p.direct ? '22 kV' : p.kv;
-      const ct = kv === '230 kV' ? '600/1' : kv === '115 kV' ? '400/1' : '200/5';
-      const off = p.offline || 0;
-      for (let i = 1; i <= Math.min(p.meters, 4); i++) {
-        const role = i % 2 ? 'Main' : 'Backup';
-        const pair = 'M' + Math.ceil(i / 2) + '/B' + Math.ceil(i / 2);
-        P.push({ id: 'G‑' + p.code + '‑' + i, dept: 'gen', node: p.code, point: pair + ' · ' + role, role, meter: brandOf(p.code + i) + ' ' + (21800000 + Math.floor(_u('mn' + p.code + i) * 99999)),
-          brand: brandOf(p.code + i), kv, ct, dir: i === 3 && p.code === 'HPLSS2' ? 'rev' : 'exp', type: i <= off ? 'offline' : 'hes', since: p.cod, reg: '2.8.0' });
-      }
-    });
     TrnData.GS.forEach(g => {
       const kvs = g.kv.split('/');
       const hv = kvs[0] + (kvs[0].includes('kV') ? '' : ' kV');
@@ -207,7 +183,7 @@ const SetupData = (() => {
     const trnR = TrnData.readings(m);
     const gsMeters = trnR.reduce((s, r) => s + r.meters, 0), gsHes = trnR.reduce((s, r) => s + r.hes, 0);
     const meters = GenMeter.list();
-    const registry = new Map(GenReport.rows().map(plant => [plant.id, plant]));
+    const registry = new Map(GenReport.meterPlants().map(plant => [plant.id, plant]));
     const byPlant = new Map();
     meters.forEach(meter => {
       const plant = registry.get(meter.plantId);
@@ -283,26 +259,29 @@ const SetupData = (() => {
       }
     });
     const nm = nextMonth(m);
+    /* read once, not per row: points() goes through every plant meter (slow with the 324 meters of the document) */
+    const pts = rows.some(r => !r.gm) ? points() : [];
+    const savedPrev = Storage.get('manual_' + prevM) || {}, savedPrev2 = Storage.get('manual_' + previousMonth(prevM)) || {};
     return rows.map(r => {
-      const pt = r.gm ? { mult: +r.gm.mult || 1 } : points().find(p => p.dept === r.dept && p.node === r.node) || { mult: 1 };
+      const pt = r.gm ? { mult: +r.gm.mult || 1 } : pts.find(p => p.dept === r.dept && p.node === r.node) || { mult: 1 };
       /* register in kWh on the meter (secondary side); energy = Δregister × multiplier */
       let target;
-      if (r.dept === 'gen') { const p = DataService.PLANTS.find(x => x.code === r.code || x.code === r.node); target = p ? Math.max(60000, Math.abs(p.outOct) * 1e6 / Math.max(1, p.meters / 2)) : 300000 + _u('g' + r.key) * 700000; }
+      if (r.gm) target = 0;
       else { const g = TrnData.GS.find(x => x.code === r.node); target = 1.5e6 + g.share * 60e6 * (0.6 + _u('t' + r.key)); }
       const step = Math.round(target / pt.mult * (0.92 + _u('s' + r.key + m) * 0.16) * 100) / 100;
       const step0 = target / pt.mult;
-      const old = (Storage.get('manual_' + prevM) || {})[r.key];
+      const old = savedPrev[r.key];
       const prev = sample ? Math.round(Math.max(0, step0 * (40 + _u('b' + r.key) * 300) + step0 * idx) * 100) / 100 : (old?.value ?? null);
       const s = saved[r.key];
       /* Generation meters from ELMS: no sample figures. The previous reading is last month's entered reading, or the start reading set in the plant form; the month waits until a reading is entered */
       if (r.gm) {
-        const c0 = r.reg || (r.gm.regs || [])[0], st = GenMeter.regStart(r.gm)[c0] || {}, ps = (Storage.get('manual_' + prevM) || {})[r.key];
-        const prv = ps ? +ps.value : +(st.first || 0), s0 = saved[r.key], mlt = s0 && s0.mult ? s0.mult : pt.mult;
+        const c0 = r.reg || (r.gm.regs || [])[0], st = GenMeter.regStart(r.gm)[c0] || {}, ps = savedPrev[r.key];
+        const prv = ps ? +ps.value : st.first === '' || st.first == null ? null : +st.first, s0 = saved[r.key], mlt = s0 && s0.mult ? s0.mult : pt.mult;
         /* last month's register step, to warn on a reading over 3 times it; none yet for a new meter (no warning) */
-        const pps = (Storage.get('manual_' + previousMonth(prevM)) || {})[r.key], lastStep = ps && pps ? +ps.value - +pps.value : 0;
+        const pps = savedPrev2[r.key], lastStep = ps && pps ? +ps.value - +pps.value : 0;
         return Object.assign(r, { prev: prv, prevDate: ps ? ps.date : (st.install ? st.install + ' · ' + i18n.L('អំណានចាប់ផ្តើម', 'start reading') : '—'),
           cur: s0 ? s0.value : null, curDate: s0 ? s0.date : null, by: s0 ? s0.by : '', reader: s0 ? (s0.reader || s0.by) : '', at: s0 ? s0.at : '', src: s0 ? (s0.src || 'hand') : '', file: s0 ? s0.file || '' : '',
-          mult: mlt, multCfg: pt.mult, digits: parseInt(r.gm.digits, 10) || 0, dec: parseInt(r.gm.dec, 10) || 0, step: lastStep > 0 ? lastStep : 0, expect: null, kwh: s0 ? (s0.value - prv) * mlt : null, saved: !!s0, waiting: !s0 });
+          mult: mlt, multCfg: pt.mult, digits: parseInt(r.gm.digits, 10) || 0, dec: parseInt(r.gm.dec, 10) || 0, step: lastStep > 0 ? lastStep : 0, expect: null, kwh: s0 && prv != null ? (s0.value - prv) * mlt : null, saved: !!s0, waiting: !s0 });
       }
       const wait = !sample || W.includes(r.key);
       const cur = s ? s.value : wait ? null : Math.round((prev + step) * 100) / 100;
@@ -477,7 +456,7 @@ const SetupData = (() => {
     const cnt = st => pilot.filter(c => c.status === st).length;
     const mk = (tot, manual, est, miss) => ({ total: tot, manual, est, miss, measured: tot - manual - est - miss });
     return {
-      gen: mk(324, genManual, genEst, genMiss),
+      gen: mk(GenMeter.list().length, genManual, genEst, genMiss),
       trn: mk(r.reduce((s, x) => s + x.meters, 0), trnManual, m === DataService.OPEN_MONTH ? 3 : 1, trnMiss),
       dst: mk(pilot.length, cnt('manual'), 0, cnt('missing')),
     };

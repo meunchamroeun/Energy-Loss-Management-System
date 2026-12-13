@@ -5,7 +5,7 @@
    the January–September values are transcribed from the Generation
    Department's monthly report (September 2026, Tab 2). Every row and
    column was checked against the report's own totals.
-   The Thailand row of the report has no value and is not shown.
+   Thailand is listed without dispatch values in the source.
    October onwards: values are entered in ELMS (prototype: this browser).
    Add / edit / delete and entries are kept in localStorage and logged.
    ═══════════════════════════════════════════════════════════ */
@@ -14,8 +14,7 @@ const GenReport = (() => {
   const SRCS = ['EDC', 'IPPs'];
   const TYPES = ['Fuel', 'Import', 'Laos (Hydro)', 'Hydro', 'Coal', 'Biomass', 'Solar', 'BESS'];
   const KVS = ['230', '115', '35', '22'];
-  /* sample of OMMD companies (branches) seen in OMMD staging; the real list comes from OMMD core/v1/Site */
-  const OMMD_SITES = ['EDC អគ្គិសនីកម្ពុជា', 'PP-WP សាខាវត្តភ្នំ', 'PP-OBK សាខាអូរបែកក្អម'];
+  const OMMD_SITES = [];
   const PROVINCES = ['Phnom Penh', 'Banteay Meanchey', 'Battambang', 'Kampong Cham', 'Kampong Chhnang', 'Kampong Speu', 'Kampong Thom', 'Kampot', 'Kandal', 'Kep', 'Koh Kong', 'Kratie', 'Mondulkiri', 'Oddar Meanchey', 'Pailin', 'Preah Sihanouk', 'Preah Vihear', 'Prey Veng', 'Pursat', 'Ratanakiri', 'Siem Reap', 'Stung Treng', 'Svay Rieng', 'Takeo', 'Tbong Khmum'];
   const BASE = [
     { id: 'P01', src: 'EDC', type: 'Fuel', name: "C2 (GMT)", plan: 25000000, m: [0, 100375, 92950, 91575, 88550, 0, 0, 0, 0] },
@@ -26,11 +25,12 @@ const GenReport = (() => {
     { id: 'P06', src: 'EDC', type: 'Fuel', name: "C7 (MAN)", plan: 700800000, m: [31770108, 64903308, 43314108, 53925308, 38445508, 969808, 0, 0, 0] },
     { id: 'P07', src: 'IPPs', type: 'Import', name: "Vietnam (230kV)", plan: 957720316, m: [91000718, 72936733, 109461415, 109895172, 132011541, 74645950, 20005926, 14486270, 14588655] },
     { id: 'P08', src: 'IPPs', type: 'Import', name: "Vietnam (22/35kV)", plan: 264114000, m: [16734978, 9450840, 24198290, 20409228, 20434803, 8163366, 7268711, 8338518, 7074409] },
+    { id: 'TH115', src: 'IPPs', type: 'Import', name: 'Thailand (115kV)', code: 'TH-115', kv: '115', plan: 0, m: [] },
     { id: 'P09', src: 'IPPs', type: 'Import', name: "Laos (Preah Vihear)", plan: 100000000, m: [29518184.42, 29624117.31, 35115735.9, 36634412.42, 36449134.59, 32139302.04, 2520485.91, 3080.34, 1195883.6] },
     { id: 'P10', src: 'IPPs', type: 'Import', name: "Laos (22kV)", plan: 8760000, m: [883400, 1210487, 1395211, 1475529, 961595, 533295, 429708, 505291, 481875] },
     { id: 'P11', src: 'IPPs', type: 'Laos (Hydro)', name: "Laos (Don Sahong)", plan: 1521000000, m: [138000000, 125000000, 123000000, 122000000, 133000000, 119000000, 123000000, 123000000, 119000000] },
-    { id: 'P12', src: 'IPPs', type: 'Laos (Hydro)', name: "Laos (Atapeu 1)", plan: 652400000, m: [86613079.59, 92672241.68, 152584121.69, 129196396.14, 126035422.13, 126808713.89, 142907032.02, 132459998.37, 141273077.86] },
-    { id: 'P13', src: 'IPPs', type: 'Laos (Hydro)', name: "Nam Phak Hybrid", plan: 1100000000, m: [0, 0, 0, 40653073.45, 81422202.87, 18503680.39, 71324186.66, 82476603.87, 94162987.36] },
+    { id: 'P12', src: 'IPPs', type: 'Laos (Hydro)', name: "Laos (Atapeu 1)", plan: 1100000000, m: [86613079.59, 92672241.68, 152584121.69, 129196396.14, 126035422.13, 126808713.89, 142907032.02, 132459998.37, 141273077.86] },
+    { id: 'P13', src: 'IPPs', type: 'Laos (Hydro)', name: "Nam Phak Hybrid", plan: 652400000, m: [0, 0, 0, 40653073.45, 81422202.87, 18503680.39, 71324186.66, 82476603.87, 94162987.36] },
     { id: 'P14', src: 'IPPs', type: 'Hydro', name: "KIRI. I", plan: 41400000, m: [238300, 849100, 2327200, 1264100, 931600, 1936100, 5743800, 7628900, 7368800] },
     { id: 'P15', src: 'IPPs', type: 'Hydro', name: "KIRI. III", plan: 88467760, m: [219800, 2619300, 7128900, 4732000, 3284200, 7843200, 13025900, 13378900, 12943600] },
     { id: 'P16', src: 'IPPs', type: 'Hydro', name: "KCH", plan: 473100000, m: [575940, 5876410, 15140490, 13004790, 33389750, 20711600, 87226370, 107682620, 104966780] },
@@ -107,21 +107,23 @@ const GenReport = (() => {
   const SEED = { P01: { code: 'C2-GMT' }, P02: { code: 'C3-GMCAT' }, P03: { code: 'C5-MIT' }, P04: { code: 'C6-WAR' }, P05: { code: 'C7-WAR' }, P06: { code: 'C7-MAN' }, P07: { code: 'EVN-230' }, P08: { code: 'EVN-22' }, P09: { code: 'EDL-PVH' }, P10: { code: 'EDL-22' }, P11: { code: 'DSH', mw: 260 }, P12: { code: 'ATP1' }, P13: { code: 'NPH' }, P14: { code: 'K1', mw: 12 }, P15: { code: 'K3', mw: 18 }, P16: { code: 'KCH', mw: 194.1 }, P17: { code: 'ATAY', mw: 240 }, P18: { code: 'LSRC', mw: 338 }, P19: { code: 'TATAY', mw: 246 }, P20: { code: 'HPLSS2', mw: 400 }, P21: { code: 'SMTK' }, P22: { code: 'UTATAY' }, P23: { code: 'KPSP' }, P24: { code: 'SEKSORK' }, P25: { code: 'EDC-PH' }, P26: { code: 'CEL' }, P27: { code: 'CEL2' }, P28: { code: 'CIIDG270', mw: 270 }, P29: { code: 'CIIDG135', mw: 135 }, P30: { code: 'HSPGC1', mw: 350 }, P31: { code: 'HSPGC2', mw: 350 }, P32: { code: 'SSEZ' }, P33: { code: 'ODMPI' }, P34: { code: 'KEP' }, P35: { code: 'CEP' }, P36: { code: 'GTS' }, P37: { code: 'SNT-HFO' }, P38: { code: 'EDC-PF' }, P39: { code: 'PPSUGAR' }, P40: { code: 'IED' }, P41: { code: 'KYSR' }, P42: { code: 'SNT-FUND' }, P43: { code: 'TAISENG', mw: 5 }, P44: { code: 'SNTR-KPS60', mw: 60 }, P45: { code: 'SNTR-KPS20', mw: 20 }, P46: { code: 'SNTS-KCN60', mw: 60 }, P47: { code: 'SNTI-PST30', mw: 30 }, P48: { code: 'SNTS-PST60', mw: 60 }, P49: { code: 'SNTO-KCN100', mw: 100 }, P50: { code: 'SNTO-KCN50', mw: 50 }, P51: { code: 'SNTD-KCN60', mw: 60 }, P52: { code: 'RAY-BTC30', mw: 30 }, P53: { code: 'RISEN-BTB60', mw: 60 }, P54: { code: 'GSV-BVT20', mw: 20 }, P55: { code: 'PRD-KCN60', mw: 60 }, P56: { code: 'SNTB-PST150', mw: 150 }, P57: { code: 'DF-KCN30', mw: 30 }, P58: { code: 'BAYAN-KCN300', mw: 300 }, P59: { code: 'SNTZ-PST10', mw: 10 }, P60: { code: 'SNTV-SVR60', mw: 60 }, P61: { code: 'ENG-BTB100', mw: 100 }, P62: { code: 'MSGP-PST20', mw: 20 }, P63: { code: 'MSGP-PST30', mw: 30 }, P64: { code: 'SNTJ-PST350', mw: 350 }, P65: { code: 'BESS-GS73' }, P66: { code: 'BESS-GS68' }, P67: { code: 'BESS-BKC' }, P68: { code: 'BESS-KDS' }, P69: { code: 'BESS-TKO' } };
   function rows() {
     const edits = st('edit') || {}, del = st('del') || [];
-    return BASE.concat(st('add') || []).filter(r => !del.includes(r.id)).map(r => { const e = Object.assign({}, edits[r.id] || {}); if (SEED[r.id]) ['code', 'mw'].forEach(k => { if (e[k] === '' || e[k] === undefined) delete e[k]; }); return Object.assign({}, r, SEED[r.id] || {}, e); });
+    return BASE.concat(st('add') || []).filter(r => !del.includes(r.id)).map(r => { const e = Object.assign({}, edits[r.id] || {}); if (SEED[r.id]) ['code', 'mw'].forEach(k => { if (e[k] === '' || e[k] === undefined) delete e[k]; }); return Object.assign({}, r, SEED[r.id] || {}, e, { planEdited: e.plan != null && Number(e.plan) !== r.plan }); });
   }
-  function find(id) { return rows().find(r => r.id === id) || null; }
+  // Listed in the meter register only. Keep dispatch totals and plans independent.
+  const cement = { id: 'K-CEMENT', code: 'K Cement', name: 'K Cement (Kampot Cement Co., Ltd)', type: 'Solar', meterOnly: true };
+  function meterPlants() { return rows().concat(cement); }
+  function find(id) { return id === cement.id ? cement : rows().find(r => r.id === id) || null; }
   function value(r, m) {
     const v = (st('val') || {})[r.id];
     if (v && v[m] !== undefined) return v[m];
     const i = MONTHS.indexOf(m);
     if (i >= 0) return r.m && r.m.length ? r.m[i] : null;   /* null = no value yet */
-    /* after October (Nov 2026 up to the current month): sample from September; October stays entered in ELMS */
-    if (r.m && r.m.length && DataService.MONTHS.includes(m) && m > '2026-10') {
-      const last = r.m[MONTHS.length - 1]; if (!last) return 0;
-      let h = 2166136261; const k = r.id + m; for (let j = 0; j < k.length; j++) { h ^= k.charCodeAt(j); h = Math.imul(h, 16777619); }
-      return Math.round(last * (0.94 + ((h >>> 0) % 1000) / 1000 * 0.12));
-    }
     return null;
+  }
+  function unchangedSource(list, src, m) {
+    const expected = BASE.filter(p => p.src === src);
+    const ids = new Set(list.map(p => p.id));
+    return expected.length === list.length && expected.every(p => ids.has(p.id) && !entered(p, m));
   }
   function entered(r, m) { const v = (st('val') || {})[r.id]; return !!(v && v[m] !== undefined); }
   function ytd(r, m) { return DataService.yearMonths(m).filter(x => x <= m).reduce((s, x) => s + (value(r, x) || 0), 0); }
@@ -218,7 +220,17 @@ const GenReport = (() => {
     DataService.logAudit(i18n.L('កែប្រែរោងចក្រ', 'Edit plant'), old.name, (ch.join(' · ') || '—') + (String(x.planWhy || '').trim() ? ' · ' + i18n.L('មូលហេតុកែប្រែផែនការ៖ ', 'plan reason: ') + String(x.planWhy).trim() : ''));
     return [];
   }
-  function monthlyPlans(month) { return st('month_plan')?.[month] || {}; }
+  /* plans for a month as printed in the monthly report (column 16, «ផែនការ ខែ»); '-' on the paper = 0. A plan saved in ELMS for that month comes first. */
+  const DOC_MONTH_PLAN = { '2026-09': {
+    P01: 0, P02: 0, P03: 0, P04: 0, P05: 42109172, P06: 42109172,
+    P07: 30000000, P08: 20000000, P09: 0, P10: 730000, P11: 119000000, P12: 110000000, P13: 84900000,
+    P14: 7656000, P15: 13229000, P16: 111591000, P17: 41864000, P18: 183834000, P19: 164467000, P20: 278054000, P21: 43000000, P22: 40500000,
+    P23: 968000, P24: 7000000, P25: 850000, P26: 55256256, P27: 48600000, P28: 72252000, P29: 82620000, P30: 151252200, P31: 35244000, P32: 0,
+    P33: 42480000, P34: 2400000, P35: 3000000, P36: 0, P37: 0, P38: 350000, P39: 0, P40: 394200, P41: 0, P42: 2920000, P43: 730000,
+    P44: 8760000, P45: 2920000, P46: 8760000, P47: 4380000, P48: 8760000, P49: 14600000, P50: 7300000, P51: 8760000, P52: 4380000, P53: 8760000,
+    P54: 2920000, P55: 8760000, P56: 21900000, P57: 4380000, P58: 43800000, P59: 1460000, P60: 8760000, P61: 14600000, P62: 2920000, P63: 0,
+    P64: 38760000, P65: 0, P66: 0, P67: 0, P68: 0, P69: 0 } };
+  function monthlyPlans(month) { return Object.assign({}, DOC_MONTH_PLAN[month] || {}, st('month_plan')?.[month] || {}); }
 
   /* Save the plant's annual plan, or its plan for a selected month. */
   function setPlan(id, raw, why, month = '') {
@@ -284,5 +296,5 @@ const GenReport = (() => {
     DataService.logAudit(i18n.L('លុបតម្លៃដែលបានបញ្ចូល', 'Delete entered value'), r.name + ' · ' + m, old === null ? '' : fmt(old) + ' kWh');
   }
 
-  return { ownOf, kindOf, MONTHS, SRCS, TYPES, KVS, PROVINCES, OMMD_SITES, TOTALS, METER_CODE, rows, find, value, entered, ytd, hasData, total, check, planFlags, add, edit, monthlyPlans, setPlan, remove, checkValue, setValue, clearValue };
+  return { ownOf, kindOf, MONTHS, SRCS, TYPES, KVS, PROVINCES, OMMD_SITES, TOTALS, METER_CODE, rows, meterPlants, find, value, unchangedSource, entered, ytd, hasData, total, check, planFlags, add, edit, monthlyPlans, setPlan, remove, checkValue, setValue, clearValue };
 })();

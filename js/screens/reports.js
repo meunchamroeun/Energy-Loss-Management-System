@@ -62,36 +62,39 @@ const ReportsScreen = (() => {
   /* ═══ Generation ═════════════════════════════════════ */
   function _gen() {
     const m = DataService.getMonth();
-    const b = DataService.balance(m);
     const rows = DataService.genEnergy(m);
+    const energy = list => {
+      const v = DataService.dispatchTotal(list);
+      return v == null ? UI.noData() : UI.mwh(v) + ' <small>MWh</small>';
+    };
     const plants = rows.filter(r => !r.agg);
     const mb = DataService.mainBackup(m);
     const ho = GenerationScreen.handover(m);
-    const max = Math.max(...plants.map(r => r.billable || 0));
-    const rank = plants.filter(r => r.billable !== null).sort((a, c) => c.billable - a.billable).slice(0, 10)
-      .map(r => ({ id: r.code, sub: `${i18n.t(r.type)} · ${r.direct ? '22 kV' : r.kv}`, val: UI.mwh(r.billable, 1), bar: Math.max(0, r.billable) / max * 100, color: 'var(--c-primary)', right: i18n.t('st_' + r.status) }));
+    const max = Math.max(...plants.map(r => r.phys || 0));
+    const rank = plants.filter(r => r.phys !== null).sort((a, c) => c.phys - a.phys).slice(0, 10)
+      .map(r => ({ id: r.code, sub: `${i18n.t(r.type)} · ${r.direct ? '22 kV' : r.kv}`, val: UI.mwh(r.phys, 1), bar: Math.max(0, r.phys) / (max || 1) * 100, color: 'var(--c-primary)', right: i18n.t('st_' + r.status) }));
     const items = mb.filter(r => r.state === 'mb_state_open').map(r => ({ id: `${r.plant} · ${r.pair}`, val: UI.num(r.diff, 2) + '%', sub: L('Main ធៀប Backup លើស 0.4%', 'Main vs Backup above 0.4%'), sev: 'error' }))
       .concat(plants.filter(r => r.status === 'estimated' || r.status === 'missing').map(r => ({ id: r.code, val: i18n.t('st_' + r.status), sub: i18n.t('pg_gen_out'), sev: 'warning' })));
     const gs = r => { const g = GenerationScreen.gsCheck(r, m); return r.direct ? i18n.t('direct_supply') : g ? `${UI.num(-g.pct, 2)}% <span class="badge ${g.over ? 'badge-warning' : 'badge-success'}" style="font-size:0.625rem;padding:1px 6px;">${i18n.t(g.over ? 'gs_over' : 'gs_ok')}</span>` : '—'; };
-    const name = r => r.agg === 'imports' ? L('នាំចូល (វៀតណាម EVN, ឡាវ EDL)', 'Imports (Vietnam EVN, Laos EDL)') : r.agg === 'other_trn' ? L('រោងចក្រផ្សេងទៀត (230/115 kV)', 'Other plants (230/115 kV)') : r.agg === 'other_direct' ? L('រោងចក្រផ្សេងទៀត (ផ្គត់ផ្គង់ផ្ទាល់)', 'Other plants (direct supply)') : `<strong>${r.code}</strong>`;
+    const name = r => UI.esc(r.name);
     return {
       actions: `<button class="btn btn-ghost btn-sm" id="rg-csv">${i18n.t('export_csv')}</button>`,
       html: `<div class="kpi-grid">
-          ${UI.kpi({ icon: 'zap', label: i18n.t('rp_phys_inj'), value: UI.mwh(b.A) + ' <small>MWh</small>', sub: UI.monthLabel(m) })}
-          ${UI.kpi({ icon: 'activity', label: i18n.t('out_a') + ' (230/115 kV)', value: UI.mwh(b.aTrn) + ' <small>MWh</small>', sub: L('ទៅបណ្តាញបញ្ជូន', 'into transmission') })}
-          ${UI.kpi({ icon: 'split', label: i18n.t('direct_supply'), value: UI.mwh(b.direct) + ' <small>MWh</small>', sub: L('ជួរដាច់ដោយឡែក', 'separate line') })}
+          ${UI.kpi({ icon: 'zap', label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net dispatch'), value: energy(rows), sub: UI.monthLabel(m) })}
+          ${UI.kpi({ icon: 'activity', label: 'EDC', value: energy(rows.filter(r => r.owner === 'EDC')) })}
+          ${UI.kpi({ icon: 'split', label: 'IPPs', value: energy(rows.filter(r => r.owner === 'IPPs')) })}
           ${UI.kpi({ icon: ho.ready ? 'check-circle' : 'clock', label: L('ប្រគល់ A ទៅកម្រិត L1', 'A handed to level L1'), value: ho.ready ? L('រួចរាល់', 'Done') : L('រង់ចាំទិន្នន័យ', 'Waiting for data'), sub: L('ស្វ័យប្រវត្តិ ពេលទិន្នន័យគ្រប់', 'automatic, once the data is in'), tone: ho.ready ? 'ok' : 'warn' })}
         </div>` +
         row(rankCard(UI.icon('zap') + ' ' + i18n.t('rp_gen_rank'), 'MWh · ' + UI.monthLabel(m) + ' · ' + L('១០ ខ្ពស់បំផុត', 'top 10'), rank), att(items)) +
-        UI.card({ title: i18n.t('rp_gen_title') + ' · ' + UI.monthLabel(m), sub: L('ថាមពលចេញ = Export − Import − Auxiliary − Wheeling តាមរូបមន្តរោងចក្រ', 'Energy out = Export − Import − Auxiliary − Wheeling by plant formula'),
-          body: UI.table([{ label: i18n.t('plant') }, { label: i18n.t('plant_type') }, { label: i18n.t('voltage') }, { label: i18n.t('out_physical') + ' (kWh)', align: 'r' }, { label: i18n.t('out_billable') + ' (kWh)', align: 'r' }, { label: i18n.t('gs_check'), align: 'r' }, { label: i18n.t('status') }],
-            rows.map(r => ({ cls: r.agg ? 'row-agg' : '', cells: [name(r), r.type ? i18n.t(r.type) : '—', r.kv, r.phys === null ? UI.noData() : UI.kwh(r.phys), r.billable === null ? '—' : UI.kwh(r.billable), r.agg ? '' : gs(r), UI.status(r.status)] })),
-            { foot: [i18n.t('total'), '', '', UI.kwh(rows.reduce((t, r) => t + (r.phys || 0), 0)), UI.kwh(rows.reduce((t, r) => t + (r.billable || 0), 0)), '', ''] }), cls: 'mb-md' }) +
+        UI.card({ title: i18n.t('rp_gen_title') + ' · ' + UI.monthLabel(m), sub: L('ថាមពលបញ្ចេញសុទ្ធតាមរោងចក្រ', 'Net dispatch by plant'),
+          body: UI.table([{ label: i18n.t('plant') }, { label: i18n.t('plant_type') }, { label: i18n.t('voltage') }, { label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net dispatch') + ' (kWh)', align: 'r' }, { label: i18n.t('out_billable') + ' (kWh)', align: 'r' }, { label: i18n.t('gs_check'), align: 'r' }, { label: i18n.t('status') }],
+            rows.map(r => ({ cls: r.agg ? 'row-agg' : '', cells: [name(r), UI.esc(r.kind), UI.esc(r.kv), r.phys === null ? UI.noData() : UI.kwh(r.phys), r.billable === null ? '—' : UI.kwh(r.billable), r.agg ? '' : gs(r), UI.status(r.status)] })),
+            { foot: [i18n.t('total'), '', '', UI.kwh(DataService.dispatchTotal(rows)), '—', '', ''] }), cls: 'mb-md' }) +
         GenerationScreen.planActualCard('rg-plan'),
       bind($c) {
         GenerationScreen.drawPlanActual($c.querySelector('#rg-plan'));
-        $c.querySelector('#rg-csv').onclick = () => ExportService.csv('ELMS_generation_report_' + m, ['Plant', 'Type', 'Voltage', 'Physical kWh', 'Energy out A kWh', 'Data status'],
-          rows.map(r => [r.agg || r.code, r.type ? i18n.t(r.type) : '', r.kv, r.phys === null ? '' : Math.round(r.phys), r.billable === null ? '' : Math.round(r.billable), r.status]));
+        $c.querySelector('#rg-csv').onclick = () => ExportService.csv('ELMS_generation_report_' + m, ['Plant', 'Type', 'Voltage', 'Net dispatch kWh', 'Billable kWh', 'Data status'],
+          rows.map(r => [r.name, r.kind, r.kv, r.phys ?? '', r.billable ?? '', r.status]));
       },
     };
   }
@@ -223,12 +226,14 @@ const GenReportSheetsScreen = (() => {
     };
     const keys = monthly ? ['tab1', 'tab2', 'tab7'] : [];
     const tabs = keys.length ? `<div class="gfr-tabs"><div class="view-switcher">${keys.map(k => `<button class="view-btn${k === _tab ? ' active' : ''}" data-gf-tab="${k}">${i18n.t('rp_gf_' + k)}</button>`).join('')}</div></div>` : '';
-    const register = path === '/report/gen-register' ? GenForms.register() : null;
-    const note = register ? `<div class="gfr-note">${UI.icon('clipboard')} ${L(
-      'ផ្នែកទី ១–' + register.filter(x => !x.sample).length + ' ចម្លងពីឯកសាររបស់នាយកដ្ឋានផលិតកម្ម។ រោងចក្រផ្សេងទៀត និងខ្សែដែលនៅសល់ ជាទិន្នន័យគំរូតាមចំនួនក្នុងតារាងសង្ខេប។',
-      'Sections 1–' + register.filter(x => !x.sample).length + ' are copied from the Generation Department document. Other plants and the remaining lines are sample rows matching the summary counts.')}</div>` : '';
+    const note = monthly
+      ? (_tab !== 'tab7' && DataService.getMonth().startsWith('2026-') ? L(
+        'ឯកសារដើមបង្ហាញផែនការឆ្នាំរបស់ Atapeu 1 និង Nam Phak Hybrid ខុសគ្នារវាងតារាងទី ១ និងទី ២។ តារាងនីមួយៗប្រើតម្លៃតាមទំព័រដើម។ ផលបូកតាមជួរខែកញ្ញា លើសចំនួនសរុបក្នុងឯកសារ ០,០១ kWh។',
+        'The annual plans for Atapeu 1 and Nam Phak Hybrid differ between the two sheets. Each sheet follows its source page. September rows sum to 0.01 kWh above the printed total.') : '')
+      : L('SNTJ មាននាឡិកា ២០ គ្រឿង។ ឯកសារសង្ខេបបង្ហាញ Landis & Gyr ប៉ុន្តែបញ្ជីលម្អិតបង្ហាញ EDMI។',
+          'The summary lists 20 Landis & Gyr meters for SNTJ. The detailed register lists 20 EDMI meters.');
     $c.innerHTML = UI.pageHeader({ title: i18n.t(page.label), sub: i18n.t(page.sub), actions: '', month: page.month })
-      + tabs + note + `<div class="gfr-viewport" id="gfr-view"></div>`;
+      + tabs + (note ? `<div class="gfr-note">${note}</div>` : "") + `<div class="gfr-viewport" id="gfr-view"></div>`;
 
     /* search and filters, on the left of the filter bar */
     const fc = $c.querySelector('.filter-bar .filter-controls');

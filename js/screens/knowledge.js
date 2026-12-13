@@ -191,7 +191,6 @@ const KnowledgeScreen = (() => {
     formulas() {
       const m = DataService.getMonth(), b = DataService.balance(m), mL = UI.monthLabel(m);
       const r = SetupData.manualRows(m).find(x => !x.waiting);
-      const g = DataService.genEnergy(m).find(x => !x.agg && x.test > 0) || DataService.genEnergy(m)[0];
       const fx = DataService.FORMULAS.find(f => f.plant === 'HPLSS2' && f.state === 'formula_current');
       const mb = DataService.mainBackup(m).find(x => x.main !== null);
       const ln = TrnData.lineLoss(m).find(x => !x.agg && x.pct !== null);
@@ -202,8 +201,7 @@ const KnowledgeScreen = (() => {
       return p(L('រូបមន្តកំណត់ និងមានកំណែ នៅ ការកំណត់ › រូបមន្ត។ គំរូគណនាខាងក្រោមប្រើតួលេខខែដែលបានជ្រើស។', 'Formulas are set and versioned in System Configuration › Formulas. The examples below use the figures of the selected month.')) +
         only('dst', r ? formula(L('ថាមពលពី Register', 'Energy from a register'), L('ថាមពល = (អំណានថ្មី − អំណានមុន) × មេគុណ', 'Energy = (new − previous) × multiplier'), L('សម្រាប់នាឡិកាស្ទង់បញ្ចូលដោយដៃ ឬ Handheld។', 'For meters entered by hand or by Handheld.'),
           ex(`${r.node} · (${n2(r.cur)} − ${n2(r.prev)}) × ${n0(r.mult)} = <strong>${n0(r.kwh)} kWh</strong>`)) : '') +
-        only('gen', formula(L('ថាមពលចេញ A តាមរូបមន្តរោងចក្រ', 'Energy out A by plant formula'), `A = ${fx.expr} − ${L('តេស្ត', 'test')}`, L('រូបមន្តរោងចក្រនីមួយៗមានកំណែ និងថ្ងៃចាប់ផ្តើម។', 'Each plant formula has versions and start dates.'),
-          ex(`${g.code} · ${n0(g.phys)} − ${n0(g.test)} = <strong>${n0(g.billable)} kWh</strong>` + (g.preCod ? ` · ${L('ក្នុងនោះមុន COD', 'of which before COD')} ${n0(g.preCod)} kWh` : '')))) +
+        only('gen', formula('HPLSS2', 'E = ' + fx.expr, L('អនុវត្តចាប់ពីវិក្កយបត្រខែកញ្ញា ឆ្នាំ២០២១', 'Effective from the September 2021 invoice'), fx.ref)) +
         only('gen', mb ? formula(L('ភាពខុសគ្នា Main/Backup', 'Main/Backup difference'), L('ខុសគ្នា % = (Main − Backup) ÷ Main × 100', 'Difference % = (Main − Backup) ÷ Main × 100'), L(`លើស ${SetupData.thresholds().find(x => x.key === 'gen_mb').pct}% លើកការជូនដំណឹង។`, `Above ${SetupData.thresholds().find(x => x.key === 'gen_mb').pct}% raises an alert.`),
           ex(`${mb.plant} ${mb.pair} · (${n0(mb.main)} − ${n0(mb.backup)}) ÷ ${n0(mb.main)} × 100 = <strong>${n2(mb.diff)}%</strong>`)) : '') +
         only('trn', formula('L1 %', 'L1 % = L1 ÷ A (230/115 kV) × 100', L('Loss ខ្សែបញ្ជូន ធៀបថាមពលចូលបណ្តាញបញ្ជូន។', 'Line loss against the energy into transmission.'),

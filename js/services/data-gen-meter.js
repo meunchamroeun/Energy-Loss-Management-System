@@ -30,72 +30,91 @@ const GenMeter = (() => {
     { id: '3.8.0', km: 'Import varh (3.8.0)', en: 'Import varh (3.8.0)' },
     { id: '4.8.0', km: 'Export varh (4.8.0)', en: 'Export varh (4.8.0)' },
   ];
-  /* sample of the OMMD device list (prototype; the real list comes from OMMD core/v1/Device) */
-  const OMMD = [
-    { serial: '46100231', brand: 'Landis+Gyr', model: 'E650', type: 'SmartMeter', company: 'EDC' },
-    { serial: '46100232', brand: 'Landis+Gyr', model: 'E650', type: 'SmartMeter', company: 'EDC' },
-    { serial: '46100457', brand: 'Landis+Gyr', model: 'E650', type: 'SmartMeter', company: 'EDC' },
-    { serial: '46100458', brand: 'Landis+Gyr', model: 'E650', type: 'SmartMeter', company: 'EDC' },
-    { serial: '218840015', brand: 'EDMI', model: 'Mk10E', type: 'SmartMeter', company: 'EDC' },
-    { serial: '218840016', brand: 'EDMI', model: 'Mk10E', type: 'SmartMeter', company: 'EDC' },
-    { serial: '218840102', brand: 'EDMI', model: 'Mk10E', type: 'SmartMeter', company: 'EDC' },
-    { serial: '218840103', brand: 'EDMI', model: 'Mk10E', type: 'SmartMeter', company: 'EDC' },
-    { serial: '7710044', brand: 'Mitsubishi', model: 'ME-96', type: 'IoT', company: 'EDC' },
-    { serial: '7710045', brand: 'Mitsubishi', model: 'ME-96', type: 'IoT', company: 'EDC' },
-  ];
-  /* more sample pairs (Main + Backup at the line out) for the plants in Main vs Backup */
-  const MB_PLANTS = [['P20', 'Landis+Gyr', 'E650'], ['P18', 'EDMI', 'Mk10E'], ['P19', 'EDMI', 'Mk10E'], ['P17', 'Landis+Gyr', 'E650'], ['P26', 'CEWE', 'Prometer 100'],
-    ['P27', 'CEWE', 'Prometer 100'], ['P28', 'Landis+Gyr', 'E650'], ['P30', 'EDMI', 'Mk10E'], ['P34', 'Landis+Gyr', 'E650']];
-  const MB_SEED = MB_PLANTS.flatMap(([pid, brand, model], i) => ['Main', 'Backup'].map((role, j) => ({ id: 'MB' + (i * 2 + j + 1), serial: String(33010101 + i * 10 + j), plantId: pid, point: 'line_out', line: pid === 'P20' ? 'IP GS-Stung Treng' : '', role, brand, model })));
-  MB_SEED.forEach(x => OMMD.push({ serial: x.serial, brand: x.brand, model: x.model, type: 'SmartMeter', company: 'EDC' }));
+  /* OMMD device list: comes from OMMD core/v1/Device. The sample devices used before are kept in backup/2026-12-12/. */
+  const OMMD = [];
 
-  /* sample meters mapped to two plants, so Main/Backup can be shown (OMMD sample serials) */
-  const SEED = [
-    { id: 'MS1', serial: '46100231', plantId: 'P16', point: 'line_out', role: 'Main' },
-    { id: 'MS2', serial: '46100232', plantId: 'P16', point: 'line_out', role: 'Backup' },
-    { id: 'MS3', serial: '218840015', plantId: 'P14', point: 'line_out', role: 'Main' },
-    { id: 'MS4', serial: '218840016', plantId: 'P14', point: 'line_out', role: 'Backup' },
-  ].map(x => { const d = OMMD.find(o => o.serial === x.serial);
-    return Object.assign({ src: 'OMMD', brand: d.brand, model: d.model, type: d.type, digits: 8, dec: 2, regs: ['2.8.0', '1.8.0'], data: 'manual', install: '2024-01-15', first: 0, seal: '' }, x); });
-  /* five meters created in ELMS (not in OMMD), not yet mapped to a plant */
-  const SEED_ELMS = [
-    { id: 'ME1', serial: '25120101', brand: 'EDMI', model: 'Mk10E', type: 'SmartMeter', digits: 8, dec: 2, regs: ['2.8.0', '1.8.0', '4.8.0'], data: 'manual', install: '2026-12-01', first: 0, seal: 'ផលិតកម្ម' },
-    { id: 'ME2', serial: '25120102', brand: 'EDMI', model: 'Mk10E', type: 'SmartMeter', digits: 8, dec: 2, regs: ['2.8.0', '1.8.0', '4.8.0'], data: 'manual', install: '2026-12-01', first: 0, seal: 'ផលិតកម្ម' },
-    { id: 'ME3', serial: '25120103', brand: 'Landis+Gyr', model: 'E650', type: 'SmartMeter', digits: 7, dec: 2, regs: ['2.8.0', '1.8.0'], data: 'manual', install: '2026-12-02', first: 1250.5, seal: 'ផលិតកម្ម' },
-    { id: 'ME4', serial: '25120104', brand: 'CEWE', model: 'Prometer 100', type: 'SmartMeter', digits: 8, dec: 3, regs: ['2.8.0', '1.8.0', '3.8.0', '4.8.0'], data: 'manual', install: '2026-12-03', first: 0, seal: 'ផលិតកម្ម' },
-    { id: 'ME5', serial: '25120105', brand: 'Mitsubishi', model: 'MF-33', type: 'Mechanical', digits: 6, dec: 1, regs: ['2.8.0'], data: 'manual', install: '2026-12-03', first: 48210.4, seal: 'ផលិតកម្ម' },
-  ].map(x => Object.assign({ src: 'ELMS', plantId: '', point: '', role: '', regNotes: {} }, x));
+  /* the meters of the Generation Department document (GenMeterDoc, 324 meters): plant code of the document → plant in ELMS */
+  const DOC_PLANT = { C2: 'P01', C3: 'P02', C5: 'P03', C6: 'P04', KEP: 'P34', CEP: 'P35', GTS: 'P36', SNTA: 'P37',
+    K1: 'P14', K3: 'P15', Kamchay: 'P16', Atay: 'P17', LSRC: 'P18', Tatay: 'P19', HPLSS2: 'P20', SEKSORK: 'P24', KPSP: 'P23',
+    CEL: 'P26', 'CEL-II': 'P27', ODMPI: 'P33', IED: 'P40', KYSR: 'P41', PPS: 'P39',
+    SNTF: 'P42', SNTD: 'P51', 'SNO-Ph1': 'P49', 'SNO-Ph2': 'P50', 'SNTS-KCHN': 'P46', SNTJ: 'P64', Enegreen: 'P61', SNTZ: 'P59', SNTI: 'P47',
+    'SNTS-PST': 'P48', SNTB: 'P56', SNTV: 'P60', Minebea: 'P62', Banyan: 'P58', DMF: 'P57', Risen: 'P53', Ray: 'P52', GSV: 'P54',
+    'Prime Road': 'P55', 'Tai Seng': 'P43', 'K Cement': 'K-CEMENT' };   /* K Cement is not a plant of the monthly report */
+  /* plants that are two rows in the monthly report: which row a line belongs to (from the line name or remark in the document) */
+  const docPlant = (code, desc, remark) => {
+    if (code === 'C7') return /MAN/i.test(remark) ? 'P06' : 'P05';                 /* C7 (MAN) / C7 (WAR, Wartsila) */
+    if (code === 'CIIDG') return /Unit #3/i.test(desc) ? 'P29' : 'P28';           /* units 1–2 = 270 MW, unit 3 = 135 MW */
+    if (code === 'HSPGC') return /#2/.test(desc) ? 'P31' : 'P30';
+    if (code === 'SNTR') return /F7|F8/.test(desc) ? 'P45' : 'P44';               /* F7–F8 (another serial batch) = KPS-20MW */
+    return DOC_PLANT[code] || '';
+  };
+  const brandOf = b => /landis/i.test(b) ? 'Landis+Gyr' : /edmi/i.test(b) ? 'EDMI' : /mit|misu/i.test(b) ? 'Mitsubishi' : /cewe/i.test(b) ? 'CEWE' : 'Other';
+  const AUX = /aux|start-up|standby|earthing|harmonic/i;
+  let _doc = null;
+  function docMeters() {
+    if (_doc) return _doc;
+    const out = [], seen = new Set();
+    (typeof GenMeterDoc !== 'undefined' ? GenMeterDoc.DETAIL : []).forEach((s, si) => s.items.forEach(([desc, ...ms]) => ms.forEach(([role, id, brand, model, proto, addr, remark, plant]) => {
+      let serial = String(id).replace(/^\s*(S\/N[:.]?|No:?|Bo:?)\s*/i, '').trim();
+      const pid = docPlant(plant || s.plants[0], desc, remark);
+      let line = String(desc).replace(/\s*\n\s*/g, ' ').trim().slice(0, 36);
+      /* the document prints one line name twice (Banyan «Incoming F10»): the second keeps its own line */
+      while (seen.has(pid + '|' + line + '|' + role)) line += ' (2)';
+      seen.add(pid + '|' + line + '|' + role);
+      const dup = seen.has('#' + serial); seen.add('#' + serial);
+      out.push({ id: 'GD' + String(out.length + 1).padStart(3, '0'), src: 'ELMS', doc: si + 1, serial, brand: brandOf(brand), model: String(model || '').trim(), type: 'SmartMeter',
+        mult: 1, digits: 8, dec: 2, regs: ['2.8.0', '1.8.0'], regNotes: {}, data: 'manual', install: '', first: '', seal: '',
+        plantId: pid, point: AUX.test(line) ? 'aux' : 'line_out', line, role,
+        proto: proto || '', addr: addr || '', remark: remark || '', note: dup ? L('លេខសេរីដូចជួរមុនក្នុងឯកសារ', 'Same serial as an earlier line in the document') : '' });
+    })));
+    return (_doc = out);
+  }
+  /* the sample meters before 2026-12-12 (ids MS…, ME…, MO…, MB…): moved to a backup, the meters of the document take their place.
+     Meters a user created in this browser are kept. */
+  const SAMPLE_ID = /^(MS|ME|MO|MB)\d+$/;
+  const DOC_FLAG = 'genmeter_doc_20261212', BACKUP = 'genmeter_backup_20261212';
   const raw = () => {
     let v = Storage.get(KEY);
-    if (!v) { v = SEED.map(x => Object.assign({}, x)); Storage.set(KEY, v); }
-    /* add the five ELMS sample meters once, also for a browser that already has saved meters */
-    if (!Storage.get('genmeter_seed_elms5')) {
-      const add = SEED_ELMS.filter(x => !v.some(m => m.serial === x.serial)).map(x => Object.assign({}, x));
-      if (add.length) { v = v.concat(add); Storage.set(KEY, v); }
-      Storage.set('genmeter_seed_elms5', 1);
-    }
-    /* meters in OMMD come from OMMD (device list): they are listed for mapping, never created in ELMS */
-    if (!Storage.get('genmeter_seed_ommd')) {
-      const add = OMMD.filter(d => !v.some(m => m.serial === d.serial)).map(d => ({ id: 'MO' + d.serial, src: 'OMMD', serial: d.serial, brand: d.brand, model: d.model, type: d.type,
-        digits: 8, dec: 2, regs: ['2.8.0', '1.8.0'], regNotes: {}, data: 'manual', install: '2024-01-15', first: 0, seal: '', plantId: '', point: '', role: '' }));
-      if (add.length) { v = v.concat(add); Storage.set(KEY, v); }
-      Storage.set('genmeter_seed_ommd', 1);
-    }
-    /* the Main vs Backup sample pairs, once, also for a browser that already has saved meters */
-    if (!Storage.get('genmeter_seed_mb')) {
-      MB_SEED.forEach(x => {
-        if (v.some(m => m.plantId === x.plantId && ptKey(m) === ptKey(x) && m.role === x.role)) return;   /* the plant already has its own */
-        const had = v.find(m => m.serial === x.serial);
-        if (had) { if (!had.plantId) Object.assign(had, { plantId: x.plantId, point: x.point, line: x.line || '', role: x.role }); return; }
-        v.push(Object.assign({ src: 'OMMD', type: 'SmartMeter', digits: 8, dec: 2, mult: 1, regs: ['2.8.0', '1.8.0'], regNotes: {}, data: 'manual', install: '2024-01-15', first: 0, seal: '' }, x));
+    // Upgrade only unchanged document defaults. Preserve manual edits and associations.
+    if (Storage.get(DOC_FLAG) && v?.length && !Storage.get('genmeter_aligned_20261213')) {
+      const docs = new Map(docMeters().map(d => [d.id, d]));
+      if (!docs.size) return v;
+      const next = v.map(m => {
+        const d = docs.get(m.id);
+        if (!d || !m.doc || m.serial !== d.serial || m.regStart) return m;
+        const x = { ...m };
+        if (m.install === '2024-01-01' && m.first === 0) { x.install = ''; x.first = ''; }
+        if (d.plantId === 'K-CEMENT' && !m.plantId && m.line === d.line && m.role === d.role) x.plantId = d.plantId;
+        return x;
       });
-      Storage.set(KEY, v);
-      Storage.set('genmeter_seed_mb', 1);
+      const key = 'genmeter_backup_20261213';
+      if (JSON.stringify(v) !== JSON.stringify(next)) {
+        if (!Storage.get(key) && !Storage.set(key, v)) return v;
+        if (!Storage.set(KEY, next)) return v;
+        v = next;
+      }
+      Storage.set('genmeter_aligned_20261213', 1);
     }
-    /* how data comes in: entered by hand for every meter by default (once, also for a browser with saved meters) */
-    if (!Storage.get('genmeter_data_manual')) { v.forEach(m => { m.data = 'manual'; }); Storage.set(KEY, v); Storage.set('genmeter_data_manual', 1); }
-    return v;
+    if (!Storage.get(DOC_FLAG)) {
+      if (v?.some(m => /^GD\d+$/.test(m.id))) {
+        // The list was saved but the migration flag was not.
+        Storage.set(DOC_FLAG, 1);
+        return v;
+      }
+      const doc = docMeters().map(x => Object.assign({}, x));
+      // A missing script or full browser storage must leave the original list intact.
+      if (!doc.length) return v || [];
+      if (v && v.length && !Storage.get(BACKUP) && !Storage.set(BACKUP, v)) return v;
+      const own = (v || []).filter(m => !SAMPLE_ID.test(m.id) && !/^GD\d+$/.test(m.id));
+      v = doc.concat(own);
+      if (!Storage.set(KEY, v)) return Storage.get(KEY) || [];
+      Storage.set(DOC_FLAG, 1);
+      Storage.set('genmeter_aligned_20261213', 1);
+    }
+    return v || [];
   };
+  /* the list kept before the update (empty in a browser that had none) */
+  const backup = () => Storage.get(BACKUP) || [];
   const save = v => Storage.set(KEY, v);
   const list = () => raw();
   const find = id => list().find(m => m.id === id) || null;
@@ -144,10 +163,10 @@ const GenMeter = (() => {
     const e = [];
     const s = String(x.serial || '').trim();
     if (!s) e.push(L('ត្រូវបញ្ចូលលេខសេរី', 'Serial number is required'));
-    else if (!/^[0-9]{4,20}$/.test(s)) e.push(L('លេខសេរីជាលេខ 4–20 ខ្ទង់', 'The serial is a number of 4–20 digits'));
+    else if (!/^[0-9A-Z]{4,20}$/i.test(s)) e.push(L('លេខសេរីជាលេខ ឬអក្សរឡាតាំង 4–20 ខ្ទង់', 'The serial is 4–20 digits or Latin letters'));
     else {
       const other = bySerial(s);
-      if (other && other.id !== id) e.push(L('លេខសេរីនេះមានក្នុងបញ្ជីរួចហើយ', 'This serial is already in the list'));
+      if (other && other.id !== id && !(id && find(id)?.serial === s)) e.push(L('លេខសេរីនេះមានក្នុងបញ្ជីរួចហើយ', 'This serial is already in the list'));
     }
     if (!BRANDS.includes(x.brand)) e.push(L('ត្រូវជ្រើសម៉ាក', 'Choose the brand'));
     if (!TYPES.includes(x.type)) e.push(L('ត្រូវជ្រើសប្រភេទឧបករណ៍', 'Choose the device type'));
@@ -233,5 +252,5 @@ const GenMeter = (() => {
 
   /* dropdown text for a meter: serial · brand · role · line, e.g. 01010101 · EDMI · Main · L126 */
   const label = m => m ? [m.serial, m.brand, m.role, m.line].filter(Boolean).join(' · ') : '—';
-  return { label, POINTS, TYPES, BRANDS, REGS, OMMD, list, find, bySerial, byPlant, ommdFree, pointName, point, ptKey, hasKvar, regStart, rollover, check, add, edit, remove, checkMap, assign };
+  return { label, POINTS, TYPES, BRANDS, REGS, OMMD, docMeters, backup, list, find, bySerial, byPlant, ommdFree, pointName, point, ptKey, hasKvar, regStart, rollover, check, add, edit, remove, checkMap, assign };
 })();

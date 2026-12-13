@@ -41,32 +41,36 @@ const GenForms = (() => {
     list.forEach(r => { const k = key(r); const g = out[out.length - 1]; if (g && g.key === k) g.rows.push(r); else out.push({ key: k, rows: [r] }); });
     return out;
   }
-  const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-  const daysIn = m => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
   /* the plant plans in ELMS are the 2026 plans: another year has no plan */
   const PLAN_YEAR = '2026';
   const planOf = (p, m) => (m.slice(0, 4) === PLAN_YEAR ? +p.plan || 0 : 0);
-  const monthPlan = (p, m) => { if (m.slice(0, 4) !== PLAN_YEAR) return 0; const v = GenReport.monthlyPlans(m)[p.id]; return v != null ? v : (p.plan ? Math.round(p.plan * daysIn(m) / 365) : 0); };
-  const ratio = (a, b) => (b ? a / b : null);
-  const GROSS = 0.984;   /* net dispatch ÷ gross generation, from the EDC plants in the September 2026 report */
+  const monthPlan = (p, m) => GenReport.monthlyPlans(m)[p.id] ?? null;
+  const ratio = (a, b) => (a != null && b ? a / b : null);
+  /* EDC plants, Tab 1 of the September 2026 report (columns 3–8), as printed: running hours (minutes), gross plan for the year
+     and the month, gross to date, import. ELMS has no gross, import or plant-use data for the other months: those cells stay empty. */
+  const EDC_DOC = { year: '2026', month: '2026-09', rows: {
+    P01: { gPlan: 0, gmPlan: 0, grossYtd: 389700, imp: 50050, hours: 0 },
+    P02: { gPlan: 2708333, gmPlan: 0, grossYtd: 153254.4, imp: 0, hours: 80 },          /* C3 (GM) 625,000 + C3 (CAT) 2,083,333; 1:20 running (CAT) */
+    P03: { gPlan: 10582011, gmPlan: 0, grossYtd: 206700, imp: 50000, hours: 0 },
+    P04: { gPlan: 21164021, gmPlan: 0, grossYtd: 460960, imp: 55111, hours: 0 },
+    P05: { gPlan: 712195122, gmPlan: 42793874, grossYtd: 234878272, imp: 200838, hours: 0 },
+    P06: { gPlan: 716564417, gmPlan: 43056413, grossYtd: 239920000, imp: 131108, hours: 0 } } };
 
   /* one plant's figures for Tab 1 (gross, import and plant consumption only for EDC plants) */
   function figures(p, m) {
     const months = DataService.yearMonths(m).filter(x => x <= m);
-    const disp = GenReport.value(p, m) || 0;
-    const dispYtd = sum(months.map(x => GenReport.value(p, x) || 0));
+    const disp = GenReport.value(p, m);
+    const readings = months.map(x => GenReport.value(p, x));
+    const dispYtd = readings.some(Number.isFinite) ? sum(readings) : null;
     const plan = planOf(p, m), mplan = monthPlan(p, m);
     const f = { disp, dispYtd, plan, mplan, edc: p.src === 'EDC' };
     if (f.edc) {
-      f.gPlan = Math.round(plan / GROSS); f.gmPlan = Math.round(mplan / GROSS);
-      const gross = x => { const v = GenReport.value(p, x) || 0; return v > 0 ? Math.round(v / GROSS) : 0; };
-      f.gross = gross(m); f.grossYtd = sum(months.map(gross));
-      f.imp = plan ? 40000 + hash(p.id + m) % 170000 : 0;
-      f.aux = Math.round(f.gross * 0.012);
-      f.pc = f.gross ? f.gross - disp : 0;
-      f.loss = f.gross ? f.pc - f.aux : 0;
-      const mw = +p.mw || 0;
-      f.hours = f.gross && mw ? Math.min(daysIn(m) * 24 * 60, Math.round(f.gross / (mw * 1000) * 60)) : 0;   /* minutes */
+      const d = EDC_DOC.rows[p.id] || {}, yr = m.slice(0, 4) === EDC_DOC.year, mo = m === EDC_DOC.month;
+      f.gPlan = yr ? d.gPlan || 0 : 0; f.gmPlan = mo ? d.gmPlan || 0 : 0;
+      f.gross = 0; f.grossYtd = mo ? d.grossYtd || 0 : 0; f.imp = mo ? d.imp || 0 : 0;
+      f.aux = f.pc = f.loss = null;
+      if (!mo || !EDC_DOC.rows[p.id]) f.gmPlan = f.gross = f.grossYtd = f.imp = null;
+      f.hours = mo ? d.hours ?? null : null;   /* minutes */
     }
     return f;
   }
@@ -74,15 +78,28 @@ const GenForms = (() => {
   function addUp(list) {
     const keys = ['disp', 'dispYtd', 'plan', 'mplan', 'gPlan', 'gmPlan', 'gross', 'grossYtd', 'imp', 'aux', 'pc', 'loss', 'hours'];
     const t = { edc: list.some(f => f.edc) };
-    keys.forEach(k => { t[k] = sum(list.map(f => f[k])); });
+    keys.forEach(k => { t[k] = list.some(f => Number.isFinite(f[k])) ? sum(list.map(f => f[k])) : null; });
     return t;
   }
   function tab1Cells(f) {
     const pct = (a, b) => N(ratio(a, b), 'pct');
     const dispatch = [N(f.plan), N(f.mplan), N(f.disp), N(f.dispYtd, 'dec2'), pct(f.disp, f.mplan), pct(f.dispYtd, f.plan)];
     if (!f.edc) return [C(''), ...Array(4).fill(0).map(() => C('')), C(''), ...Array(6).fill(0).map(() => C('')), ...dispatch];
-    return [C(hhmm(f.hours), { al: 'r' }), N(f.gPlan), N(f.gmPlan), N(f.gross), N(f.grossYtd, 'dec1'), N(f.imp),
+    return [C(f.hours == null ? '' : hhmm(f.hours), { al: 'r' }), N(f.gPlan), N(f.gmPlan), N(f.gross), N(f.grossYtd, 'dec1'), N(f.imp),
       N(f.aux), pct(f.aux, f.gross), N(f.loss), pct(f.loss, f.gross), N(f.pc), pct(f.pc, f.gross), ...dispatch];
+  }
+  // Both printed sheets split the C3 plans, with a shared dispatch reading.
+  const splitC3 = (p, m) => p.id === 'P02' && !p.planEdited && m.startsWith('2026-') && p.name === 'C3 (GM, CAT)';
+  const height = (list, m) => list.reduce((n, p) => n + (splitC3(p, m) ? 2 : 1), 0);
+  const shared = cells => cells.map(c => ({ ...c, rs: 2 }));
+  // Annual allocations differ between the two source sheets. Saved plans always win.
+  const tab2Plan = (p, m) => !p.planEdited && m.startsWith('2026-')
+    ? ({ P12: 652400000, P13: 1100000000 }[p.id] ?? planOf(p, m)) : planOf(p, m);
+  // The printed September subtotal differs from the rounded rows by 0.01 kWh.
+  // Use it only for the complete, unchanged source. Recompute all filtered or edited totals.
+  function paperTotal(group, m) {
+    if (m !== '2026-09' || group.key !== 'IPPs' || !GenReport.unchangedSource(group.rows, group.key, m)) return null;
+    return GenReport.TOTALS.IPPs.m[8];
   }
   function tab1(m, f = {}) {
     const mn = monthName(m), y = kh(m.slice(0, 4));
@@ -100,16 +117,23 @@ const GenForms = (() => {
     groups(plantsFor(f), r => r.src).forEach(src => {
       const srcFigs = [];
       const types = groups(src.rows, r => r.type);
-      const span = src.rows.length + 1;
+      const span = height(src.rows, m) + 1;
       types.forEach((tg, ti) => tg.rows.forEach((p, i) => {
         const f = figures(p, m); srcFigs.push(f);
         const lead = [];
         if (ti === 0 && i === 0) lead.push(C(src.key, { rs: span, al: 'c', b: true, vert: true }));
-        lead.push(C(p.name));
-        if (i === 0) lead.push(C(tg.key, { rs: tg.rows.length, al: 'c' }));
-        body.push([...lead, ...tab1Cells(f)]);
+        lead.push(C(splitC3(p, m) ? 'C3 (GM)' : p.name));
+        if (i === 0) lead.push(C(tg.key, { rs: height(tg.rows, m), al: 'c' }));
+        if (splitC3(p, m)) {
+          const gm = tab1Cells({ ...f, hours: m === EDC_DOC.month ? 0 : null, gPlan: 625000, grossYtd: 0, plan: 600000 });
+          const cat = tab1Cells({ ...f, gPlan: 2083333, plan: 2000000 });
+          body.push([...lead, ...gm.slice(0, 13), ...shared(gm.slice(13))], [C('C3 (CAT)'), ...cat.slice(0, 13)]);
+        } else body.push([...lead, ...tab1Cells(f)]);
       }));
-      const t = addUp(srcFigs); all.push(...srcFigs);
+      const t = addUp(srcFigs);
+      const printed = paperTotal(src, m);
+      if (printed != null) { t.dispYtd = Math.round((t.dispYtd + printed - t.disp) * 100) / 100; t.disp = printed; }
+      all.push(t);
       body.push({ total: true, cells: [C('Total', { cs: 2, b: true, al: src.key === 'EDC' ? 'c' : 'l' }), ...tab1Cells(t)] });
     });
     if (all.length) body.push({ total: true, cells: [C('Grand Total', { cs: 3, b: true, al: 'c' }), ...tab1Cells(addUp(all))] });
@@ -124,20 +148,25 @@ const GenForms = (() => {
     const months = DataService.yearMonths(m);
     const head = [[H('ឈ្មោះរោងចក្រ', { cs: 3 }), H('ផែនការ ' + kh(y)), ...KM_MONTHS.map(x => H(x)), H('សរុប')]];
     const cells = vals => vals.map((v, i) => months[i] > m ? C('') : N(v, 'dec2'));
-    const body = []; const grand = { plan: 0, m: Array(12).fill(0) };
+    const body = []; const grand = { plan: 0, m: Array(12).fill(null) };
     groups(plantsFor(f), r => r.src).forEach(src => {
       const types = groups(src.rows, r => r.type);
-      const tot = { plan: 0, m: Array(12).fill(0) };
+      const tot = { plan: 0, m: Array(12).fill(null) };
       types.forEach((tg, ti) => tg.rows.forEach((p, i) => {
-        const vals = months.map(x => x > m ? 0 : (GenReport.value(p, x) || 0));
-        tot.plan += planOf(p, m); vals.forEach((v, k) => { tot.m[k] += v; });
+        const vals = months.map(x => x > m ? null : GenReport.value(p, x));
+        tot.plan += tab2Plan(p, m); vals.forEach((v, k) => { if (v != null) tot.m[k] += v; });
         const lead = [];
-        if (ti === 0 && i === 0) lead.push(C(src.key, { rs: src.rows.length + 1, al: 'c', b: true, vert: true }));
-        lead.push(C(p.name));
-        if (i === 0) lead.push(C(tg.key, { rs: tg.rows.length, al: 'c' }));
-        body.push([...lead, N(planOf(p, m), 'int', { blue: true }), ...cells(vals), N(sum(vals), 'dec2', { b: true })]);
+        if (ti === 0 && i === 0) lead.push(C(src.key, { rs: height(src.rows, m) + 1, al: 'c', b: true, vert: true }));
+        lead.push(C(splitC3(p, m) ? 'C3 (GM)' : p.name));
+        if (i === 0) lead.push(C(tg.key, { rs: height(tg.rows, m), al: 'c' }));
+        const dispatch = [...cells(vals), N(vals.some(Number.isFinite) ? sum(vals) : null, 'dec2', { b: true })];
+        if (splitC3(p, m)) {
+          body.push([...lead, N(600000, 'int', { blue: true }), ...shared(dispatch)], [C('C3 (CAT)'), N(2000000, 'int', { blue: true })]);
+        } else body.push([...lead, N(tab2Plan(p, m), 'int', { blue: true }), ...dispatch]);
       }));
-      grand.plan += tot.plan; tot.m.forEach((v, k) => { grand.m[k] += v; });
+      const printed = paperTotal(src, m);
+      if (printed != null) tot.m[8] = printed;
+      grand.plan += tot.plan; tot.m.forEach((v, k) => { if (v != null) grand.m[k] += v; });
       body.push({ total: true, cells: [C('Total', { cs: 2, b: true, al: 'c' }), N(tot.plan, 'int', { blue: true, b: true }), ...cells(tot.m).map(c => Object.assign(c, { b: true })), N(sum(tot.m), 'dec2', { b: true })] });
     });
     if (body.length) body.push({ total: true, cells: [C('Grand Total', { cs: 3, b: true, al: 'c' }), N(grand.plan, 'int', { blue: true, b: true }), ...cells(grand.m).map(c => Object.assign(c, { b: true })), N(sum(grand.m), 'dec2', { b: true })] });
@@ -162,6 +191,12 @@ const GenForms = (() => {
       { fuel: 'HFO cst 380', plants: [['C7', [['WAR', [7100405, 15666613, 8332820, 11061827, 8667403, 203029]], ['MAN', [7095002, 14459757, 9403003, 11685282, 8581452, 221371]]]]] },
     ],
   };
+  function fuelUsage(m) {
+    return FUEL.out.flatMap(g => g.plants.flatMap(([plant, units]) => units.map(([unit, values]) => {
+      const series = DataService.yearMonths(m).map((month, i) => month <= m && month.startsWith('2026-') && month <= '2026-09' ? values[i] ?? 0 : null);
+      return [plant + ' (' + unit + ')', g.fuel, ...series, series.some(Number.isFinite) ? sum(series) : null];
+    })));
+  }
   function tab7(m, f = {}) {
     const y = m.slice(0, 4);
     /* the fuel sheet is the EDC fuel plants: other sources or types leave it empty */
@@ -173,7 +208,7 @@ const GenForms = (() => {
     }).filter(([, u]) => u.length) })).filter(g => g.plants.length);
     const months = DataService.yearMonths(m);
     const full = v => months.map((x, i) => (y === '2026' && x <= m ? (v[i] || 0) : 0));
-    const cells = (v, b) => [...months.map((x, i) => x > m ? C('') : N(v[i], 'int', { b })), N(sum(v), 'int', { b: true })];
+    const cells = (v, b) => [...months.map((x, i) => x > m || x > '2026-09' || y !== '2026' ? C('') : N(v[i], 'int', { b })), N(sum(v), 'int', { b: true })];
     const add = list => months.map((_, i) => sum(list.map(v => v[i])));
     const head = [[H('ខែ', { cs: 4 }), ...KM_MONTHS.map(x => H(x)), H('សរុប')]];
     const body = [];
@@ -216,109 +251,22 @@ const GenForms = (() => {
 
   /* ═══ Plant meter data ═══ */
   const BRANDS = [['LG', 'Landis & Gyr'], ['EDMI', 'EDMI'], ['MIT', 'MITSUBISHI'], ['CEWE', 'CEWE']];
-  /* plants of the meter document, in its order: type, plant, meters per brand [L+G, EDMI, Mitsubishi, CEWE] */
-  const PLANTS = [
-    ['Fuel', 'C2', [4]], ['Fuel', 'C3', [0, 0, 4]], ['Fuel', 'C6', [2]], ['Fuel', 'C5', [0, 2, 2]], ['Fuel', 'C7', [4, 6]], ['Fuel', 'KEP', [6]],
-    ['Fuel', 'CEP', [4]], ['Fuel', 'GTS', [0, 4]], ['Fuel', 'SNTA', [4]],
-    ['Hydro', 'K1', [6]], ['Hydro', 'K3', [2]], ['Hydro', 'Kamchay', [8]], ['Hydro', 'Atay', [6]], ['Hydro', 'LSRC', [8]], ['Hydro', 'Tatay', [6]],
-    ['Hydro', 'HPLSS2', [8, 0, 0, 2]], ['Hydro', 'SEKSORK', [2]], ['Hydro', 'KPSP', [0, 2]],
-    ['Coal', 'CEL', [4]], ['Coal', 'CEL-II', [2]], ['Coal', 'CIIDG', [8]], ['Coal', 'HSPGC', [6]], ['Coal', 'ODMPI', [4]],
-    ['Biomass', 'IED', [2]], ['Biomass', 'KYSR', [2]], ['Biomass', 'PPS', [2]],
-    ['Solar', 'SNTF', [2]], ['Solar', 'SNTD', [0, 6]], ['Solar', 'SNO-Ph1', [0, 12]], ['Solar', 'SNO-Ph2', [0, 6]], ['Solar', 'SNTS-KCHN', [10]],
-    ['Solar', 'SNTJ', [20]], ['Solar', 'SNTR', [16]], ['Solar', 'Enegreen', [0, 10]], ['Solar', 'SNTZ', [0, 2]], ['Solar', 'SNTI', [6, 2]],
-    ['Solar', 'SNTS-PST', [10]], ['Solar', 'SNTB', [0, 10]], ['Solar', 'SNTV', [0, 8]], ['Solar', 'Minebea', [0, 2]], ['Solar', 'Banyan', [0, 22]],
-    ['Solar', 'DMF', [0, 4]], ['Solar', 'Risen', [16]], ['Solar', 'Ray', [0, 10]], ['Solar', 'GSV', [0, 6]], ['Solar', 'Prime Road', [8]],
-    ['Solar', 'K Cement', [12]], ['Solar', 'Tai Seng', [2]],
-  ];
-  /* meter details from the document (page 3 onwards): section title, then items [description, [role, meter ID, brand, model, protocol, address, remarks, plant]] */
-  const DLMS_K = 'Interface: RS485\nBaudrate: 9600 Meter\nAddress: I Client Address: 16\nAuthentication : None';
-  const pair = (desc, main, backup) => [desc, main, backup].filter(Boolean);
-  const DETAIL = [
-    { title: 'រោងចក្រអគ្គិសនីទី២ (C2_Phnom Penh)', plants: ['C2'], items: [
-      pair('Incoming/ Outgoing\n(Kwh)', ['Main', 'S/N: 66815952', 'Landis & Gyr', 'ZMT102.2cr 13-1/2', 'N/A', 'N/A', ''], ['Backup', 'S/N: 66815953', 'Landis & Gyr', 'ZMT102.2cr 13-1/2', 'N/A', 'N/A', '']),
-      pair('Incoming/ Outgoing\n(Kvarh)', ['Main', 'S/N: 66815954', 'Landis & Gyr', 'ZMT105R1.2cr 13-1/2', 'N/A', 'N/A', ''], ['Backup', 'S/N: 66815955', 'Landis & Gyr', 'ZMT105R1.2cr 13-1/2', 'N/A', 'N/A', ''])] },
-    { title: 'រោងចក្រអគ្គិសនីទី៣ (C3_Phnom Penh)', plants: ['C3'], items: [
-      pair('F6-3', ['Main', 'S/N: 072971', 'MITSUBISHI', 'Type Approval', 'M2BH-VR', '72971', '3PHSE4WIRE Meter'], ['Backup', 'S/N: 072973', 'MITSUBISHI', 'Type Approval', 'M2BH-VR', '72973', '3PHSE4WIRE Meter']),
-      pair('F6-4', ['Main', 'S/N: 072965', 'MITSUBISHI', 'Type Approval', 'M2BH-VR', '72965', '3PHSE4WIRE Meter'], ['Backup', 'S/N: 072969', 'MITSUBISHI', 'Type Approval', 'M2BH-VR', '72969', '3PHSE4WIRE Meter'])] },
-    { title: 'រោងចក្រអគ្គិសនីទី៥-៦ (C5-6_Phnom Penh)', plants: ['C6', 'C5'], items: [
-      pair('C6 F3', ['Main', 'No: 99811149', 'Landis+Gyr', 'Landis + Gyr650', 'DLMS', 'ZMD410CR44.0007.00S3', '3PHSE4WIRE Meter', 'C6'], ['Backup', 'No: 99811148', 'Landis+Gyr', 'Landis + Gyr650', 'DLMS', 'ZMD410CR44.0007.00S3', '3PHSE4WIRE Meter', 'C6']),
-      pair('C6 F5', ['Main', 'S/N: 216450278', 'EDMI', 'ATLAS MK10E', 'EDMI', 'S/N: 216450278', '3PHSE4WIRE Meter', 'C5'], ['Backup', 'S/N: 216450279', 'EDMI', 'ATLAS MK10E', 'EDMI', 'S/N: 216450279', '3PHSE4WIRE Meter', 'C5']),
-      pair('C5 F7', ['Main', 'No: 022740', 'MITSUBISHI', 'Type Approval No:794', 'M2BH-VR', 'No:022740', '', 'C5'], ['Backup', 'No: 022741', 'MITSUBISHI', 'Type Approval No:794', 'M2BH-VR', 'No:022741', '', 'C5'])] },
-    { title: 'រោងចក្រអគ្គិសនីទី៧ (C7_Kandal)', plants: ['C7'], items: [
-      pair('Incoming F1', ['Main', 'S/N: 53675519', 'Landis+Gyr', 'E650', 'DLMS', 'N/A', 'MAN Plant']),
-      pair('Incoming F2', ['Main', 'S/N: 44516504', 'Landis+Gyr', 'E650', 'DLMS', 'N/A', 'MAN Plant']),
-      pair('Incoming F3', ['Main', 'S/N: 53675520', 'Landis+Gyr', 'E650', 'DLMS', 'N/A', 'MAN Plant']),
-      pair('Incoming F4', ['Main', 'S/N: 219216697', 'EDMI', 'Mk6E GENIUS', 'EDMI', 'N/A', 'Wartsila Plant'], ['Backup', 'S/N: 219216662', 'EDMI', 'Mk6E GENIUS', 'EDMI', 'N/A', 'Wartsila Plant']),
-      pair('Incoming F5', ['Main', 'S/N: 219216690', 'EDMI', 'Mk6E GENIUS', 'EDMI', 'N/A', 'Wartsila Plant'], ['Backup', 'S/N: 219216633', 'EDMI', 'Mk6E GENIUS', 'EDMI', 'N/A', 'Wartsila Plant']),
-      pair('Incoming F6', ['Main', 'S/N: 219215695', 'EDMI', 'Mk6E GENIUS', 'EDMI', 'N/A', 'Wartsila Plant'], ['Backup', 'S/N: 219216691', 'EDMI', 'Mk6E GENIUS', 'EDMI', 'N/A', 'Wartsila Plant']),
-      pair('Incoming F7', ['Main', 'S/N: 51402899', 'Landis+Gyr', 'E650', 'DLMS', 'N/A', 'MAN Plant'])] },
-    { title: 'រោងចក្រអគ្គិសនី Khmer Electrical Power Co., Ltd (KEP_Phnom Penh)', plants: ['KEP'], items: [
-      ['Incoming F1', ['Main', 'S/N: 59301626', '(C.90.2) 02626'], ['Backup', 'S/N: 59301625', '(C.90.2) 02625']],
-      ['Incoming F2', ['Main', 'S/N: 59301628', '(C.90.2) 02628'], ['Backup', 'S/N: 59301648', '(C.90.2) 02648']],
-      ['Incoming F3', ['Main', 'S/N: 59301640', '(C.90.2) 02640'], ['Backup', 'S/N: 59301650', '(C.90.2) 02650']],
-    ].map(([d, ...ms]) => [d, ...ms.map(([r, id, a]) => [r, id, 'Landis+Gyr', 'E650 ZMD402CT44.0457', 'DLMS', a, ''])]) },
-    { title: 'រោងចក្រអគ្គិសនី (Cambodia) Electricity Private Co., Ltd (CEP_Phnom Penh)', plants: ['CEP'], items: [
-      ['Line 1', ['Main', 'S/N: 59301645', '2645'], ['Backup', 'S/N: 59301646', '2646']],
-      ['Line 2', ['Main', 'S/N: 59301647', '2647'], ['Backup', 'S/N: 59301549', '2649']],
-    ].map(([d, ...ms]) => [d, ...ms.map(([r, id, a]) => [r, id, 'Landis+Gyr', 'E650', 'DL/T645-07 DLMS (RS485)', a, ''])]) },
-    { title: 'រោងចក្រអគ្គិសនី GTS Power LTD (GTS_Kampong Cham)', plants: ['GTS'], items: [
-      ['Incoming F2', ['Main', 'S/N: 251308431', '131'], ['Backup', 'S/N: 251308439', '139']],
-      ['Incoming F4', ['Main', 'S/N: 251308440', '140'], ['Backup', 'S/N: 251308441', '141']],
-    ].map(([d, ...ms]) => [d, ...ms.map(([r, id, a]) => [r, id, 'EDMI Mk6E GENIUS', '2000-06XX Mk6', 'DLMS (General Protocol)', a, ''])]) },
-    { title: 'រោងចក្រអគ្គិសនី Schneitec Alternative Co., Ltd (SNTA_Preah Sihaknouk)', plants: ['SNTA'], items: [
-      ['Incoming BAC 908', ['Main', 'S/N: 54778032'], ['Backup', 'S/N: 54778033']],
-      ['Outgoing BAC 901', ['Main', 'S/N: 51401458'], ['Backup', 'S/N: 51401459']],
-    ].map(([d, ...ms]) => [d, ...ms.map(([r, id]) => [r, id, 'Landis+Gyr', 'Dialog, E650', 'DLMS', 'RS232', ''])]) },
-    { title: 'រោងចក្រវារីអគ្គិសនីគីរីរម្យ១ (K1_Preah Sihaknouk)', plants: ['K1'], items: [
-      ['CB15', ['Main', 'S/N: 51401464'], ['Backup', 'S/N: 51401465']],
-      ['CB14', ['Main', 'S/N. 51401460'], ['Backup', 'S/N. 51401461']],
-      ['F21', ['Main', 'S/N. 50768352'], ['Backup', 'S/N. 50768350']],
-    ].map(([d, ...ms]) => [d, ...ms.map(([r, id]) => [r, id, 'Landis+Gyr', 'E650', 'DLMS', DLMS_K, ''])]) },
-    { title: 'រោងចក្រវារីអគ្គិសនីគីរីរម្យ៣ (K3_Koh Kong)', plants: ['K3'], items: [
-      ['CB13', ['Main', 'S/N: 50337224', 'Landis+Gyr', 'E650', 'DLMS', DLMS_K, ''], ['Backup', 'S/N: 50310463', 'Landis+Gyr', 'E650', 'DLMS', DLMS_K, '']]] },
-    { title: 'រោងចក្រវារីអគ្គិសនីកំចាយ (Kamchay_Kampot)', plants: ['Kamchay'], items: [
-      ['Incoming F2', ['Main', 'S/N: 97815883', '6883'], ['Backup', 'S/N: 50438811', '9811']],
-      ['Incoming F6', ['Main', 'S/N: 50818676', '9676'], ['Backup', 'S/N: 50818677', '9677']],
-    ].map(([d, ...ms]) => [d, ...ms.map(([r, id, a]) => [r, id, 'Landis+Gyr', 'E650', 'IEC62056-21 or DLMS', a, 'GS Kampot'])]) },
-  ];
+  const { PLANTS, DETAIL } = GenMeterDoc;
   const brandKey = b => /landis/i.test(b) ? 'LG' : /edmi/i.test(b) ? 'EDMI' : /mit|misu/i.test(b) ? 'MIT' : /cewe/i.test(b) ? 'CEWE' : 'LG';
-  const MODEL = { LG: ['Landis+Gyr', 'E650'], EDMI: ['EDMI', 'Mk6E GENIUS'], MIT: ['MITSUBISHI', 'Type Approval'], CEWE: ['CEWE', 'Prometer 100'] };
-  const KIND = { Fuel: 'រោងចក្រអគ្គិសនី', Hydro: 'រោងចក្រវារីអគ្គិសនី', Coal: 'រោងចក្រអគ្គិសនីធ្យូងថ្ម', Biomass: 'រោងចក្រអគ្គិសនីជីវម៉ាស', Solar: 'រោងចក្រអគ្គិសនីពន្លឺព្រះអាទិត្យ' };
 
-  /* every meter of the document: the listed details, then the rest of each plant's count (sample rows, same brands) */
+  /* every meter of the document (sections 1–47), as printed */
   let _register = null;
   function register() {
     if (_register) return _register;
-    const sections = DETAIL.map(s => ({ title: s.title, plants: s.plants, sample: false,
+    _register = DETAIL.map(s => ({ title: s.title, plants: s.plants,
       items: s.items.map(([desc, ...meters]) => ({ desc, meters: meters.map(([role, id, brand, model, proto, addr, remark, plant]) => ({ role, id, brand, model, proto, addr, remark, plant: plant || s.plants[0], bk: brandKey(brand) })) })) }));
-    PLANTS.forEach(([type, code, counts]) => {
-      const have = { LG: 0, EDMI: 0, MIT: 0, CEWE: 0 };
-      sections.forEach(s => s.items.forEach(it => it.meters.forEach(x => { if (x.plant === code) have[x.bk]++; })));
-      const missing = BRANDS.flatMap(([bk], i) => Array(Math.max(0, (counts[i] || 0) - have[bk])).fill(bk));
-      if (!missing.length) return;
-      let sec = sections.find(s => s.plants.includes(code));
-      if (!sec) { sec = { title: `${KIND[type]} ${code}`, plants: [code], sample: true, items: [] }; sections.push(sec); }
-      else sec.partial = true;
-      let line = sec.items.length;
-      BRANDS.forEach(([bk]) => {
-        let n = missing.filter(x => x === bk).length;
-        while (n > 0) {
-          line++;
-          const base = 30000000 + hash(code + line) % 69000000;
-          const roles = n >= 2 ? ['Main', 'Backup'] : ['Main'];
-          n -= roles.length;
-          sec.items.push({ desc: 'Line ' + line, meters: roles.map((role, j) => ({ role, id: 'S/N: ' + (base + j), brand: MODEL[bk][0], model: MODEL[bk][1], proto: 'DLMS', addr: 'N/A', remark: '', plant: code, bk })) });
-        }
-      });
-    });
-    _register = sections;
-    return sections;
+    return _register;
   }
 
   const typeOf = code => (PLANTS.find(p => p[1] === code) || [])[0] || '';
   function meterSummary(f = {}) {
-    const sections = register();
-    const count = (code, bk) => sum(sections.flatMap(s => s.items.flatMap(it => it.meters.filter(x => x.plant === code && x.bk === bk).map(() => 1))));
+    // SNTJ is listed as Landis & Gyr in the summary and EDMI in the register.
+    const count = (code, bk) => PLANTS.find(p => p[1] === code)?.[2][BRANDS.findIndex(b => b[0] === bk)] || 0;
     const head = [[H('ល.រ', { rs: 2 }), H('រោងចក្រ', { cs: 2, rs: 2 }), H('ប្រភេទនាឡិកាស្ទង់', { cs: 4 }), H('ចំនួននាឡិកាស្ទង់', { rs: 2 }), H('សម្គាល់', { rs: 2 })],
       BRANDS.map(([, label]) => H(label, { b: false }))];
     const body = []; const totals = [0, 0, 0, 0];
@@ -346,7 +294,7 @@ const GenForms = (() => {
         .filter(it => it.meters.length && (all || hit(f.q, it.desc) || it.meters.some(x => hit(f.q, ...meterText(x)))));
       return items.length ? { s, si, items } : null;
     }).filter(Boolean).map(({ s, si, items }) => ({
-      caption: `${si + 1}. ${s.title}`, sample: s.sample, partial: s.partial,
+      caption: `${si + 1}. ${s.title}`,
       head: head(),
       body: items.flatMap((it, ii) => it.meters.map((x, k) => [
         ...(k === 0 ? [C(ii + 1, { rs: it.meters.length, al: 'c' }), C(it.desc, { rs: it.meters.length })] : []),
@@ -590,5 +538,5 @@ ${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<merg
   }
 
   const empty = sheet => sheet.blocks.every(b => !b.body.length);
-  return { BRANDS, TYPES: [...new Set(PLANTS.map(p => p[0]))], empty, tab1, tab2, tab7, meterSummary, meterRegister, register, html, csv, grid, text, workbook, csvFile, pdf, monthName };
+  return { figures, fuelUsage, tab2Plan, BRANDS, TYPES: [...new Set(PLANTS.map(p => p[0]))], empty, tab1, tab2, tab7, meterSummary, meterRegister, register, html, csv, grid, text, workbook, csvFile, pdf, monthName };
 })();

@@ -171,7 +171,7 @@ const GenGrid = (() => {
     const types = Object.keys(TYPE);
     return `<div class="card gg-card mb-md db-reveal">
       <div class="card-header"><div><div class="card-title">${UI.icon('zap')} ${L('លំហូរថាមពល · រោងចក្រ → អនុស្ថានីយ៍', 'Energy flow · plants → substations')}</div>
-        <div class="card-subtitle">${L('ផ្អែកលើប្លង់បណ្តាញជាតិ (SLD) · តែផ្នែកនាយកដ្ឋានផលិតកម្ម · ថាមពលបញ្ចេញ', 'From the national grid SLD · Generation Department part only · net dispatch')} ${UI.monthLabel(m)}</div></div>
+        <div class="card-subtitle">${L('នាយកដ្ឋានផលិតកម្ម · ថាមពលបញ្ចេញ', 'Generation Department · net dispatch')} ${UI.monthLabel(m)}</div></div>
         <div class="gg-tools">
           <button type="button" class="gg-btn" data-gg-zoom="in" title="${L('ពង្រីក', 'Zoom in')}">+</button>
           <button type="button" class="gg-btn" data-gg-zoom="out" title="${L('បង្រួម', 'Zoom out')}">−</button>
@@ -201,7 +201,7 @@ const GenGrid = (() => {
     const fit = () => { const r = stage.getBoundingClientRect(); s = Math.min(r.width / W, r.height / H) * 0.98; tx = (r.width - W * s) / 2; ty = (r.height - H * s) / 2; apply(); };
     const zoomAt = (k, cx, cy) => { const ns = Math.max(0.25, Math.min(4, s * k)); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; apply(); };
     /* open fitted to the width, from the top: readable at once; «ទាំងមូល» shows everything */
-    const fitWidth = () => { const r = stage.getBoundingClientRect(); s = Math.min(1.1, r.width / W); tx = (r.width - W * s) / 2; ty = 6; apply(); };
+    const fitWidth = () => { const r = stage.getBoundingClientRect(); s = Math.min(1.1, r.width / W * 0.92); tx = (r.width - W * s) / 2; ty = 14; apply(); };
     fitWidth();
     const onWheel = e => { e.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); };
     stage.addEventListener('wheel', onWheel, { passive: false });
@@ -280,7 +280,12 @@ const GenGrid = (() => {
     const hours = new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate() * 24;
     const cf = pl.mw && pl.mwh > 0 ? pl.mwh / (pl.mw * hours) * 100 : null;
     const meters = rowsR.flatMap(r => GenMeter.byPlant ? GenMeter.byPlant(r.id) : []);
-    const mt = meters.length ? meters.map(x => `${x.role || '—'} · ${x.serial} (${x.brand || ''})`).join(' / ') : L('មិនទាន់ភ្ជាប់នាឡិកាស្ទង់ក្នុង ELMS', 'No meter mapped in ELMS yet');
+    const mt = meters.length ? L(meters.length + ' គ្រឿង · Main ' + meters.filter(x => x.role === 'Main').length + ' · Backup ' + meters.filter(x => x.role === 'Backup').length,
+      meters.length + ' meters · Main ' + meters.filter(x => x.role === 'Main').length + ' · Backup ' + meters.filter(x => x.role === 'Backup').length) : L('មិនទាន់ភ្ជាប់នាឡិកាស្ទង់ក្នុង ELMS', 'No meter mapped in ELMS yet');
+    const meterTable = meters.length ? `<table class="data-table"><thead><tr><th>${L('ខ្សែ', 'Line')}</th><th>${L('តួនាទី', 'Role')}</th><th>${L('លេខសេរី', 'Serial')}</th><th>${L('ម៉ាក · ម៉ូដែល', 'Brand · model')}</th></tr></thead><tbody>${
+      meters.map(x => `<tr><td>${esc(x.line || '—')}</td><td>${esc(x.role || '—')}</td><td class="num">${esc(x.serial)}</td><td>${esc([x.brand, x.model].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table>` : '';
+    /* energy-out formula of the plant (System Configuration › Formulas), e.g. LS.II from the Minutes of Meeting EDC–HPLSS2 */
+    const fx = typeof GenFormula !== 'undefined' ? rowsR.map(r => GenFormula.current(r.id)).find(Boolean) : null;
     const line = pl.line;
     UI.detailModal({
       id: esc(pl.name) + ' → ' + esc(b.s.name),
@@ -300,7 +305,9 @@ const GenGrid = (() => {
         [L('សមត្ថភាពខ្សែ', 'Line rating'), line ? line.rating : '—'],
         [L('ទំហំរោងចក្រ', 'Plant size'), pl.mw ? UI.num(pl.mw, pl.mw % 1 ? 1 : 0) + ' MW' + (pl.units ? ' · ' + pl.units : '') : (pl.units || '—')],
         [L('នាឡិកាស្ទង់ (Main / Backup)', 'Meters (Main / Backup)'), mt],
+        ...(fx ? [[L('រូបមន្តថាមពលចេញ', 'Energy-out formula'), esc(L('ថាមពលចេញ', 'Energy out') + ' = ' + GenFormula.expr(fx.terms)) + (fx.ref && fx.ref !== '—' ? ' · ' + esc(fx.ref) : '')]] : []),
       ],
+      sections: meterTable ? [{ title: L('នាឡិកាស្ទង់តាមឯកសារនាយកដ្ឋានផលិតកម្ម', 'Meters from the Generation Department document'), html: meterTable }] : [],
     });
   }
   function stationDetail(b, m) {

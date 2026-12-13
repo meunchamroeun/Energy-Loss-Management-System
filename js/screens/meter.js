@@ -425,7 +425,7 @@ const MeterScreen = (() => {
     function live() {
       const v = parseFloat($('mf-val').value.replace(/,/g, '')), k = parseFloat($('mf-mult').value) || r.mult;
       const mate = all.find(x => x.pair === r.pair && x.key !== r.key);
-      const e = isNaN(v) ? null : (v - r.prev) * k;
+      const e = isNaN(v) || r.prev == null ? null : (v - r.prev) * k;
       const t = SetupData.thresholds().find(x => x.key === r.dept + '_mb') || {};
       let mb = '';
       if (!mate) mb = `<div class="muted-sm">${i18n.t('mn_no_backup')}</div>`;
@@ -436,7 +436,7 @@ const MeterScreen = (() => {
         mb = `<div class="muted-sm${over ? ' mf-over' : ''}">${UI.esc(mate.point)}: <strong>${UI.num(mate.kwh)} ${r.unit || 'kWh'}</strong>${diff === null ? '' : ` · ${L('ខុសគ្នា', 'difference')} <strong>${UI.num(diff, 2)}%</strong> · ${L('កម្រិត', 'limit')} ${t.pct}%${over ? ' ⚠' : ' ✓'}`}</div>`;
       }
       $('mf-live').innerHTML = `<div class="mn-live-row"><span>${i18n.t('mn_energy_f')}</span><strong>${e === null ? '—' : UI.num(e) + ' ' + (r.unit || 'kWh')}</strong></div>
-        <div class="muted-sm">${isNaN(v) ? '' : `(${rd(r, v)} − ${rd(r, r.prev)}) × ${UI.num(k)}`}</div>${mb}`;
+        <div class="muted-sm">${e === null ? '' : `(${rd(r, v)} − ${rd(r, r.prev)}) × ${UI.num(k)}`}</div>${mb}`;
     }
     const step = d => { const q = seq(), i = q.findIndex(x => x.key === r.key) + d; if (q[i]) setMeter(q[i].key, d); };
     function nextWaiting() {

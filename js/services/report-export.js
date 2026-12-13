@@ -25,17 +25,17 @@ const LossReportExport = (() => {
     const monthHeaders = months.map(month => c(UI.monthLabel(month, true), 13));
     const dispatch = plants.map(p => {
       const figures = months.map(month => month <= m ? GenReport.value(p, month) : null);
-      return [p.src, p.name, p.plan, ...figures, sum(figures)];
+      return [p.src, p.name, GenForms.tab2Plan(p, m), ...figures, sum(figures)];
     });
     const monthly = plants.map(p => {
-      const ytd = sum(months.filter(month => month <= m).map(month => GenReport.value(p, month)));
-      return [p.src, p.name, p.type, p.mw, null, null, null, null, null, p.plan, GenReport.value(p, m), ytd,
-        p.plan && ytd != null ? ytd / p.plan * 100 : null];
+      const f = GenForms.figures(p, m);
+      return [p.src, p.name, p.type, p.mw, f.hours == null ? null : Math.floor(f.hours / 60) + ':' + String(f.hours % 60).padStart(2, '0'),
+        f.gross, f.imp, f.aux, f.loss, f.plan, f.disp, f.dispYtd, f.plan && f.dispYtd != null ? f.dispYtd / f.plan * 100 : null];
     });
     const [annualPlan, monthDispatch, yearDispatch] = [9, 10, 11].map(i => sum(monthly.map(row => row[i])));
     const outgoing = DataService.genEnergy(m).map(r => {
       const check = GenerationScreen.gsCheck(r, m);
-      const name = r.agg === 'imports' ? L('នាំចូល', 'Imports') : r.agg ? L('រោងចក្រផ្សេងទៀត', 'Other plants') + ' (' + r.kv + ')' : r.code;
+      const name = r.name;
       return [name, r.kv, r.phys, r.test, r.preCod, r.billable, check?.recv, check?.diff, check?.pct, status(r.status)];
     });
     const formulas = plants.flatMap(p => {
@@ -61,10 +61,9 @@ const LossReportExport = (() => {
       { name: 'Fuel consumption', title: L('បរិមាណប្រេងប្រើប្រាស់ប្រចាំខែ', 'Monthly fuel consumption'),
         groups: [group(L('ព័ត៌មានរោងចក្រ', 'Plant information'), 2), group(L('បរិមាណប្រេង (លីត្រ)', 'Fuel consumption (litres)'), 13)],
         columns: [plant(), c(L('ប្រភេទប្រេង', 'Fuel type')), ...monthHeaders, c(totalLabel())],
-        rows: plants.filter(p => /fuel|diesel|hfo|lfo/i.test(p.type)).map(p => [p.name, ...Array(14).fill(null)]),
-        note: L('ELMS មិនមានទិន្នន័យបរិមាណប្រេង។ ទម្រង់នេះទុកសម្រាប់បំពេញ។', 'ELMS has no fuel quantities. These fields are left blank for entry.') },
+        rows: GenForms.fuelUsage(m) },
       { name: 'Energy handover', title: L('ថាមពលប្រគល់ពីនាយកដ្ឋានផលិតកម្ម', 'Generation energy handover'),
-        columns: [plant(), c(t('voltage')), kwh('out_physical'), kwh('test_energy'), kwh('pre_cod'), kwh('out_billable'), kwh('gs_b'), c(L('គម្លាត (kWh)', 'Difference (kWh)')), c('Loss %'), c(t('status'))],
+        columns: [plant(), c(t('voltage')), c(L('ថាមពលបញ្ចេញសុទ្ធ (kWh)', 'Net dispatch (kWh)')), kwh('test_energy'), kwh('pre_cod'), kwh('out_billable'), kwh('gs_b'), c(L('គម្លាត (kWh)', 'Difference (kWh)')), c('Loss %'), c(t('status'))],
         rows: outgoing, total: [totalLabel(), null, ...[2, 3, 4, 5].map(i => sum(outgoing.map(r => r[i])))] },
       { name: 'Plant formulas', title: L('រូបមន្តគណនាថាមពលតាមរោងចក្រ', 'Generation calculation methods'),
         columns: [plant(), c(t('formula'), 32), c(L('កន្សោម', 'Expression'), 72), c(t('valid_from'))], rows: formulas },

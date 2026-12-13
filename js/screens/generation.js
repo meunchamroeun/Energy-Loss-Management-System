@@ -181,7 +181,7 @@ const GenerationScreen = (() => {
       html: kpis +
         UI.card({ title: i18n.t('src_list') + ` <span class="badge badge-neutral">${rr.length}</span>`, sub: 'kWh',
           body: UI.table([
-            { label: L('ប្រភព', 'Source') }, { label: L('ប្រភេទ', 'Type') }, { label: L('លេខកូដរោងចក្រ', 'Plant code') }, { label: L('រោងចក្រ', 'Plant') }, { label: L('នាឡិកាស្ទង់', 'Meters') }, { label: L('ផែនការ ២០២៦', 'Plan 2026'), align: 'r' },
+            { label: L('ប្រភព', 'Source') }, { label: L('ប្រភេទ', 'Type') }, { label: L('លេខកូដរោងចក្រ', 'Plant code') }, { label: L('រោងចក្រ', 'Plant') }, { label: L('នាឡិកាស្ទង់', 'Meters') }, { label: annualPlanLabel(), align: 'r' },
             { label: UI.monthLabel(m), align: 'r' }, { label: L('សរុបពីដើមឆ្នាំ', 'Year to date'), align: 'r' }, { label: L('អត្រា (%)', 'Rate (%)'), align: 'r' },
             { label: i18n.t('st_now') }, { label: '' },
           ], plantRows, { foot: [i18n.t('total'), '', '', rr.length + ' ' + L('រោងចក្រ', 'plants'), GenMeter.list().filter(x => x.plantId).length + ' ' + L('ក្នុង ELMS', 'in ELMS'), UI.kwh(gp), UI.kwh(gm), UI.kwh(gy), gp ? UI.num(gy / gp * 100, 2) + '%' : '', '', ''] }) +
@@ -303,7 +303,7 @@ const GenerationScreen = (() => {
     const all = GenMeter.list();
     const T = DataService.GEN_TOTALS, inv = DataService.GEN_INVENTORY;
     const mapped = all.filter(m => m.plantId).length, manual = all.filter(m => m.data === 'manual').length;
-    const plants = GenReport.rows().filter(p => all.some(m => m.plantId === p.id));
+    const plants = GenReport.meterPlants().filter(p => all.some(m => m.plantId === p.id));
     const kpis = `<div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
       ${UI.kpi({ icon: 'gauge', label: L('នាឡិកាស្ទង់ក្នុង ELMS', 'Meters in ELMS'), value: all.length, sub: L('ចុចដើម្បីមើលទាំងអស់', 'click to see all'), filter: '' })}
       ${UI.kpi({ icon: 'network', label: L('ភ្ជាប់នឹងរោងចក្រ', 'Mapped to a plant'), value: mapped + ' / ' + all.length, filter: 'unmapped', sub: all.length - mapped ? L('មិនទាន់ភ្ជាប់ ', 'not mapped ') + (all.length - mapped) : L('ភ្ជាប់ទាំងអស់', 'all mapped'), tone: all.length - mapped ? 'warn' : 'ok', ring: all.length ? mapped / all.length * 100 : 0 })}
@@ -679,10 +679,10 @@ const GenerationScreen = (() => {
     const f = typeof ModuleTop !== 'undefined' ? ModuleTop.getFilter('gen', 'type') : 'all';
     return GenReport.rows().filter(r => f === 'all' || (map[f] || []).includes(r.type));
   }
-  /* status periods by plant name: entered in ELMS; ODMPI COD date from the Planning Dept */
+  /* status periods by plant name: entered in ELMS */
   function _periods(name) {
     /* COD entered in the plant form starts status “commercial” */
-    const pl = GenReport.rows().find(p => p.name === name), cod = (pl && pl.cod) || (name === 'ODMPI' ? '2026-12-01' : '');
+    const pl = GenReport.rows().find(p => p.name === name), cod = (pl && pl.cod) || '';
     const base = cod ? [{ st: 'st_commercial', from: cod, planned: true }] : [];
     return base.concat((Storage.get('gen_status_extra') || {})[name] || []).sort((a, b) => a.from.localeCompare(b.from));
   }
@@ -1118,19 +1118,12 @@ const GenerationScreen = (() => {
     return n ? `<strong title="${UI.esc(code)}">${UI.esc(n)}</strong>` : `<strong>${UI.esc(code)}</strong>`;
   }
   /* plants created in ELMS (plant form): shown on the monthly pages until their first reading */
-  function _newPlants() { return GenReport.rows().filter(r => String(r.id).charAt(0) === 'N'); }
-  function _newPlantState(r) {
-    if (!GenMeter.byPlant(r.id).some(x => x.role === 'Main')) return `<span class="badge badge-warning">${L('គ្មាននាឡិកាស្ទង់ Main', 'No Main meter')}</span>`;
-    if (!GenFormula.versions(r.id).length) return `<a class="link" data-go="/setup/formulas">${L('មិនទាន់មានរូបមន្ត', 'No formula yet')}</a>`;
-    return `<span class="badge badge-neutral">${L('រង់ចាំអំណាន', 'Waiting for reading')}</span>`;
-  }
-
   /* ── Compare Main and Backup (view only) ── */
   function _swapModal(pid0, includePractice = false) {
     const mo = DataService.getMonth();
     const period = DataService.mainBackupPeriod(mo, includePractice);
     const pts = pid => { const ms0 = GenMeter.byPlant(pid).filter(m => m.point); return [...new Set(ms0.map(GenMeter.ptKey))].filter(k => { const at = ms0.filter(m => GenMeter.ptKey(m) === k); return at.some(m => m.role === 'Main') && at.some(m => m.role === 'Backup'); }); };
-    const plants = GenReport.rows().filter(p => pts(p.id).length);
+    const plants = GenReport.meterPlants().filter(p => pts(p.id).length);
     if (!plants.length) { Toast.show(L('គ្មានរោងចក្រដែលមានទាំង Main និង Backup ក្នុង ELMS៖ ភ្ជាប់នាឡិកាស្ទង់ក្នុងទម្រង់រោងចក្រសិន', 'No plant has both a Main and a Backup in ELMS: map the meters in the plant form first'), 'info'); return; }
     const t = new Date().toISOString().slice(0, 10);
     const bd = document.createElement('div');
@@ -1193,7 +1186,7 @@ const GenerationScreen = (() => {
     const footer = bd.querySelector('.fl-modal-footer');
     footer.insertAdjacentHTML('afterbegin', `<button class="btn btn-ghost" data-sw data-need="enter:gen">${UI.icon('arrow-left-right')} ${L('ប្រៀបធៀប Main និង Backup', 'Compare Main and Backup')}</button><button class="btn btn-ghost" data-ed data-need="enter:gen">${L('កែប្រែការភ្ជាប់', 'Edit mapping')}</button>`);
     if (typeof Access !== 'undefined' && Access.apply) Access.apply(bd);
-    const ed = bd.querySelector('[data-ed]'); if (ed) ed.onclick = () => { bd.remove(); _plantModal(p.id); };
+    const ed = bd.querySelector('[data-ed]'); if (p.meterOnly) ed?.remove(); else if (ed) ed.onclick = () => { bd.remove(); _plantModal(p.id); };
     const sw = bd.querySelector('[data-sw]'); if (sw) sw.onclick = () => { bd.remove(); _swapModal(p.id); };
   }
 
@@ -1201,7 +1194,8 @@ const GenerationScreen = (() => {
   function _report() {
     const m = DataService.getMonth();
     const ms = DataService.yearMonths(m);
-    const rr = _filtered();
+    const hasPlan = m.startsWith(annualPlanYear + '-');
+    const rr = _filtered().map(p => hasPlan ? p : { ...p, plan: null });
     const total = (plants, months) => {
       const values = plants.flatMap(plant => months.map(month => GenReport.value(plant, month))).filter(Number.isFinite);
       return values.length ? values.reduce((sum, value) => sum + value, 0) : null;
@@ -1215,21 +1209,21 @@ const GenerationScreen = (() => {
     const body = rr.map(r => ({ cells: [`<span class="badge badge-neutral">${r.src}</span>`, UI.esc(r.type), `<strong>${UI.esc(r.name)}</strong>`, r.plan ? UI.kwh(r.plan) : '—']
       .concat(ms.map(x => cell(r, x))).concat([`<strong>${UI.kwh(total([r], ms))}</strong>`]) }));
     const foot = src => { const l = rr.filter(r => !src || r.src === src);
-      return { cls: 'row-agg', cells: [`<strong>${src ? 'Total ' + src : 'Grand Total'}</strong>`, '', '', UI.kwh(l.reduce((t, r) => t + r.plan, 0))].concat(ms.map(x => UI.kwh(total(l, [x])))).concat([`<strong>${UI.kwh(total(l, ms))}</strong>`]) }; };
+      return { cls: 'row-agg', cells: [`<strong>${src ? 'Total ' + src : 'Grand Total'}</strong>`, '', '', hasPlan ? UI.kwh(l.reduce((t, r) => t + r.plan, 0)) : '—'].concat(ms.map(x => UI.kwh(total(l, [x])))).concat([`<strong>${UI.kwh(total(l, ms))}</strong>`]) }; };
     const tot = src => total(rr.filter(r => !src || r.src === src), [m]);
-    const ytdAll = total(rr, ms.filter(month => month <= m)), planAll = rr.reduce((t, r) => t + r.plan, 0);
+    const ytdAll = total(rr, ms.filter(month => month <= m)), planAll = hasPlan ? rr.reduce((t, r) => t + r.plan, 0) : null;
     const year = L(UI.khDigits(m.slice(0, 4)), m.slice(0, 4));
     const missing = rr.filter(r => r.type !== 'BESS' && GenReport.value(r, m) === null).length;
     return {
       html: `<div class="kpi-grid">
           ${UI.kpi({ icon: 'zap', label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net energy dispatched') + ' · ' + UI.monthLabel(m), value: energy(tot(null)), sub: 'EDC ' + energy(tot('EDC')) + ' · IPPs ' + energy(tot('IPPs')) })}
-          ${UI.kpi({ icon: 'activity', label: L('សរុបពីដើមឆ្នាំ', 'Year to date'), value: energy(ytdAll), sub: annualPlanLabel() + ' · ' + energy(planAll), ring: planAll && ytdAll !== null && m.startsWith(annualPlanYear + '-') ? ytdAll / planAll * 100 : null, tone: 'ok' })}
+          ${UI.kpi({ icon: 'activity', label: L('សរុបពីដើមឆ្នាំ', 'Year to date'), value: energy(ytdAll), sub: hasPlan ? annualPlanLabel() + ' · ' + energy(planAll) : '', ring: planAll && ytdAll !== null && m.startsWith(annualPlanYear + '-') ? ytdAll / planAll * 100 : null, tone: 'ok' })}
           ${UI.kpi({ icon: 'clipboard', label: L('មិនទាន់មានតម្លៃ', 'No value yet'), value: missing, sub: UI.monthLabel(m) + ' · ' + L('រោងចក្រ', 'plants'), tone: missing ? 'warn' : 'ok' })}
           ${(() => { const ready = DataService.hasSampleMonth(m) && _handover(m).ready; return UI.kpi({ icon: ready ? 'check-circle' : 'clock', label: L('ប្រគល់ A ទៅកម្រិត L1', 'A handed to level L1'), value: ready ? L('រួចរាល់', 'Done') : L('រង់ចាំទិន្នន័យ', 'Waiting for data'), sub: L('ស្វ័យប្រវត្តិ ពេលទិន្នន័យគ្រប់', 'automatic, once the data is in'), tone: ready ? 'ok' : 'warn' }); })()}
         </div>` +
         UI.card({ title: L('ថាមពលបញ្ចេញសុទ្ធក្នុងប្រព័ន្ធបញ្ជូនជាតិ', 'Net energy dispatched into the national grid') + ' · ' + year + ' (kWh)',
           
-          body: `<div class="gr-wrap">${UI.table([{ label: L('ប្រភព', 'Source') }, { label: L('ប្រភេទ', 'Type') }, { label: L('រោងចក្រ', 'Plant') }, { label: L('ផែនការ ២០២៦', 'Plan 2026'), align: 'r' }]
+          body: `<div class="gr-wrap">${UI.table([{ label: L('ប្រភព', 'Source') }, { label: L('ប្រភេទ', 'Type') }, { label: L('រោងចក្រ', 'Plant') }, { label: L('ផែនការ ', 'Plan ') + year, align: 'r' }]
             .concat(ms.map(x => ({ label: UI.monthLabel(x, true), align: 'r' }))).concat([{ label: L('សរុប', 'Total'), align: 'r' }]), body.concat([foot('EDC'), foot('IPPs'), foot(null)]))}</div>` }),
       bind($c) {
         $c.querySelectorAll('[data-cell]').forEach(a => a.onclick = () => { const [id, x] = a.dataset.cell.split('|'); _valueModal(GenReport.find(id), x); });
@@ -1299,7 +1293,7 @@ const GenerationScreen = (() => {
   /* Compare: pick a plant, then pick its mapped meters as Main and Backup; a meter already picked is not offered again.
      Several comparisons can be added for one plant. */
   function _cmpCard(m) {
-    const plants = GenReport.rows().filter(r => GenMeter.byPlant(r.id).length);
+    const plants = GenReport.meterPlants().filter(r => GenMeter.byPlant(r.id).length);
     if (_cmp.pid && !plants.some(r => r.id === _cmp.pid)) _cmp = { pid: '', main: '', backup: '', reg: '', done: [] };
     const ms = _cmp.pid ? GenMeter.byPlant(_cmp.pid) : [];
     const used = new Set([_cmp.main, _cmp.backup].concat(_cmp.done.flatMap(d => [d.main, d.backup])).filter(Boolean));
@@ -1423,7 +1417,6 @@ const GenerationScreen = (() => {
   /* ═══ 3. Test period & COD ════════════════════════════ */
   function _testCod() {
     const m = DataService.getMonth();
-    const gen = DataService.genEnergy(m);
     const extra = Storage.get('test_extra') || [];
     const tests = DataService.TEST_PERIODS.concat(extra);
 
@@ -1449,7 +1442,7 @@ const GenerationScreen = (() => {
 
     return {
       html:
-        UI.card({ title: i18n.t('st_title'), right: UI.sampleBadge(),
+        UI.card({ title: i18n.t('st_title'),
           body: UI.table([
             { label: L('រោងចក្រ', 'Plant') }, { label: L('ប្រភេទ', 'Type') }, { label: i18n.t('st_now') + ' · ' + UI.monthLabel(m) }, { label: i18n.t('st_history') },
             { label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net energy') + ' · ' + UI.monthLabel(m) + ' (kWh)', align: 'r' }, { label: '' },
@@ -1719,39 +1712,31 @@ const GenerationScreen = (() => {
   /* ═══ 5. Monthly energy out (A) ═══════════════════════ */
   /* A goes to level L1 by itself once the month's data is in: no reading waiting and no plant without a value */
   function _handover(m) {
-    /* months before the open month are sample history: their readings are in */
-    const waiting = m < DataService.OPEN_MONTH ? 0 : new Set(SetupData.manualRows(m).filter(r => r.dept === 'gen' && r.waiting).map(r => String(r.key).split('|').slice(0, 3).join('|'))).size;
-    const missing = DataService.genEnergy(m).filter(r => !r.agg && r.status === 'missing').length;
+    const waiting = new Set(SetupData.manualRows(m).filter(r => r.dept === 'gen' && r.waiting).map(r => String(r.key).split('|').slice(0, 3).join('|'))).size;
+    const missing = DataService.genEnergy(m).filter(r => r.status === 'missing' && r.kind !== 'BESS' && r.code !== 'TH-115').length;
     return { ready: !waiting && !missing, waiting, missing };
   }
   function _energyOut() {
     const m = DataService.getMonth();
     const rows = DataService.genEnergy(m);
-    const b = DataService.balance(m);
     const ho = _handover(m);
     const openMB = DataService.mainBackup(m).filter(r => r.state === 'mb_state_open').length;
     const estimated = rows.filter(r => r.status === 'estimated').length;
 
-    const name = r => r.agg === 'imports' ? L('នាំចូល (វៀតណាម EVN, ឡាវ EDL)', 'Imports (Vietnam EVN, Laos EDL)') + ' ' + UI.confirmBadge()
-      : r.agg === 'other_trn' ? L('រោងចក្រផ្សេងទៀត (230/115 kV)', 'Other plants (230/115 kV)')
-      : r.agg === 'other_direct' ? L('រោងចក្រផ្សេងទៀត (ផ្គត់ផ្គង់ផ្ទាល់)', 'Other plants (direct supply)')
-      : _pname(r.code) + _rdLine(r.code, m);
-
-    const sum = k => rows.reduce((s, r) => s + (r[k] || 0), 0);
+    const total = DataService.dispatchTotal(rows);
+    const energy = v => v == null ? UI.noData() : UI.mwh(v) + ' <small>MWh</small>';
+    const route = r => r.direct == null ? '—' : r.direct ? i18n.t('direct_supply') : L('ទៅប្រព័ន្ធបញ្ជូន', 'to Transmission');
     const tableRows = rows.map(r => ({ cls: r.agg ? 'row-agg' : '', cells: [
-      name(r), r.type ? i18n.t(r.type) : '—', r.kv,
+      UI.esc(r.name), UI.esc(r.kind), UI.esc(r.kv),
       r.phys === null ? (r.status === 'na' ? `<span class="muted-sm">${L('មិនទាន់ដំណើរការ', 'Not energised')}</span>` : UI.noData())
         : `<span class="${r.phys < 0 ? 'err-txt' : ''}">${UI.kwh(r.phys)}</span>`,
       r.test ? UI.kwh(r.test) : '—', r.preCod ? UI.kwh(r.preCod) : '—',
       r.billable === null ? '—' : UI.kwh(r.billable),
       _gsCell(r, m),
-      r.direct ? `<span class="badge badge-info">${i18n.t('direct_supply')}</span>` : L('ទៅប្រព័ន្ធបញ្ជូន', 'to Transmission'),
-      UI.status(r.status),
-    ] })).concat(_newPlants().map(r => ({ cells: [`<strong>${UI.esc(r.name)}</strong>`, UI.esc(r.type), r.kv ? r.kv + ' kV' : '—', UI.noData(), '—', '—', '—', '—',
-      r.direct === 'yes' ? `<span class="badge badge-info">${i18n.t('direct_supply')}</span>` : L('ទៅប្រព័ន្ធបញ្ជូន', 'to Transmission'), _newPlantState(r)] })));
-
-    const ms = DataService.MONTHS;
-    const bs = ms.map(DataService.balance);
+      route(r), UI.status(r.status),
+    ] }));
+    const ms = DataService.yearMonths(m).filter(x => x <= m);
+    const series = ms.map(x => DataService.dispatchTotal(DataService.genEnergy(x)));
 
     const hoTxt = ho.ready ? L('ប្រគល់ទៅកម្រិត L1 ដោយស្វ័យប្រវត្តិ', 'Handed to level L1 automatically')
       : L('រង់ចាំទិន្នន័យ', 'Waiting for data') + ' · ' + [ho.waiting ? ho.waiting + ' ' + L('អំណានរង់ចាំ', 'readings waiting') : '', ho.missing ? ho.missing + ' ' + L('រោងចក្រគ្មានតម្លៃ', 'plants without a value') : ''].filter(Boolean).join(' · ');
@@ -1760,9 +1745,9 @@ const GenerationScreen = (() => {
     return {
       actions: `<button class="btn btn-ghost btn-sm" id="eo-csv">${i18n.t('export_csv')}</button>`,
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: i18n.t('out_physical'), value: UI.mwh(sum('phys')) + ' <small>MWh</small>', sub: UI.monthLabel(m), badge: UI.sampleBadge() })}
-          ${UI.kpi({ label: i18n.t('out_a') + ' (230/115 kV)', value: UI.mwh(b.aTrn) + ' <small>MWh</small>', sub: L('ភ្ជាប់នាឡិកាស្ទង់រោងចក្រ → នាឡិកាស្ទង់ខ្សែ GS', 'plant meter → GS line meter'), badge: m === '2026-10' ? UI.studyBadge('6.A.1') : UI.sampleBadge() })}
-          ${UI.kpi({ label: i18n.t('direct_supply'), value: UI.mwh(b.direct) + ' <small>MWh</small>', sub: L('ជួរដាច់ដោយឡែក', 'separate line'), badge: UI.sampleBadge() })}
+          ${UI.kpi({ label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net dispatch'), value: energy(total), sub: UI.monthLabel(m) })}
+          ${UI.kpi({ label: 'EDC', value: energy(DataService.dispatchTotal(rows.filter(r => r.owner === 'EDC'))) })}
+          ${UI.kpi({ label: 'IPPs', value: energy(DataService.dispatchTotal(rows.filter(r => r.owner === 'IPPs'))) })}
           ${UI.kpi({ label: L('ប្រគល់ A ទៅកម្រិត L1', 'A handed to level L1'), value: ho.ready ? UI.icon('check', { cls: 'ic-kpi ok' }) : UI.icon('clock', { cls: 'ic-kpi' }), sub: ho.ready ? L('ស្វ័យប្រវត្តិ ពេលទិន្នន័យគ្រប់', 'automatic, once the data is in') : hoTxt,
               badge: (openMB ? `<span class="badge badge-error">${openMB} Main/Backup</span> ` : '') + (estimated ? `<span class="badge badge-warning">${estimated} ${i18n.t('st_estimated')}</span>` : ''), tone: ho.ready ? '' : 'warn' })}
         </div>` +
@@ -1770,37 +1755,26 @@ const GenerationScreen = (() => {
           right: cfBadge,
           body: UI.table([
             { label: i18n.t('plant') }, { label: i18n.t('plant_type') }, { label: i18n.t('voltage') },
-            { label: i18n.t('out_physical') + ' (kWh)', align: 'r' }, { label: i18n.t('test_energy'), align: 'r' }, { label: i18n.t('pre_cod'), align: 'r' },
+            { label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net dispatch') + ' (kWh)', align: 'r' }, { label: i18n.t('test_energy'), align: 'r' }, { label: i18n.t('pre_cod'), align: 'r' },
             { label: i18n.t('out_billable') + ' (kWh)', align: 'r' }, { label: i18n.t('gs_b') + ' (kWh)', align: 'r' }, { label: i18n.t('by_department') }, { label: i18n.t('status') },
-          ], tableRows, { foot: [i18n.t('total'), '', '', UI.kwh(sum('phys')), UI.kwh(sum('test')), UI.kwh(sum('preCod')), UI.kwh(sum('billable')), '', '', ''] }) +
+          ], tableRows, { foot: [i18n.t('total'), '', '', UI.kwh(total), '—', '—', '—', '', '', ''] }) +
           ``, cls: 'mb-md' }) +
         planActualCard('eo-plan') + '<div class="mb-md"></div>' +
-        UI.card({ title: i18n.t('out_trend'), sub: L('ទៅបណ្តាញបញ្ជូន និងផ្គត់ផ្គង់ផ្ទាល់', 'Into transmission and direct supply'), right: UI.sampleBadge(), body: '<div id="eo-chart"></div>' }),
+        UI.card({ title: L('ថាមពលបញ្ចេញសុទ្ធប្រចាំខែ', 'Monthly net dispatch'), body: '<div id="eo-chart"></div>' }),
       bind($c) {
         drawPlanActual($c.querySelector('#eo-plan'));
         Chart.bar($c.querySelector('#eo-chart'), [
-          { label: L('ទៅបណ្តាញបញ្ជូន', 'Into transmission'), color: 'var(--c-chart-1)', data: bs.map(x => +(x.aTrn / 1e3).toFixed(1)) },
-          { label: i18n.t('direct_supply'), color: 'var(--c-chart-3)', data: bs.map(x => +(x.direct / 1e3).toFixed(1)) },
-        ], ms.map(x => UI.monthLabel(x, true)), { unit: 'MWh', stacked: true, pointLabels: ms.map(x => UI.monthLabel(x)) });
-
+          { label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net dispatch'), color: 'var(--c-chart-1)', data: series.map(v => v == null ? null : v / 1000) }
+        ], ms.map(x => UI.monthLabel(x, true)), { unit: 'MWh' });
         $c.querySelector('#eo-csv').onclick = () => ExportService.csv('ELMS_energy_out_A_' + m, [
-          'Plant', 'Type', 'Voltage', 'Physical kWh', 'Test kWh', 'Pre-COD kWh', 'Billable kWh', 'Hand-over', 'Data status', 'Source',
-        ], rows.map(r => [r.agg || r.code, r.type ? i18n.t(r.type) : '', r.kv, r.phys === null ? '' : Math.round(r.phys), Math.round(r.test || 0), Math.round(r.preCod || 0),
-          r.billable === null ? '' : Math.round(r.billable), r.direct ? 'Direct supply' : 'To Transmission', r.status, 'sample']));
-
+          'Plant', 'Type', 'Voltage', 'Net dispatch kWh', 'Test kWh', 'Pre-COD kWh', 'Billable kWh', 'Hand-over', 'Data status', 'Source',
+        ], rows.map(r => [r.name, r.kind, r.kv, r.phys ?? '', r.test ?? '', r.preCod ?? '', r.billable ?? '', route(r), r.status, r.src]));
       },
     };
   }
 
-  /* ── Check at GS: energy received at the GS connection point (sample values,
-        derived per plant and month like the other sample readings) ── */
-  function _u(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; }
-  function gsCheck(r, m) {
-    if (!r || r.agg || r.direct || r.phys === null || r.phys <= 0) return null;
-    const pct = 0.05 + 0.45 * _u('gs' + r.code + m);
-    const recv = r.phys * (1 - pct / 100);
-    return { recv, diff: r.phys - recv, pct, over: pct > 0.4 };
-  }
+  // A dispatch figure alone cannot establish energy received at the GS.
+  function gsCheck() { return null; }
   function _gsCell(r, m) {
     if (r.agg) return '';
     if (r.direct) return `<span class="muted-sm">${i18n.t('gs_direct')}</span>`;

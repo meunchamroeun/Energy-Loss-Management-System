@@ -42,12 +42,33 @@ const GenFormula = (() => {
       { from: '2021-09-01', ref: 'MoM EDC–HPLSS2 13-10-2021', reason: 'Add import from GS-Ratanakiri (C⁻), from the September 2021 invoice',
         terms: [t('A⁺', '+', 'IP GS-Stung Treng', '2.8.0'), t('B⁺', '+', 'IP Line 35 kV', '2.8.0'), t('C⁺', '+', 'IP GS-Ratanakiri', '2.8.0'), t('A⁻', '-', 'IP GS-Stung Treng', '1.8.0'), t('B⁻', '-', 'IP Line 35 kV', '1.8.0'), t('C⁻', '-', 'IP GS-Ratanakiri', '1.8.0')] }] },
   ];
-  const SEED_USE = { P18: 'FX-01', P27: 'FX-01', P43: 'FX-02', P20: 'FX-04' };
+  const SEED_USE = { P20: 'FX-04' };
+  // Retire only exact default examples. Keep any edited versions and custom assignments.
+  const isExample = f => {
+    const seed = SEED.find(x => x.sample && x.id === f.id);
+    return seed && f.sample && f.name === seed.name && f.versions.length === seed.versions.length &&
+      seed.versions.every((v, i) => Object.keys(v).every(k => JSON.stringify(v[k]) === JSON.stringify(f.versions[i][k])));
+  };
+  function archiveExamples() {
+    const saved = Storage.get(KEY), links = Storage.get(USE);
+    if (Storage.get('genfx_aligned_20261213')) return;
+    const examples = (saved || SEED).filter(isExample);
+    const demo = { P18: 'FX-01', P27: 'FX-01', P43: 'FX-02' };
+    const retire = examples.filter(f => !Object.entries(links || {}).some(([id, fx]) => fx === f.id && demo[id] !== fx));
+    if ((saved || links) && retire.length) {
+      const key = 'genfx_backup_20261213';
+      if (!Storage.get(key) && !Storage.set(key, { saved, links })) return;
+      if (links && !Storage.set(USE, Object.fromEntries(Object.entries(links).filter(([, fx]) => !retire.some(f => f.id === fx))))) return;
+      if (saved && !Storage.set(KEY, saved.filter(f => !retire.includes(f)))) return;
+    }
+    Storage.set('genfx_aligned_20261213', 1);
+  }
 
   function lib() {
+    archiveExamples();
     let v = Storage.get(KEY);
     if (!v) {
-      v = SEED.map(f => Object.assign({}, f, { versions: f.versions.map((x, i) => Object.assign({ id: f.id + '-v' + (i + 1), by: 'Generation Dept', at: x.from + ' 08:00' }, x)) }));
+      v = SEED.filter(f => !f.sample).map(f => Object.assign({}, f, { versions: f.versions.map((x, i) => Object.assign({ id: f.id + '-v' + (i + 1), by: 'Generation Dept', at: x.from + ' 08:00' }, x)) }));
       Storage.set(KEY, v);
     }
     let ch = false;   /* libraries saved before the line name: map the old point names */
@@ -56,7 +77,7 @@ const GenFormula = (() => {
     return v;
   }
   const saveLib = v => Storage.set(KEY, v);
-  const uses = () => Storage.get(USE) || Object.assign({}, SEED_USE);
+  const uses = () => { archiveExamples(); return Storage.get(USE) || Object.assign({}, SEED_USE); };
   const saveUse = u => Storage.set(USE, u);
 
   const get = fxId => lib().find(f => f.id === fxId) || null;

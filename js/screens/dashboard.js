@@ -27,24 +27,27 @@ const DashboardScreen = (() => {
 
   /* ═══ Generation dashboard: only what belongs to the Generation Department ═══ */
   const TYPE_ORDER = ['Hydro', 'Coal', 'Import', 'Laos (Hydro)', 'Solar', 'Fuel', 'Biomass', 'BESS'];
-  const daysIn = m => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
   const isPlanYear = m => m.slice(0, 4) === '2026';   /* the plant plans in ELMS are the 2026 plans */
   function _gen(m) {
     const rows = GenReport.rows();
     const val = (r, x) => GenReport.value(r, x);
-    const total = x => rows.reduce((a, r) => a + Math.max(0, val(r, x) || 0), 0);
-    const monthPlan = x => !isPlanYear(x) ? 0 : rows.reduce((a, r) => a + (GenReport.monthlyPlans(x)[r.id] ?? ((+r.plan || 0) * daysIn(x) / 365)), 0);
+    const total = x => rows.some(r => val(r, x) != null) ? GenReport.total(rows, x) : null;
+    const mwh = x => x == null ? null : x / 1e3;
+    const monthPlan = x => {
+      const plans = GenReport.monthlyPlans(x);
+      return rows.reduce((a, r) => a + (plans[r.id] ?? 0), 0);
+    };
     const year = DataService.yearMonths(m);
     const upTo = year.filter(x => x <= m);
     const planned = rows.filter(r => (+r.plan || 0) > 0);
     return {
       rows, m,
-      out: total(m) / 1e3,
-      prev: upTo.length > 1 ? total(upTo[upTo.length - 2]) / 1e3 : null,
+      out: mwh(total(m)),
+      prev: upTo.length > 1 ? mwh(total(upTo[upTo.length - 2])) : null,
       plan: monthPlan(m) / 1e3,
       ytd: upTo.reduce((a, x) => a + total(x), 0) / 1e3,
       annual: isPlanYear(m) ? rows.reduce((a, r) => a + (+r.plan || 0), 0) / 1e3 : 0,
-      byMonth: year.map(x => x <= m ? total(x) / 1e3 : null),
+      byMonth: year.map(x => x <= m ? mwh(total(x)) : null),
       planByMonth: year.map(x => monthPlan(x) / 1e3),
       reported: planned.filter(r => val(r, m) !== null && val(r, m) !== undefined).length,
       planned: planned.length,
@@ -94,7 +97,7 @@ const DashboardScreen = (() => {
     return `<svg class="db-spark ${cls || ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}"/></svg>`;
   }
   function _hero(g) {
-    const pct = (a, b) => b ? a / b * 100 : null;
+    const pct = (a, b) => a != null && b ? a / b * 100 : null;
     const delta = (now, before) => {
       if (now === null || before === null || before === undefined) return '';
       const d = now - before;
