@@ -33,7 +33,6 @@ i18n.add({
   nv_trend:       { en: 'Trend Analysis',        km: 'និន្នាការ' },
   nv_meter:       { en: 'Meter Data',            km: 'ទិន្នន័យនាឡិកាស្ទង់' },
   nv_bill:        { en: 'Billing Data',          km: 'ទិន្នន័យ Billing' },
-  nv_reports:     { en: 'Loss Reports',          km: 'របាយការណ៍ Loss' },
   rsg_loss:       { en: 'Loss',                  km: 'Loss' },
   rsg_gen:        { en: 'Generation',            km: 'ផលិតកម្ម' },
   sg_rep_loss:    { en: 'Loss by department',    km: 'Loss តាមនាយកដ្ឋាន' },
@@ -48,7 +47,6 @@ i18n.add({
   sg_gen_meters:  { en: 'Meters',                km: 'នាឡិកាស្ទង់' },
   gsg_master:     { en: 'Master data',           km: 'ទិន្នន័យមេ' },
   gsg_month:      { en: 'Monthly work',          km: 'ការងារប្រចាំខែ' },
-  sg_gen_report:  { en: 'Monthly report',        km: 'របាយការណ៍ប្រចាំខែ' },
   pg_gen_report:  { en: 'Monthly report',        km: 'របាយការណ៍ប្រចាំខែ' },
   pg_gen_plan:    { en: 'Plan',                  km: 'ផែនការ' },
   sg_gen_mb:      { en: 'Main / Backup',         km: 'Main / Backup' },
@@ -112,7 +110,6 @@ const Sidebar = (() => {
     { route: '/gen/plants',        label: 'pg_gen_plants',    menu: 'gen', seg: 'sg_gen_plants', sub: 'gsg_master' },
     { route: '/gen/annual-plan',   label: 'pg_gen_plan',      menu: 'gen', sub: 'gsg_master' },
     { route: '/gen/meters',        label: 'pg_gen_meters',    menu: 'gen' },   /* own sidebar module «នាឡិកាស្ទង់»; rights still follow the Generation menu */
-    { route: '/gen/report',        label: 'pg_gen_report',    menu: 'gen', seg: 'sg_gen_report', sub: 'gsg_month' },
     { route: '/gen/main-backup',   label: 'pg_gen_mb',        menu: 'gen', seg: 'sg_gen_mb', sub: 'gsg_month' },
     { route: '/gen/energy-out',    label: 'pg_gen_out',       menu: 'gen', seg: 'sg_gen_out', sub: 'gsg_month' },
     { route: '/trn/loss',          label: 'pg_trn_loss',      menu: 'trn', seg: 'sg_trn_loss' },
@@ -122,6 +119,7 @@ const Sidebar = (() => {
     { route: '/trn/sld',           label: 'pg_trn_sld',       menu: 'trn', seg: 'sg_trn_sld' },
     { route: '/trn/substations',   label: 'pg_trn_gs',        menu: 'trn' },
     { route: '/trn/report',        label: 'pg_trn_report',    menu: 'trn', seg: 'sg_rep_loss', sub: 'rsg_loss' },
+    { route: '/gen/report',        label: 'pg_gen_report',    menu: 'gen', sub: 'rsg_gen' },
     { route: '/report/gen-monthly', label: 'pg_rep_gen_monthly', menu: 'gen', sub: 'rsg_gen' },   /* rights: Access.reportViews() includes 'gen' */
     { route: '/report/gen-meters',  label: 'pg_rep_gen_meters',  menu: 'gen', sub: 'rsg_gen' },
     { route: '/report/gen-register', label: 'pg_rep_gen_register', menu: 'gen', sub: 'rsg_gen' },
@@ -160,7 +158,7 @@ const Sidebar = (() => {
       { id: 'dashboard', label: 'nav_dashboard', icon: 'dashboard', route: '/dashboard', routes: ['/dashboard'] },
     ]},
     { group: 'grp_loss', items: [
-      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/annual-plan', '/gen/main-backup', '/gen/energy-out', '/gen/report'], seg: true, expand: true },
+      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/annual-plan', '/gen/main-backup', '/gen/energy-out'], seg: true, expand: true },
       { id: 'trn',    label: 'nv_trn',    icon: 'substation',  route: '/trn/loss',    routes: ['/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld'], seg: true },
       { id: 'feeder', label: 'nv_feeder', icon: 'feeder',      route: '/dst/feeders', routes: ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period'], seg: true },
       { id: 'cabin',  label: 'nv_cabin',  icon: 'transformer', route: '/dst/cabin',   routes: ['/dst/cabin'] },
@@ -185,7 +183,7 @@ const Sidebar = (() => {
       { id: 'bill',  label: 'nv_bill',  icon: 'database', route: '/bill/upload', routes: ['/bill/upload', '/bill/links'], seg: true },
     ]},
     { group: 'grp_reports', items: [
-      { id: 'reports', label: 'nv_reports', icon: 'report', route: '/trn/report', routes: ['/trn/report', '/report/gen-monthly', '/report/gen-meters', '/report/gen-register'], expand: true },
+      { id: 'reports', label: 'grp_reports', icon: 'report', route: '/trn/report', routes: ['/trn/report', '/gen/report', '/report/gen-monthly', '/report/gen-meters', '/report/gen-register'], expand: true },
     ]},
     { group: 'grp_config', items: [
       { id: 'config', label: 'nv_config', icon: 'settings', route: '/setup', routes: ['/setup', '/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/registers', '/setup/tariffs', '/setup/thresholds', '/setup/users'] },
@@ -268,9 +266,10 @@ const Sidebar = (() => {
 
     const navHTML = NAV.map(g => {
       const items = g.items.map(_buildNavItem).join('');
+      const showLabel = g.items.length !== 1 || g.items[0].label !== g.group;
       return items.trim() ? `
       <div class="nav-group">
-        <div class="nav-group-label">${i18n.t(g.group)}</div>
+        ${showLabel ? `<div class="nav-group-label">${i18n.t(g.group)}</div>` : ''}
         ${items}
       </div>` : '';
     }).join('');

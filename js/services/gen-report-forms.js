@@ -250,58 +250,76 @@ const GenForms = (() => {
   }
 
   /* ═══ Plant meter data ═══ */
-  const BRANDS = [['LG', 'Landis & Gyr'], ['EDMI', 'EDMI'], ['MIT', 'MITSUBISHI'], ['CEWE', 'CEWE']];
-  const { PLANTS, DETAIL } = GenMeterDoc;
-  const brandKey = b => /landis/i.test(b) ? 'LG' : /edmi/i.test(b) ? 'EDMI' : /mit|misu/i.test(b) ? 'MIT' : /cewe/i.test(b) ? 'CEWE' : 'LG';
+  const BRANDS = [['Landis+Gyr', 'Landis & Gyr'], ['EDMI', 'EDMI'], ['Mitsubishi', 'MITSUBISHI'], ['CEWE', 'CEWE'], ['Other', 'Other']];
+  const meterTypes = () => [...new Set(GenReport.meterPlants().map(plant => plant.type).filter(Boolean))];
+  const periodLabel = m => i18n.L('គិតត្រឹមខែ ' + UI.monthLabel(m), 'As of ' + UI.monthLabel(m));
 
-  /* every meter of the document (sections 1–47), as printed */
-  let _register = null;
-  function register() {
-    if (_register) return _register;
-    _register = DETAIL.map(s => ({ title: s.title, plants: s.plants,
-      items: s.items.map(([desc, ...meters]) => ({ desc, meters: meters.map(([role, id, brand, model, proto, addr, remark, plant]) => ({ role, id, brand, model, proto, addr, remark, plant: plant || s.plants[0], bk: brandKey(brand) })) })) }));
-    return _register;
+  function meterGroups(m, f, details = false) {
+    const cutoff = SetupData.monthEnd(m);
+    const byPlant = new Map();
+    for (const meter of GenMeter.list()) {
+      if (!meter.plantId || (f.brand && meter.brand !== f.brand)) continue;
+      const dates = [meter.install, ...Object.values(GenMeter.regStart(meter)).map(reading => reading.install)].filter(Boolean);
+      if (dates.length && dates.every(date => date > cutoff)) continue;
+      if (!byPlant.has(meter.plantId)) byPlant.set(meter.plantId, []);
+      byPlant.get(meter.plantId).push(meter);
+    }
+    const result = [];
+    for (const plant of GenReport.meterPlants()) {
+      if (f.type && plant.type !== f.type) continue;
+      let meters = byPlant.get(plant.id) || [];
+      if (!hit(f.q, plant.code, plant.name, plant.type)) {
+        meters = details ? meters.filter(meter => hit(f.q, meter.serial, meter.brand, meter.model, meter.line, meter.role, meter.proto, meter.addr, meter.remark)) : [];
+      }
+      if (meters.length) result.push({ plant, meters });
+    }
+    return result;
   }
 
-  const typeOf = code => (PLANTS.find(p => p[1] === code) || [])[0] || '';
-  function meterSummary(f = {}) {
-    // SNTJ is listed as Landis & Gyr in the summary and EDMI in the register.
-    const count = (code, bk) => PLANTS.find(p => p[1] === code)?.[2][BRANDS.findIndex(b => b[0] === bk)] || 0;
-    const head = [[H('ល.រ', { rs: 2 }), H('រោងចក្រ', { cs: 2, rs: 2 }), H('ប្រភេទនាឡិកាស្ទង់', { cs: 4 }), H('ចំនួននាឡិកាស្ទង់', { rs: 2 }), H('សម្គាល់', { rs: 2 })],
-      BRANDS.map(([, label]) => H(label, { b: false }))];
-    const body = []; const totals = [0, 0, 0, 0];
-    let no = 0;
-    const list = PLANTS.filter(([type, code]) => (!f.type || type === f.type) && hit(f.q, code, type) && (!f.brand || count(code, f.brand) > 0));
-    groups(list, p => p[0]).forEach(g => g.rows.forEach(([type, code], i) => {
-      const n = BRANDS.map(([bk]) => count(code, bk)); n.forEach((v, k) => { totals[k] += v; });
+  function meterSummary(m, f = {}) {
+    const list = meterGroups(m, f).sort((a, b) => a.plant.type.localeCompare(b.plant.type));
+    const brands = list.some(({ meters }) => meters.some(meter => meter.brand === 'Other')) ? BRANDS : BRANDS.slice(0, -1);
+    const head = [[H('ល.រ', { rs: 2 }), H('រោងចក្រ', { cs: 2, rs: 2 }), H('ប្រភេទនាឡិកាស្ទង់', { cs: brands.length }), H('ចំនួននាឡិកាស្ទង់', { rs: 2 }), H('សម្គាល់', { rs: 2 })],
+      brands.map(([, label]) => H(label, { b: false }))];
+    const body = [], totals = brands.map(() => 0);
+    let no = 0, total = 0;
+    groups(list, item => item.plant.type).forEach(group => group.rows.forEach(({ plant, meters }, index) => {
+      const counts = brands.map(([brand]) => meters.filter(meter => meter.brand === brand).length);
+      counts.forEach((count, i) => { totals[i] += count; });
+      total += meters.length;
       const row = [C(++no, { al: 'c' })];
-      if (i === 0) row.push(C(type, { rs: g.rows.length, al: 'c' }));
-      row.push(C(code), ...n.map(v => v ? C(v, { al: 'c' }) : C('')), C(sum(n), { al: 'c' }), C(''));
+      if (index === 0) row.push(C(plant.type, { rs: group.rows.length, al: 'c' }));
+      row.push(C(plant.name), ...counts.map(count => C(count || '', { al: 'c' })), C(meters.length, { al: 'c' }), C(''));
       body.push(row);
     }));
-    if (body.length) body.push({ total: true, cells: [C('សរុប', { cs: 3, al: 'c', b: true }), ...totals.map(v => C(v, { al: 'c', b: true })), C(sum(totals), { al: 'c', b: true }), C('')] });
-    return { key: 'meters', sheet: 'Meter summary', title: 'ទិន្នន័យនាឡិកាស្ទង់តាមបណ្តារោងចក្រអគ្គិសនីកម្ពុជា និងរោងចក្រផលិតករអគ្គិសនីឯកជន',
-      org: false, landscape: false, cols: [6, 11, 15, 13, 11, 13, 11, 15, 10], blocks: [{ head, body }] };
+    if (body.length) body.push({ total: true, cells: [C('សរុប', { cs: 3, al: 'c', b: true }), ...totals.map(count => C(count, { al: 'c', b: true })), C(total, { al: 'c', b: true }), C('')] });
+    return { key: 'meters', sheet: 'Meter summary',
+      title: i18n.L('ទិន្នន័យនាឡិកាស្ទង់តាមរោងចក្រ', 'Plant meter inventory') + ' · ' + periodLabel(m),
+      org: false, landscape: false, cols: [6, 11, 19, ...brands.map(() => 12), 15, 10], blocks: [{ head, body }] };
   }
 
-  function meterRegister(f = {}) {
-    const head = () => [[H('No.', { rs: 1 }), H('Description', { cs: 2 }), H('Meter ID'), H('Brand'), H('Model'), H('Type of Communication Protocol'), H('DLMS/Modbus Address'), H('Remarks')]];
-    const meterText = x => [x.role, x.id, x.brand, x.model, x.proto, x.addr, x.remark];
-    const blocks = register().map((s, si) => {
-      if (f.type && !s.plants.some(c => typeOf(c) === f.type)) return null;
-      const all = hit(f.q, s.title, ...s.plants);
-      const items = s.items.map(it => ({ desc: it.desc, meters: it.meters.filter(x => !f.brand || x.bk === f.brand) }))
-        .filter(it => it.meters.length && (all || hit(f.q, it.desc) || it.meters.some(x => hit(f.q, ...meterText(x)))));
-      return items.length ? { s, si, items } : null;
-    }).filter(Boolean).map(({ s, si, items }) => ({
-      caption: `${si + 1}. ${s.title}`,
-      head: head(),
-      body: items.flatMap((it, ii) => it.meters.map((x, k) => [
-        ...(k === 0 ? [C(ii + 1, { rs: it.meters.length, al: 'c' }), C(it.desc, { rs: it.meters.length })] : []),
-        C(x.role), C(x.id), C(x.brand, { al: 'c' }), C(x.model, { al: 'c' }), C(x.proto, { al: 'c' }), C(x.addr, { al: 'c' }), C(x.remark, { it: true, al: 'c' })])),
-    }));
-    return { key: 'register', sheet: 'Meter details', title: '', org: false, landscape: true,
-      cols: [6, 18, 9, 17, 16, 20, 22, 26, 18], blocks };
+  function meterRegister(m, f = {}) {
+    const head = [[H('No.'), H('Description', { cs: 2 }), H('Meter ID'), H('Brand'), H('Model'), H('Type of Communication Protocol'), H('DLMS/Modbus Address'), H('Remarks')]];
+    const blocks = meterGroups(m, f, true).map(({ plant, meters }, index) => {
+      const lines = new Map();
+      for (const meter of meters) {
+        const key = GenMeter.ptKey(meter);
+        if (!lines.has(key)) lines.set(key, []);
+        lines.get(key).push(meter);
+      }
+      return {
+        caption: (index + 1) + '. ' + plant.name,
+        head,
+        body: [...lines.values()].flatMap((items, i) => items.map((meter, k) => [
+          ...(k === 0 ? [C(i + 1, { rs: items.length, al: 'c' }), C(meter.line || GenMeter.pointName(meter.point), { rs: items.length })] : []),
+          C(meter.role), C(meter.serial), C(meter.brand, { al: 'c' }), C(meter.model, { al: 'c' }),
+          C(meter.proto || '', { al: 'c' }), C(meter.addr || '', { al: 'c' }), C(meter.remark || '', { it: true, al: 'c' }),
+        ])),
+      };
+    });
+    return { key: 'register', sheet: 'Meter details',
+      title: i18n.L('ព័ត៌មានលម្អិតនាឡិកាស្ទង់តាមរោងចក្រ', 'Plant meter details') + ' · ' + periodLabel(m),
+      org: false, landscape: true, cols: [6, 18, 9, 17, 16, 20, 22, 26, 18], blocks };
   }
 
   /* ═══ grid: place cells with colspan / rowspan ═══ */
@@ -538,5 +556,5 @@ ${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<merg
   }
 
   const empty = sheet => sheet.blocks.every(b => !b.body.length);
-  return { figures, fuelUsage, tab2Plan, BRANDS, TYPES: [...new Set(PLANTS.map(p => p[0]))], empty, tab1, tab2, tab7, meterSummary, meterRegister, register, html, csv, grid, text, workbook, csvFile, pdf, monthName };
+  return { figures, fuelUsage, tab2Plan, BRANDS, meterTypes, empty, tab1, tab2, tab7, meterSummary, meterRegister, html, csv, grid, text, workbook, csvFile, pdf, monthName };
 })();

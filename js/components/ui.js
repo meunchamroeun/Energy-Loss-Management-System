@@ -279,7 +279,7 @@ const UI = (() => {
       <div class="kpi-card-category"${_tip(label, 20)}>${icon(name)} ${label}</div>
       <div class="kpi-card-value">${value}</div>
       <div class="kpi-card-label"${_tip(sub, 28)}>${sub}</div>
-      <div class="kpi-card-delta ${cls}"${_tip(line, 28)}>${line}</div>
+      ${line !== sub ? `<div class="kpi-card-delta ${cls}"${_tip(line, 28)}>${line}</div>` : ''}
       ${r === null ? '' : `<div class="kpi-indicator" data-ring="${r}" data-ring-color="${col}"></div>`}
     </div>`;
   }

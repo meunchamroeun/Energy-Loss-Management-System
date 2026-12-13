@@ -32,6 +32,7 @@ const AlertService = (() => {
   const KEY = 'alert_flow';
 
   function th(key) { return SetupData.thresholds().find(t => t.key === key) || {}; }
+  const isNotice = a => a.dept === 'gen' && a.type === 'al_mb';
 
   function archivedExamples(m) {
     const out = [];
@@ -82,8 +83,7 @@ const AlertService = (() => {
       out.push({ key: 'gen|mb|' + m + '|' + r.key, dept: 'gen', type: 'al_mb',
         where: [r.plantName, r.pair, r.line, r.reg].filter(Boolean).join(' · '),
         pct: r.diff, kwh: r.gap, unit: r.reactive ? 'kVarh' : 'kWh', month: m, limit: r.limit,
-        link: '/gen/main-backup', ref: r.key, src: 'manual',
-        legacy: r.state === 'mb_state_ack' ? { st: 'ack', reason: r.reason } : null });
+        link: '/gen/main-backup', src: 'manual' });
     });
 
     const period = SetupData.recordedReadingPeriod(m);
@@ -111,7 +111,7 @@ const AlertService = (() => {
     }
     const saved = Storage.get(KEY) || {};
     out.forEach(a => {
-      const s = saved[a.key] || a.legacy || {};
+      const s = isNotice(a) ? {} : saved[a.key] || a.legacy || {};
       a.state = s.st || 'new';
       a.ackReason = s.reason || '';
       a.finding = s.cause ? { cause: s.cause, action: s.action, date: s.date } : null;
@@ -157,7 +157,7 @@ const AlertService = (() => {
   }
   /* the next step this user may take on an alert, or null */
   function nextStep(a) {
-    if (a.example) return null;
+    if (a.example || isNotice(a)) return null;
     const f = FLOW[a.dept], i = f.indexOf(a.state), nx = f[i + 1];
     if (!nx) return null;
     if (nx === 'inspected') return canInspect(a) ? nx : null;
@@ -171,7 +171,7 @@ const AlertService = (() => {
   /* ── Move an alert one step, with the audit log ── */
   const AUDIT = { ack: 'Alert acknowledged', sent: 'Alert sent to province', inspected: 'Alert inspected', closed: 'Alert closed' };
   function step(a, to, data) {
-    if (nextStep(a) !== to) return false;
+    if (!to || nextStep(a) !== to) return false;
     const all = Storage.get(KEY) || {};
     const cur = Object.assign({ st: a.state, reason: a.ackReason }, a.finding || {}, all[a.key] || {});
     cur.st = to;
@@ -179,16 +179,10 @@ const AlertService = (() => {
     if (to === 'inspected') Object.assign(cur, { cause: data.cause, action: data.action, date: data.date });
     all[a.key] = cur;
     Storage.set(KEY, all);
-    /* Generation Main/Backup: the Main / Backup page shows the same acknowledgement */
-    if (to === 'ack' && a.dept === 'gen' && a.ref) {
-      const ack = Storage.get('mb_ack_' + a.month) || {};
-      ack[a.ref] = data.reason;
-      Storage.set('mb_ack_' + a.month, ack);
-    }
     const detail = to === 'ack' ? data.reason : to === 'inspected' ? [data.cause, data.action, data.date].join(' · ') : '';
     DataService.logAudit(AUDIT[to], a.where + ' · ' + a.month, detail, a.dept);
     return true;
   }
 
-  return { DEPTS, FLOW, collect, list, openCount, isClosed, depts, visible, inCharge, canInspect, nextStep, step, group };
+  return { DEPTS, FLOW, collect, list, openCount, isClosed, depts, visible, inCharge, canInspect, nextStep, step, group, isNotice };
 })();

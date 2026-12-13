@@ -38,6 +38,7 @@ const AlertsScreen = (() => {
   const SEV_ICON = { critical: 'alert-triangle', warning: 'alert-triangle', info: 'clock' };
   const ST_BADGE = { new: 'badge-warning', ack: 'badge-info', sent: 'badge-info', inspected: 'badge-info', closed: 'badge-success' };
   const stBadge = s => `<span class="badge ${ST_BADGE[s]}">${i18n.t('al_st_' + s)}</span>`;
+  const alertBadge = a => AlertService.isNotice(a) ? `<span class="badge badge-warning">${i18n.t('mb_state_open')}</span>` : stBadge(a.state);
   /* page where the alert is handled: sidebar item, plus the view when it is not the item's first page */
   const pageName = r => {
     const it = Sidebar.navItemFor(r);
@@ -59,7 +60,7 @@ const AlertsScreen = (() => {
     if (a.example) fields.push([i18n.t('source'), i18n.t('al_example')]);
     if (a.ackReason) fields.push([i18n.t('al_reason_q'), a.ackReason]);
     if (a.finding) fields.push([i18n.t('al_cause'), a.finding.cause], [i18n.t('al_action'), a.finding.action], [i18n.t('al_date'), a.finding.date]);
-    UI.detailModal({ id: UI.esc(placeOf(a)), sub: UI.esc(UI.monthLabel(a.month)), badge: stBadge(a.state), fields, trigger });
+    UI.detailModal({ id: UI.esc(placeOf(a)), sub: UI.esc(UI.monthLabel(a.month)), badge: alertBadge(a), fields, trigger });
   }
 
   function flowLine(a) {
@@ -79,9 +80,9 @@ const AlertsScreen = (() => {
         <div class="alr-card-head"><button type="button" class="alr-card-title record-title-link">${UI.esc(placeOf(a))} · ${vals}</button>
           <div class="alr-card-meta">${a.state === 'new' ? '<span class="alr-pulse-dot"></span>' : ''}<span class="alr-time">${UI.monthLabel(a.month)}</span></div></div>
         <div class="alr-card-desc">${i18n.t(a.type)}${a.reason ? ' · ' + i18n.t(a.reason) : ''}</div>
-        ${flowLine(a)}
+        ${AlertService.isNotice(a) ? '' : flowLine(a)}
         ${notes.length ? `<div class="alr-card-notes">${notes.join('<br>')}</div>` : ''}
-        <div class="alr-card-foot">${UI.deptChip(a.dept)}${a.province ? `<span class="alr-zone-chip">${i18n.t('pv_' + a.province)}</span>` : ''}${stBadge(a.state)}${a.example ? `<span class="badge badge-neutral">${i18n.t('al_example')}</span>` : ''}
+        <div class="alr-card-foot">${UI.deptChip(a.dept)}${a.province ? `<span class="alr-zone-chip">${i18n.t('pv_' + a.province)}</span>` : ''}${alertBadge(a)}${a.example ? `<span class="badge badge-neutral">${i18n.t('al_example')}</span>` : ''}
           <span class="alr-foot-gap"></span>
           ${nx ? `<button class="btn btn-primary btn-sm" data-step="${nx}">${i18n.t('al_do_' + nx)}</button>` : ''}
           <button class="alr-view-btn" data-go="${a.link}">${pageName(a.link)} ${UI.icon('arrow-right')}</button></div>
@@ -120,7 +121,8 @@ const AlertsScreen = (() => {
     const th = SetupData.thresholds().filter(t => D.includes(t.dept) && (_dept === 'all' || t.dept === _dept) && t.pct !== undefined);
     const limits = th.map(t => `${UI.deptLabel(t.dept)} · ${i18n.t(t.alert)} <strong>${t.pct}%${t.kwh == null ? '' : ' · ' + UI.num(t.kwh) + ' kWh'}</strong>`).join(' &nbsp;·&nbsp; ');
     const own = Access.province();
-    const anyStep = inDept.some(a => AlertService.inCharge(a) || AlertService.canInspect(a));
+    const workflow = inDept.filter(a => !AlertService.isNotice(a));
+    const anyStep = workflow.some(a => AlertService.inCharge(a) || AlertService.canInspect(a));
 
     $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: i18n.t('al_sub') }) +
       `<div class="alr-kpi-row">
@@ -130,7 +132,7 @@ const AlertsScreen = (() => {
         ${tile('ok', 'check-circle', cnt('closed'), i18n.t('al_st_closed'), 'closed')}
       </div>
       <div class="note-line" style="margin:-4px 0 12px;">${limits ? i18n.t('al_limits') + ': ' + limits : ''}
-        ${own ? '<br>' + i18n.t('al_own_prov', { p: '<strong>' + i18n.t('pv_' + own) + '</strong>' }) : ''}${!anyStep && inDept.length ? '<br>' + i18n.t('al_read_only') : ''}</div>
+        ${own ? '<br>' + i18n.t('al_own_prov', { p: '<strong>' + i18n.t('pv_' + own) + '</strong>' }) : ''}${!anyStep && workflow.length ? '<br>' + i18n.t('al_read_only') : ''}</div>
       <div class="alr-toolbar card">
         <div class="alr-tabs">${tabs}</div>
         <div class="view-switcher">${stPills}</div>

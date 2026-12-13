@@ -90,6 +90,13 @@
   border: 1px solid var(--c-primary);
 }
 .btn-primary:hover { background: var(--c-primary-dk); border-color: var(--c-primary-dk); }
+.btn-danger {
+  background: #b91c1c;
+  border: 1px solid #b91c1c;
+  color: #fff;
+}
+.btn-danger:hover { background: #991b1b; border-color: #991b1b; }
+.btn-danger:active { background: #7f1d1d; border-color: #7f1d1d; }
 .btn-ghost {
   background: transparent; color: var(--c-text-2);
   border: 1px solid var(--c-border-2);
@@ -1000,6 +1007,20 @@
   padding: 14px 20px;
   border-top: 1px solid var(--c-border);
   display: flex; gap: 10px; justify-content: flex-end;
+}
+.confirm-modal-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 8rem));
+}
+.confirm-modal-actions .btn {
+  min-height: 44px;
+  padding-inline: 12px;
+  text-align: center;
+  white-space: normal;
+}
+.confirm-modal-actions .btn:focus-visible {
+  outline: 2px solid var(--c-text);
+  outline-offset: 2px;
 }
 
 /* ══════════════════════════════════════════════════════════

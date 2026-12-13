@@ -193,18 +193,18 @@ const GenReportSheetsScreen = (() => {
   let _tab = 'tab1';
   const _f = {};   /* filters per page: q, src, type, brand */
   const PAGES = {
-    '/report/gen-monthly':  { label: 'pg_rep_gen_monthly',  sub: 'rp_gen_monthly_sub',  month: true,  file: 'ELMS_Monthly_Production', filters: ['src', 'type'] },
-    '/report/gen-meters':   { label: 'pg_rep_gen_meters',   sub: 'rp_gen_meters_sub',   month: false, file: 'ELMS_Plant_Meter_Summary', filters: ['type', 'brand'] },
-    '/report/gen-register': { label: 'pg_rep_gen_register', sub: 'rp_gen_register_sub', month: false, file: 'ELMS_Plant_Meter_Details', filters: ['type', 'brand'] },
+    '/report/gen-monthly':  { label: 'pg_rep_gen_monthly',  sub: 'rp_gen_monthly_sub',  file: 'ELMS_Monthly_Production', filters: ['src', 'type'] },
+    '/report/gen-meters':   { label: 'pg_rep_gen_meters',   sub: 'rp_gen_meters_sub',   file: 'ELMS_Plant_Meter_Summary', filters: ['type', 'brand'] },
+    '/report/gen-register': { label: 'pg_rep_gen_register', sub: 'rp_gen_register_sub', file: 'ELMS_Plant_Meter_Details', filters: ['type', 'brand'] },
   };
   function sheetsFor(path, m, f) {
-    if (path === '/report/gen-meters') return [GenForms.meterSummary(f)];
-    if (path === '/report/gen-register') return [GenForms.meterRegister(f)];
+    if (path === '/report/gen-meters') return [GenForms.meterSummary(m, f)];
+    if (path === '/report/gen-register') return [GenForms.meterRegister(m, f)];
     return [GenForms.tab1(m, f), GenForms.tab2(m, f), GenForms.tab7(m, f)];
   }
   const OPTS = {
     src:   () => [['', L('ប្រភពទាំងអស់', 'All sources')], ...GenReport.SRCS.map(x => [x, x])],
-    type:  path => [['', L('ប្រភេទទាំងអស់', 'All types')], ...(path === '/report/gen-monthly' ? GenReport.TYPES : GenForms.TYPES).map(x => [x, x])],
+    type:  path => [['', L('ប្រភេទទាំងអស់', 'All types')], ...(path === '/report/gen-monthly' ? GenReport.TYPES : GenForms.meterTypes()).map(x => [x, x])],
     brand: () => [['', L('ម៉ាកទាំងអស់', 'All brands')], ...GenForms.BRANDS],
   };
   const PH = {
@@ -219,7 +219,7 @@ const GenReportSheetsScreen = (() => {
     const m = DataService.getMonth();
     const $c = document.getElementById('content');
     const monthly = path === '/report/gen-monthly';
-    const file = page.file + (page.month ? '_' + m : '');
+    const file = page.file + '_' + m;
     const current = () => {
       const sheets = sheetsFor(path, DataService.getMonth(), f);
       return { sheets, shown: monthly ? sheets.find(x => x.key === _tab) || sheets[0] : sheets[0] };
@@ -230,9 +230,9 @@ const GenReportSheetsScreen = (() => {
       ? (_tab !== 'tab7' && DataService.getMonth().startsWith('2026-') ? L(
         'ឯកសារដើមបង្ហាញផែនការឆ្នាំរបស់ Atapeu 1 និង Nam Phak Hybrid ខុសគ្នារវាងតារាងទី ១ និងទី ២។ តារាងនីមួយៗប្រើតម្លៃតាមទំព័រដើម។ ផលបូកតាមជួរខែកញ្ញា លើសចំនួនសរុបក្នុងឯកសារ ០,០១ kWh។',
         'The annual plans for Atapeu 1 and Nam Phak Hybrid differ between the two sheets. Each sheet follows its source page. September rows sum to 0.01 kWh above the printed total.') : '')
-      : L('SNTJ មាននាឡិកា ២០ គ្រឿង។ ឯកសារសង្ខេបបង្ហាញ Landis & Gyr ប៉ុន្តែបញ្ជីលម្អិតបង្ហាញ EDMI។',
-          'The summary lists 20 Landis & Gyr meters for SNTJ. The detailed register lists 20 EDMI meters.');
-    $c.innerHTML = UI.pageHeader({ title: i18n.t(page.label), sub: i18n.t(page.sub), actions: '', month: page.month })
+      : L('បញ្ជីប្រើការភ្ជាប់រោងចក្របច្ចុប្បន្ន និងថ្ងៃចាប់ផ្តើមប្រើក្នុង ELMS។ នាឡិកាស្ទង់ដែលគ្មានថ្ងៃចាប់ផ្តើមប្រើ បង្ហាញគ្រប់ខែ។',
+          'Uses current plant assignments and start-of-use dates in ELMS. Meters without a start date appear in every month.');
+    $c.innerHTML = UI.pageHeader({ title: i18n.t(page.label), sub: i18n.t(page.sub), ytd: !monthly })
       + tabs + (note ? `<div class="gfr-note">${note}</div>` : "") + `<div class="gfr-viewport" id="gfr-view"></div>`;
 
     /* search and filters, on the left of the filter bar */
@@ -240,9 +240,9 @@ const GenReportSheetsScreen = (() => {
     if (fc) fc.insertAdjacentHTML('afterbegin', `<div class="srch-group" data-gfr-search>${SearchKit.searchBox({ id: 'gfr-q', placeholder: L(...PH[path]), value: f.q })}</div>`
       + page.filters.map(k => `<select class="filter-select" data-gfr-f="${k}">${OPTS[k](path).map(([v, t]) => `<option value="${UI.esc(v)}"${v === f[k] ? ' selected' : ''}>${UI.esc(t)}</option>`).join('')}</select>`).join(''));
 
+    const $v = $c.querySelector('#gfr-view');
     const draw = () => {
       const { shown } = current();
-      const $v = $c.querySelector('#gfr-view');
       $v.innerHTML = GenForms.empty(shown)
         ? `<div class="gfr-empty">${L('គ្មានលទ្ធផលតាមការស្វែងរក ឬតម្រងនេះ', 'No results for this search or filter')}
             <button type="button" class="btn btn-ghost btn-sm" data-gfr-reset>${L('សម្អាតតម្រង', 'Clear filters')}</button></div>`
@@ -251,7 +251,15 @@ const GenReportSheetsScreen = (() => {
     };
     draw();
     const box = $c.querySelector('[data-gfr-search]');
-    if (box) SearchKit.bindBox($c, box, q => { f.q = q; draw(); });
+    if (box) {
+      const input = box.querySelector('.srch-input');
+      input.addEventListener('input', () => { f.q = input.value; });
+      SearchKit.bindBox($c, box, q => {
+        if (!box.isConnected) return;
+        f.q = q;
+        draw();
+      });
+    }
     $c.querySelectorAll('[data-gfr-f]').forEach(sel => sel.addEventListener('change', () => { f[sel.dataset.gfrF] = sel.value; draw(); }));
     $c.querySelectorAll('[data-gf-tab]').forEach(b => b.onclick = () => { _tab = b.dataset.gfTab; Router.reload(); });
 

@@ -249,7 +249,6 @@ const DataService = (() => {
   function mainBackup(m, includePractice = false) {
     const period = mainBackupPeriod(m, includePractice);
     const tests = Storage.get('test_extra') || [];
-    const acked = Storage.get('mb_ack_' + m) || {};
     const mapped = GenMeter.list().filter(meter => meter.point && meter.plantId);
     const rows = [];
     for (const plant of GenReport.meterPlants()) {
@@ -265,26 +264,18 @@ const DataService = (() => {
           if ([mainInstall, backupInstall].some(date => date && date.slice(0, 7) > m)) continue;
           const figures = compareMainBackup(m, main, backup, reg, period, tests);
           const key = ['mapped', plant.id, main.id, backup.id, reg].join('|');
-          const reason = figures?.over && !figures.practice ? acked[key] || '' : '';
-          const state = !figures ? 'pending' : figures.over ? (reason ? 'mb_state_ack' : 'mb_state_open') : 'mb_state_ok';
+          const state = !figures ? 'pending' : figures.over ? 'mb_state_open' : 'mb_state_ok';
           rows.push({
             main: null, backup: null, diff: null, gap: null, over: false, ...figures,
             key, plant: GenReport.METER_CODE[plant.name] || plant.code || plant.name,
             plantName: plant.name, pair: main.serial + ' / ' + backup.serial, reg, line: main.line,
-            reactive: GenConf.reg(reg)?.unit === 'kVar', raise: !!figures?.over, state, reason,
+            reactive: GenConf.reg(reg)?.unit === 'kVar', raise: !!figures?.over, state,
             status: figures ? 'manual' : 'missing',
           });
         }
       }
     }
     return rows;
-  }
-
-  function ackMainBackup(m, key, reason) {
-    const acked = Storage.get('mb_ack_' + m) || {};
-    acked[key] = reason || '—';
-    Storage.set('mb_ack_' + m, acked);
-    logAudit('Main/Backup', key + ' · ' + m, reason);
   }
 
   /* ════════════════════════════════════════════════════════
@@ -317,7 +308,7 @@ const DataService = (() => {
     DEPTS,
     GEN_INVENTORY, GEN_TOTALS, get GEN_OFFLINE_METERS() { return GenMeter.list().filter(x => x.data === 'manual').length; },
     get PLANTS() { return sources(false); }, get IMPORT_SOURCES() { return sources(true); }, dispatchTotal, statusPeriods, statusAt, addStatus, genEnergy, TEST_PERIODS, COD_TARIFF, FORMULAS,
-    mainBackup, mainBackupPeriod, compareMainBackup, ackMainBackup,
+    mainBackup, mainBackupPeriod, compareMainBackup,
     alerts, alertCount, COVERAGE, logAudit,
   };
 })();

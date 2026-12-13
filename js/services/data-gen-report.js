@@ -11,6 +11,7 @@
    ═══════════════════════════════════════════════════════════ */
 const GenReport = (() => {
   const MONTHS = ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09'];
+  const PLAN_BASE_YEAR = MONTHS[0].slice(0, 4);
   const SRCS = ['EDC', 'IPPs'];
   const TYPES = ['Fuel', 'Import', 'Laos (Hydro)', 'Hydro', 'Coal', 'Biomass', 'Solar', 'BESS'];
   const KVS = ['230', '115', '35', '22'];
@@ -231,28 +232,34 @@ const GenReport = (() => {
     P54: 2920000, P55: 8760000, P56: 21900000, P57: 4380000, P58: 43800000, P59: 1460000, P60: 8760000, P61: 14600000, P62: 2920000, P63: 0,
     P64: 38760000, P65: 0, P66: 0, P67: 0, P68: 0, P69: 0 } };
   function monthlyPlans(month) { return Object.assign({}, DOC_MONTH_PLAN[month] || {}, st('month_plan')?.[month] || {}); }
+  function annualPlans(year) {
+    if (year === PLAN_BASE_YEAR) return Object.fromEntries(rows().filter(r => +r.plan > 0).map(r => [r.id, +r.plan]));
+    return st('year_plan')?.[year] || {};
+  }
 
   /* Save the plant's annual plan, or its plan for a selected month. */
-  function setPlan(id, raw, why, month = '') {
+  function setPlan(id, raw, why, period = PLAN_BASE_YEAR) {
     const r = find(id); if (!r) return [i18n.L('រកមិនឃើញរោងចក្រ', 'Plant not found')];
-    if (month && !DataService.isMonth(month)) return [i18n.L('ខែផែនការមិនត្រឹមត្រូវ', 'Invalid plan month')];
+    const month = DataService.isMonth(period);
+    if (!month && !DataService.isMonth(period + '-01')) return [i18n.L('រយៈពេលផែនការមិនត្រឹមត្រូវ', 'Invalid plan period')];
     const p = String(raw === undefined || raw === null ? '' : raw).replace(/,/g, '').trim();
-    if (p === '' || +p < 0 || !Number.isSafeInteger(+p)) return [r.name + '៖ ' + i18n.L('ផែនការត្រូវជាចំនួនគត់ kWh មិនអវិជ្ជមាន', 'the plan must be a whole kWh number, not negative')];
-    const v = +p, old = month ? (monthlyPlans(month)[id] ?? null) : (+r.plan || 0);
+    if (!/^\d+$/.test(p) || !Number.isSafeInteger(+p)) return [r.name + '៖ ' + i18n.L('ផែនការត្រូវជាចំនួនគត់ kWh មិនអវិជ្ជមាន', 'the plan must be a whole kWh number, not negative')];
+    const v = +p, old = (month ? monthlyPlans(period) : annualPlans(period))[id] ?? null;
     if (v === old) return [];
     let stored;
-    if (month) {
-      const months = st('month_plan') || {};
-      months[month] = { ...months[month], [id]: v };
-      stored = put('month_plan', months);
-    } else {
+    if (period === PLAN_BASE_YEAR) {
       const edits = st('edit') || {};
       edits[id] = { ...edits[id], plan: v };
       stored = put('edit', edits);
+    } else {
+      const key = month ? 'month_plan' : 'year_plan';
+      const plans = st(key) || {};
+      plans[period] = { ...plans[period], [id]: v };
+      stored = put(key, plans);
     }
     if (!stored) return [i18n.L('មិនអាចរក្សាទុកផែនការបានទេ', 'The plan could not be saved')];
     const action = month ? i18n.L('ផែនការប្រចាំខែ', 'Monthly plan') : i18n.L('ផែនការប្រចាំឆ្នាំ', 'Annual plan');
-    const target = month ? r.name + ' · ' + month : r.name;
+    const target = r.name + ' · ' + period;
     DataService.logAudit(action, target, (old === null ? '—' : fmt(old)) + ' → ' + fmt(v) + ' kWh' + (String(why || '').trim() ? ' · ' + String(why).trim() : ''));
     return [];
   }
@@ -296,5 +303,5 @@ const GenReport = (() => {
     DataService.logAudit(i18n.L('លុបតម្លៃដែលបានបញ្ចូល', 'Delete entered value'), r.name + ' · ' + m, old === null ? '' : fmt(old) + ' kWh');
   }
 
-  return { ownOf, kindOf, MONTHS, SRCS, TYPES, KVS, PROVINCES, OMMD_SITES, TOTALS, METER_CODE, rows, meterPlants, find, value, unchangedSource, entered, ytd, hasData, total, check, planFlags, add, edit, monthlyPlans, setPlan, remove, checkValue, setValue, clearValue };
+  return { ownOf, kindOf, MONTHS, PLAN_BASE_YEAR, SRCS, TYPES, KVS, PROVINCES, OMMD_SITES, TOTALS, METER_CODE, rows, meterPlants, find, value, unchangedSource, entered, ytd, hasData, total, check, planFlags, add, edit, annualPlans, monthlyPlans, setPlan, remove, checkValue, setValue, clearValue };
 })();

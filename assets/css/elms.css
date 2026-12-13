@@ -249,7 +249,15 @@ code, .expr { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 
 .plant-status-tabs .view-switcher { width: fit-content; max-width: 100%; }
 .plant-status-tabs .view-btn:focus-visible { outline-offset: -2px; }
 .plant-status-dialog .fl-modal-section + .fl-modal-section { margin-top: 0; }
-.plant-status-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.plant-status-dialog .fl-modal-footer { align-items: center; }
+.plant-status-dialog .fl-modal-footer > [hidden] { display: none; }
+.plant-status-history { margin-top: 20px; }
+.plant-status-history .table-wrap { max-height: 15rem; overflow: auto; }
+.plant-status-edit:not([hidden]) {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 16px;
+}
+.plant-status-delete-dialog { width: min(520px, calc(100% - 32px)); }
 .annual-plan-toolbar :is(.srch-group, .srch-wrap) { max-width: 100%; min-width: 0; }
 .annual-plan-toolbar .srch-input { max-width: 100%; }
 .annual-plan-card .table-wrap { max-height: 65dvh; overflow: auto; }
@@ -1425,6 +1433,17 @@ html[data-motion="off"] .g2-flow { stroke-dasharray: none; opacity: .5; }
 /* ── Edit plan: the unit sits inside the field ── */
 .pl-input { position: relative; }
 .pl-input .form-input { font-variant-numeric: tabular-nums; }
+:is(.annual-plan-toolbar, .annual-plan-dialog) :is(.srch-input, .filter-select, .form-input) {
+  background-color: var(--c-surface-2);
+  border-color: transparent;
+}
+:is(.annual-plan-toolbar, .annual-plan-dialog) :is(.srch-input, .filter-select, .form-input):is(:focus, .open),
+.annual-plan-toolbar .myp.open .myp-btn {
+  background-color: var(--c-surface-3);
+  border-color: transparent;
+  box-shadow: none;
+  outline: none;
+}
 .pl-input .pl-unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--c-muted); font-size: 0.8125rem; pointer-events: none; }
 .annual-plan-dialog textarea.form-input { resize: vertical; min-height: 64px; }
 .pl-input .pl-ro { display: flex; align-items: center; font-variant-numeric: tabular-nums; cursor: default; user-select: text; }

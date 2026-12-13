@@ -17,9 +17,9 @@ const Modal = (() => {
         <div class="modal-body">
           <p style="font-size:0.9375rem;color:var(--c-text-2);line-height:1.6;">${message}</p>
         </div>
-        <div class="modal-footer">
-          <button class="btn btn-ghost" id="modal-cancel">${cancel}</button>
-          <button class="btn ${confirmClass}" id="modal-confirm">${confirmText}</button>
+        <div class="modal-footer confirm-modal-actions">
+          <button type="button" class="btn btn-ghost" id="modal-cancel">${cancel}</button>
+          <button type="button" class="btn ${confirmClass}" id="modal-confirm">${confirmText}</button>
         </div>
       </div>`;
 
