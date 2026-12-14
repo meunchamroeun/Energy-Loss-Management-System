@@ -70,7 +70,7 @@ const SearchKit = (() => {
     if (h === undefined) {
       const summary = el.closest('details[data-srch-disclosure]')?.querySelector('summary');
       const groupName = summary && el !== summary ? summary.querySelector('.fl-rank-id')?.textContent : '';
-      h = hay([el.textContent, groupName].filter(Boolean).join(' '));
+      h = hay([el.textContent, groupName, el.getAttribute('data-srch-item')].filter(Boolean).join(' '));
       _cache.set(el, h);
     }
     return h;
@@ -80,7 +80,7 @@ const SearchKit = (() => {
         sidebar item, cleared when the user leaves it ── */
   let _key = null, _q = '';
   const SKIP = ['/dashboard', '/setup', '/trn/sld', '/login'];
-  const CUSTOM = ['/network/hierarchy', '/gen/annual-plan', '/report/gen-monthly', '/report/gen-meters', '/report/gen-register'];   /* these pages filter their own data */
+  const CUSTOM = ['/network/hierarchy', '/gen/annual-plan', '/report/gen-monthly', '/report/gen-meters', '/report/gen-register', '/report/trn-monthly', '/report/trn-cover', '/report/trn-graph', '/report/trn-compare', '/report/trn-border', '/report/trn-aux', '/report/trn-concept', '/report/trn-src', '/report/trn-gs', '/report/trn-lines', '/report/trn-busbar', '/report/trn-system', '/report/trn-readings', '/report/trn-meters', '/report/trn-register'];   /* these pages filter their own data */
   function navKey(path) {
     const it = typeof Sidebar !== 'undefined' && Sidebar.navItemFor ? Sidebar.navItemFor(path) : null;
     return it ? it.id : path;
@@ -109,7 +109,7 @@ const SearchKit = (() => {
   }
 
   /* ── Live filter of every list on the page ── */
-  const ITEMS = 'table.data-table tbody tr, .gl-src-card, .fl-rank-row, .fl-crit-item, .alr-card, .feeder-rank-item, .confirm-row, .settings-hub-card';
+  const ITEMS = 'table.data-table tbody tr, .gl-src-card, .fl-rank-row, .fl-crit-item, .alr-card, .feeder-rank-item, .confirm-row, .settings-hub-card, [data-srch-item]';
   const disclosureState = new WeakMap();
   function items(root) { return [...root.querySelectorAll(ITEMS)].filter(el => !el.closest('.ss-pop')); }
   function filterDisclosures(root, q) {
@@ -164,11 +164,13 @@ const SearchKit = (() => {
   function attach(root, path) {
     if (!root || !path) return;
     syncKey(path);
-    if (SKIP.includes(path) || CUSTOM.includes(path)) return;
+    const transmission = path.startsWith('/trn/') || (path === '/dashboard' && Access.role()?.dept === 'trn');
+    if ((!transmission && SKIP.includes(path)) || CUSTOM.includes(path)) return;
     const fc = root.querySelector('.filter-bar .filter-controls');
-    if (!fc || root.querySelector('[data-srch-auto]')) return;
-    if (!items(root).length && !root.querySelector('table.data-table')) return;
-    fc.insertAdjacentHTML('afterbegin', `<div class="srch-group" data-srch-auto>${searchBox({ placeholder: placeholder(path), value: _q })}</div>`);
+    if (transmission && fc) fc.closest('.filter-bar').classList.add('trn-toolbar');
+    if (!fc || root.querySelector('[data-srch-auto], [data-srch-custom]')) return;
+    if (!transmission && !items(root).length && !root.querySelector('table.data-table')) return;
+    fc.insertAdjacentHTML('afterbegin', `<div class="srch-group" data-srch-auto>${searchBox({ placeholder: path === '/dashboard' && transmission ? i18n.t('sr_ph_trn') : placeholder(path), value: _q })}</div>`);
     const bar = root.querySelector('.filter-bar');
     bar.insertAdjacentHTML('afterend', `<div class="srch-empty card" data-srch-empty hidden>
         <div class="srch-empty-ico">${ICO}</div><div data-srch-empty-txt></div>
@@ -186,7 +188,11 @@ const SearchKit = (() => {
     const inp = wrap.querySelector('.srch-input');
     const clr = wrap.querySelector('.srch-clear');
     let t = null;
-    const fire = () => { clr.hidden = !inp.value; onChange(inp.value); };
+    const fire = () => {
+      if (!wrap.isConnected) return;
+      clr.hidden = !inp.value;
+      onChange(inp.value);
+    };
     inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(fire, 80); });
     inp.addEventListener('keydown', e => { if (e.key === 'Escape' && inp.value) { inp.value = ''; fire(); } });
     root.querySelectorAll('[data-srch-clear]').forEach(b => b.addEventListener('click', () => { inp.value = ''; fire(); inp.focus(); }));
@@ -272,7 +278,7 @@ const SearchKit = (() => {
       if (a) { if (a.offsetTop < list.scrollTop) list.scrollTop = a.offsetTop; else if (a.offsetTop + a.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = a.offsetTop + a.offsetHeight - list.clientHeight; }
     };
     const pick = i => {
-      close(); box.focus();
+      close(); box.focus({ preventScroll: true });
       if (sel.selectedIndex === i) return;
       sel.selectedIndex = i;
       sel.dispatchEvent(new Event('change', { bubbles: true }));
@@ -282,7 +288,7 @@ const SearchKit = (() => {
       if (e.key === 'ArrowDown') { e.preventDefault(); act = Math.min(act + 1, shown.length - 1); mark(); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); act = Math.max(act - 1, 0); mark(); }
       else if (e.key === 'Enter') { e.preventDefault(); if (shown[act]) pick(shown[act].i); }
-      else if (e.key === 'Escape') { e.preventDefault(); close(); box.focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); box.focus({ preventScroll: true }); }
       else if (e.key === 'Tab') close();
     });
     list.addEventListener('mousedown', e => e.preventDefault());

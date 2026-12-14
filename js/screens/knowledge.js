@@ -154,7 +154,7 @@ const KnowledgeScreen = (() => {
       const m = DataService.getMonth(), b = DataService.balance(m);
       return p(L('Loss បញ្ជូនមាន ៣ ផ្នែក៖ ខ្សែ (L1) ត្រង់ស្វូ និង Busbar ក្នុង GS (L2)។', 'Transmission loss has three parts: lines (L1), and transformers and busbars inside the GS (L2).')) +
         row([
-          plain(L('ខ្សែ', 'Lines'), L(`(ចុងផ្ញើ − ចុងទទួល) ÷ ចុងផ្ញើ · ${UI.monthLabel(m)}៖ L1 = ${n2(b.l1.pct)}%`, `(sending − receiving) ÷ sending · ${UI.monthLabel(m)}: L1 = ${n2(b.l1.pct)}%`)),
+          plain(L('ខ្សែ', 'Lines'), L(`(ថាមពលផ្ញើ − ថាមពលទទួល) ÷ ថាមពលផ្ញើ · ${UI.monthLabel(m)}៖ L1 = ${n2(b.l1.pct)}%`, `(sending − receiving) ÷ sending · ${UI.monthLabel(m)}: L1 = ${n2(b.l1.pct)}%`)),
           plain(L('ត្រង់ស្វូ', 'Transformers'), L('(TR Import − TR Incoming) ÷ TR Import', '(TR Import − TR Incoming) ÷ TR Import')),
           plain('Busbar', L(`(ΣImport − ΣExport) ÷ ΣImport · L2 = ${n2(b.l2.pct)}%`, `(ΣImport − ΣExport) ÷ ΣImport · L2 = ${n2(b.l2.pct)}%`)),
         ]) +
@@ -208,8 +208,31 @@ const KnowledgeScreen = (() => {
           ex(`${mwh(b.l1.kwh)} ÷ ${mwh(b.aTrn)} × 100 = <strong>${n2(b.l1.pct)}%</strong>`))) +
         only('trn', formula('L2', 'L2 = B − (C + D + E)', L('Loss ក្នុង GS៖ ថាមពលចូល GS ដកថាមពលចេញទៅអតិថិជនធំ C, D និង Feeder E។', 'Loss inside the GS: energy into the GS less the energy out to large customers C, D and feeders E.'),
           ex(`${mwh(b.B)} − (${mwh(b.CD)} + ${mwh(b.E)}) = <strong>${mwh(b.l2.kwh)}</strong> · ${n2(b.l2.pct)}%`))) +
-        only('trn', formula(L('Loss ខ្សែ', 'Line loss'), L('Loss ខ្សែ % = (ចុងផ្ញើ − ចុងទទួល) ÷ ចុងផ្ញើ × 100', 'Line loss % = (sending − receiving) ÷ sending × 100'), '',
+        only('trn', formula(L('Loss ខ្សែ', 'Line loss'), L('Loss ខ្សែ % = (ថាមពលផ្ញើ − ថាមពលទទួល) ÷ ថាមពលផ្ញើ × 100', 'Line loss % = (sending − receiving) ÷ sending × 100'), '',
           ex(`Line ${ln.id} ${ln.from} → ${ln.to} · (${n0(ln.send)} − ${n0(ln.recv)}) ÷ ${n0(ln.send)} × 100 = <strong>${n2(ln.pct)}%</strong>`))) +
+        /* the Transmission Department's concept (documents «Concept of Energy Loss Calculation» and «Present GS Loss») */
+        (() => {
+          if (typeof TrnForms === 'undefined' || !DataService.hasSampleMonth(m)) return '';
+          const g = TrnData.gsLoss(m), hv = g.find(r => Number.isFinite(r.bus230)), gs = g.find(r => /22/.test((TrnData.GS.find(x => x.code === r.code) || {}).kv || '')) || g[0];
+          const lp = TrnForms.lossParts(m), pc = (a, b2) => n2(a / b2 * 100);
+          const trIn = gs.eIn - (gs.bus230 || 0), inc = trIn - gs.tr, out = inc - gs.mv;
+          const ev = TrnForms.BORDER.find(x => x.key === 'evn');
+          return only('trn', formula(L('Loss Bus Bar 230/115 kV', 'Busbar loss 230/115 kV'), '% Busbar Loss = [Σ Busbar Import − Σ Busbar Export] ÷ Σ Busbar Import × 100',
+              L('ថាមពលចូល Bus Bar ពីខ្សែ និងប្រភព ធៀបនឹងថាមពលចេញទៅខ្សែ និងត្រង់ស្វូ។', 'Energy into the busbar from lines and sources against the energy out to lines and transformers.'),
+              hv ? ex(`${hv.code} · (${n0(hv.eIn)} − ${n0(hv.eIn - hv.bus230)}) ÷ ${n0(hv.eIn)} × 100 = <strong>${pc(hv.bus230, hv.eIn)}%</strong>`) : '')) +
+            only('trn', formula(L('Loss ត្រង់ស្វូ', 'Transformer loss'), '% TR Loss = [Σ TR Import − Σ TR Incoming] ÷ Σ TR Import × 100',
+              L('ត្រង់ស្វូ 230/115/22, 230/22 និង 115/22 kV៖ ថាមពលខាង HV ធៀបនឹងទូ Incoming 22 kV។', 'Transformers 230/115/22, 230/22 and 115/22 kV: HV-side energy against the 22 kV incoming panels.'),
+              ex(`${gs.code} · (${n0(trIn)} − ${n0(inc)}) ÷ ${n0(trIn)} × 100 = <strong>${pc(gs.tr, trIn)}%</strong>`))) +
+            only('trn', formula(L('Loss Bus Bar MV ក្នុង GS', 'MV busbar loss in the GS'), '% MV Loss = [Σ TR Incoming + Σ Import 22kV − Σ Outgoing (Feeder + Aux)] ÷ [Σ TR Incoming + Σ Import 22kV] × 100',
+              L('Import 22kV = ថាមពលរោងចក្រដែលចូលតាមទ្វារចរន្ត 22 kV។ Outgoing រួមទាំង Auxiliary។', 'Import 22kV = plant energy coming in at 22 kV bays. Outgoing includes the auxiliary use.'),
+              ex(`${gs.code} · (${n0(inc)} − ${n0(out)}) ÷ ${n0(inc)} × 100 = <strong>${pc(gs.mv, inc)}%</strong>`))) +
+            only('trn', formula(L('Loss សរុបក្នុងប្រព័ន្ធបញ្ជូន', 'Total transmission system loss'), 'Total Loss ≈ Line Loss + TR Loss + 22kV Loss + Loss 22kV Import',
+              L('ដូចលិខិតជូនប្រចាំខែ៖ ពីប្រភពផលិត មកដល់ទ្វារចរន្តចេញ ២២ គីឡូវ៉ុល។ ភាគរយធៀបនឹងថាមពលបញ្ជូនសរុប A។', 'As the monthly cover letter: from the sources to the 22 kV outgoing bays. Percentages against the energy sent A.'),
+              lp.A ? ex(`${mwh(lp.l1)} + ${mwh(lp.tr)} + ${mwh(lp.mv)} + ${mwh(lp.imp22)} = <strong>${mwh(lp.l1 + lp.tr + lp.mv + lp.imp22)}</strong> · ${pc(lp.l1 + lp.tr + lp.mv + lp.imp22, lp.A)}%`) : '')) +
+            only('trn', formula(L('Loss ខ្សែព្រំដែន', 'Border line loss'), 'Loss to Border = (ER sending − ER receiving) × Z(Ω) to the interconnection point ÷ Z(Ω) total',
+              L('បែងចែក Loss ខ្សែនាំចូល រវាងប្រទេសដៃគូ និងកម្ពុជា នៅចំណុចព្រំដែន តាម impedance។', 'Shares an import line’s loss between the partner country and Cambodia at the border, by impedance.'),
+              ex(`Chau Doc → Takeo 220kV · Z = 1.89623 ÷ 5.809015 = <strong>${n2(ev.z * 100)}%</strong> ${L('នៃ Loss ខ្សែ នៅខាងវៀតណាម', 'of the line loss is on the Vietnam side')}`)));
+        })() +
         only('dst', formula(L('Loss គូ Feeder', 'Feeder pair loss'), L('Loss % = (E_A + E_B − ថាមពលនៅកាប៊ីន) ÷ (E_A + E_B) × 100', 'Loss % = (E_A + E_B − energy at the cabins) ÷ (E_A + E_B) × 100'), L('គណនាតាមគូ ព្រោះ Open point ផ្លាស់ទីបាន។', 'Calculated by pair because the open point can move.'),
           ex(`${pr.id} ${pr.a} / ${pr.b} · (${n0(pr.e)} − ${n0(pr.out)}) ÷ ${n0(pr.e)} × 100 = <strong>${n2(pr.pct)}%</strong>`))) +
         only('dst', cb ? formula(L('Loss កាប៊ីន', 'Cabin loss'), L('Loss % = (EDC CHECK − លក់) ÷ EDC CHECK × 100', 'Loss % = (EDC CHECK − sales) ÷ EDC CHECK × 100'), L('តែពេលរយៈពេលដូចគ្នា។', 'Only when the periods match.'),
@@ -225,7 +248,7 @@ const KnowledgeScreen = (() => {
       const th = SetupData.thresholds();
       const sw = (cls, color, t, d) => `<div class="kb-color-row"><div class="kb-color-swatch ${cls}" ${color ? `style="background:${color}"` : ''}></div><div><strong>${t}</strong>${p(d)}</div></div>`;
       const rows = th.filter(t => (t.pct !== undefined || t.days !== undefined || t.key.endsWith('neg')) && only(t.dept, 1)).map(t => [UI.deptLabel(t.dept), i18n.t(t.alert),
-        t.pct !== undefined ? `${t.pct}% · ${n0(t.kwh)} kWh` : t.days !== undefined ? L(`${t.days} ថ្ងៃ`, `${t.days} days`) : L('តម្លៃ < 0', 'value < 0'), i18n.t(t.to), t.since]);
+        t.pct !== undefined ? `${t.pct}%` + (t.kwh !== undefined ? ` · ${n0(t.kwh)} kWh` : '') : t.days !== undefined ? L(`${t.days} ថ្ងៃ`, `${t.days} days`) : L('តម្លៃ < 0', 'value < 0'), i18n.t(t.to), t.since]);
       return h3(L('ស្ថានភាពទិន្នន័យ', 'Data status')) +
         `<div class="kb-color-guide">
           ${sw('', 'var(--c-success)', i18n.t('st_measured'), L('វាស់ដោយនាឡិកាស្ទង់ តាម HES។', 'Measured by a meter on HES.'))}
@@ -307,7 +330,7 @@ const KnowledgeScreen = (() => {
     faq() {
       const th = SetupData.thresholds();
       const Q = [
-        [L('ហេតុអ្វី Loss អវិជ្ជមាន?', 'Why is a loss negative?'), L('ចុងទទួលបង្ហាញលើសចុងផ្ញើ៖ មេគុណខុស នាឡិកាស្ទង់ខុស ឬថ្ងៃកត់ខុសគ្នា។ ខែនោះមិនចូលនិន្នាការ និងចំណាត់ថ្នាក់ រហូតត្រូវបានពិនិត្យ។', 'The receiving end shows more than the sending end: a wrong multiplier, a faulty meter or different cut-off dates. The month is held out of trend and ranking until it is checked.')],
+        [L('ហេតុអ្វី Loss អវិជ្ជមាន?', 'Why is a loss negative?'), L('ថាមពលទទួលបង្ហាញលើសថាមពលផ្ញើ៖ មេគុណខុស នាឡិកាស្ទង់ខុស ឬថ្ងៃកត់ខុសគ្នា។ ខែនោះមិនចូលនិន្នាការ និងចំណាត់ថ្នាក់ រហូតត្រូវបានពិនិត្យ។', 'The receiving end shows more than the sending end: a wrong multiplier, a faulty meter or different cut-off dates. The month is held out of trend and ranking until it is checked.')],
         [L('ហេតុអ្វី Loss កាប៊ីនបាត់?', 'Why is a cabin loss missing?'), L('EDC CHECK មិនទាន់មានអំណាន ឬ Billing មិនគ្របរយៈពេលដូចគ្នា។ ELMS មិនបង្ហាញ 0 ជំនួសទេ។', 'EDC CHECK has no reading yet, or billing does not cover the same period. ELMS does not show 0 instead.')],
         [L('ហេតុអ្វីផលិតកម្មមិនគណនា Loss?', 'Why does Generation not calculate loss?'), L('ផលិតកម្មប្រគល់ថាមពលចេញ A។ Loss ចាប់ផ្តើមពី A ទៅ B (កម្រិត ១)។', 'Generation hands over energy out A. Loss starts from A to B (level 1).')],
         [L('ហេតុអ្វីមានថ្ងៃអំណានពីរ?', 'Why are there two reading dates?'), L('ថ្ងៃទី ២៧ សម្រាប់ Billing អតិថិជនធំ និងចុងខែ ២៤:០០ សម្រាប់ Loss · ពី Load profile ដដែល។', 'Day 27 for billing large customers, and month end 24:00 for loss · from the same load profile.')],
@@ -529,6 +552,8 @@ const KnowledgeScreen = (() => {
     return id;
   }
   function _deptBar() {
+    /* the Transmission Dept reads its own guide only */
+    if (_ownDept() === 'trn') { _dept = 'trn'; return ''; }
     const D = [['gen', L('ផលិតកម្ម', 'Generation')], ['trn', L('បញ្ជូន', 'Transmission')], ['dst', L('ចែកចាយ', 'Distribution')], ['all', L('ទាំងអស់', 'All')]];
     return `<div class="kb-dept"><div class="kb-dept-label">${L('មគ្គុទ្ទេសក៍សម្រាប់', 'Guide for')}</div><div class="kb-dept-grid">${D.map(([k, t]) => `<button type="button" class="kb-dept-btn${_dept === k ? ' active' : ''}" data-dept="${k}">${t}</button>`).join('')}</div></div>`;
   }
@@ -573,6 +598,7 @@ const KnowledgeScreen = (() => {
     const want = (params && params.s) || (fromHash && fromHash[1]);
     const dHash = (location.hash.split('?')[1] || '').match(/(?:^|&)d=([a-z]+)/);
     if (_dept === null || (dHash && SETS[dHash[1]])) { _dept = dHash && SETS[dHash[1]] ? dHash[1] : _ownDept(); if (!cur().some(x => x[0] === _active)) _active = cur()[0][0]; }
+    if (_ownDept() === 'trn' && _dept !== 'trn') { _dept = 'trn'; if (!cur().some(x => x[0] === _active)) _active = cur()[0][0]; }
     if (want && CONTENT[want]) { _active = _resolve(want); _q = ''; }
     const $c = document.getElementById('content');
     $c.innerHTML = `

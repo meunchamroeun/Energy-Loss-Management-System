@@ -185,7 +185,13 @@ const TopBar = (() => {
     const it = Sidebar.navItemFor(path);
     const pg = Sidebar.findItem(path);
     const parts = ['OMMD'];
-    if (it) { parts.push(i18n.t(it.group)); parts.push(i18n.t(it.label)); }
+    if (it) {
+      parts.push(i18n.t(it.group));
+      /* a menu item named like its group (Reports / Reports) shows its sub-heading instead */
+      const sub = (Sidebar.PAGES.find(p => p.route === path) || {}).sub;
+      const label = i18n.t(it.label) === i18n.t(it.group) && sub ? i18n.t(sub) : i18n.t(it.label);
+      if (label !== parts[parts.length - 1]) parts.push(label);
+    }
     $bc.querySelector('.topbar-breadcrumb-path').innerHTML = parts.map((p, i) => `<span>${p}</span>${i < parts.length - 1 ? '<span class="topbar-breadcrumb-sep">/</span>' : ''}`).join('');
     $bc.querySelector('.topbar-title').textContent = pg ? i18n.t(pg.label) : '';
   }

@@ -20,7 +20,7 @@ const Router = (() => {
   function setFallback(screen) { _fallback = screen; }
   function setGuard(fn, deniedScreen, afterMount) { _guard = fn; _denied = deniedScreen; _after = afterMount || null; }
 
-  function go(path, params = {}) {
+  function go(path, params = {}, refresh = false) {
     let route = _routes.get(path);
     if (!route && !AUTH_ROUTES.has(path) && _fallback && path.startsWith('/')) route = _fallback;
     if (!route) { go('/dashboard'); return; }
@@ -28,6 +28,18 @@ const Router = (() => {
     if (!AUTH_ROUTES.has(path) && !_authCheck()) { go('/login'); return; }
     if (!AUTH_ROUTES.has(path) && _guard && _denied && !_guard(path)) route = _denied;
 
+    // Capture before unmounting. Clearing the content can clamp scrollTop to zero.
+    const content = document.getElementById('content');
+    const keep = refresh && path === _current && content;
+    const top = keep ? content.scrollTop : 0;
+    const left = keep ? content.scrollLeft : 0;
+    // Pinned lists (including plant and meter tables) scroll independently.
+    const listSelector = '.pin-list .table-wrap';
+    const lists = keep ? Array.from(content.querySelectorAll(listSelector), el => ({
+      top: el.scrollTop, left: el.scrollLeft,
+    })) : [];
+    const combo = keep && content.contains(document.activeElement) && document.activeElement.matches('.ss-box')
+      ? document.activeElement.id : null;
     const prev = _current && (_routes.get(_current) || _fallback);
     if (prev && prev.unmount) { try { prev.unmount(); } catch (e) {} }
 
@@ -51,16 +63,18 @@ const Router = (() => {
       if ($sidebar) $sidebar.classList.remove('mobile-open');
       if ($overlay) $overlay.classList.remove('visible');
 
-      const $content = document.getElementById('content');
+      const $content = content;
       $content.innerHTML = '';
-      $content.scrollTop = 0;
+      if (!keep) $content.scrollTop = 0;
       if (route.mount) {
-        try { route.mount(params, path); } catch (e) { console.error('[Router] mount error:', e); }
+        try { route.mount(params, path, { scrollTop: top }); } catch (e) { console.error('[Router] mount error:', e); }
         if (_after) { try { _after($content); } catch (e) { console.error('[Router] after-mount error:', e); } }
       }
       $content.classList.remove('screen-enter');
-      void $content.offsetWidth;
-      $content.classList.add('screen-enter');
+      if (!keep) {
+        void $content.offsetWidth;
+        $content.classList.add('screen-enter');
+      }
 
       if (typeof Sidebar !== 'undefined') Sidebar.setActive(path);
       if (typeof TopBar  !== 'undefined') TopBar.update(path);
@@ -69,10 +83,21 @@ const Router = (() => {
     const hash = Object.keys(params).length ? path + '?' + new URLSearchParams(params).toString() : path;
     if (window.location.hash !== '#' + hash) window.history.pushState({ path, params }, '', '#' + hash);
     document.dispatchEvent(new CustomEvent('lms:routechange', { detail: { path } }));
+    if (keep && _current === path) {
+      // Selects are enhanced synchronously by the routechange handler.
+      content.querySelectorAll(listSelector).forEach((el, i) => {
+        const pos = lists[i];
+        if (pos && (pos.top || pos.left)) el.scrollTo({ ...pos, behavior: 'instant' });
+      });
+      content.scrollTo({ top, left, behavior: 'instant' });
+      if (combo && document.activeElement === document.body) {
+        document.getElementById(combo)?.focus({ preventScroll: true });
+      }
+    }
   }
 
   /* Re-mount the current screen (language or month change) */
-  function reload() { if (_current) go(_current, _params); }
+  function reload() { if (_current) go(_current, _params, true); }
 
   function current() { return _current; }
 

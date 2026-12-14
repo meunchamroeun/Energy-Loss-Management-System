@@ -11,7 +11,7 @@ i18n.add({
   rv_trn:        { en: 'Transmission',                   km: 'បញ្ជូន' },
   rv_dst:        { en: 'Distribution',                   km: 'ចែកចាយ' },
   rv_all:        { en: 'All-level summary',              km: 'សង្ខេបគ្រប់កម្រិត' },
-  rp_sub:        { en: 'Monthly loss reports by department, with the five-level summary', km: 'របាយការណ៍ Loss ប្រចាំខែ តាមនាយកដ្ឋាន និងសង្ខេប ៥ កម្រិត' },
+  rp_sub:        { en: 'By department, with the five-level summary', km: 'តាមនាយកដ្ឋាន និងសង្ខេប ៥ កម្រិត' },
   rp_gen_title:  { en: 'Energy out by plant',            km: 'ថាមពលចេញតាមរោងចក្រ' },
   rp_gen_rank:   { en: 'Plants by energy out',       km: 'រោងចក្រតាមថាមពលចេញ' },
   rp_dst_prov:   { en: 'Loss by province against the 2026 plan', km: 'Loss តាមខេត្ត ធៀបផែនការ ២០២៦' },
@@ -37,9 +37,9 @@ const ReportsScreen = (() => {
     const $c = document.getElementById('content');
     /* Excel / PDF / CSV: from the Export menu of the filter bar only */
     const actions = body.actions || '';
-    $c.innerHTML = UI.pageHeader({ title: UI.titleFor('/trn/report'), sub: i18n.t('rp_sub'), actions }) + body.html;
+    $c.innerHTML = UI.pageHeader({ title: i18n.t('pg_trn_report'), sub: views.length === 1 ? UI.deptLabel(views[0]) : i18n.t('rp_sub'), actions, ytd: _view === 'trn' }) + body.html;
     $c.querySelector('.filter-controls').insertAdjacentHTML('afterbegin',
-      `<div class="view-switcher">${ORDER.filter(v => views.includes(v)).map(v => `<button class="view-btn${v === _view ? ' active' : ''}" data-rv="${v}">${i18n.t('rv_' + v)}</button>`).join('')}</div>`);
+      views.length < 2 ? '' : `<div class="view-switcher">${ORDER.filter(v => views.includes(v)).map(v => `<button class="view-btn${v === _view ? ' active' : ''}" data-rv="${v}">${i18n.t('rv_' + v)}</button>`).join('')}</div>`);
     $c.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => { _view = b.dataset.rv; Router.reload(); });
     const exportReport = kind => {
       if (kind !== 'xls' && kind !== 'pdf') return false;
@@ -102,10 +102,11 @@ const ReportsScreen = (() => {
   /* ═══ Transmission: the current report (consolidated and per substation) ═══ */
   function _trn() {
     const m = DataService.getMonth();
-    const b = DataService.balance(m);
+    /* the month, or January to the month («ពីដើមឆ្នាំ»): TrnPeriod */
+    const b = TrnPeriod.balance(m);
     const body = TransmissionScreen.report();
-    const segs = TrnData.lineLoss(m).filter(s => !s.agg && s.pct !== null).sort((a, c) => c.pct - a.pct).slice(0, 8);
-    const items = TrnData.alerts(m).map(a => ({ id: UI.esc(a.where), val: a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', sub: i18n.L(a.type_km, a.type_en), sev: a.type_en === 'Negative loss' ? 'error' : 'warning' }));
+    const segs = TrnPeriod.lineLoss(m).filter(s => !s.agg && s.pct !== null).sort((a, c) => c.pct - a.pct).slice(0, 8);
+    const items = TrnPeriod.alerts(m).map(a => ({ id: UI.esc(a.where), val: a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', sub: i18n.L(a.type_km, a.type_en), sev: a.type_en === 'Negative loss' ? 'error' : 'warning' }));
     const rd = TrnData.readings(m), ok = rd.filter(r => r.complete).length;
     body.html = `<div class="kpi-grid">
         ${UI.kpi({ icon: 'activity', label: i18n.t('nm_l1'), value: UI.num(b.l1.pct, 2) + '%', sub: UI.mwh(b.l1.kwh, 2) + ' MWh', badge: UI.status(b.l1.status) })}
@@ -186,6 +187,25 @@ i18n.add({
   rp_gf_tab1:          { en: 'Production and import', km: 'ថាមពលផលិត និងនាំចូល' },
   rp_gf_tab2:          { en: 'Net dispatch by month', km: 'ថាមពលបញ្ចេញសុទ្ធតាមខែ' },
   rp_gf_tab7:          { en: 'Fuel', km: 'ប្រេងឥន្ធនៈ' },
+  pg_rep_trn_monthly:  { en: 'Monthly transmission loss report', km: 'របាយការណ៍ថាមពលបាត់បង់ប្រចាំខែ' },
+  pg_rep_trn_cover:    { en: 'Cover letter', km: 'លិខិតជូន' },
+  pg_rep_trn_graph:    { en: 'Energy transmitted', km: 'ក្រាបថាមពលបញ្ជូន' },
+  pg_rep_trn_compare:  { en: 'Year comparison', km: 'ប្រៀបធៀបឆ្នាំ' },
+  pg_rep_trn_aux:   { en: 'Auxiliary usage', km: 'ការប្រើប្រាស់ផ្ទាល់តាម GS' },
+  pg_rep_trn_concept:   { en: 'Loss calculation', km: 'គោលការណ៍គណនា Loss' },
+  pg_rep_trn_border:   { en: 'Border lines', km: 'ខ្សែព្រំដែន' },
+  pg_rep_trn_src:      { en: 'Sources', km: 'ប្រភព' },
+  pg_rep_trn_gs:       { en: 'By GS', km: 'តាម GS' },
+  pg_rep_trn_lines:    { en: 'Transmission lines', km: 'ខ្សែបញ្ជូន' },
+  pg_rep_trn_busbar:   { en: 'Busbar and transformers', km: 'Bus Bar និងត្រង់ស្វូ' },
+  pg_rep_trn_system:   { en: 'Monthly loss', km: 'Loss ប្រចាំខែ' },
+  pg_rep_trn_readings: { en: 'Energy reading sheet', km: 'តារាងសម្រង់ថាមពល' },
+  rp_trn_readings_sub: { en: 'Month-end readings of every meter in a GS, with the energy of each register', km: 'លេខអំណានចុងខែ នៃនាឡិកាស្ទង់នីមួយៗក្នុង GS និងថាមពលតាម Register' },
+  pg_rep_trn_meters:   { en: 'GS meter summary', km: 'ចំនួននាឡិកាស្ទង់តាម GS' },
+  pg_rep_trn_register: { en: 'GS meter details', km: 'ព័ត៌មានលម្អិតនាឡិកាស្ទង់ GS' },
+  rp_trn_monthly_sub:  { en: 'Energy and loss of the national transmission system, in the Transmission Department form', km: 'ថាមពល និងការបាត់បង់ក្នុងប្រព័ន្ធបញ្ជូនជាតិ តាមទម្រង់របស់នាយកដ្ឋានបញ្ជូន' },
+  rp_trn_meters_sub:   { en: 'Meters by site and brand, Main and Backup', km: 'ចំនួននាឡិកាស្ទង់តាមទីតាំង និងម៉ាក Main និង Backup' },
+  rp_trn_register_sub: { en: 'Each bay and its meters: CT, VT, meter ID, brand and class, as in «All GS METER»', km: 'ទ្វារចរន្ត និងនាឡិកាស្ទង់នីមួយៗ៖ CT VT អត្តលេខ ម៉ាក និងកម្រិតលម្អៀង តាម «All GS METER»' },
 });
 
 const GenReportSheetsScreen = (() => {
@@ -196,8 +216,28 @@ const GenReportSheetsScreen = (() => {
     '/report/gen-monthly':  { label: 'pg_rep_gen_monthly',  sub: 'rp_gen_monthly_sub',  file: 'ELMS_Monthly_Production', filters: ['src', 'type'] },
     '/report/gen-meters':   { label: 'pg_rep_gen_meters',   sub: 'rp_gen_meters_sub',   file: 'ELMS_Plant_Meter_Summary', filters: ['type', 'brand'] },
     '/report/gen-register': { label: 'pg_rep_gen_register', sub: 'rp_gen_register_sub', file: 'ELMS_Plant_Meter_Details', filters: ['type', 'brand'] },
+    /* Transmission Department forms (TrnForms), same page model */
+    '/report/trn-cover':    { label: 'pg_rep_trn_cover',    sub: 'rp_trn_monthly_sub',  file: 'ELMS_Transmission_Loss', filters: [], trn: true, part: 'cover' },
+    '/report/trn-graph':    { label: 'pg_rep_trn_graph',    sub: 'rp_trn_monthly_sub',  file: 'ELMS_Transmission_Loss', filters: [], trn: true, part: 'graph' },
+    '/report/trn-compare':  { label: 'pg_rep_trn_compare',  sub: 'rp_trn_monthly_sub',  file: 'ELMS_Transmission_Loss', filters: [], trn: true, part: 'compare' },
+    '/report/trn-aux':   { label: 'pg_rep_trn_aux',   sub: 'rp_trn_monthly_sub',  file: 'ELMS_Transmission_Loss', filters: ['gs'], trn: true, part: 'aux' },
+    '/report/trn-concept':   { label: 'pg_rep_trn_concept',   sub: 'rp_trn_monthly_sub',  file: 'ELMS_Transmission_Loss', filters: [], trn: true, part: 'concept' },
+    '/report/trn-border':   { label: 'pg_rep_trn_border',   sub: 'rp_trn_monthly_sub',  file: 'ELMS_Transmission_Loss', filters: [], trn: true, part: 'border' },
+    '/report/trn-src':      { label: 'pg_rep_trn_src',      sub: 'rp_trn_monthly_sub',  file: 'ELMS_Transmission_Loss', filters: [], trn: true, part: 'src' },
+    '/report/trn-gs':       { label: 'pg_rep_trn_gs',       sub: 'rp_trn_monthly_sub',  file: 'ELMS_Transmission_Loss', filters: ['gs'], trn: true, part: 'gs' },
+    '/report/trn-lines':    { label: 'pg_rep_trn_lines',    sub: 'rp_trn_monthly_sub',  file: 'ELMS_Transmission_Loss', filters: ['voltage'], trn: true, part: 'lines' },
+    '/report/trn-busbar':   { label: 'pg_rep_trn_busbar',   sub: 'rp_trn_monthly_sub',  file: 'ELMS_Transmission_Loss', filters: ['gs'], trn: true, part: 'gsloss' },
+    '/report/trn-system':   { label: 'pg_rep_trn_system',   sub: 'rp_trn_monthly_sub',  file: 'ELMS_Transmission_Loss', filters: [], trn: true, part: 'monthly' },
+    '/report/trn-readings': { label: 'pg_rep_trn_readings', sub: 'rp_trn_readings_sub', file: 'ELMS_GS_Energy_Readings', filters: ['site'], trn: true },
+    '/report/trn-meters':   { label: 'pg_rep_trn_meters',   sub: 'rp_trn_meters_sub',   file: 'ELMS_GS_Meter_Summary', filters: ['stype', 'tbrand'], trn: true },
+    '/report/trn-register': { label: 'pg_rep_trn_register', sub: 'rp_trn_register_sub', file: 'ELMS_GS_Meter_Details', filters: ['stype', 'tbrand'], trn: true },
   };
+
   function sheetsFor(path, m, f) {
+    if (PAGES[path] && PAGES[path].part) return TrnForms.monthlySheets(m, f, PAGES[path].part);
+    if (path === '/report/trn-readings') return [TrnForms.readings(m, f)];
+    if (path === '/report/trn-meters') return [TrnForms.meterSummary(m, f)];
+    if (path === '/report/trn-register') return [TrnForms.meterRegister(m, f)];
     if (path === '/report/gen-meters') return [GenForms.meterSummary(m, f)];
     if (path === '/report/gen-register') return [GenForms.meterRegister(m, f)];
     return [GenForms.tab1(m, f), GenForms.tab2(m, f), GenForms.tab7(m, f)];
@@ -206,33 +246,66 @@ const GenReportSheetsScreen = (() => {
     src:   () => [['', L('ប្រភពទាំងអស់', 'All sources')], ...GenReport.SRCS.map(x => [x, x])],
     type:  path => [['', L('ប្រភេទទាំងអស់', 'All types')], ...(path === '/report/gen-monthly' ? GenReport.TYPES : GenForms.meterTypes()).map(x => [x, x])],
     brand: () => [['', L('ម៉ាកទាំងអស់', 'All brands')], ...GenForms.BRANDS],
+    voltage: () => [['', L('គ្រប់តង់ស្យុង','All voltages')],['230','230 kV'],['115','115 kV']],
+    gs: () => [['', L('គ្រប់ GS','All GS')], ...TrnReportData.tr[9].map(([id,name])=>[id.replace(/ /g,''),id+' · '+name])],
+    stype:  () => [['', L('ប្រភេទទីតាំងទាំងអស់', 'All site types')], ...TrnSite.TYPES.map(t => [t.id, L(t.km, t.en)])],
+    tbrand: () => [['', L('ម៉ាកទាំងអស់', 'All brands')], ...TrnMeter.BRANDS.map(b => [b, b])],
+    site:   () => TrnForms.readingSites().map(x => [x.id, x.code + ' · ' + x.name]),
   };
   const PH = {
     '/report/gen-monthly':  ['ស្វែងរករោងចក្រ ឬលេខកូដ', 'Search plant or code'],
     '/report/gen-meters':   ['ស្វែងរករោងចក្រ', 'Search plant'],
     '/report/gen-register': ['ស្វែងរករោងចក្រ លេខនាឡិកាស្ទង់ ឬម៉ូដែល', 'Search plant, meter ID or model'],
+    '/report/trn-monthly':  ['ស្វែងរកប្រភព', 'Search source'],
+    '/report/trn-cover':    ['ស្វែងរក', 'Search'],
+    '/report/trn-graph':    ['ស្វែងរក', 'Search'],
+    '/report/trn-compare':  ['ស្វែងរក', 'Search'],
+    '/report/trn-aux':   ['ស្វែងរក', 'Search'],
+    '/report/trn-concept':   ['ស្វែងរក', 'Search'],
+    '/report/trn-border':   ['ស្វែងរក', 'Search'],
+    '/report/trn-src':      ['ស្វែងរកប្រភព', 'Search source'],
+    '/report/trn-gs':       ['ស្វែងរក GS', 'Search GS'],
+    '/report/trn-lines':    ['ស្វែងរកខ្សែ ឬ GS', 'Search line or GS'],
+    '/report/trn-busbar':   ['ស្វែងរក GS', 'Search GS'],
+    '/report/trn-system':   ['ស្វែងរក', 'Search'],
+    '/report/trn-readings': ['ស្វែងរកទ្វារចរន្ត ឬលេខនាឡិកាស្ទង់', 'Search bay or meter ID'],
+    '/report/trn-meters':   ['ស្វែងរកទីតាំង', 'Search site'],
+    '/report/trn-register': ['ស្វែងរកទីតាំង ទ្វារចរន្ត ឬលេខនាឡិកាស្ទង់', 'Search site, bay or meter ID'],
   };
 
-  function mount(params, path) {
+  function mount(params, path, { scrollTop = 0 } = {}) {
+    /* the old single route of the monthly loss report opens its first part */
+    if (path === '/report/trn-monthly') { setTimeout(() => { history.replaceState(null, '', '#/report/trn-src'); Router.go('/report/trn-src'); }); return; }
     const page = PAGES[path] || PAGES['/report/gen-monthly'];
-    const f = _f[path] || (_f[path] = { q: '', src: '', type: '', brand: '' });
+    const f = _f[path] || (_f[path] = { q: '', src: '', type: '', brand: '', gs: '', voltage: '', stype: '', tbrand: '', site: '' });
+    if (path === '/report/trn-readings' && !f.site) f.site = (TrnForms.readingSites()[0] || {}).id || '';
     const m = DataService.getMonth();
     const $c = document.getElementById('content');
     const monthly = path === '/report/gen-monthly';
-    const file = page.file + '_' + m;
+    const file = page.file + '_' + (page.trn && UI.isYtd() ? 'YTD_' : '') + m;
     const current = () => {
       const sheets = sheetsFor(path, DataService.getMonth(), f);
-      return { sheets, shown: monthly ? sheets.find(x => x.key === _tab) || sheets[0] : sheets[0] };
+      const key = page.part || _tab;
+      return { sheets, shown: monthly || page.part ? sheets.find(x => x.key === key) || sheets[0] : sheets[0] };
     };
     const keys = monthly ? ['tab1', 'tab2', 'tab7'] : [];
     const tabs = keys.length ? `<div class="gfr-tabs"><div class="view-switcher">${keys.map(k => `<button class="view-btn${k === _tab ? ' active' : ''}" data-gf-tab="${k}">${i18n.t('rp_gf_' + k)}</button>`).join('')}</div></div>` : '';
-    const note = monthly
+    const note = page.trn
+      ? (path === '/report/trn-readings'
+        ? L('អំណានចុងខែ មករា–តុលា ២០២៦ តាមលេខនាឡិកា។ ក្រឡាទទេជាអំណានខ្វះ ឬមិនត្រូវគ្នា។','Month-end readings, Jan–Oct 2026. Missing or unmatched registers are blank.')
+        : page.part
+        ? L('ឯកសារនាយកដ្ឋានបញ្ជូន · មករា–តុលា ២០២៦ · ព្រំដែនដល់សីហា ឬកញ្ញា · ប្រៀបធៀប ២០២៤–២០២៦។ Excel និង PDF នាំចេញគ្រប់ផ្នែកដែលមានទិន្នន័យ។',
+          'Department records · Jan–Oct 2026 · border through Aug or Sep · comparison 2024–2026. Excel and PDF include all available sections.')
+        : L('ពីទិន្នន័យមេ (ទីតាំង ទ្វារចរន្ត នាឡិកាស្ទង់) · ទីតាំង និងទ្វារចរន្តដែលចាប់ផ្តើមប្រើក្រោយខែដែលបានជ្រើស មិនបង្ហាញ។ CT និង VT នៅលើទ្វារចរន្ត។',
+          'From the master data (sites, bays, meters) · sites and bays that start after the chosen month are not shown. CT and VT are kept on the bay.'))
+      : monthly
       ? (_tab !== 'tab7' && DataService.getMonth().startsWith('2026-') ? L(
         'ឯកសារដើមបង្ហាញផែនការឆ្នាំរបស់ Atapeu 1 និង Nam Phak Hybrid ខុសគ្នារវាងតារាងទី ១ និងទី ២។ តារាងនីមួយៗប្រើតម្លៃតាមទំព័រដើម។ ផលបូកតាមជួរខែកញ្ញា លើសចំនួនសរុបក្នុងឯកសារ ០,០១ kWh។',
         'The annual plans for Atapeu 1 and Nam Phak Hybrid differ between the two sheets. Each sheet follows its source page. September rows sum to 0.01 kWh above the printed total.') : '')
       : L('បញ្ជីប្រើការភ្ជាប់រោងចក្របច្ចុប្បន្ន និងថ្ងៃចាប់ផ្តើមប្រើក្នុង ELMS។ នាឡិកាស្ទង់ដែលគ្មានថ្ងៃចាប់ផ្តើមប្រើ បង្ហាញគ្រប់ខែ។',
           'Uses current plant assignments and start-of-use dates in ELMS. Meters without a start date appear in every month.');
-    $c.innerHTML = UI.pageHeader({ title: i18n.t(page.label), sub: i18n.t(page.sub), ytd: !monthly })
+    /* every Transmission page keeps all the period buttons; the yearly parts already run January to the month */
+    $c.innerHTML = UI.pageHeader({ title: i18n.t(page.label), sub: page.part ? i18n.t('pg_rep_trn_monthly') : i18n.t(page.sub), ytd: page.trn || !monthly })
       + tabs + (note ? `<div class="gfr-note">${note}</div>` : "") + `<div class="gfr-viewport" id="gfr-view"></div>`;
 
     /* search and filters, on the left of the filter bar */
@@ -241,13 +314,47 @@ const GenReportSheetsScreen = (() => {
       + page.filters.map(k => `<select class="filter-select" data-gfr-f="${k}">${OPTS[k](path).map(([v, t]) => `<option value="${UI.esc(v)}"${v === f[k] ? ' selected' : ''}>${UI.esc(t)}</option>`).join('')}</select>`).join(''));
 
     const $v = $c.querySelector('#gfr-view');
+    /* a long form shows at once: its first tables (or rows) now, the rest on the next frame */
+    let drawn = 0;
+    const FIRST_BLOCKS = 3, FIRST_ROWS = 120;
+    const later = (token, fn) => requestAnimationFrame(() => setTimeout(() => { if (token === drawn && $v.isConnected) fn(); }));
+    const paperHtml = shown => {
+      const token = ++drawn;
+      // Render the full sheet before restoring a position beyond the first batch.
+      if (scrollTop || $c.scrollTop) return GenForms.html(shown);
+      const tail = { motto: false, org: false, title: '' };
+      if (shown.blocks.length > FIRST_BLOCKS) {
+        later(token, () => {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = GenForms.html({ ...shown, ...tail, blocks: shown.blocks.slice(FIRST_BLOCKS) });
+          $v.querySelector('.gfr-paper')?.append(...tmp.querySelector('.gfr-paper').children);
+        });
+        return GenForms.html({ ...shown, blocks: shown.blocks.slice(0, FIRST_BLOCKS), sign: null, note: '' });
+      }
+      const big = shown.blocks.length && shown.blocks[0].body.length > FIRST_ROWS * 1.5 ? shown.blocks[0] : null;
+      if (big) {
+        /* the rows that follow keep the cells of a row span above them out, so they go into the same table body */
+        later(token, () => {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = GenForms.html({ ...shown, ...tail, blocks: [{ ...big, body: big.body.slice(FIRST_ROWS) }, ...shown.blocks.slice(1)] });
+          const rest = tmp.querySelector('.gfr-paper'), paper = $v.querySelector('.gfr-paper');
+          if (!paper) return;
+          const first = rest.querySelector('.gfr-table');
+          paper.querySelector('.gfr-table tbody').append(...first.querySelector('tbody').children);
+          (first.closest('.gfr-block') || first).remove();
+          paper.append(...rest.children);
+        });
+        return GenForms.html({ ...shown, blocks: [{ ...big, body: big.body.slice(0, FIRST_ROWS) }], sign: null, note: '' });
+      }
+      return GenForms.html(shown);
+    };
     const draw = () => {
       const { shown } = current();
       $v.innerHTML = GenForms.empty(shown)
         ? `<div class="gfr-empty">${L('គ្មានលទ្ធផលតាមការស្វែងរក ឬតម្រងនេះ', 'No results for this search or filter')}
             <button type="button" class="btn btn-ghost btn-sm" data-gfr-reset>${L('សម្អាតតម្រង', 'Clear filters')}</button></div>`
-        : GenForms.html(shown);
-      $v.querySelector('[data-gfr-reset]')?.addEventListener('click', () => { Object.assign(f, { q: '', src: '', type: '', brand: '' }); Router.reload(); });
+        : paperHtml(shown);
+      $v.querySelector('[data-gfr-reset]')?.addEventListener('click', () => { Object.assign(f, { q: '', src: '', type: '', brand: '', gs: '', voltage: '', stype: '', tbrand: '' }); Router.reload(); });   /* the GS of the reading sheet stays */
     };
     draw();
     const box = $c.querySelector('[data-gfr-search]');
@@ -270,7 +377,7 @@ const GenReportSheetsScreen = (() => {
       const { sheets, shown } = current();
       const list = sheets.filter(x => !GenForms.empty(x));
       if (!list.length) { Toast.show(i18n.t('no_data'), 'info'); return true; }
-      if (kind === 'csv') GenForms.csvFile(shown, file + (monthly ? '_' + shown.sheet.replace(/\s+/g, '') : ''));
+      if (kind === 'csv') GenForms.csvFile(shown, file + (monthly || page.part ? '_' + shown.sheet.replace(/[\s.]+/g, '') : ''));
       else if (kind === 'xls') GenForms.workbook(list, file);
       else GenForms.pdf(list, file);
       return true;

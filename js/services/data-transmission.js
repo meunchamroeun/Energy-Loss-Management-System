@@ -136,7 +136,7 @@ const TrnData = (() => {
     const b = DataService.balance(m);
     let used = 0;
     const rows = SOURCE_GROUPS.map(g => {
-      if (g.rest) return g;
+      if (g.rest) return { ...g };
       const kwh = b.aTrn * g.share * (1 + _noise(g.key + m, 0.04));
       used += kwh;
       return Object.assign({}, g, { kwh, status: g.key === 'src_reverse' ? 'measured' : 'measured' });
@@ -279,8 +279,6 @@ const TrnData = (() => {
     /* offline GS meters whose month-end 24:00 reading is still waiting in Meter data › Manual */
     SetupData.manualRows(m).filter(r => r.dept === 'trn' && r.waiting).forEach(r =>
       out.push({ dept: 'trn', where: r.node + ' · ' + r.point, type_km: 'អំណានបាត់', type_en: 'Missing reading', pct: null, kwh: null, month: m, src: 'sample' }));
-    if (m === DataService.OPEN_MONTH) out.push({ dept: 'trn', where: 'GS KPS · F7 M/B', type_km: 'Main ធៀប Backup', type_en: 'Main vs Backup', pct: 0.46, kwh: 14230, month: m, src: 'sample' });
-    if (m === '2026-09') out.push({ dept: 'trn', where: 'GS Takeo · Line 272 M/B', type_km: 'Main ធៀប Backup', type_en: 'Main vs Backup', pct: 0.48, kwh: 412300, month: m, src: 'sample' });
     return out;
   }
 

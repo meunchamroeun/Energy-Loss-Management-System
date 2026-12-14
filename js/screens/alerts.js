@@ -124,7 +124,7 @@ const AlertsScreen = (() => {
     const workflow = inDept.filter(a => !AlertService.isNotice(a));
     const anyStep = workflow.some(a => AlertService.inCharge(a) || AlertService.canInspect(a));
 
-    $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: i18n.t('al_sub') }) +
+    $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: AlertService.depts().length === 1 ? L(`ការជូនដំណឹងរបស់${UI.deptLabel(AlertService.depts()[0])} តាមកម្រិតក្នុង ការកំណត់ › កម្រិតជូនដំណឹង តម្រៀបតាម kWh`, `Alerts of the ${UI.deptLabel(AlertService.depts()[0])} by the limits in Configuration › Thresholds, ranked by kWh`) : i18n.t('al_sub') }) +
       `<div class="alr-kpi-row">
         ${tile('', 'bell', inDept.length, i18n.t('al_total'), 'all')}
         ${tile('warning', 'alert-triangle', cnt('new'), i18n.t('al_st_new'), 'new')}

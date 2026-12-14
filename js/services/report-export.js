@@ -98,26 +98,28 @@ const LossReportExport = (() => {
   }
 
   function transmission(m) {
-    const b = DataService.balance(m);
-    const parts = m === '2026-10'
+    /* the month, or January to the month when «ពីដើមឆ្នាំ» is chosen (TrnPeriod) */
+    const P = typeof TrnPeriod !== 'undefined' ? TrnPeriod : { balance: DataService.balance, gsLoss: TrnData.gsLoss, lossByZone: TrnData.lossByZone, lineLoss: TrnData.lineLoss, isYtd: () => false };
+    const b = P.balance(m);
+    const parts = m === '2026-10' && !P.isYtd(m)
       ? DataService.TRN_OCT_PARTS.map(p => [L(p.km, p.en), p.kwh, p.pct, status(b['l' + p.level].status)])
       : [[t('nm_l1'), b.l1.kwh, b.l1.pct, status(b.l1.status)],
         [t('nm_l2'), b.l2.kwh, b.l2.kwh / b.aTrn * 100, status(b.l2.status)]];
     return [
-      { name: 'Transmission summary', title: L('របាយការណ៍ Loss បញ្ជូនប្រចាំខែ', 'Monthly transmission loss report'),
+      { name: 'Transmission summary', title: UI.isYtd() ? L('របាយការណ៍ Loss បញ្ជូនពីដើមឆ្នាំ', 'Year-to-date transmission loss report') : L('របាយការណ៍ Loss បញ្ជូនប្រចាំខែ', 'Monthly transmission loss report'),
         columns: [c(L('ផ្នែក', 'Part'), 36), c('Loss (kWh)'), c('Loss %'), c(t('status'), 23)],
         rows: parts,
         total: [totalLabel(), b.trn.kwh, b.trn.pct, status(b.trn.status)] },
       { name: 'Substations', title: L('Loss តាមអនុស្ថានីយ៍', 'Loss by substation'),
         columns: [c(t('gs'), 23), c(t('zone'), 26), kwh('energy_in'), kwh('tr_loss'), kwh('mv_loss'), c('22 kV import (kWh)'), c('Loss (kWh)'), c('Loss %'), c(t('status'), 22)],
-        rows: TrnData.gsLoss(m).map(r => [r.agg ? t('other_gs', { n: r.n }) : r.code, zone(r.zone), r.eIn, r.tr, r.mv, r.imp, r.loss, r.pct, status(r.status)]),
+        rows: P.gsLoss(m).map(r => [r.agg ? t('other_gs', { n: r.n }) : r.code, zone(r.zone), r.eIn, r.tr, r.mv, r.imp, r.loss, r.pct, status(r.status)]),
         total: [totalLabel(), null, b.B, null, null, null, b.l2.kwh, b.l2.pct] },
       { name: 'Zones', title: L('Loss ខ្សែបញ្ជូនតាមតំបន់', 'Transmission line loss by zone'),
         columns: [c(t('zone'), 30), c(t('segment')), kwh('sending'), c('Loss (kWh)'), c('Loss %'), c(t('highest_line'))],
-        rows: TrnData.lossByZone(m).map(z => [zone(z.zone), z.n, z.send, z.loss, z.pct, z.max?.id]) },
+        rows: P.lossByZone(m).map(z => [zone(z.zone), z.n, z.send, z.loss, z.pct, z.max?.id]) },
       { name: 'Line segments', title: L('Loss តាមខ្សែបញ្ជូន', 'Loss by line segment'),
         columns: [c(t('segment'), 24), c(t('from_to'), 32), c(t('zone'), 24), c(t('voltage')), kwh('sending'), kwh('receiving'), c('Loss (kWh)'), c('Loss %'), c(t('status'), 22)],
-        rows: TrnData.lineLoss(m).map(l => [l.id, l.agg ? '' : l.from + ' → ' + l.to, zone(l.zone), l.kv, l.send, l.recv, l.loss, l.pct, status(l.status)]) },
+        rows: P.lineLoss(m).map(l => [l.id, l.agg ? '' : l.from + ' → ' + l.to, zone(l.zone), l.kv, l.send, l.recv, l.loss, l.pct, status(l.status)]) },
     ];
   }
 
@@ -172,9 +174,9 @@ const LossReportExport = (() => {
     const template = view === 'gen' ? generationReports[reportType] : null;
     const filename = template ? template.filename : 'ELMS_Loss_Report_' + view;
     return {
-      filename: `${filename}_${month}`,
+      filename: `${filename}_${view === 'trn' && UI.isYtd() ? 'YTD_' : ''}${month}`,
       organization: L('អគ្គិសនីកម្ពុជា · ELMS', 'Electricité du Cambodge · ELMS'),
-      period: UI.monthLabel(month),
+      period: view === 'trn' ? TrnPeriod.label(month) : UI.monthLabel(month),
       signoff: [L('រៀបចំដោយ', 'Prepared by'), L('ពិនិត្យដោយ', 'Reviewed by')],
       portrait: template?.portrait === true,
       sheets: (template?.sheets || builders[view])(month),

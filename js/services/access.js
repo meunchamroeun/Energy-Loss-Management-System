@@ -52,12 +52,13 @@ const Access = (() => {
     if (path === '/dst/alerts') return AlertService.depts().length > 0;   /* each role sees its own department's alerts */
     if (path === '/trn/report') return reportViews().length > 0;
     if (['/report/gen-monthly', '/report/gen-meters', '/report/gen-register'].includes(path)) return reportViews().includes('gen');
+    if (['/report/trn-monthly', '/report/trn-cover', '/report/trn-graph', '/report/trn-compare', '/report/trn-border', '/report/trn-aux', '/report/trn-concept', '/report/trn-src', '/report/trn-gs', '/report/trn-lines', '/report/trn-busbar', '/report/trn-system', '/report/trn-readings', '/report/trn-meters', '/report/trn-register'].includes(path)) return reportViews().includes('trn');
     if (path === '/setup/formulas') return formulaViews().length > 0;
     /* Registers and tariff tables: the Generation Dept (edits) and the loss office (views); administrators */
-    if (path === '/setup/registers' || path === '/setup/tariffs') return r.role === 'role_gen' || r.role === 'role_loss';
+    if (path === '/setup/registers' || path === '/setup/tariffs') return r.role === 'role_gen' || r.role === 'role_loss' || (path === '/setup/registers' && r.role === 'role_trn');   /* Transmission meters use the same register codes (view) */
     if (path === '/setup/plans' && r.role === 'role_gen') return false;
     /* Generation also sees its own audit log */
-    if (path === '/setup/audit' && r.role === 'role_gen') return true;   /* Generation keeps its plan on each plant (annual kWh) */
+    if (path === '/setup/audit' && (r.role === 'role_gen' || r.role === 'role_trn')) return true;   /* Generation keeps its plan on each plant (annual kWh) */
     if (path === '/setup/plans') return ['/setup/network', '/setup/meters', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
     if (path === '/gen/formula') return canRoute('/setup/formulas');   /* old link, opens /setup/formulas */
     if (path === '/gen/test-cod') return canRoute('/gen/plants');      /* old link: status by date and tests are in the Plants tab */
@@ -65,6 +66,8 @@ const Access = (() => {
     if ((r.setupPages || []).includes(path)) return true;
     /* the configuration hub opens when at least one of its pages opens */
     if (path === '/setup') return ['/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/registers', '/setup/tariffs', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
+    /* Transmission: no Billing upload, no all-department balance pages (its own dashboard stays) */
+    if (r.role === 'role_trn' && ['/meter/upload', '/bal/levels', '/bal/tl-ntl'].includes(path)) return false;
     const g = Sidebar.groupOf(path);
     if (!g || !r.menus.includes(g)) return false;
     if (r.pages && g === 'dst' && !r.pages.includes(path)) return false;
@@ -101,6 +104,7 @@ const Access = (() => {
     if (!r) return [];
     if (['role_mgmt', 'role_loss', 'role_ict'].includes(r.role)) return ['gen', 'trn', 'dst', 'all'];
     const own = { role_gen: 'gen', role_trn: 'trn', role_dst: 'dst' }[r.role];
+    if (own === 'trn') return ['trn'];   /* Transmission: its own report only, no all-level summary */
     return own ? [own, 'all'] : [];
   }
 
@@ -120,7 +124,7 @@ const Access = (() => {
   function canEditPlan(view) {
     if (isAdmin()) return true;
     const r = role();
-    return !!r && ((view === 'dst' && r.role === 'role_dst') || (view === 'gen' && r.role === 'role_gen'));
+    return !!r && ((view === 'dst' && r.role === 'role_dst') || (view === 'gen' && r.role === 'role_gen') || (view === 'trn' && r.role === 'role_trn'));
   }
   function canEditFormula(view) {
     if (isAdmin()) return true;
@@ -130,7 +134,7 @@ const Access = (() => {
   }
 
   /* First page after login: a department opens on its own work */
-  const DEPT_HOME = { role_gen: '/gen/plants', role_trn: '/trn/loss', role_dst: '/dst/feeders', role_prov: '/dst/alerts' };
+  const DEPT_HOME = { role_gen: '/gen/plants', role_trn: '/dashboard', role_dst: '/dst/feeders', role_prov: '/dst/alerts' };
   function home() {
     const r = role();
     if (r && !isAdmin() && DEPT_HOME[r.role] && canRoute(DEPT_HOME[r.role])) return DEPT_HOME[r.role];

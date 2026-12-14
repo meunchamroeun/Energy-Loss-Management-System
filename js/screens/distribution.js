@@ -128,7 +128,7 @@ const DistributionScreen = (() => {
           ${UI.kpi({ label: 'Feeder', value: T.feeders, sub: L('៤ គូ Feeder · Open point', '4 feeder pairs · Open point') })}
         </div>` +
         UI.card({ title: i18n.t('pg_setup_network') + ' · GS → Feeder → ' + i18n.t('cabin') + ' → ' + i18n.t('customers'),
-          sub: L('បញ្ចូលពី Diagram ខ្សែតែមួយ (កាប៊ីន DP) ជាមួយកាលបរិច្ឆេទ · ' , 'Entered from the single line diagram (DP cabins) with dates · ') + UI.monthLabel(m),
+          sub: L('បញ្ចូលពីប្លង់ខ្សែតែមួយ (កាប៊ីន DP) ជាមួយកាលបរិច្ឆេទ · ' , 'Entered from the single line diagram (DP cabins) with dates · ') + UI.monthLabel(m),
           right: `<select class="filter-select" id="d-feeder">${feeders.map(f => `<option ${f === _feederSel ? 'selected' : ''}>${f}</option>`).join('')}</select>`,
           body: `<div class="net-tree">
               <div class="net-node net-gs">${gs}</div><div class="net-arrow">→</div>

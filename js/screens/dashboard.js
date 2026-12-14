@@ -56,6 +56,8 @@ const DashboardScreen = (() => {
   }
 
   function mount() {
+    /* a Transmission Department user lands on the Transmission dashboard (national grid, line and GS loss) */
+    if (typeof Access !== 'undefined' && !Access.isAdmin() && (Access.role() || {}).dept === 'trn') return _trn();
     const m = DataService.getMonth();
     const g = _gen(m);
     const alerts = DataService.alerts(m).filter(a => a.dept === 'gen' && Access.alertVisible(a));
@@ -81,6 +83,15 @@ const DashboardScreen = (() => {
     _animate($c);
     GenGrid.start($c, m);
     $c.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => Router.go(el.dataset.go)));
+  }
+
+  function _trn() {
+    const $c = document.getElementById('content');
+    const body = TrnDashboard.page();
+    $c.innerHTML = UI.pageHeader({ title: UI.titleFor('/dashboard'), ytd: true, sub: L('នាយកដ្ឋានបញ្ជូន · ថាមពលចូល Loss ខ្សែ និង Loss ក្នុង GS', 'Transmission Department · energy in, line loss and loss inside the GS') }) + body.html;
+    UI.bindPage($c, { onExport: body.onExport });
+    body.bind($c);
+    _animate($c);
   }
 
   /* ── KPI cards ── */
@@ -233,5 +244,5 @@ const DashboardScreen = (() => {
 
 
 
-  return { mount, unmount() { GenGrid.stop(); }, levelsTable: _levelsTable, flowHTML: _flowHTML };
+  return { mount, unmount() { GenGrid.stop(); TrnGrid.stop(); }, levelsTable: _levelsTable, flowHTML: _flowHTML };
 })();

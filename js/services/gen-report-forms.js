@@ -19,13 +19,19 @@ const GenForms = (() => {
   const hit = (q, ...texts) => !q || texts.some(t => norm(t).includes(norm(q)));
   const plantsFor = (f = {}) => GenReport.rows().filter(p => (!f.src || p.src === f.src) && (!f.type || p.type === f.type) && hit(f.q, p.name, p.code, p.type, p.src));
 
-  /* cell: { v, cs, rs, al: l|c|r, b (bold), fmt: int|dec2|pct|txt, blue, it (italic), vert (rotated), h (header) } */
+  /* cell: { v, cs, rs, al: l|c|r, b (bold), fmt: int|dec2|pct|txt, blue, it (italic), vert (rotated), h (header), hl (yellow fill, as the print documents mark a high loss) } */
   const C = (v, o = {}) => Object.assign({ v }, o);
   const H = (v, o = {}) => Object.assign({ v, h: true, b: true, al: 'c' }, o);
   const N = (v, fmt = 'int', o = {}) => Object.assign({ v, fmt, al: 'r' }, o);
 
   /* ── shared header and signature of the monthly forms ── */
   const ORG = ['អគ្គិសនីកម្ពុជា', 'ការិ.ផែនការផលិតកម្ម'];
+  /* another department's form (TrnForms) gives its own organisation lines */
+  const orgOf = sheet => sheet.orgLines || ORG;
+  /* the national motto at the top of an official form (sheet.motto) */
+  const MOTTO = ['ព្រះរាជាណាចក្រកម្ពុជា', 'ជាតិ សាសនា ព្រះមហាក្សត្រ'];
+  /* the ornament under the motto: «3» in the Tacteing font (assets/fonts/TACTENG.TTF), as on Khmer official documents */
+  const ORNAMENT = '<div class="gfr-motto-orn" aria-hidden="true">3</div>';
   function signoff(m) {
     const [y, mo] = m.split('-').map(Number);
     const next = mo === 12 ? [y + 1, 1] : [y, mo + 1];
@@ -355,7 +361,7 @@ const GenForms = (() => {
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   function tableHtml(sheet, block) {
     const row = (cells, tag, total) => '<tr' + (total ? ' class="gfr-total"' : '') + '>' + cells.map(c => {
-      const cls = [c.al === 'r' ? 'r' : c.al === 'c' ? 'c' : '', c.b ? 'b' : '', c.blue ? 'blue' : '', c.it ? 'it' : '', c.vert ? 'vert' : '', c.small ? 'sm' : '', c.fmt ? 'num' : ''].filter(Boolean).join(' ');
+      const cls = [c.al === 'r' ? 'r' : c.al === 'c' ? 'c' : '', c.b ? 'b' : '', c.blue ? 'blue' : '', c.it ? 'it' : '', c.vert ? 'vert' : '', c.small ? 'sm' : '', c.fmt ? 'num' : '', c.hl ? 'hl' : ''].filter(Boolean).join(' ');
       const t = esc(text(c)).replace(/\n/g, '<br>');
       return `<${tag}${c.cs > 1 ? ` colspan="${c.cs}"` : ''}${c.rs > 1 ? ` rowspan="${c.rs}"` : ''}${cls ? ` class="${cls}"` : ''}>${c.vert ? `<span>${t}</span>` : t}</${tag}>`;
     }).join('') + '</tr>';
@@ -365,33 +371,46 @@ const GenForms = (() => {
       <tbody>${block.body.map(r => row(cellsOf(r), 'td', !Array.isArray(r) && r.total)).join('')}</tbody></table>`;
   }
   function html(sheet) {
+    const motto = sheet.motto ? `<div class="gfr-motto"><div>${MOTTO[0]}</div><div>${MOTTO[1]}</div>${ORNAMENT}</div>` : '';
     const top = sheet.org || sheet.title ? `<div class="gfr-top${sheet.org ? '' : ' gfr-top-plain'}">
-        ${sheet.org ? `<div class="gfr-org"><div>${ORG[0]}</div><div class="u">${ORG[1]}</div></div>` : ''}
+        ${sheet.org ? `<div class="gfr-org"><div>${esc(orgOf(sheet)[0])}</div><div class="u">${esc(orgOf(sheet)[1])}</div></div>` : ''}
         ${sheet.title ? `<div class="gfr-title">${esc(sheet.title)}</div>` : ''}
         ${sheet.org ? `<div class="gfr-tab"><div>${esc(sheet.tab || '')}</div><div>${esc(sheet.unit || '')}</div></div>` : ''}
       </div>` : '';
-    const blocks = sheet.blocks.map(b => b.caption ? `<div class="gfr-block"><div class="gfr-cap">${esc(b.caption)}</div>${tableHtml(sheet, b)}</div>` : tableHtml(sheet, b)).join('');
+    /* a block may carry a chart (ready SVG, drawn to the sheet's column widths) shown above its table; screen and PDF only */
+    /* a block may also be text only (paragraphs of a letter): { text: [..], head: [], body: [] } */
+    const hasTable = b => b.head.length || b.body.length;
+    const blocks = sheet.blocks.map(b => b.text
+      ? `<div class="gfr-block gfr-text">${b.caption ? `<div class="gfr-cap">${esc(b.caption)}</div>` : ''}${b.text.map(t => `<p>${esc(t).replace(/\n/g, '<br>')}</p>`).join('')}${hasTable(b) ? tableHtml(sheet, b) : ''}</div>`
+      : b.chart
+      ? `<div class="gfr-block gfr-chart-block"><div class="gfr-chart">${b.chart}</div>${hasTable(b) ? tableHtml(sheet, b) : ''}</div>`
+      : b.caption ? `<div class="gfr-block"><div class="gfr-cap">${esc(b.caption)}</div>${tableHtml(sheet, b)}</div>` : tableHtml(sheet, b)).join('');
+    const note = sheet.note ? `<div class="gfr-paper-note">${esc(sheet.note)}</div>` : '';
     const sign = sheet.sign ? `<div class="gfr-sign">${['left', 'right'].map(k => `<div>${sheet.sign[k].map((line, i) => `<div class="${i === 3 ? 'gfr-role' : ''}">${esc(line) || '&nbsp;'}</div>`).join('')}<div class="gfr-sign-space"></div></div>`).join('')}</div>` : '';
     /* the screen width follows the columns; the PDF scales the same sheet to the page (A4: 1060 px landscape, 720 px portrait) */
     const px = Math.round(sheet.cols.reduce((x, y) => x + y, 0) * 7.4) + 52;
     const zoom = Math.min(1, (sheet.landscape ? 1060 : 720) / px).toFixed(3);
-    return `<div class="gfr-paper ${sheet.landscape ? 'gfr-land' : 'gfr-port'}" data-gf="${sheet.key}" style="width:${px}px;--gfr-zoom:${zoom}">${top}${blocks}${sign}</div>`;
+    return `<div class="gfr-paper ${sheet.landscape ? 'gfr-land' : 'gfr-port'}" data-gf="${sheet.key}" style="width:${px}px;--gfr-zoom:${zoom}">${motto}${top}${blocks}${note}${sign}</div>`;
   }
 
   /* ═══ CSV ═══ */
   function csv(sheet) {
     const width = sheet.cols.length;
     const lines = [];
-    if (sheet.org) lines.push([ORG[0], '', sheet.title, sheet.tab || ''], [ORG[1], '', '', sheet.unit || ''], []);
+    if (sheet.motto) lines.push(['', '', MOTTO[0]], ['', '', MOTTO[1]], []);
+    if (sheet.org) lines.push([orgOf(sheet)[0], '', sheet.title, sheet.tab || ''], [orgOf(sheet)[1], '', '', sheet.unit || ''], []);
     else if (sheet.title) lines.push([sheet.title], []);
     sheet.blocks.forEach(b => {
       if (b.caption) lines.push([b.caption]);
+      if (b.text) lines.push(...b.text.map(t => [t.replace(/\n/g, ' ')]), []);
       const rows = [...b.head, ...b.body];
+      if (!rows.length) return;
       const g = grid(rows, width);
       const out = rows.map(() => Array(width).fill(''));
       g.forEach(x => { out[x.r][x.c] = text(x.cell).replace(/\n/g, ' '); });
       lines.push(...out, []);
     });
+    if (sheet.note) lines.push([sheet.note], []);
     if (sheet.sign) lines.push([sheet.sign.left[0]], [sheet.sign.left[3], '', '', '', sheet.sign.right[3]]);
     return '﻿' + lines.map(r => r.map(v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(',')).join('\r\n');
   }
@@ -407,19 +426,19 @@ const GenForms = (() => {
   const NUMFMT = { int: 164, dec2: 165, pct: 166, dec1: 167 };
   function workbook(sheets, filename) {
     const xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'], xfKey = new Map();
-    const style = ({ font = 0, fmt = 0, al = 'l', border = 1, rot = 0, wrap = 1 }) => {
-      const k = [font, fmt, al, border, rot, wrap].join('|');
+    const style = ({ font = 0, fmt = 0, al = 'l', border = 1, rot = 0, wrap = 1, fill = 0 }) => {
+      const k = [font, fmt, al, border, rot, wrap, fill].join('|');
       if (!xfKey.has(k)) {
         xfKey.set(k, xfs.length);
         const h = { l: 'left', c: 'center', r: 'right' }[al];
-        xfs.push(`<xf numFmtId="${fmt}" fontId="${font}" fillId="0" borderId="${border}" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="${h}" vertical="center"${wrap ? ' wrapText="1"' : ''}${rot ? ` textRotation="${rot}"` : ''}/></xf>`);
+        xfs.push(`<xf numFmtId="${fmt}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyNumberFormat="1" applyAlignment="1"${fill ? ' applyFill="1"' : ''}><alignment horizontal="${h}" vertical="center"${wrap ? ' wrapText="1"' : ''}${rot ? ` textRotation="${rot}"` : ''}/></xf>`);
       }
       return xfKey.get(k);
     };
     const cellStyle = (c, total) => {
       const num = typeof c.v === 'number' && c.fmt;
       const font = c.h ? (c.b ? 1 : 0) : c.it ? 6 : c.blue ? (c.b || total ? 9 : 7) : num ? (c.b || total ? 5 : 4) : (c.b || total ? 1 : 0);
-      return style({ font, fmt: num ? NUMFMT[c.fmt] || 0 : 0, al: c.al || (num ? 'r' : 'l'), rot: c.vert ? 90 : 0 });
+      return style({ font, fmt: num ? NUMFMT[c.fmt] || 0 : 0, al: c.al || (num ? 'r' : 'l'), rot: c.vert ? 90 : 0, fill: c.hl ? 2 : 0 });
     };
     const docs = sheets.map(sheet => {
       const width = sheet.cols.length, last = colName(width - 1);
@@ -435,12 +454,16 @@ const GenForms = (() => {
       };
       const merge = (c0, c1, r0 = r + 1, r1 = r0) => { if (c1 > c0 || r1 > r0) merges.push(`${colName(c0)}${r0}:${colName(c1)}${r1}`); };
       const plain = (font, al) => style({ font, al, border: 0, wrap: 0 });
+      if (sheet.motto) {
+        MOTTO.forEach(line => { merge(0, width - 1); put([[0, line, plain(2, 'c')]], 24); });
+        put([], 6);
+      }
       if (sheet.org) {
         const t0 = 3, t1 = width - 3;
         merge(0, t0 - 1); merge(t0, t1); merge(t1 + 1, width - 1);
-        put([[0, ORG[0], plain(3, 'c')], [t0, sheet.title, plain(2, 'c')], [t1 + 1, sheet.tab, plain(4, 'r')]], 30);
+        put([[0, orgOf(sheet)[0], plain(3, 'c')], [t0, sheet.title, plain(2, 'c')], [t1 + 1, sheet.tab, plain(4, 'r')]], 30);
         merge(0, t0 - 1); merge(t1 + 1, width - 1);
-        put([[0, ORG[1], plain(8, 'c')], [t1 + 1, sheet.unit, plain(4, 'r')]], 22);
+        put([[0, orgOf(sheet)[1], plain(8, 'c')], [t1 + 1, sheet.unit, plain(4, 'r')]], 22);
         put([], 8);
       } else if (sheet.title) {
         merge(0, width - 1);
@@ -449,7 +472,9 @@ const GenForms = (() => {
       }
       sheet.blocks.forEach(b => {
         if (b.caption) { merge(0, width - 1); put([[0, b.caption, plain(1, 'l')]], 22); }
+        if (b.text) b.text.forEach(t => { merge(0, width - 1); put([[0, t, style({ font: 0, al: 'l', border: 0, wrap: 1 })]], Math.max(20, Math.ceil(t.length / 140) * 16)); });
         const rows = [...b.head, ...b.body];
+        if (!rows.length) { if (b.text) put([], 6); return; }
         const g = grid(rows, width);
         const start = r + 1;
         rows.forEach((row, ri) => {
@@ -466,6 +491,7 @@ const GenForms = (() => {
         g.filter(x => x.cs > 1 || x.rs > 1).forEach(x => merge(x.c, x.c + x.cs - 1, start + x.r, start + x.r + x.rs - 1));
         put([], 10);
       });
+      if (sheet.note) { merge(0, width - 1); put([[0, sheet.note, plain(0, 'l')]], 20); put([], 8); }
       if (sheet.sign) {
         const half = Math.floor(width / 2), lEnd = Math.max(0, half - 2), rStart = Math.min(width - 1, half + 2);
         sheet.sign.left.forEach((line, i) => {
@@ -488,7 +514,7 @@ ${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<merg
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="4"><numFmt numFmtId="164" formatCode="#,##0;-#,##0;&quot;-&quot;"/><numFmt numFmtId="165" formatCode="#,##0.00;-#,##0.00;&quot;-&quot;"/><numFmt numFmtId="166" formatCode="0.00%"/><numFmt numFmtId="167" formatCode="#,##0.0;-#,##0.0;&quot;-&quot;"/></numFmts>
 <fonts count="${FONTS.length}">${FONTS.join('')}</fonts>
-<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
 <cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs>
@@ -555,6 +581,6 @@ ${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<merg
     window.print();
   }
 
-  const empty = sheet => sheet.blocks.every(b => !b.body.length);
+  const empty = sheet => sheet.blocks.every(b => !b.body.length && !b.text && !b.chart);
   return { figures, fuelUsage, tab2Plan, BRANDS, meterTypes, empty, tab1, tab2, tab7, meterSummary, meterRegister, html, csv, grid, text, workbook, csvFile, pdf, monthName };
 })();

@@ -115,9 +115,12 @@ const SetupData = (() => {
   const THRESH_BASE = [
     { key: 'gen_mb',   dept: 'gen', alert: 'al_mb',       pct: 0.4, /* Generation: 0.4% only, no minimum kWh (study: only 0.4% requested) */ to: 'role_gen', ch: 'ch_inapp', since: '2026-01-01' },
     { key: 'gen_miss', dept: 'gen', alert: 'al_missing',  days: 2, to: 'role_gen', ch: 'ch_inapp', since: '2026-01-01' },
-    { key: 'trn_mb',   dept: 'trn', alert: 'al_mb',       pct: 0.4, kwh: 10000, to: 'role_trn', ch: 'ch_inapp', since: '2026-01-01' },
+    /* no trn_mb: Main vs Backup 0.4% was asked by the Generation Dept (minutes 16-11-2026); the Transmission Dept did not ask for it (minutes 18-11-2026) */
     { key: 'trn_miss', dept: 'trn', alert: 'al_missing',  days: 2, to: 'role_trn', ch: 'ch_inapp', since: '2026-01-01' },
     { key: 'trn_neg',  dept: 'trn', alert: 'al_negative', to: 'role_trn', ch: 'ch_inapp', since: '2026-01-01' },
+    /* Transmission reports mark a line or transformer above 1 % in yellow (Report Line Loss, Busbar and TR) */
+    { key: 'trn_line', dept: 'trn', alert: 'al_line',     pct: 1, to: 'role_trn', ch: 'ch_inapp', since: '2026-01-01' },
+    { key: 'trn_tr',   dept: 'trn', alert: 'al_tr',       pct: 1, to: 'role_trn', ch: 'ch_inapp', since: '2026-01-01' },
     { key: 'dst_cab',  dept: 'dst', alert: 'al_cabin',    pct: 5, kwh: 1000, to: 'role_prov', ch: 'ch_inapp_mail', since: '2026-01-01' },
     { key: 'dst_fd',   dept: 'dst', alert: 'al_feeder',   pct: 4, kwh: 20000, to: 'role_dst', ch: 'ch_inapp', since: '2026-01-01' },
     { key: 'dst_neg',  dept: 'dst', alert: 'al_negative', to: 'role_dst', ch: 'ch_inapp', since: '2026-01-01' },
@@ -339,13 +342,15 @@ const SetupData = (() => {
     const rows = manualRows(m);
     const r = rows.find(x => x.key === key);
     if (!r) return null;
+    /* only a department with a Main vs Backup limit compares its pair (Generation); Transmission has none */
+    if (!thresholds().some(x => x.key === r.dept + '_mb')) return null;
     const mate = rows.find(x => x.pair === r.pair && x.key !== r.key);
     const out = { r, mate, dept: r.dept, node: r.node, name: r.name };
     if (!mate) return Object.assign(out, { state: 'single' });
     const main = r.role === 'Main' ? r : mate, bk = r.role === 'Main' ? mate : r;
     Object.assign(out, { main, bk });
     if (main.kwh === null || bk.kwh === null) return Object.assign(out, { state: 'pending' });
-    const t = thresholds().find(x => x.key === r.dept + '_mb') || { pct: 0.4, kwh: 10000 };
+    const t = thresholds().find(x => x.key === r.dept + '_mb');
     const diff = main.kwh ? (main.kwh - bk.kwh) / main.kwh * 100 : 0, gap = Math.abs(main.kwh - bk.kwh);
     const raise = Math.abs(diff) > t.pct && (t.kwh === undefined || gap >= t.kwh);
     const all = Storage.get('mb_manual_' + m) || {};
@@ -365,8 +370,10 @@ const SetupData = (() => {
     const cells = {};
     months.forEach(m => {
       const rows = manualRows(m);
-      const win = new Date(monthEnd(m) + 'T00:00:00'); win.setDate(win.getDate() + 1 + READ_DAYS);
+      /* the reading window of each department: its «Missing reading» days (Configuration › Thresholds), else READ_DAYS */
+      const winOf = d => { const t = thresholds().find(x => x.key === d + '_miss'), w = new Date(monthEnd(m) + 'T00:00:00'); w.setDate(w.getDate() + 1 + (t && +t.days >= 0 ? +t.days : READ_DAYS)); return w; };
       locs.forEach(l => {
+        const win = winOf(l.dept);
         const rs = rows.filter(r => r.dept === l.dept && r.node === l.node);
         const miss = rs.filter(r => r.waiting).length;
         const lateN = rs.filter(r => !r.waiting && r.at && new Date(r.at.replace(' ', 'T')) > win).length;

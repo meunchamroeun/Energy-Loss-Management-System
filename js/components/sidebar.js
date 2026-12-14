@@ -17,11 +17,13 @@ i18n.add({
   grp_monitoring: { en: 'Monitoring',            km: 'ការតាមដាន' },
   grp_data:       { en: 'Data',                  km: 'ទិន្នន័យ' },
   grp_reports:    { en: 'Reports',               km: 'របាយការណ៍' },
+  nav_reports:    { en: 'Reports',               km: 'របាយការណ៍' },
   grp_config:     { en: 'Configuration',         km: 'ការកំណត់' },
   grp_help:       { en: 'Help',                  km: 'ជំនួយ' },
   nv_kb:          { en: 'Knowledge Base',        km: 'មូលដ្ឋានចំណេះដឹង' },
   nv_gen:         { en: 'Generation',            km: 'ផលិតកម្ម' },
   nv_gmeter:      { en: 'Plant meters',          km: 'នាឡិកាស្ទង់រោងចក្រ' },
+  nv_tmeter:      { en: 'Transmission meters',   km: 'នាឡិកាស្ទង់បញ្ជូន' },
   nv_trn:         { en: 'Transmission Loss',     km: 'Loss បញ្ជូន' },
   nv_feeder:      { en: 'Feeder Loss',           km: 'Loss Feeder' },
   nv_cabin:       { en: 'Cabin Loss',            km: 'Loss កាប៊ីន' },
@@ -33,7 +35,12 @@ i18n.add({
   nv_trend:       { en: 'Trend Analysis',        km: 'និន្នាការ' },
   nv_meter:       { en: 'Meter Data',            km: 'ទិន្នន័យនាឡិកាស្ទង់' },
   nv_bill:        { en: 'Billing Data',          km: 'ទិន្នន័យ Billing' },
-  rsg_loss:       { en: 'Loss',                  km: 'Loss' },
+  rsg_loss:       { en: 'Energy loss',           km: 'ការបាត់បង់ថាមពល' },
+  rsg_trn:        { en: 'Transmission',          km: 'បញ្ជូន' },
+  sg_trn_lossrep: { en: 'Loss report',           km: 'របាយការណ៍ Loss' },
+  sg_trn_system:  { en: 'Monthly summary',       km: 'សរុបប្រចាំខែ' },
+  sg_trn_meters:  { en: 'Meter count',           km: 'ចំនួននាឡិកាស្ទង់' },
+  sg_trn_register:{ en: 'Meter details',         km: 'លម្អិតនាឡិកាស្ទង់' },
   rsg_gen:        { en: 'Generation',            km: 'ផលិតកម្ម' },
   sg_rep_loss:    { en: 'Loss by department',    km: 'Loss តាមនាយកដ្ឋាន' },
   pg_rep_gen_monthly: { en: 'Monthly production report', km: 'របាយការណ៍ផលិតកម្មប្រចាំខែ' },
@@ -61,7 +68,9 @@ i18n.add({
   sg_trn_src:     { en: 'Sources',               km: 'ប្រភព' },
   sg_trn_change:  { en: 'Changes',               km: 'ការផ្លាស់ប្តូរ' },
   sg_trn_cutoff:  { en: 'Cut-off',               km: 'ថ្ងៃកត់' },
-  sg_trn_sld:     { en: 'SLD',                   km: 'Diagram' },
+  sg_trn_sld:     { en: 'SLD',                   km: 'ប្លង់ខ្សែតែមួយ' },
+  sg_trn_sites:   { en: 'Sites',                 km: 'ទីតាំង' },
+  sg_trn_lines:   { en: 'Lines',                 km: 'ខ្សែបញ្ជូន' },
   sg_dst_feeders: { en: 'Feeders & cabins',      km: 'Feeder និងកាប៊ីន' },
   sg_dst_pairs:   { en: 'Pairs & open points',   km: 'គូ និង Open point' },
   sg_dst_check:   { en: 'EDC CHECK',             km: 'EDC CHECK' },
@@ -112,13 +121,33 @@ const Sidebar = (() => {
     { route: '/gen/meters',        label: 'pg_gen_meters',    menu: 'gen' },   /* own sidebar module «នាឡិកាស្ទង់»; rights still follow the Generation menu */
     { route: '/gen/main-backup',   label: 'pg_gen_mb',        menu: 'gen', seg: 'sg_gen_mb', sub: 'gsg_month' },
     { route: '/gen/energy-out',    label: 'pg_gen_out',       menu: 'gen', seg: 'sg_gen_out', sub: 'gsg_month' },
-    { route: '/trn/loss',          label: 'pg_trn_loss',      menu: 'trn', seg: 'sg_trn_loss' },
-    { route: '/trn/sources',       label: 'pg_trn_src',       menu: 'trn', seg: 'sg_trn_src' },
-    { route: '/trn/changes',       label: 'pg_trn_change',    menu: 'trn', seg: 'sg_trn_change' },
-    { route: '/trn/cutoff',        label: 'pg_trn_cutoff',    menu: 'trn', seg: 'sg_trn_cutoff' },
-    { route: '/trn/sld',           label: 'pg_trn_sld',       menu: 'trn', seg: 'sg_trn_sld' },
+    { route: '/trn/dashboard',     label: 'pg_trn_dash',      menu: 'trn' },
+    { route: '/trn/sites',         label: 'pg_trn_sites',     menu: 'trn', seg: 'sg_trn_sites', sub: 'gsg_master' },
+    { route: '/trn/bays',          label: 'pg_trn_bays',      menu: 'trn', sub: 'gsg_master' },
+    { route: '/trn/lines',         label: 'pg_trn_lines',     menu: 'trn', seg: 'sg_trn_lines', sub: 'gsg_master' },
+    { route: '/trn/meters',        label: 'pg_trn_meters',    menu: 'trn' },   /* own sidebar module, like /gen/meters */
+    { route: '/trn/loss',          label: 'pg_trn_loss',      menu: 'trn', seg: 'sg_trn_loss', sub: 'gsg_month' },
+    { route: '/trn/sources',       label: 'pg_trn_src',       menu: 'trn', seg: 'sg_trn_src', sub: 'gsg_month' },
+    { route: '/trn/changes',       label: 'pg_trn_change',    menu: 'trn', seg: 'sg_trn_change', sub: 'gsg_month' },
+    { route: '/trn/cutoff',        label: 'pg_trn_cutoff',    menu: 'trn', seg: 'sg_trn_cutoff', sub: 'gsg_month' },
+    { route: '/trn/sld',           label: 'pg_trn_sld',       menu: 'trn', seg: 'sg_trn_sld', sub: 'gsg_month' },
     { route: '/trn/substations',   label: 'pg_trn_gs',        menu: 'trn' },
     { route: '/trn/report',        label: 'pg_trn_report',    menu: 'trn', seg: 'sg_rep_loss', sub: 'rsg_loss' },
+    /* the monthly loss report: one page per printed part, nested under its name (parent) — rights: Access.reportViews() includes 'trn' */
+    { route: '/report/trn-cover',   label: 'pg_rep_trn_cover',   menu: 'trn', sub: 'rsg_trn', parent: 'sg_trn_lossrep' },
+    { route: '/report/trn-src',     label: 'pg_rep_trn_src',     menu: 'trn', sub: 'rsg_trn', parent: 'sg_trn_lossrep' },
+    { route: '/report/trn-gs',      label: 'pg_rep_trn_gs',      menu: 'trn', sub: 'rsg_trn', parent: 'sg_trn_lossrep' },
+    { route: '/report/trn-lines',   label: 'pg_rep_trn_lines',   menu: 'trn', sub: 'rsg_trn', parent: 'sg_trn_lossrep' },
+    { route: '/report/trn-busbar',  label: 'pg_rep_trn_busbar',  menu: 'trn', sub: 'rsg_trn', parent: 'sg_trn_lossrep' },
+    { route: '/report/trn-graph',   label: 'pg_rep_trn_graph',   menu: 'trn', sub: 'rsg_trn', parent: 'sg_trn_lossrep' },
+    { route: '/report/trn-system',  label: 'pg_rep_trn_system',  menu: 'trn', seg: 'sg_trn_system', sub: 'rsg_trn', parent: 'sg_trn_lossrep' },
+    { route: '/report/trn-compare', label: 'pg_rep_trn_compare', menu: 'trn', sub: 'rsg_trn', parent: 'sg_trn_lossrep' },
+    { route: '/report/trn-aux',  label: 'pg_rep_trn_aux',  menu: 'trn', sub: 'rsg_trn', parent: 'sg_trn_lossrep' },
+    { route: '/report/trn-concept',  label: 'pg_rep_trn_concept',  menu: 'trn', sub: 'rsg_trn', parent: 'sg_trn_lossrep' },
+    { route: '/report/trn-border',  label: 'pg_rep_trn_border',  menu: 'trn', sub: 'rsg_trn', parent: 'sg_trn_lossrep' },
+    { route: '/report/trn-readings', label: 'pg_rep_trn_readings', menu: 'trn', sub: 'rsg_trn' },
+    { route: '/report/trn-meters',  label: 'pg_rep_trn_meters',  menu: 'trn', seg: 'sg_trn_meters', sub: 'rsg_trn' },
+    { route: '/report/trn-register', label: 'pg_rep_trn_register', menu: 'trn', seg: 'sg_trn_register', sub: 'rsg_trn' },
     { route: '/gen/report',        label: 'pg_gen_report',    menu: 'gen', sub: 'rsg_gen' },
     { route: '/report/gen-monthly', label: 'pg_rep_gen_monthly', menu: 'gen', sub: 'rsg_gen' },   /* rights: Access.reportViews() includes 'gen' */
     { route: '/report/gen-meters',  label: 'pg_rep_gen_meters',  menu: 'gen', sub: 'rsg_gen' },
@@ -159,12 +188,13 @@ const Sidebar = (() => {
     ]},
     { group: 'grp_loss', items: [
       { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/annual-plan', '/gen/main-backup', '/gen/energy-out'], seg: true, expand: true },
-      { id: 'trn',    label: 'nv_trn',    icon: 'substation',  route: '/trn/loss',    routes: ['/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld'], seg: true },
+      { id: 'trn',    label: 'nv_trn',    icon: 'substation',  route: '/trn/dashboard', routes: ['/trn/dashboard', '/trn/sites', '/trn/bays', '/trn/lines', '/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld'], seg: true, expand: true },
       { id: 'feeder', label: 'nv_feeder', icon: 'feeder',      route: '/dst/feeders', routes: ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period'], seg: true },
       { id: 'cabin',  label: 'nv_cabin',  icon: 'transformer', route: '/dst/cabin',   routes: ['/dst/cabin'] },
     ]},
     { group: 'grp_gmeter', items: [
       { id: 'gmeter', label: 'nv_gmeter', icon: 'meterbox',    route: '/gen/meters',  routes: ['/gen/meters'] },
+      { id: 'tmeter', label: 'nv_tmeter', icon: 'meterbox',    route: '/trn/meters',  routes: ['/trn/meters'] },
     ]},
     { group: 'grp_bal', items: [
       { id: 'levels',  label: 'nv_levels',  icon: 'layers',      route: '/bal/levels',  routes: ['/bal/levels'] },
@@ -183,7 +213,7 @@ const Sidebar = (() => {
       { id: 'bill',  label: 'nv_bill',  icon: 'database', route: '/bill/upload', routes: ['/bill/upload', '/bill/links'], seg: true },
     ]},
     { group: 'grp_reports', items: [
-      { id: 'reports', label: 'grp_reports', icon: 'report', route: '/trn/report', routes: ['/trn/report', '/gen/report', '/report/gen-monthly', '/report/gen-meters', '/report/gen-register'], expand: true },
+      { id: 'reports', label: 'nav_reports', icon: 'report', route: '/trn/report', routes: ['/trn/report', '/report/trn-cover', '/report/trn-src', '/report/trn-gs', '/report/trn-lines', '/report/trn-busbar', '/report/trn-graph', '/report/trn-system', '/report/trn-compare', '/report/trn-border', '/report/trn-aux', '/report/trn-concept', '/report/trn-readings', '/report/trn-meters', '/report/trn-register', '/gen/report', '/report/gen-monthly', '/report/gen-meters', '/report/gen-register'], expand: true },
     ]},
     { group: 'grp_config', items: [
       { id: 'config', label: 'nv_config', icon: 'settings', route: '/setup', routes: ['/setup', '/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/registers', '/setup/tariffs', '/setup/thresholds', '/setup/users'] },
@@ -205,7 +235,7 @@ const Sidebar = (() => {
   }
   function groupOf(route) { const p = PAGES.find(x => x.route === route); return p ? p.menu : null; }
   function allItems() { return PAGES.map(p => Object.assign({ group: p.menu }, p)); }
-  function groupItems(menu) { return PAGES.filter(p => p.menu === menu).map(p => ({ route: p.route, label: i18n.t(p.label) })); }
+  function groupItems(menu) { return PAGES.filter(p => p.menu === menu && !_hide(p.route)).map(p => ({ route: p.route, label: i18n.t(p.label) })); }
   /* segmented control: sibling pages of the sidebar item */
   function segFor(route) {
     const it = navItemFor(route);
@@ -214,9 +244,12 @@ const Sidebar = (() => {
     return it.routes.map(r => PAGES.find(x => x.route === r)).filter(p => p && (!cur || !cur.sub || p.sub === cur.sub))
       .map(p => ({ route: p.route, label: i18n.t(p.seg || p.label) }));
   }
+  /* a Transmission Department user has its dashboard on /dashboard: /trn/dashboard is not listed twice */
+  const _trnOnDash = () => typeof Access !== 'undefined' && !Access.isAdmin() && (Access.role() || {}).dept === 'trn';
+  const _hide = r => r === '/trn/dashboard' && _trnOnDash();
   /* first page of an item the user can open */
   function _target(it) {
-    const ok = r => typeof Access === 'undefined' || Access.canRoute(r);
+    const ok = r => !_hide(r) && (typeof Access === 'undefined' || Access.canRoute(r));
     if (it.id === 'config') return ok('/setup') ? '/setup' : null;
     return it.routes.find(ok) || null;
   }
@@ -229,14 +262,25 @@ const Sidebar = (() => {
   /* expandable item: the item, then its pages under their sub-group labels */
   const _openKey = id => 'sb_open_' + id;
   function _buildExpand(it, to) {
-    const ok = r => typeof Access === 'undefined' || Access.canRoute(r);
+    const ok = r => !_hide(r) && (typeof Access === 'undefined' || Access.canRoute(r));
     const pages = it.routes.map(r => PAGES.find(x => x.route === r)).filter(p => p && ok(p.route));
     const open = Storage.get(_openKey(it.id)) === true || it.routes.includes(Router.current());
     /* groups: a small caption, then its pages on a guide line */
     const groups = [];
     pages.forEach(p => { const g = groups.find(x => x.sub === (p.sub || '')); if (g) g.pages.push(p); else groups.push({ sub: p.sub || '', pages: [p] }); });
+    const subItem = p => `<div class="nav-sub-item" data-route="${p.route}" title="${UI.esc(i18n.t(p.seg || p.label))}">${i18n.t(p.seg || p.label)}</div>`;
+    /* pages with the same parent: the parent's name, then its pages on a second guide line */
+    const list = ps => ps.map((p, i) => {
+      if (!p.parent) return subItem(p);
+      if (i > 0 && ps[i - 1].parent === p.parent) return '';
+      const kids = ps.filter(x => x.parent === p.parent);
+      const key = 'sb_open_' + p.parent, open = Storage.get(key) === true || kids.some(x => x.route === Router.current());
+      return `<div class="nav-sub-parent${open ? ' open' : ''}" data-sub-parent="${p.parent}" role="button" tabindex="0" aria-expanded="${open}" title="${UI.esc(i18n.t(p.parent))}">
+          <span>${i18n.t(p.parent)}</span><span class="nav-sub-caret">${ICONS.chevron || '›'}</span></div>
+        <div class="nav-sub-list nav-sub-nested${open ? ' open' : ''}">${kids.map(subItem).join('')}</div>`;
+    }).join('');
     const sub = groups.map(g => `<div class="nav-sub-group">${g.sub ? `<div class="nav-sub-label">${i18n.t(g.sub)}</div>` : ''}<div class="nav-sub-list">` +
-      g.pages.map(p => `<div class="nav-sub-item" data-route="${p.route}" title="${UI.esc(i18n.t(p.seg || p.label))}">${i18n.t(p.seg || p.label)}</div>`).join('') + '</div></div>').join('');
+      list(g.pages) + '</div></div>').join('');
     return `
       <div class="nav-item nav-item-parent${open ? ' open' : ''}" data-route="${to}" data-item="${it.id}" data-expand="${it.id}" title="${UI.esc(i18n.t(it.label))}" aria-expanded="${open}">
         ${ICONS[it.icon] || ''}
@@ -295,6 +339,15 @@ const Sidebar = (() => {
     $sb.querySelector('#sidebar-collapse-btn').addEventListener('click', toggleCollapse);
     $sb.querySelectorAll('.nav-item[data-route]:not([data-expand])').forEach(el => el.addEventListener('click', () => { closeMobile(); Router.go(el.dataset.route); }));
     $sb.querySelectorAll('.nav-sub-item[data-route]').forEach(el => el.addEventListener('click', () => { closeMobile(); Router.go(el.dataset.route); }));
+    $sb.querySelectorAll('[data-sub-parent]').forEach(el => {
+      const flip = () => {
+        const open = !el.classList.contains('open');
+        el.classList.toggle('open', open); el.nextElementSibling.classList.toggle('open', open); el.setAttribute('aria-expanded', open);
+        Storage.set('sb_open_' + el.dataset.subParent, open);
+      };
+      el.addEventListener('click', flip);
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+    });
     $sb.querySelectorAll('[data-expand]').forEach(el => el.addEventListener('click', () => {
       if (_collapsed) { closeMobile(); Router.go(el.dataset.route); return; }   /* icon only: open the first page */
       const id = el.dataset.expand, $s = $sb.querySelector(`[data-sub="${id}"]`), open = !el.classList.contains('open');

@@ -170,7 +170,7 @@ const Chart = (() => {
   }
 
   /* ── Bar chart (grouped or stacked) ────────────────────── */
-  function bar(container, datasets, xLabels, { unit = '', stacked = false, height = 220, pointLabels = xLabels, onDetail } = {}) {
+  function bar(container, datasets, xLabels, { unit = '', stacked = false, height = 220, pointLabels = xLabels, tickFormat = _fmt, onDetail } = {}) {
     /* a month with no figure (null, undefined or not a number) is a gap, never drawn */
     datasets = datasets.map(d => Object.assign({}, d, { data: xLabels.map((_, i) => Number.isFinite(d.data[i]) ? d.data[i] : null) }));
     const W = 600, H = height, padL = unit.length > 1 ? 68 : 48, padR = 12, padT = 14, padB = 30;
@@ -187,7 +187,7 @@ const Chart = (() => {
 
     let g = ticks.map(v => `
       <line x1="${padL}" y1="${toY(v)}" x2="${W - padR}" y2="${toY(v)}" class="chart-grid-line" stroke-dasharray="4 3"/>
-      <text x="${padL - 6}" y="${toY(v) + 4}" text-anchor="end" class="chart-axis-label">${_fmt(v, unit)}</text>`).join('');
+      <text x="${padL - 6}" y="${toY(v) + 4}" text-anchor="end" class="chart-axis-label">${UI.esc(String(tickFormat(v, unit)))}</text>`).join('');
     const points = [];
     xLabels.forEach((l, i) => {
       const x0 = padL + i * slot + (slot - gw) / 2;

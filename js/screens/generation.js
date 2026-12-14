@@ -88,6 +88,7 @@ const GenerationScreen = (() => {
     }) + body.html;
     UI.bindPage($c, { onExport: body.onExport });
     if (body.bind) body.bind($c);
+    UI.pinList($c);
     $c.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => Router.go(el.dataset.go)));
     if (path === '/gen/plants') bindPlantDetails($c);
   }
@@ -185,7 +186,7 @@ const GenerationScreen = (() => {
             { label: UI.monthLabel(m), align: 'r' }, { label: L('សរុបពីដើមឆ្នាំ', 'Year to date'), align: 'r' }, { label: L('អត្រា (%)', 'Rate (%)'), align: 'r' },
             { label: i18n.t('st_now') }, { label: '' },
           ], plantRows, { foot: [i18n.t('total'), '', '', rr.length + ' ' + L('រោងចក្រ', 'plants'), GenMeter.list().filter(x => x.plantId).length + ' ' + L('ក្នុង ELMS', 'in ELMS'), UI.kwh(gp), UI.kwh(gm), UI.kwh(gy), gp ? UI.num(gy / gp * 100, 2) + '%' : '', '', ''] }) +
-          ``, cls: 'mb-md' }) + tc.html,
+          ``, cls: 'pin-list mb-md' }) + tc.html,
       actions: `<button class="btn btn-primary btn-sm" id="src-add" data-need="enter:gen">${UI.icon('plus')} ${i18n.t('src_add')}</button>`,
       bind($c) {
         tc.bind($c);
@@ -248,7 +249,12 @@ const GenerationScreen = (() => {
       </div>
     </div>`);
     const tabs = [...dialog.querySelectorAll('[role="tab"]')];
+    const tabScroll = [];
+    let currentTab = -1;
     const selectTab = index => {
+      if (index === currentTab) return;
+      if (currentTab >= 0) tabScroll[currentTab] = body.scrollTop;
+      currentTab = index;
       tabs.forEach((tab, i) => {
         const selected = i === index;
         tab.classList.toggle('active', selected);
@@ -259,7 +265,7 @@ const GenerationScreen = (() => {
         feedback[i].hidden = !selected;
         saveButtons[i].hidden = !selected;
       });
-      body.scrollTop = 0;
+      body.scrollTop = tabScroll[index] ?? 0;
     };
     panels.forEach((panel, i) => {
       panel.id = key + '-panel-' + i;
@@ -274,7 +280,7 @@ const GenerationScreen = (() => {
         if (next === undefined) return;
         event.preventDefault();
         selectTab(next);
-        tabs[next].focus();
+        tabs[next].focus({ preventScroll: true });
       };
     });
     selectTab(0);
@@ -331,16 +337,10 @@ const GenerationScreen = (() => {
     dialog.addEventListener('close', () => {
       if (!saved || Router.current() !== path) return;
       const content = document.getElementById('content');
-      const scroll = content.scrollTop;
-      const tableScroll = trigger.closest('.table-wrap')?.scrollLeft ?? 0;
       Router.reload();
       const selector = manage ? 'data-st-plant' : 'data-plant-record';
       const button = content.querySelector(`[${selector}="${CSS.escape(plant.id)}"]`);
-      content.scrollTop = scroll;
-      if (button) {
-        button.closest('.table-wrap').scrollLeft = tableScroll;
-        button.focus({ preventScroll: true });
-      }
+      button?.focus({ preventScroll: true });
     }, { once: true });
   }
 
@@ -373,7 +373,7 @@ const GenerationScreen = (() => {
       html: kpis +
         UI.card({ title: L('បញ្ជីនាឡិកាស្ទង់', 'Meter list') + ` <span class="badge badge-neutral" id="gm-count">${all.length}</span>`,
           body: filters + '<div id="gm-table"></div>' +
-            ``, cls: 'mb-md' }) +
+            ``, cls: 'pin-list mb-md' }) +
         UI.card({ title: i18n.t('gen_inventory'), right: UI.studyBadge('5.A.1'), body: invTable }),
       actions: `<button class="btn btn-primary btn-sm" id="gm-add" data-need="enter:gen">${UI.icon('plus')} ${L('បង្កើតនាឡិកាស្ទង់', 'Create meter')}</button>`,
       bind($c) {
@@ -541,7 +541,7 @@ const GenerationScreen = (() => {
       sub: 'kWh',
       html: `<div class="kpi-grid-3 annual-plan-summary">${summaryCards()}</div>` + UI.card({
         title: L('ផែនការតាមរោងចក្រ', 'Plans by plant') + ` <span class="badge badge-neutral" id="pl-matches">${UI.num(plants.length)}</span>`,
-        cls: 'annual-plan-card' + (ytd ? ' annual-plan-ytd' : ''),
+        cls: 'annual-plan-card pin-list' + (ytd ? ' annual-plan-ytd' : ''),
         body: UI.table(columns, rows) +
           `<p class="annual-plan-empty muted-sm" id="pl-empty" hidden>${i18n.t('no_data')}</p>`,
       }),
@@ -1080,7 +1080,9 @@ const GenerationScreen = (() => {
   /* ── meter form: create a meter in ELMS (serial, brand, model and device type are typed here, not taken from OMMD) ── */
   function _gmModal(mid, opts) {
     opts = opts || {};
-    const m = mid ? GenMeter.find(mid) : { src: 'ELMS', serial: '', brand: '', model: '', type: '', digits: '', dec: '', regs: [], data: '', install: '', first: '', seal: '' };
+    /* the same form for Transmission meters: opts.store = TrnMeter (its own list, brands and extra fields) */
+    const S = opts.store || GenMeter;
+    const m = mid ? S.find(mid) : { src: 'ELMS', serial: '', brand: '', model: '', type: '', digits: '', dec: '', regs: [], data: '', install: '', first: '', seal: '' };
     const bd = document.createElement('div');
     bd.className = 'modal-backdrop';
     const sel = (id, list, v) => `<select class="form-input" id="${id}"><option value="">—</option>${list.map(o => { const [val, lab] = Array.isArray(o) ? o : [o, o]; return `<option value="${val}"${String(val) === String(v) ? ' selected' : ''}>${lab}</option>`; }).join('')}</select>`;
@@ -1093,13 +1095,14 @@ const GenerationScreen = (() => {
           <div class="form-group"><label class="form-label">${L('លេខសេរី', 'Serial number')} <span class="req">*</span></label>${inp('gm-serial', m.serial, '', ' inputmode="numeric" maxlength="20"')}</div>
         </div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
-          <div class="form-group"><label class="form-label">${L('ម៉ាក', 'Brand')} <span class="req">*</span></label>${sel('gm-brand', GenMeter.BRANDS, m.brand)}</div>
+          <div class="form-group"><label class="form-label">${L('ម៉ាក', 'Brand')} <span class="req">*</span></label>${sel('gm-brand', S.BRANDS, m.brand)}</div>
           <div class="form-group"><label class="form-label">${L('ម៉ូដែល', 'Model')}</label>${inp('gm-model', m.model)}</div>
-          <div class="form-group"><label class="form-label">${L('ប្រភេទឧបករណ៍', 'Device type')} <span class="req">*</span></label>${sel('gm-type', GenMeter.TYPES.map(t => [t, t === 'Mechanical' ? L('មេកានិច', 'Mechanical') : t]), m.type)}</div>
+          <div class="form-group"><label class="form-label">${L('ប្រភេទឧបករណ៍', 'Device type')} <span class="req">*</span></label>${sel('gm-type', S.TYPES.map(t => [t, t === 'Mechanical' ? L('មេកានិច', 'Mechanical') : t]), m.type)}</div>
         </div>
         <div class="gm-step">${L('នាឡិកាស្ទង់', 'Meter')}</div>
         <div class="form-group"><label class="form-label">${L('មេគុណ/ខ្ទង់អំណាន/ខ្ទង់ទសភាគ', 'Multiplier / reading digits / decimals')} <span class="req">*</span></label>
           <div class="gm-mdd">${inp('gm-mult', m.mult !== undefined ? m.mult : (mid ? 1 : ''), '', ' inputmode="decimal" title="' + L('មេគុណ', 'Multiplier') + '"')}${inp('gm-dig', m.digits, '', ' inputmode="numeric" title="' + L('ខ្ទង់អំណាន', 'Reading digits') + '"')}${inp('gm-dec', m.dec, '', ' inputmode="numeric" title="' + L('ខ្ទង់ទសភាគ', 'Decimals') + '"')}</div></div>
+        ${(S.EXTRA || []).length ? `<div class="form-row" style="grid-template-columns:repeat(${S.EXTRA.length},1fr)">${S.EXTRA.map(f => `<div class="form-group"><label class="form-label">${L(f.km, f.en)}</label><input class="form-input" id="gm-x-${f.k}" value="${UI.esc(m[f.k] === undefined || m[f.k] === null ? '' : String(m[f.k]))}" placeholder="${UI.esc(f.ph || '')}"></div>`).join('')}</div>` : ''}
         <div class="form-group"><div class="rg-top"><label class="form-label">Register <span class="req">*</span></label><span class="rg-acts"><a class="link" data-rg-add>${UI.icon('plus', { cls: 'ic-inline' })} ${L('បន្ថែម', 'Add')}</a><a class="link" data-rg-del>${UI.icon('x', { cls: 'ic-inline' })} ${L('លុប', 'Delete')}</a></span></div>
           <div class="rg-table" id="gm-regs"></div></div>
         <div class="form-group"><label class="form-label">${L('ចំណាំ/សម្គាល់', 'Note')}</label>${inp('gm-seal', m.seal)}</div>
@@ -1111,7 +1114,7 @@ const GenerationScreen = (() => {
     document.getElementById('modal-container').appendChild(bd);
     const $ = s => bd.querySelector(s);
     function syncCalc() {
-      const r = GenMeter.rollover($('#gm-dig').value, $('#gm-dec').value);
+      const r = S.rollover($('#gm-dig').value, $('#gm-dec').value);
       return r;
     }
     /* registers: one row per register (unit, code, note), like the Oone reading code table; click a row, then Delete */
@@ -1139,7 +1142,8 @@ const GenerationScreen = (() => {
       const x = { src: 'ELMS', serial: $('#gm-serial').value, brand: $('#gm-brand').value, model: $('#gm-model').value, type: $('#gm-type').value,
         mult: $('#gm-mult').value, digits: $('#gm-dig').value, dec: $('#gm-dec').value, regs: rg.map(r => r.code), regNotes: rg.reduce((o, r) => { if (r.code && r.note.trim()) o[r.code] = r.note.trim(); return o; }, {}),
         seal: $('#gm-seal').value };
-      const res = mid ? GenMeter.edit(mid, x) : GenMeter.add(x);
+      (S.EXTRA || []).forEach(f => { x[f.k] = $('#gm-x-' + f.k).value; });
+      const res = mid ? S.edit(mid, x) : S.add(x);
       if (res.errors.length) { $('#gm-err').innerHTML = _msg(res.errors, 'err'); _markReq(bd); return; }
       bd.remove(); Toast.show(i18n.t('saved_ok'), 'success');
       if (opts.onDone) opts.onDone(res.id);
@@ -1439,7 +1443,7 @@ const GenerationScreen = (() => {
             { label: L('គម្លាត', 'Gap'), align: 'r' }, { label: i18n.t('status') },
           ], rows, { empty: !compared ? L('មិនទាន់មានអំណានគ្រប់សម្រាប់ប្រៀបធៀបខែនេះ', 'No complete recorded meter pairs this month')
             : L('គ្មានការជូនដំណឹងខែនេះ', 'No alerts this month') }),
-          cls: 'mb-md',
+          cls: 'pin-list mb-md',
         }),
       bind($c) {
         const sb = $c.querySelector('#mb-swap'); if (sb) sb.onclick = () => _swapModal('', true);
@@ -1481,7 +1485,7 @@ const GenerationScreen = (() => {
           body: UI.table([
             { label: L('រោងចក្រ', 'Plant') }, { label: L('ប្រភេទ', 'Type') }, { label: i18n.t('st_now') + ' · ' + UI.monthLabel(m) }, { label: i18n.t('st_history') },
             { label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net energy') + ' · ' + UI.monthLabel(m) + ' (kWh)', align: 'r' }, { label: '' },
-          ], stRows), cls: 'mb-md' }) +
+          ], stRows), cls: 'pin-list mb-md' }) +
         UI.card({ title: i18n.t('test_periods'),
           body: UI.table([
             { label: 'ID' }, { label: i18n.t('plant') }, { label: i18n.t('test_reason') }, { label: i18n.t('start') }, { label: i18n.t('end') },
@@ -1789,14 +1793,14 @@ const GenerationScreen = (() => {
           ${UI.kpi({ label: L('ប្រគល់ A ទៅកម្រិត L1', 'A handed to level L1'), value: ho.ready ? UI.icon('check', { cls: 'ic-kpi ok' }) : UI.icon('clock', { cls: 'ic-kpi' }), sub: ho.ready ? L('ស្វ័យប្រវត្តិ ពេលទិន្នន័យគ្រប់', 'automatic, once the data is in') : hoTxt,
               badge: (openMB ? `<span class="badge badge-error">${openMB} Main/Backup</span> ` : '') + (estimated ? `<span class="badge badge-warning">${estimated} ${i18n.t('st_estimated')}</span>` : ''), tone: ho.ready ? '' : 'warn' })}
         </div>` +
-        UI.card({ title: i18n.t('pg_gen_out') + ' · ' + UI.monthLabel(m), 
+        UI.card({ title: i18n.t('pg_gen_out') + ' · ' + UI.monthLabel(m),
           right: cfBadge,
           body: UI.table([
             { label: i18n.t('plant') }, { label: i18n.t('plant_type') }, { label: i18n.t('voltage') },
             { label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net dispatch') + ' (kWh)', align: 'r' }, { label: i18n.t('test_energy'), align: 'r' }, { label: i18n.t('pre_cod'), align: 'r' },
             { label: i18n.t('out_billable') + ' (kWh)', align: 'r' }, { label: i18n.t('gs_b') + ' (kWh)', align: 'r' }, { label: i18n.t('by_department') }, { label: i18n.t('status') },
           ], tableRows, { foot: [i18n.t('total'), '', '', UI.kwh(total), '—', '—', '—', '', '', ''] }) +
-          ``, cls: 'mb-md' }) +
+          ``, cls: 'pin-list mb-md' }) +
         planActualCard('eo-plan') + '<div class="mb-md"></div>' +
         UI.card({ title: L('ថាមពលបញ្ចេញសុទ្ធប្រចាំខែ', 'Monthly net dispatch'), body: '<div id="eo-chart"></div>' }),
       bind($c) {
@@ -1976,5 +1980,5 @@ const GenerationScreen = (() => {
     };
   }
 
-  return { mount, unmount() {}, gsCheck, readingDate, planActualCard, drawPlanActual, handover: _handover };
+  return { mount, unmount() {}, gsCheck, readingDate, planActualCard, drawPlanActual, handover: _handover, meterModal: _gmModal, addressField: _plantAddressField, bindAddress: _bindPlantAddress };
 })();

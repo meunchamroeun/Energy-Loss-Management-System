@@ -45,7 +45,7 @@ const AlertService = (() => {
     const mm = SetupData.manualChecks(m);
     Object.keys(mm).forEach(k => {
       const c = mm[k];
-      if (!c.raise) return;
+      if (!c.raise || !th(c.dept + '_mb').pct) return;   /* no limit for the department (Transmission): no alert */
       out.push({ key: c.dept + '|mbm|' + m + '|' + k, dept: c.dept, type: 'al_mb', where: c.node + ' · ' + c.name, pct: c.diff, kwh: c.gap, month: m,
         limit: th(c.dept + '_mb').pct, link: c.dept === 'gen' ? '/gen/main-backup' : '/trn/loss', src: 'manual' });
     });
@@ -53,7 +53,7 @@ const AlertService = (() => {
     /* Transmission: Main vs Backup, negative or too large balance, missing reading */
     const TYPE = { 'Main vs Backup': 'al_mb', 'Missing reading': 'al_missing', 'Negative loss': 'al_balance' };
     TrnData.alerts(m).forEach(a => out.push({ key: 'trn|' + m + '|' + a.where, dept: 'trn', type: TYPE[a.type_en] || 'al_balance', where: a.where,
-      pct: a.pct, kwh: a.kwh, month: a.month, limit: TYPE[a.type_en] === 'al_mb' ? th('trn_mb').pct : null, link: '/trn/loss', src: a.src }));
+      pct: a.pct, kwh: a.kwh, month: a.month, limit: null, link: '/trn/loss', src: a.src }));
 
     /* Distribution: cabin loss, negative loss and no EDC CHECK data, by province */
     const dstSt = Storage.get('dst_alert_state') || {};
@@ -86,24 +86,7 @@ const AlertService = (() => {
         link: '/gen/main-backup', src: 'manual' });
     });
 
-    const period = SetupData.recordedReadingPeriod(m);
-    if (Object.keys(period.current).some(key => key.startsWith('trn|'))) {
-      const readings = SetupData.manualRows(m).filter(r => r.dept === 'trn' && r.saved);
-      const backups = new Map(readings.filter(r => r.role === 'Backup').map(r => [r.pair, r]));
-      const threshold = th('trn_mb');
-      for (const main of readings.filter(r => r.role === 'Main')) {
-        const backup = backups.get(main.pair);
-        if (!backup) continue;
-        const a = SetupData.recordedMeterEnergy(period, main.key, null, null, main.mult);
-        const b = SetupData.recordedMeterEnergy(period, backup.key, null, null, backup.mult);
-        if (!a || !b || a.start !== b.start || a.end !== b.end) continue;
-        const gap = Math.abs(a.energy - b.energy);
-        const pct = a.energy ? (a.energy - b.energy) / a.energy * 100 : b.energy === 0 ? 0 : null;
-        if (gap < (threshold.kwh || 0) || (pct !== null && Math.abs(pct) <= threshold.pct)) continue;
-        out.push({ key: 'trn|mbm|' + m + '|' + main.pair, dept: 'trn', type: 'al_mb', where: main.node + ' · ' + main.name,
-          pct, kwh: gap, month: m, limit: threshold.pct, link: '/trn/loss', src: 'manual' });
-      }
-    }
+    /* Transmission: no Main vs Backup check (not asked by the Transmission Dept, minutes 18-11-2026) */
 
     if (includeExamples && DataService.hasSampleMonth(m)) {
       const existing = new Set(out.map(alert => alert.key));

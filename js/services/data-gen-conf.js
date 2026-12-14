@@ -50,6 +50,9 @@ const GenConf = (() => {
     if (typeof GenMeter !== 'undefined' && GenMeter.list().some(m => (m.regs || []).includes(code))) u.push(L('នាឡិកាស្ទង់', 'meters'));
     if (typeof GenFormula !== 'undefined' && GenFormula.lib().some(f => f.versions.some(v => v.terms.some(y => y.reg === code)))) u.push(L('រូបមន្ត', 'formulas'));
     if (typeof GenReport !== 'undefined' && GenReport.rows().some(p => (p.tariffs || []).some(t => t.reg === code))) u.push(L('តារាងតម្លៃរោងចក្រ', 'plant tariffs'));
+    /* the list is shared with the Transmission Dept (same meter form): its meters and formulas use these codes too */
+    if (typeof TrnMeter !== 'undefined' && TrnMeter.list().some(m => (m.regs || []).includes(code))) u.push(L('នាឡិកាស្ទង់ GS', 'GS meters'));
+    if (typeof TrnFormula !== 'undefined' && TrnFormula.lib().some(f => f.versions.some(v => v.terms.some(y => y.reg === code)))) u.push(L('រូបមន្តបញ្ជូន', 'Transmission formulas'));
     return u;
   }
   function regCheck(x, old) {
@@ -60,20 +63,22 @@ const GenConf = (() => {
     if (!UNITS.includes(x.unit)) e.push(L('ត្រូវជ្រើសថ្នាក់នាឡិកា', 'Choose the meter register'));
     return e;
   }
+  /* the department of the person changing the list (for the audit log) */
+  const ownDept = () => { const r = typeof Access !== 'undefined' && Access.role(); return r && !Access.isAdmin() && r.role === 'role_trn' ? 'trn' : 'gen'; };
   function regSave(x, old) {
     const e = regCheck(x, old); if (e.length) return e;
     const all = regs(), rec = { code: String(x.code).trim(), unit: x.unit, note: String(x.note || '').trim() };
     const i = old ? all.findIndex(r => r.code === old) : -1;
     if (i >= 0) all[i] = rec; else all.push(rec);
     Storage.set(RK, all);
-    DataService.logAudit(old ? L('កែប្រែ Register', 'Edit register') : L('បន្ថែម Register', 'Add register'), rec.code, rec.unit + (rec.note ? ' · ' + rec.note : ''), 'gen');
+    DataService.logAudit(old ? L('កែប្រែ Register', 'Edit register') : L('បន្ថែម Register', 'Add register'), rec.code, rec.unit + (rec.note ? ' · ' + rec.note : ''), ownDept());
     return [];
   }
   function regRemove(code) {
     const u = regUsed(code);
     if (u.length) return [L('លុបមិនបាន៖ កំពុងប្រើក្នុង ', 'Cannot delete: used in ') + u.join(', ')];
     Storage.set(RK, regs().filter(r => r.code !== code));
-    DataService.logAudit(L('លុប Register', 'Delete register'), code, '', 'gen');
+    DataService.logAudit(L('លុប Register', 'Delete register'), code, '', ownDept());
     return [];
   }
 

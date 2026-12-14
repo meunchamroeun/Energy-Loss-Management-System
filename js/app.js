@@ -41,8 +41,9 @@
     .forEach(r => Router.register(r, GenerationScreen));
   Router.register('/gen/energy-out', samplePeriod(GenerationScreen));
 
-  /* Transmission menu */
-  ['/trn/substations', '/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff', '/trn/sld']
+  /* Transmission menu: master data (sites, lines, meters) does not depend on the month */
+  ['/trn/sites', '/trn/bays', '/trn/lines', '/trn/meters', '/trn/sld'].forEach(r => Router.register(r, TransmissionScreen));
+  ['/trn/dashboard', '/trn/substations', '/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff']
     .forEach(r => Router.register(r, samplePeriod(TransmissionScreen)));
 
   /* Loss Reports: Generation | Transmission | Distribution | All levels */
@@ -50,6 +51,10 @@
   Router.register('/report/gen-monthly', GenReportSheetsScreen);   /* any month or year: the form shows what ELMS holds */
   Router.register('/report/gen-meters', GenReportSheetsScreen);
   Router.register('/report/gen-register', GenReportSheetsScreen);
+  /* Transmission Department forms (TrnForms): the monthly loss report, one route per printed part */
+  ['/report/trn-monthly', '/report/trn-cover', '/report/trn-graph', '/report/trn-compare', '/report/trn-border', '/report/trn-aux', '/report/trn-concept', '/report/trn-src', '/report/trn-gs', '/report/trn-lines', '/report/trn-busbar', '/report/trn-system', '/report/trn-readings'].forEach(r => Router.register(r, GenReportSheetsScreen));
+  Router.register('/report/trn-meters', GenReportSheetsScreen);
+  Router.register('/report/trn-register', GenReportSheetsScreen);
 
   /* Distribution menu */
   ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period', '/dst/cabin', '/dst/province']

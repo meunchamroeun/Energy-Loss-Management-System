@@ -124,7 +124,7 @@ const UI = (() => {
       .map(tr => [...tr.children].map(td => td.innerText.replace(/\s+/g, ' ').trim()));
   }
   function _doExport(kind, root) {
-    const name = 'ELMS_' + (Router.current() || 'page').replace(/\//g, '_').replace(/^_/, '') + '_' + DataService.getMonth();
+    const name = 'ELMS_' + (Router.current() || 'page').replace(/\//g, '_').replace(/^_/, '') + '_' + (isYtd() ? 'YTD_' : '') + DataService.getMonth();
     if (kind === 'pdf') { window.print(); return; }
     const searching = typeof SearchKit !== 'undefined' && SearchKit.query();
     const legacy = root.querySelector('[data-legacy-csv]');
@@ -184,8 +184,9 @@ const UI = (() => {
 
   function filterBar({ path, month, top, ytd }) {
     const ok = r => typeof Access === 'undefined' || Access.canRoute(r);
-    /* Generation pages are listed in the sidebar group, so no second row of tabs */
-    let seg = path.indexOf('/gen/') === 0 ? [] : Sidebar.segFor(path).filter(s => ok(s.route));
+    /* pages listed under an expandable sidebar item (Generation, Transmission) need no second row of tabs */
+    const nav = Sidebar.navItemFor(path);
+    let seg = path.indexOf('/gen/') === 0 || (nav && nav.expand) ? [] : Sidebar.segFor(path).filter(s => ok(s.route));
     if (path.indexOf('/setup/') === 0) seg = Sidebar.PAGES.filter(x => x.route.indexOf('/setup/') === 0 && ok(x.route)).map(x => ({ route: x.route, label: i18n.t(x.label) }));
     const segHtml = seg.length > 1 ? `<div class="view-switcher">${seg.map(s => `<button class="view-btn${s.route === path ? ' active' : ''}" data-seg="${s.route}">${s.label}</button>`).join('')}</div>` : '';
     const fl = top && top.filters ? top.filters(DataService.getMonth()) : [];
@@ -697,8 +698,24 @@ const UI = (() => {
     });
   }
 
+  /* pinned list (card class «pin-list»): scrolled to the list, the card fits the screen with a gap above it,
+     the table keeps its own scroll (sideways too) and the column header stays pinned.
+     --pin-head = space above the table in the card (title, filters), --pin-foot = space under it (notes, margin). */
+  function pinList(root) {
+    (root || document).querySelectorAll('.pin-list').forEach(card => {
+      if (card._pin) return; card._pin = true;
+      const set = () => {
+        const wrap = card.querySelector('.table-wrap'); if (!wrap) return;
+        const r = wrap.getBoundingClientRect(), c = card.getBoundingClientRect(), cs = getComputedStyle(card);
+        card.style.setProperty('--pin-head', Math.max(0, r.top - c.top - parseFloat(cs.paddingTop)) + 'px');
+        card.style.setProperty('--pin-foot', Math.max(0, c.bottom - parseFloat(cs.paddingBottom) - r.bottom) + parseFloat(cs.marginBottom) + 'px');
+      };
+      set(); if (typeof ResizeObserver !== 'undefined') new ResizeObserver(set).observe(card);
+    });
+  }
+
   return {
-    L, esc, fixUnits, monthYearPicker, bindMonthYearPicker, bindKpiFilters, bindKpiLinks, khDigits, monthLabel, num, kwh, mwh, pct, lossPct, noData,
+    L, esc, fixUnits, pinList, monthYearPicker, bindMonthYearPicker, bindKpiFilters, bindKpiLinks, khDigits, monthLabel, num, kwh, mwh, pct, lossPct, noData,
     icon, dot, checkLine, formModal, status, statusLegend, sampleBadge, studyBadge, srcBadge, confirmBadge, who, deptLabel, deptChip,
     monthSelect, bindMonthSelect, pageHeader, filterBar, titleFor, bindPage, drawRings, kpi, rankRow, rankRows, attention, detailModal, isYtd, ytdLabel, activePreset, card, table, prompt, NextStepScreen,
   };
