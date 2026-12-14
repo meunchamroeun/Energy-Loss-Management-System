@@ -241,7 +241,10 @@ const DataService = (() => {
     const limit = SetupData.thresholds().find(t => t.key === 'gen_mb').pct;
     const diff = main ? (main - backup) / main * 100 : backup === 0 ? 0 : null;
     return {
-      main, backup, diff, gap: Math.abs(main - backup), over: diff === null || Math.abs(diff) > limit, limit,
+      main, backup, diff, gap: Math.abs(main - backup), limit,
+      // Review starts at the limit. Alerts retain the existing strict exceedance rule.
+      needsReview: diff !== null && Math.abs(diff) >= limit,
+      over: diff === null || Math.abs(diff) > limit,
       testOut: mainTest + backupTest, practice: !!practice,
     };
   }

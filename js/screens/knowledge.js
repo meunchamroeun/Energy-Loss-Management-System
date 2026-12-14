@@ -382,7 +382,7 @@ const KnowledgeScreen = (() => {
       return p(L('លំដាប់ការងាររបស់នាយកដ្ឋានផលិតកម្ម ក្នុងមួយខែ។ ចុច «បើកទំព័រ» ដើម្បីទៅកន្លែងធ្វើការងារនោះ។', 'The Generation Dept\'s work in one month, in order. Click "Open page" to go where the step is done.')) +
         steps([
           `<strong>${L('ទិន្នន័យនាឡិកាស្ទង់ចូល', 'Meter data comes in')}</strong> — ${L(`នាឡិកាស្ទង់ភ្ជាប់ HES បញ្ជូនទិន្នន័យដោយស្វ័យប្រវត្តិ។ នាឡិកាស្ទង់ Offline បញ្ចូលអំណាននៅចុងខែ ម៉ោង ២៤:០០។ បើគ្មានអំណានលើស ${miss.days} ថ្ងៃ ប្រព័ន្ធលើកការជូនដំណឹង។`, `Meters on HES send their data automatically. Offline meters are read at month end, 24:00. With no reading after ${miss.days} days an alert is raised.`)} ${go('/meter/manual')}`,
-          `<strong>${L('បញ្ចូលថាមពលបញ្ចេញសុទ្ធ', 'Enter net energy dispatched')}</strong> — ${L('មួយតម្លៃ kWh ក្នុងមួយរោងចក្រ ក្នុងមួយខែ។ ប្រព័ន្ធព្រមាន បើតម្លៃខុសពីខែមុន ឬផែនការច្រើន។', 'One kWh value per plant per month. The system warns when a value is far from last month or the plan.')} ${go('/gen/report')}`,
+          `<strong>${L('ពិនិត្យថាមពលបញ្ចេញសុទ្ធ', 'Review net energy dispatched')}</strong> — ${L('ធៀបថាមពលប្រចាំខែរបស់រោងចក្រនីមួយៗជាមួយខែមុន និងផែនការ។', 'Compare each plant’s monthly dispatch with the previous month and the plan.')} ${go('/gen/report')}`,
           `<strong>${L('ពិនិត្យ Main/Backup', 'Check Main/Backup')}</strong> — ${L(`ខុសគ្នាលើស ${mb.pct}% លើកការជូនដំណឹង។ ពិនិត្យ ហើយចុច «ទទួលស្គាល់» ជាមួយមូលហេតុ។`, `A difference above ${mb.pct}% raises an alert. Check it and click “Acknowledge” with a reason.`)} ${go('/gen/main-backup')}`,
           `<strong>${L('ពិនិត្យស្ថានភាពតាមថ្ងៃ', 'Check status by date')}</strong> — ${L('រោងចក្រកំពុងដំណើរការសាកល្បង ឬមុនថ្ងៃ COD៖ ថាមពលនៃថ្ងៃទាំងនោះត្រូវដកចេញពីថាមពលចេញ។', 'A plant in testing or before its COD: the energy of those days is taken out of energy out.')} ${go('/gen/test-cod')}`,
           `<strong>${L('ពិនិត្យថាមពលចេញ', 'Check energy out')}</strong> — ${L('ថាមពលចេញតាមរូបមន្តរោងចក្រ និង «ពិនិត្យនៅ GS» ធៀបថាមពលទទួលនៅចំណុចភ្ជាប់ GS (កម្រិត 0.4%)។', 'Energy out by the plant formula, and "Check at GS" against the energy received at the GS connection point (0.4% limit).')} ${go('/gen/energy-out')}`,
@@ -403,7 +403,7 @@ const KnowledgeScreen = (() => {
         h3(L('ការងារប្រចាំខែ', 'Monthly work')) +
         pcard('/gen/report', i18n.t('pg_gen_report'),
           L('តារាងថាមពលបញ្ចេញសុទ្ធក្នុងប្រព័ន្ធបញ្ជូនជាតិ តាមរោងចក្រ និងខែ សរុប EDC និង IPP ធៀបផែនការ។', 'The table of net energy dispatched into the national grid by plant and month, with EDC and IPP totals against the plan.'),
-          L('ចុចលើក្រឡា ដើម្បីបញ្ចូល ឬកែប្រែតម្លៃ kWh។', 'Click a cell to enter or change the kWh value.')) +
+          L('របាយការណ៍នេះសម្រាប់មើល និងនាំចេញតែប៉ុណ្ណោះ។', 'This report is read-only. You can search, filter and export it.')) +
         pcard('/gen/main-backup', i18n.t('pg_gen_mb'),
           L('Main និង Backup នៃចំណុចវាស់នីមួយៗ ភាពខុសគ្នា kWh និង % ជាមួយពណ៌ស្ថានភាព។', 'Main and Backup of each metering point, the difference in kWh and %, with a status colour.'),
           L(`ពិនិត្យជួរលើស ${mb.pct}%៖ រកមូលហេតុ (មេគុណ Register វិលខួប ឬនាឡិកាស្ទង់ខូច) ទទួលស្គាល់ ហើយបិទការជូនដំណឹង។`, `Check rows above ${mb.pct}%: find the cause (multiplier, register rollover or a faulty meter), acknowledge and close the alert.`)) +

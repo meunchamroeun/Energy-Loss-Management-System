@@ -601,6 +601,6 @@ const SetupData = (() => {
   function addHistImport(x) { const l = histImports(); l.push(x); Storage.set('hist_imports', l); }
 
   return { PERMS, RIGHTS, roles, setPerm, users, addUser, setUser, links, addLink, linkChanges, points, editPoint, meterLog, thresholds, saveThreshold, audit,
-    MANUAL_WAIT, hesStatus, monthEnd, manualRows, recordedReadingPeriod, recordedMeterEnergy, saveManual, manualCheck, manualChecks, manualWaiting, readingCalendar, units, cycleOf, uploads, addUpload, customers, setLink, dataStatus,
+    MANUAL_WAIT, hesStatus, monthEnd, nextMonth, manualRows, recordedReadingPeriod, recordedMeterEnergy, saveManual, manualCheck, manualChecks, manualWaiting, readingCalendar, units, cycleOf, uploads, addUpload, customers, setLink, dataStatus,
     checkRows, saveCheck, plans, setPlan, genPlan, histImports, addHistImport };
 })();

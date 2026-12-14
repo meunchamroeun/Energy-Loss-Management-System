@@ -83,7 +83,7 @@ const ReportsScreen = (() => {
           ${UI.kpi({ icon: 'zap', label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net dispatch'), value: energy(rows), sub: UI.monthLabel(m) })}
           ${UI.kpi({ icon: 'activity', label: 'EDC', value: energy(rows.filter(r => r.owner === 'EDC')) })}
           ${UI.kpi({ icon: 'split', label: 'IPPs', value: energy(rows.filter(r => r.owner === 'IPPs')) })}
-          ${UI.kpi({ icon: ho.ready ? 'check-circle' : 'clock', label: L('ប្រគល់ A ទៅកម្រិត L1', 'A handed to level L1'), value: ho.ready ? L('រួចរាល់', 'Done') : L('រង់ចាំទិន្នន័យ', 'Waiting for data'), sub: L('ស្វ័យប្រវត្តិ ពេលទិន្នន័យគ្រប់', 'automatic, once the data is in'), tone: ho.ready ? 'ok' : 'warn' })}
+          ${UI.kpi({ icon: ho.ready ? 'check-circle' : 'clock', label: L('ស្ថានភាពទិន្នន័យប្រចាំខែ', 'Monthly data status'), value: ho.ready ? L('រួចរាល់', 'Done') : L('រង់ចាំទិន្នន័យ', 'Waiting for data'), sub: L('ស្វ័យប្រវត្តិ ពេលទិន្នន័យគ្រប់', 'automatic, once the data is in'), tone: ho.ready ? 'ok' : 'warn' })}
         </div>` +
         row(rankCard(UI.icon('zap') + ' ' + i18n.t('rp_gen_rank'), 'MWh · ' + UI.monthLabel(m) + ' · ' + L('១០ ខ្ពស់បំផុត', 'top 10'), rank), att(items)) +
         UI.card({ title: i18n.t('rp_gen_title') + ' · ' + UI.monthLabel(m), sub: L('ថាមពលបញ្ចេញសុទ្ធតាមរោងចក្រ', 'Net dispatch by plant'),
