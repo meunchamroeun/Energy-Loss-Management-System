@@ -1,0 +1,108 @@
+'use strict';
+/* ═══════════════════════════════════════════════════════════
+   TrnPeriod — the Transmission figures for the period chosen in the filter bar:
+   the month, or «ពីដើមឆ្នាំ» (January to the month, UI.isYtd()).
+   Each monthly figure (DataService.balance, TrnData.gsLoss / lineLoss / sources /
+   cdEnergy / feederE / sld) is added month by month; percentages are worked out
+   again from the sums; counts, kV, MVA and shares are not added.
+   Readings completeness (24:00 of the month end) stays the chosen month.
+   ═══════════════════════════════════════════════════════════ */
+const TrnPeriod = (() => {
+  const NO_ADD = new Set(['kv', 'n', 'mva', 'w', 'share', 'meters', 'hes', 'offline', 'manualIn', 'mw', 'pct', 'reg', 'month', 'id', 'code', 'cls']);
+  const ytd = () => typeof UI !== 'undefined' && UI.isYtd();
+  /* months of the period that have data */
+  function months(m) {
+    if (!ytd()) return [m];
+    const ms = DataService.MONTHS.filter(x => x.slice(0, 4) === m.slice(0, 4) && x <= m && DataService.balance(x).aTrn != null);
+    return ms.length ? ms : [m];
+  }
+  const label = m => ytd() ? UI.ytdLabel(m) : UI.monthLabel(m);
+  const isYtd = m => ytd() && months(m).length > 1;
+
+  /* add the same structure month by month: numbers are added, other values come from the last month */
+  function sum(list, key) {
+    const last = list[list.length - 1];
+    if (typeof last === 'number' || last === null) {
+      if (key && NO_ADD.has(key)) return last;
+      const nums = list.filter(v => typeof v === 'number' && isFinite(v));
+      return nums.length ? nums.reduce((a, b) => a + b, 0) : null;
+    }
+    if (Array.isArray(last)) return last.map((_, i) => sum(list.map(x => (x || [])[i]), key));
+    if (last && typeof last === 'object') {
+      const out = {};
+      Object.keys(last).forEach(k => { out[k] = sum(list.map(x => x ? x[k] : null), k); });
+      return out;
+    }
+    return last;
+  }
+  const worst = list => ['missing', 'partial', 'estimated', 'manual'].find(s => list.includes(s)) || list[list.length - 1];
+  const each = (m, fn) => months(m).map(fn);
+
+  function balance(m) {
+    const ms = months(m);
+    if (ms.length < 2) return DataService.balance(m);
+    const bs = ms.map(DataService.balance), b = sum(bs);
+    b.month = m;
+    b.l1.pct = b.aTrn ? b.l1.kwh / b.aTrn * 100 : null;
+    b.l2.pct = b.B ? b.l2.kwh / b.B * 100 : null;
+    b.trn.pct = b.aTrn ? b.trn.kwh / b.aTrn * 100 : null;
+    b.dst.pct = b.dst.kwh != null && b.dst.inKwh ? b.dst.kwh / b.dst.inKwh * 100 : null;
+    ['l1', 'l2', 'trn', 'dst'].forEach(k => { b[k].status = worst(bs.map(x => x[k].status)); });
+    return b;
+  }
+  function gsLoss(m) {
+    const ms = months(m);
+    if (ms.length < 2) return TrnData.gsLoss(m);
+    const all = ms.map(TrnData.gsLoss), rows = sum(all);
+    rows.forEach((r, i) => { r.pct = r.eIn ? r.loss / r.eIn * 100 : null; r.status = worst(all.map(x => x[i].status)); });
+    return rows;
+  }
+  function lineLoss(m) {
+    const ms = months(m);
+    if (ms.length < 2) return TrnData.lineLoss(m);
+    const all = ms.map(TrnData.lineLoss), rows = sum(all);
+    rows.forEach((r, i) => {
+      r.status = worst(all.map(x => x[i].status));
+      if (!r.agg) { r.loss = r.send != null && r.recv != null ? r.send - r.recv : null; r.pct = r.loss != null && r.send ? r.loss / r.send * 100 : null; }
+    });
+    return rows;
+  }
+  function lossByZone(m) {
+    const zones = {};
+    lineLoss(m).filter(r => !r.agg && r.loss != null).forEach(r => {
+      const z = zones[r.zone] = zones[r.zone] || { zone: r.zone, send: 0, loss: 0, n: 0, max: null };
+      z.send += r.send; z.loss += r.loss; z.n++;
+      if (!z.max || r.pct > z.max.pct) z.max = r;
+    });
+    return Object.values(zones).map(z => Object.assign(z, { pct: z.loss / z.send * 100 })).sort((a, b) => b.pct - a.pct);
+  }
+  const sources = m => months(m).length < 2 ? TrnData.sources(m) : sum(each(m, TrnData.sources));
+  const cdEnergy = m => months(m).length < 2 ? TrnData.cdEnergy(m) : sum(each(m, TrnData.cdEnergy));
+  const feederE = m => months(m).length < 2 ? TrnData.feederE(m) : sum(each(m, TrnData.feederE));
+  function sld(m) {
+    const ms = months(m);
+    if (ms.length < 2) return TrnData.sld(m);
+    const d = sum(ms.map(TrnData.sld));
+    d.gx.pct = d.gx.eIn ? d.gx.loss / d.gx.eIn * 100 : null;
+    d.b = balance(m); d.month = m;
+    return d;
+  }
+  /* alerts of every month of the period */
+  const alerts = m => [].concat(...each(m, TrnData.alerts));
+
+  /* export of a page without a data table (dashboard, single line diagram): CSV or Excel; PDF is the print of the page */
+  function download(kind, name, header, rows) {
+    if (kind === 'pdf') return false;
+    const file = 'ELMS_' + name + '_' + (ytd() ? 'YTD_' : '') + DataService.getMonth();
+    if (kind === 'csv') { ExportService.csv(file, header, rows); return true; }
+    const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const html = '<html><head><meta charset="UTF-8"></head><body><table border="1"><tr>' + header.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr>' +
+      rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table></body></html>';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel' })); a.download = file + '.xls'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return true;
+  }
+
+  return { download, months, label, isYtd, sum, balance, gsLoss, lineLoss, lossByZone, sources, cdEnergy, feederE, sld, alerts };
+})();
