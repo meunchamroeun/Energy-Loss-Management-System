@@ -118,7 +118,7 @@ const AlertsScreen = (() => {
     }).join('');
 
     /* limits of the departments the user sees, from Configuration › Thresholds */
-    const th = SetupData.thresholds().filter(t => D.includes(t.dept) && (_dept === 'all' || t.dept === _dept) && t.pct !== undefined);
+    const th = SetupData.thresholds().filter(t => D.includes(t.dept) && (_dept === 'all' || t.dept === _dept) && t.pct !== undefined && (t.key !== 'dst_fd' || Access.isAdmin()));   /* feeder pairs: pilot, administrators only */
     const limits = th.map(t => `${UI.deptLabel(t.dept)} · ${i18n.t(t.alert)} <strong>${t.pct}%${t.kwh == null ? '' : ' · ' + UI.num(t.kwh) + ' kWh'}</strong>`).join(' &nbsp;·&nbsp; ');
     const own = Access.province();
     const workflow = inDept.filter(a => !AlertService.isNotice(a));

@@ -168,23 +168,20 @@ const KnowledgeScreen = (() => {
     },
 
     dst() {
-      const T = DstData.THRESHOLD, P = DstData.PILOT_TOTAL;
-      return h3(L('គូ Feeder និង Open point', 'Feeder pairs and open points')) +
-        p(L(`Feeder ពីរ ភ្ជាប់គ្នាតាម Open point ដែលអាចផ្លាស់ទី។ ដូច្នេះ Loss គណនាតាមគូ៖ E = F1 + F2 + TL + NTL។ គម្រោងសាកល្បងមាន ${P.feeders} Feeder និង EDC CHECK ${n0(P.meters)} នាឡិកាស្ទង់។`, `Two feeders are joined at an open point that can move, so loss is calculated by pair: E = F1 + F2 + TL + NTL. The pilot has ${P.feeders} feeders and ${n0(P.meters)} EDC CHECK meters.`)) +
-        h3(L('Loss កាប៊ីន', 'Cabin loss')) +
-        p(L('គណនាតែពេល EDC CHECK និង Billing គ្របរយៈពេលដូចគ្នា (ចុងខែ ២៤:០០)។ បើមិនដូចគ្នា Loss មិនគណនា ហើយបង្ហាញ «គ្មានទិន្នន័យ»។', 'Calculated only when EDC CHECK and billing cover the same period (month end 24:00). Otherwise the loss is not calculated and shows as "No data".')) +
-        h3(L('ស្ថានភាពទិន្នន័យ', 'Data status')) +
-        p(L('ពេញលេញ មិនពេញលេញ ឬបាត់។ តម្លៃទទេ មិនដែលបង្ហាញជា 0 ទេ។', 'Complete, partial or missing. A blank is never shown as 0.')) +
-        h3(L('ការជូនដំណឹង និងនិន្នាការ', 'Alerts and trend')) +
+      const T = DstData.THRESHOLD;
+      return h3(L('ប្រភពទិន្នន័យ', 'Data sources')) +
         `<ul class="kb-list">
-          <li>${L(`កាប៊ីនលើស ${T.pct}% និង ${n0(T.kwh)} kWh លើកការជូនដំណឹង តម្រៀបតាម kWh ហើយផ្ញើទៅខេត្ត។`, `A cabin above ${T.pct}% and ${n0(T.kwh)} kWh raises an alert, ranked by kWh and sent to the province.`)}</li>
-          <li>${L(`និន្នាការ៖ Loss តាមខេត្ត ធៀបផែនការ (EDC ${SetupData.plans().edc.toFixed(2)}%)។ ខែអវិជ្ជមាន មិនចូលនិន្នាការ និងចំណាត់ថ្នាក់។`, `Trend: loss by province against plan (EDC ${SetupData.plans().edc.toFixed(2)}%). Negative months are held out of trend and ranking.`)}</li>
+          <li>${L('លិខិត LBP ប្រចាំខែ៖ ថាមពលចែកចាយ ថាមពលលក់ និង % បាត់បង់តាមអង្គភាព ធៀបផែនការឆ្នាំ។', 'Monthly LBP letter: energy dispatched, sold and loss % by unit against the yearly plan.')}</li>
+          <li>${L('របាយការណ៍ Loss កាប៊ីនប្រចាំខែរបស់ EDC-ICT (Bill ធៀប EDC Check)។ Loss ចែកចាយ គិតពីត្រង់ស្វូចុះក្រោម។', 'The monthly cabin-loss report of EDC-ICT (Bill vs EDC Check). Distribution loss is counted from the transformer down.')}</li>
+          <li>${L('លិខិតស្នើពិនិត្យកាប៊ីន (ឧ. លិខិត ១៤៤២ កំពង់ចាម) និងប្រវត្តិអតិថិជនតាំងពីឆ្នាំ ២០២៤។', 'Cabin inspection letters (e.g. letter 1442, Kampong Cham) and customer history since 2024.')}</li>
         </ul>` +
-        h3(L('ទិន្នន័យចូល', 'Data in')) +
+        h3(L('Loss កាប៊ីន', 'Cabin loss')) +
+        p(L('គណនាតែពេល EDC Check និង Billing គ្របរយៈពេលដូចគ្នា។ បើមិនដូចគ្នា Loss មិនគណនា ហើយបង្ហាញ «គ្មានទិន្នន័យ»។', 'Calculated only when EDC Check and billing cover the same period. Otherwise the loss is not calculated and shows «No data».')) +
+        h3(L('ការជូនដំណឹង និង TL / NTL', 'Alerts and TL / NTL')) +
         `<ul class="kb-list">
-          <li>${L('Upload ថាមពលប្រើប្រាស់ប្រចាំខែ មួយឯកសារក្នុងមួយអង្គភាព។', 'Monthly consumption upload, one file per unit.')}</li>
-          <li>${L('ការភ្ជាប់កូដអតិថិជន → នាឡិកាស្ទង់ → កាប៊ីន។', 'Customer code links → meter → cabin.')}</li>
-          <li>${L(`EDC CHECK មិនភ្ជាប់ HES (${n0(P.meters - P.connected)} ក្នុង ${n0(P.meters)})៖ បញ្ចូលដោយដៃ ឬនាំចូលឯកសារ Handheld។`, `EDC CHECK not on HES (${n0(P.meters - P.connected)} of ${n0(P.meters)}): entered by hand or imported from a Handheld file.`)}</li>
+          <li>${L(`កាប៊ីនលើស ${T.pct}% និង ${n0(T.kwh)} kWh លើកការជូនដំណឹង តម្រៀបតាម kWh ហើយផ្ញើទៅខេត្ត។ kWh អប្បបរមា ការពារការជូនដំណឹងខុសចំពោះអតិថិជនប្រើភ្លើងតិច។`, `A cabin above ${T.pct}% and ${n0(T.kwh)} kWh raises an alert, ranked by kWh and sent to the province. The minimum kWh avoids false alarms on low-use customers.`)}</li>
+          <li>${L('TL និង NTL បែងចែកដោយការចុះពិនិត្យ (កំណត់ហេតុ ១៩-១១-២០២៦)។', 'TL and NTL are separated by site inspection (minutes 19-11-2026).')}</li>
+          <li>${L(`និន្នាការ៖ Loss តាមខេត្ត ធៀបផែនការ (EDC ${SetupData.plans().edc.toFixed(2)}%)។ ខែអវិជ្ជមាន មិនចូលនិន្នាការ និងចំណាត់ថ្នាក់។`, `Trend: loss by province against plan (EDC ${SetupData.plans().edc.toFixed(2)}%). Negative months are left out of the trend and ranking.`)}</li>
         </ul>`;
     },
 
@@ -194,8 +191,6 @@ const KnowledgeScreen = (() => {
       const fx = DataService.FORMULAS.find(f => f.plant === 'HPLSS2' && f.state === 'formula_current');
       const mb = DataService.mainBackup(m).find(x => x.main !== null);
       const ln = TrnData.lineLoss(m).find(x => !x.agg && x.pct !== null);
-      const pr = DstData.month(m).pairs.find(x => x.pct !== null);
-      const cb = DstData.month(m).cabins.find(c => c.type === 'check' && c.lossPct !== null);
       const t = BalanceScreen.tlntl(m).dst;
       const ex = s => `${L('គំរូគណនា', 'Example')} ${mL}: ${s}`;
       return p(L('រូបមន្តកំណត់ និងមានកំណែ នៅ ការកំណត់ › រូបមន្ត។ គំរូគណនាខាងក្រោមប្រើតួលេខខែដែលបានជ្រើស។', 'Formulas are set and versioned in System Configuration › Formulas. The examples below use the figures of the selected month.')) +
@@ -233,10 +228,12 @@ const KnowledgeScreen = (() => {
               L('បែងចែក Loss ខ្សែនាំចូល រវាងប្រទេសដៃគូ និងកម្ពុជា នៅចំណុចព្រំដែន តាម impedance។', 'Shares an import line’s loss between the partner country and Cambodia at the border, by impedance.'),
               ex(`Chau Doc → Takeo 220kV · Z = 1.89623 ÷ 5.809015 = <strong>${n2(ev.z * 100)}%</strong> ${L('នៃ Loss ខ្សែ នៅខាងវៀតណាម', 'of the line loss is on the Vietnam side')}`)));
         })() +
-        only('dst', formula(L('Loss គូ Feeder', 'Feeder pair loss'), L('Loss % = (E_A + E_B − ថាមពលនៅកាប៊ីន) ÷ (E_A + E_B) × 100', 'Loss % = (E_A + E_B − energy at the cabins) ÷ (E_A + E_B) × 100'), L('គណនាតាមគូ ព្រោះ Open point ផ្លាស់ទីបាន។', 'Calculated by pair because the open point can move.'),
-          ex(`${pr.id} ${pr.a} / ${pr.b} · (${n0(pr.e)} − ${n0(pr.out)}) ÷ ${n0(pr.e)} × 100 = <strong>${n2(pr.pct)}%</strong>`))) +
-        only('dst', cb ? formula(L('Loss កាប៊ីន', 'Cabin loss'), L('Loss % = (EDC CHECK − លក់) ÷ EDC CHECK × 100', 'Loss % = (EDC CHECK − sales) ÷ EDC CHECK × 100'), L('តែពេលរយៈពេលដូចគ្នា។', 'Only when the periods match.'),
-          ex(`${cb.dp} · (${n0(cb.check)} − ${n0(cb.sale)}) ÷ ${n0(cb.check)} × 100 = <strong>${n2(cb.lossPct)}%</strong>`)) : '') +
+        (() => { const lm = DstLbp.clamp(m), e = DstLbp.month('edc', +lm.slice(0, 4), +lm.slice(5, 7) - 1);
+          return only('dst', e ? formula(L('Loss តាមអង្គភាព (LBP)', 'Loss by unit (LBP)'), L('Loss % = (ថាមពលចែកចាយ − ថាមពលលក់) ÷ ថាមពលចែកចាយ × 100', 'Loss % = (energy dispatched − energy sold) ÷ energy dispatched × 100'), L('លិខិត LBP ប្រចាំខែរបស់ការិយាល័យគ្រប់គ្រងការបាត់បង់។', 'The monthly LBP letter of the Loss Management Office.'),
+            `${L('គំរូគណនា', 'Example')} EDC ${UI.monthLabel(lm)}: (${n0(e.d)} − ${n0(e.s)}) ÷ ${n0(e.d)} × 100 = <strong>${n2(e.pct)}%</strong>`) : ''); })() +
+        (() => { const k = DstData.LETTER_1442.find(x => x.cabin === 'S155');
+          return only('dst', k ? formula(L('Loss កាប៊ីន', 'Cabin loss'), L('Loss % = (ថាមពល EDC Check − ថាមពលលក់) ÷ ថាមពល EDC Check × 100', 'Loss % = (EDC Check energy − sales) ÷ EDC Check energy × 100'), L('ពីរបាយការណ៍ Loss កាប៊ីនប្រចាំខែរបស់ EDC-ICT · តែពេលរយៈពេលដូចគ្នា។', 'From the monthly cabin-loss report of EDC-ICT · only when the periods match.'),
+            `${L('ពីលិខិត ១៤៤២ (សីហា ២០២៦)', 'From letter 1442 (August 2026)')}: ${k.cabin} · Loss ${n0(k.kwh)} kWh = <strong>${n2(k.pct)}%</strong>`) : ''); })() +
         only('', b.dst.kwh !== null ? formula(L('Loss សរុប', 'Total loss'), L('Loss សរុប = (L1 + L2 + L3–L5) ÷ (A + ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV)', 'Total loss = (L1 + L2 + L3–L5) ÷ (A + direct supply 22/35 kV)'),
           L('ចែកនឹងថាមពលចេញពីរោងចក្រទាំងអស់៖ A ប្រគល់ទៅកម្រិត ១ បូកផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV។', 'Divided by the energy out of all plants: A handed to level 1 plus direct supply 22/35 kV.'),
           ex(`(${UI.mwh(b.l1.kwh, 2)} + ${UI.mwh(b.l2.kwh, 2)} + ${UI.mwh(b.dst.kwh, 2)}) MWh ÷ (${UI.mwh(b.aTrn, 2)} + ${UI.mwh(b.direct, 2)}) MWh = <strong>${n2((b.trn.kwh + b.dst.kwh) / (b.aTrn + b.direct) * 100)}%</strong>`)) : '') +
@@ -247,7 +244,7 @@ const KnowledgeScreen = (() => {
     status() {
       const th = SetupData.thresholds();
       const sw = (cls, color, t, d) => `<div class="kb-color-row"><div class="kb-color-swatch ${cls}" ${color ? `style="background:${color}"` : ''}></div><div><strong>${t}</strong>${p(d)}</div></div>`;
-      const rows = th.filter(t => (t.pct !== undefined || t.days !== undefined || t.key.endsWith('neg')) && only(t.dept, 1)).map(t => [UI.deptLabel(t.dept), i18n.t(t.alert),
+      const rows = th.filter(t => (t.pct !== undefined || t.days !== undefined || t.key.endsWith('neg')) && only(t.dept, 1) && (t.key !== 'dst_fd' || Access.isAdmin())).map(t => [UI.deptLabel(t.dept), i18n.t(t.alert),
         t.pct !== undefined ? `${t.pct}%` + (t.kwh !== undefined ? ` · ${n0(t.kwh)} kWh` : '') : t.days !== undefined ? L(`${t.days} ថ្ងៃ`, `${t.days} days`) : L('តម្លៃ < 0', 'value < 0'), i18n.t(t.to), t.since]);
       return h3(L('ស្ថានភាពទិន្នន័យ', 'Data status')) +
         `<div class="kb-color-guide">

@@ -1695,6 +1695,16 @@ html[data-motion="off"] .g2-flow { stroke-dasharray: none; opacity: .5; }
 .gg-note { padding: 0 16px 12px; font-size: .72rem; color: var(--c-muted); }
 /* Distribution network (DstGrid): the DP plan; --z = plan units per screen pixel, set on zoom */
 .dg-paper { fill: var(--c-surface); }
+/* the real DP plan (image tiles of the PDF) under the ELMS layers */
+.dg-plan .dg-svg { background: #fff; }
+.dg-tiles image { image-rendering: auto; }
+[data-theme="dark"] .dg-plan .dg-svg { background: #0b0f17; }
+[data-theme="dark"] .dg-tiles { filter: invert(1) hue-rotate(180deg) brightness(.92); }
+.dg-plan [data-layer="line"], .dg-plan [data-layer="cab"], .dg-plan [data-layer="lbs"], .dg-plan .gg-legend, .dg-plan [data-dg-layer="cab"], .dg-plan [data-dg-layer="lbs"] { display: none !important; }
+.dg-plan .dg-flow { stroke: var(--c); opacity: .8; }
+.dg-plan .dg-f0, .dg-plan .dg-f1 { stroke-width: calc(1.6px * var(--z, 10)); } .dg-plan .dg-f2 { stroke-width: calc(1.1px * var(--z, 10)); }
+.dg-plan.dg-bycls .dg-flow { stroke: #EA580C; }
+.dg-hitbox { fill: rgba(245, 158, 11, .25); stroke: #F59E0B; stroke-width: calc(2px * var(--z, 10)); }
 .dg-l { fill: none; stroke: var(--c); stroke-linecap: round; stroke-linejoin: round; opacity: .9; transition: opacity .25s; }
 .dg-c0, .dg-c1 { stroke-width: calc(2.4px * var(--z, 10)); }
 .dg-c1 { stroke-dasharray: calc(6px * var(--z, 10)) calc(3px * var(--z, 10)); }

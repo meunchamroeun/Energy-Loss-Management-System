@@ -937,22 +937,24 @@ const SetupScreen = (() => {
       trn_neg: ta.filter(a => a.type_en === 'Negative loss').length,
       trn_line: (() => { const t = T.find(x => x.key === 'trn_line'); return t ? TrnPeriod.lineLoss(m).filter(s => !s.agg && s.send > 0 && s.loss / s.send * 100 > t.pct).length : 0; })(),
       trn_tr: (() => { const t = T.find(x => x.key === 'trn_tr'); return t ? TrnData.gsLoss(m).filter(r => !r.agg && r.eIn - (r.bus230 || 0) > 0 && r.tr / (r.eIn - (r.bus230 || 0)) * 100 > t.pct).length : 0; })(), dst_cab: da.filter(a => a.raised).length, dst_fd: 0,
-      dst_neg: DstData.month(m).cabins.filter(c => c.lossPct !== null && c.lossPct < 0).length, dst_miss: DstData.month(m).cabins.filter(c => c.type === 'check' && c.kwh === null).length,
+      /* Distribution: counted on letter 1442 (Kampong Cham, Aug 2026) — negative loss, and #DIV/0! (no EDC Check energy) */
+      dst_neg: DstData.LETTER_1442.filter(k => k.pct !== null && k.pct < 0).length, dst_miss: DstData.LETTER_1442.filter(k => k.div0).length,
     };
     const inp = (t, f, w) => t[f] === undefined ? '<span class="muted-sm">—</span>' : `<input class="form-input th-in" type="number" step="any" data-k="${t.key}" data-f="${f}" value="${t[f]}" style="width:${w}px" data-need="thresh:${t.dept}">`;
     const DS = AlertService.depts();
     /* a column shows only when an alert of that department uses it (Generation has no minimum kWh) */
-    const cards = (DS.length ? DS : ['gen', 'trn', 'dst']).map(d => { const TT = T.filter(t => t.dept === d), has = f => TT.some(t => t[f] !== undefined);
+    /* the feeder-pair rule is for the pilot feeders (not in the Distribution minutes): administrators only */
+    const cards = (DS.length ? DS : ['gen', 'trn', 'dst']).map(d => { const TT = T.filter(t => t.dept === d && (t.key !== 'dst_fd' || Access.isAdmin())), has = f => TT.some(t => t[f] !== undefined);
       /* «Sent to» only when more than one department is shown: a department sees alerts sent to itself */
       const keep = [true, has('pct'), has('kwh'), has('days'), DS.length !== 1, true, true, true, true], pick = a => a.filter((_, i) => keep[i]);
       /* Distribution: the minutes (19-11-2026) ask for alerts «by the set % limit» but give no figure; the values here are proposals */
-      const dstNote = d !== 'dst' ? '' : `<div class="note-line">${L('កំណត់ហេតុ ១៩-១១-២០២៦៖ ជូនដំណឹងតាមកម្រិត % ដែលបានកំណត់ ប៉ុន្តែការជូនដំណឹងដោយដៃ មានការជូនដំណឹងខុសចំពោះអតិថិជនប្រើភ្លើងតិច ដូច្នេះច្បាប់នីមួយៗមាន kWh អប្បបរមាផង · ម៉ោងអាន SIM (00:00) និងអានដោយដៃ ខុសគ្នា ១–២ ថ្ងៃ ដូច្នេះ «គ្មាន EDC Check» រង់ចាំ ៣ ថ្ងៃ · ចំនួន «ខែនេះ» គណនាពីទិន្នន័យកាប៊ីនគំរូ រហូតដល់មានរបាយការណ៍ពី EDC-ICT', 'Minutes 19-11-2026: alerts follow the set % limit, but manual alerts raised false alarms on low-use customers, so each rule also has a minimum kWh · SIM reads (00:00) and manual reads differ by 1–2 days, so «No EDC Check» waits 3 days · the «This month» counts use sample cabin data until the EDC-ICT report arrives')}</div>`;
+      const dstNote = d !== 'dst' ? '' : `<div class="note-line">${L('កំណត់ហេតុ ១៩-១១-២០២៦៖ ជូនដំណឹងតាមកម្រិត % ដែលបានកំណត់ ប៉ុន្តែការជូនដំណឹងដោយដៃ មានការជូនដំណឹងខុសចំពោះអតិថិជនប្រើភ្លើងតិច ដូច្នេះច្បាប់នីមួយៗមាន kWh អប្បបរមាផង · ម៉ោងអាន SIM (00:00) និងអានដោយដៃ ខុសគ្នា ១–២ ថ្ងៃ ដូច្នេះ «គ្មាន EDC Check» រង់ចាំ ៣ ថ្ងៃ · ចំនួន «ខែនេះ» រាប់ពីលិខិត ១៤៤២ (កំពង់ចាម ខែសីហា ២០២៦)', 'Minutes 19-11-2026: alerts follow the set % limit, but manual alerts raised false alarms on low-use customers, so each rule also has a minimum kWh · SIM reads (00:00) and manual reads differ by 1–2 days, so «No EDC Check» waits 3 days · the «This month» counts come from letter 1442 (Kampong Cham, August 2026)')}</div>`;
       return UI.card({ title: DS.length === 1 ? i18n.t('pg_setup_thresh') + ' · ' + UI.deptLabel(d) : UI.deptLabel(d),
       right: d === 'dst' ? `<span class="badge badge-warning" title="${L('មិនមានតួលេខក្នុងឯកសារ', 'No figure in the documents')}">${L('តម្លៃស្នើ · រង់ចាំនាយកដ្ឋានបញ្ជាក់', 'Proposed · awaiting the department')}</span>` : '',
       body: UI.table(pick([{ label: i18n.t('th_alert') }, { label: i18n.t('th_pct') }, { label: i18n.t('th_kwh') }, { label: i18n.t('th_days') }, { label: i18n.t('th_to') }, { label: i18n.t('th_ch') }, { label: i18n.t('lk_since') }, { label: i18n.t('th_now'), align: 'r' }, { label: '' }]),
         TT.map(t => pick([`<strong>${i18n.t(t.alert)}</strong>`, inp(t, 'pct', 76), inp(t, 'kwh', 100), inp(t, 'days', 64), i18n.t(t.to), `<span class="muted-sm">${i18n.t(t.ch)}</span>`,
           `<input class="form-input th-in" type="date" data-k="${t.key}" data-f="since" value="${t.since}" style="width:140px" data-need="thresh:${t.dept}">`,
-          (now[t.key] ? `<span class="badge badge-warning">${now[t.key]}</span>` : '<span class="muted-sm">0</span>') + (t.dept === 'dst' ? ` <span class="muted-sm" title="${L('គណនាពីទិន្នន័យគំរូ', 'Worked out from sample data')}">${L('គំរូ', 'sample')}</span>` : ''), `<button class="btn btn-ghost btn-sm" data-sv="${t.key}" data-need="thresh:${t.dept}">${i18n.t('save')}</button>`]))) + dstNote,
+          (now[t.key] ? `<span class="badge badge-warning">${now[t.key]}</span>` : '<span class="muted-sm">0</span>') + (t.dept === 'dst' && t.key !== 'dst_fd' ? ` <span class="muted-sm">${L('លិខិត ១៤៤២', 'letter 1442')}</span>` : ''), `<button class="btn btn-ghost btn-sm" data-sv="${t.key}" data-need="thresh:${t.dept}">${i18n.t('save')}</button>`]))) + dstNote,
       cls: 'mb-md' }); }).join('');
     /* Transmission: the reading days (minutes 18-11-2026: readings twice a month, on day 27 for billing and at month end for loss) */
     const showRead = (DS.length ? DS : ['gen', 'trn', 'dst']).includes('trn');

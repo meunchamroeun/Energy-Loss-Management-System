@@ -94,6 +94,11 @@ const DataService = (() => {
     return y && y[0] != null && hv != null ? { aTrn: y[0], sold: y[1], loss: y[2], hv } : null;
   }
 
+  function _dstDoc(m) {
+    if (typeof DstLbp === 'undefined') return null;
+    return DstLbp.month('edc', m.slice(0, 4), +m.slice(5) - 1);
+  }
+
   function balance(m) {
     const doc = _trnDoc(m);
     const aTrn = doc ? doc.aTrn : A_TRN[m];
@@ -123,10 +128,12 @@ const DataService = (() => {
     const direct = aTrn * DIRECT_SHARE;
     const A   = aTrn + direct;          /* all plants + imports, incl. direct supply */
 
-    const dPct  = DST_PCT[m];
-    const dIn   = E + direct;
-    const dLoss = dPct === null ? null : dIn * dPct / 100;
-    const sold  = dLoss === null ? null : dIn - dLoss;
+    /* Distribution: the EDC row of LBP 09-2026 (dispatch − sales) when the document has the month; no sample after it */
+    const lb = _dstDoc(m);
+    const dPct  = lb ? lb.pct : null;
+    const dIn   = lb ? lb.d : null;
+    const dLoss = lb ? lb.loss : null;
+    const sold  = lb ? lb.s : null;
 
     return {
       month: m,
@@ -136,8 +143,8 @@ const DataService = (() => {
       trn: { kwh: trnLoss, pct: trnLoss / aTrn * 100, status: doc ? 'doc' : m === '2026-10' ? 'partial' : 'measured', src: doc || m === '2026-10' ? 'study' : 'sample', doc: !!doc },
       dst: {
         inKwh: dIn, kwh: dLoss, pct: dPct, sold,
-        status: dPct === null ? 'missing' : 'measured',
-        src: DST_STUDY_MONTHS.includes(m) ? 'study' : 'sample',
+        status: lb ? 'doc' : 'missing',
+        src: lb ? 'study' : 'missing', doc: !!lb,
         negative: dPct !== null && dPct < 0,
       },
     };

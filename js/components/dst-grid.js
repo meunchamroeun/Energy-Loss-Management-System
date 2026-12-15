@@ -5,7 +5,7 @@
    coloured by the GS that feeds it, with current running away from the GS; the load-break switches
    and the post/cabin codes of the plan; the cabin P548 of the Loss Office comparison.
    Zoom, pan, find a GS / cabin / LBS, click a GS for its area. Same look as GenGrid and TrnGrid (gg-*).
-   Motion: CSS only, paused by the card's button, off with prefers-reduced-motion or motion = off.
+   Motion: CSS only, always on; off with prefers-reduced-motion or motion = off.
    ═══════════════════════════════════════════════════════════ */
 const DstGrid = (() => {
   const L = (km, en) => i18n.L(km, en);
@@ -45,7 +45,7 @@ const DstGrid = (() => {
     const base = [], flow = [];
     d.paths.forEach(([g, c, b, s]) => {
       base.push(`<path class="dg-l dg-c${c}" data-g="${g}" style="--c:${color(g)}" d="${s}"/>`);
-      if (c < 3) flow.push(`<path class="dg-flow dg-f${c}" data-g="${g}" style="animation-delay:${(-b / STEPS * DUR).toFixed(2)}s" d="${s}"/>`);
+      if (c < 3) flow.push(`<path class="dg-flow dg-f${c}" data-g="${g}" style="--c:${color(g)};animation-delay:${(-b / STEPS * DUR).toFixed(2)}s" d="${s}"/>`);
     });
     const idle = d.idle.map(([c, s]) => `<path class="dg-l dg-idle dg-c${c}" d="${s}"/>`).join('');
     const dots = (list, cls) => `<path class="${cls}" d="${list.map(x => `M${x[1]} ${x[2]}h0`).join('')}"/>`;
@@ -55,7 +55,7 @@ const DstGrid = (() => {
     const marks = focusCabins().map(c => `<g class="dg-node dg-mark" data-dg-cab="${esc(c.code)}" tabindex="0" role="button" transform="translate(${c.x} ${c.y})">
         <g class="dg-n"><circle class="dg-pulse dg-pulse-r" r="12"/><circle class="dg-dot" r="6" style="fill:#DC2626"/><text class="dg-gs dg-mk" y="-12" text-anchor="middle">${esc(c.code)}</text></g></g>`).join('');
     return `<svg class="gg-svg dg-svg" width="100%" height="100%"><g class="gg-view">
-      <rect class="dg-paper" x="0" y="0" width="${d.W}" height="${d.H}"/>
+      <g class="dg-tiles"></g>
       <g class="dg-layer" data-layer="line">${idle}${base.join('')}</g>
       <g class="dg-layer" data-layer="flow">${flow.join('')}</g>
       <g class="dg-layer" data-layer="cab">${dots(d.cab, 'dg-cab')}</g>
@@ -66,7 +66,8 @@ const DstGrid = (() => {
   function html() {
     const d = D(), DP = DstLbp.DP, pp = DstLbp.upTo('pp', 2026, DstLbp.months(2026)), mc = DstLbp.LAST;
     const chip = (k, c, t, on = true) => `<button type="button" class="gg-chip${on ? ' on' : ''}" data-dg-layer="${k}"><i style="background:${c}"></i>${t}</button>`;
-    return `<div class="card gg-card dg-card mb-md db-reveal">
+    const plan = typeof DstDpText !== 'undefined';
+    return `<div class="card gg-card dg-card mb-md db-reveal${plan ? ' dg-plan' : ''}">
       <div class="card-header"><div><div class="card-title">${UI.icon('network')} ${L('លំហូរថាមពល · បណ្តាញចែកចាយ 22 kV ភ្នំពេញ និងកណ្តាល', 'Energy flow · 22 kV distribution network, Phnom Penh and Kandal')}</div>
         <div class="card-subtitle">${L(`${d.gs.length} GS លើផែនទី (${DP.gs.length} ក្នុងប្លង់ · ${(DP.src || []).map(g => g.replace('GS ', '')).join(', ')} ជាប្រភពចូលពីក្រៅ)`, `${d.gs.length} GS on the map (${DP.gs.length} on the plan · ${(DP.src || []).map(g => g.replace('GS ', '')).join(', ')} are sources from outside)`)} · ${UI.num(d.lbs.length)} LBS · ${UI.num(d.cab.length)} ${L('កូដប៉ុស្តិ៍/កាប៊ីន', 'post / cabin codes')} · ${L('ប្លង់ DP ធ្វើបច្ចុប្បន្នភាព', 'DP plan updated')} ${DP.updated.split('-').reverse().join('/')} · ${esc(DP.by)}
           ${pp ? ` · ${L('អង្គភាពភ្នំពេញ (LBP) មករា–', 'Phnom Penh unit (LBP) Jan–')}${UI.monthLabel(mc, true)}: ${UI.num(pp.d / 1e6, 0)} GWh · Loss ${UI.num(pp.pct, 2)}%` : ''}</div></div>
@@ -75,11 +76,11 @@ const DstGrid = (() => {
           <button type="button" class="gg-btn" data-dg-zoom="in" title="${L('ពង្រីក', 'Zoom in')}">+</button>
           <button type="button" class="gg-btn" data-dg-zoom="out" title="${L('បង្រួម', 'Zoom out')}">−</button>
           <button type="button" class="gg-btn gg-btn-w" data-dg-zoom="fit">${L('ទាំងមូល', 'Fit')}</button>
-          <button type="button" class="gg-btn" data-dg-play title="${L('ផ្អាក ឬបន្តចលនា', 'Pause or play the motion')}" aria-pressed="false">${PAUSE}</button>
           <button type="button" class="gg-btn gg-btn-w" data-dg-full title="${L('ពេញអេក្រង់', 'Full screen')}">⤢</button>
         </div></div>
       <div class="gg-bar">
         <div class="gg-chips">
+          ${plan ? `<button type="button" class="gg-chip on" data-dg-plan><i style="background:#4D7C0F"></i>${L('ប្លង់ DP ពិត', 'Real DP plan')}</button>` : ''}
           ${chip('flow', '#CBD5E1', L('ទិសចរន្ត (បង្ហាញ មិនមែនបន្ទុក)', 'Flow direction (illustration, not load)'))}
           ${chip('cab', '#2563EB', L('ប៉ុស្តិ៍ / កាប៊ីន', 'Posts / cabins'), false)}
           ${chip('lbs', '#DC2626', 'LBS')}
@@ -90,10 +91,7 @@ const DstGrid = (() => {
         <div class="gg-legend">${CLS.map((c, k) => `<span><i class="dg-lg dg-lg${k}"></i>${L(c.km, c.en)}</span>`).join('')}<span><i class="dg-lg-flow"></i>${L('ទិសចរន្តចេញពី GS (មិនមែនបន្ទុកពិត)', 'Direction away from the GS (not the real load)')}</span></div>
       </div>
       <div class="gg-stage" id="dg-stage">${svg()}<div class="gg-tip" hidden></div>
-        <div class="gg-hint">${L('រំកិលកង់កណ្តុរ ដើម្បីពង្រីក · អូសដើម្បីផ្លាស់ទី · ចុចលើ GS ដើម្បីមើលតំបន់របស់វា', 'Scroll to zoom · drag to move · click a GS to see its area')}</div></div>
-      <div class="gg-note">${L(`<strong>ប្រភព</strong>៖ ពីប្លង់ «ប្លង់បណ្តាញជាតិ(DP).pdf» របស់ DCC (${DP.updated.split('-').reverse().join('/')}) = ខ្សែ GS LBS កូដប៉ុស្តិ៍ និងស្លាក Feeder · គណនាដោយ ELMS = តំបន់ GS (GS ជិតបំផុតតាមខ្សែ មិនមែនស្ថានភាពកុងតាក់) និងទិសចរន្ត (បង្ហាញប៉ុណ្ណោះ) · ខ្សែពណ៌ប្រផេះ = មិនភ្ជាប់ GS លើប្លង់ · កំណត់ហេតុ ១៩-១១-២០២៦៖ ការផ្ទេរបន្ទុកក្នុងខែ ប្តូរតំបន់ GS ប៉ុន្តែផែនទីនេះតាមប្លង់ថ្ងៃ ${DP.updated.split('-').reverse().join('/')} · `,
-        `<strong>Source</strong>: from DCC's plan «ប្លង់បណ្តាញជាតិ(DP).pdf» (${DP.updated.split('-').reverse().join('/')}) = lines, GS, LBS, post codes and feeder labels · worked out by ELMS = GS area (nearest GS along the lines, not the switching state) and the flow direction (illustration only) · grey = not joined to a GS on the drawing · minutes 19-11-2026: load transfers during the month change the GS areas, but this map follows the plan of ${DP.updated.split('-').reverse().join('/')} · `)}
-        <a href="${encodeURI(DP.file)}" target="_blank" rel="noopener">${L('បើកប្លង់ DP (PDF)', 'Open the DP plan (PDF)')}</a></div>
+        <div class="gg-hint">${L('រំកិលកង់កណ្តុរ ដើម្បីពង្រីក ហើយមើលកូដ ចរន្ត និងម៉ាក · អូសដើម្បីផ្លាស់ទី · ចុចលើ GS ដើម្បីមើលតំបន់របស់វា', 'Scroll to zoom in to the codes, ratings and makes · drag to move · click a GS to see its area')}</div></div>
     </div>`;
   }
   const PAUSE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
@@ -108,16 +106,39 @@ const DstGrid = (() => {
     const st = stats(), d = D();
     /* the drawn part of the plan (the sheet has wide margins) */
     const BOX = { x: 1000, y: 200, w: 4700, h: 6450 };
-    let s = 0.1, tx = 0, ty = 0;
+    let s = 0.1, tx = 0, ty = 0, _raf = 0;
+    /* the real plan: image tiles of the PDF (tools/gen_dp_tiles.py), only the ones in view, at the sharpness of the zoom;
+       a coarse level stays beneath while the sharp one loads */
+    const TM = typeof DstDpText !== 'undefined' ? DstDpText.meta : null, tilesG = svgEl.querySelector('.dg-tiles'), shown = new Map();
+    const drawTiles = () => {
+      if (!TM || !card.classList.contains('dg-plan')) { tilesG.innerHTML = ''; shown.clear(); return; }
+      const r = stage.getBoundingClientRect(), want = [];
+      const z = Math.max(0, Math.min(TM.levels - 1, Math.ceil(Math.log2(s * (window.devicePixelRatio || 1) / 0.125))));
+      const add = lv => { const k = 0.125 * 2 ** lv, span = TM.tile / k, n = Math.ceil(TM.size * k / TM.tile), m = TM.tiles[lv];
+        const c0 = Math.max(0, Math.floor(-tx / s / span)), c1 = Math.min(n - 1, Math.floor((r.width - tx) / s / span));
+        const r0 = Math.max(0, Math.floor(-ty / s / span)), r1 = Math.min(n - 1, Math.floor((r.height - ty) / s / span));
+        for (let row = r0; row <= r1; row++) for (let c = c0; c <= c1; c++) if (m[row * n + c] === '1') want.push({ key: `${lv}/${c}_${row}`, x: c * span, y: row * span, w: Math.min(span, TM.size - c * span), h: Math.min(span, TM.size - row * span) }); };
+      if (z > 2) add(2); add(z);
+      const keys = new Set(want.map(t => t.key));
+      shown.forEach((el, key) => { if (!keys.has(key)) { el.remove(); shown.delete(key); } });
+      want.forEach(t => { if (shown.has(t.key)) return;
+        const el = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+        el.setAttribute('href', 'assets/dp-tiles/' + t.key + '.webp'); el.setAttribute('preserveAspectRatio', 'none');
+        [['x', t.x], ['y', t.y], ['width', t.w + 0.4], ['height', t.h + 0.4]].forEach(([a, v]) => el.setAttribute(a, v));
+        if (t.key.startsWith('2/') && z > 2) tilesG.prepend(el); else tilesG.append(el);
+        shown.set(t.key, el); });
+    };
     const apply = () => {
       view.setAttribute('transform', `translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${s.toFixed(5)})`);
       svgEl.style.setProperty('--z', (1 / s).toFixed(3));
       const k = Math.min(1 / s, 14);
       svgEl.querySelectorAll('.dg-n').forEach(n => n.setAttribute('transform', `scale(${(k / 1.1).toFixed(3)})`));
       card.classList.toggle('dg-near', s > 0.45);
+      if (!_raf) _raf = requestAnimationFrame(() => { _raf = 0; drawTiles(); });
     };
-    const fit = () => { const r = stage.getBoundingClientRect(); s = Math.min(r.width / BOX.w, r.height / BOX.h) * 0.98; tx = (r.width - BOX.w * s) / 2 - BOX.x * s; ty = (r.height - BOX.h * s) / 2 - BOX.y * s; apply(); };
-    const zoomAt = (k, cx, cy) => { const ns = Math.max(0.05, Math.min(4, s * k)); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; apply(); };
+    /* fill the width, like the Transmission map; a taller plan starts at its top and pans down */
+    const fit = () => { const r = stage.getBoundingClientRect(); s = r.width / BOX.w; tx = -BOX.x * s; ty = Math.max(24, (r.height - BOX.h * s) / 2) - BOX.y * s; apply(); };
+    const zoomAt = (k, cx, cy) => { const ns = Math.max(0.05, Math.min(12, s * k)); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; apply(); };
     const centre = (x, y, z) => { const r = stage.getBoundingClientRect(); s = Math.max(s, z); tx = r.width / 2 - x * s; ty = r.height / 2 - y * s; apply(); };
     stage.addEventListener('wheel', e => { e.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
     let drag = null, moved = false;
@@ -131,10 +152,9 @@ const DstGrid = (() => {
     const onFs = () => setTimeout(fit, 60); document.addEventListener('fullscreenchange', onFs);
     window.addEventListener('resize', fit);
     /* motion: pause / play (kept for the session) */
-    const play = $root.querySelector('[data-dg-play]');
-    const setPaused = p => { card.classList.toggle('dg-paused', p); play.innerHTML = p ? PLAY : PAUSE; play.setAttribute('aria-pressed', String(p)); sessionStorage.setItem('elms_dg_paused', p ? '1' : ''); };
-    setPaused(!!sessionStorage.getItem('elms_dg_paused'));
-    play.addEventListener('click', () => setPaused(!card.classList.contains('dg-paused')));
+    /* the flow always moves (no pause button); a pause left from an earlier visit is cleared */
+    card.classList.remove('dg-paused'); sessionStorage.removeItem('elms_dg_paused');
+    $root.querySelector('[data-dg-plan]')?.addEventListener('click', e => { e.currentTarget.classList.toggle('on'); card.classList.toggle('dg-plan', e.currentTarget.classList.contains('on')); drawTiles(); });
     $root.querySelectorAll('[data-dg-layer]').forEach(c => {
       const sync = () => svgEl.querySelector(`[data-layer="${c.dataset.dgLayer}"]`).style.display = c.classList.contains('on') ? '' : 'none';
       sync(); c.addEventListener('click', () => { c.classList.toggle('on'); sync(); });
@@ -158,11 +178,34 @@ const DstGrid = (() => {
       if (q.length < 2) return;
       const g = st.find(n => n.name === q || n.name === 'GS' + q.replace(/^GS/, '').padStart(2, '0'));
       if (g) { centre(g.x, g.y, 0.35); if (focus !== g.i) setFocus(g.i); return; }
+      const TX = typeof DstDpText !== 'undefined' ? DstDpText.items : [], up = t => t.toUpperCase().replace(/\s+/g, '');
+      const lab = TX.find(x => up(x[0]) === q) || TX.find(x => up(x[0]).startsWith(q));
+      if (lab) {
+        find.innerHTML = `<rect class="dg-hitbox" x="${lab[2] - 2}" y="${lab[3] - 2}" width="${lab[4] + 4}" height="${lab[5] + 4}" rx="2"/>`;
+        centre(lab[2] + lab[4] / 2, lab[3] + lab[5] / 2, 4); return;
+      }
       const hit = d.cab.find(x => x[0] === q) || d.lbs.find(x => x[0] === q) || d.cab.find(x => x[0].startsWith(q)) || d.lbs.find(x => x[0].startsWith(q));
       if (!hit) return;
       find.innerHTML = `<g class="dg-node dg-hitmark" transform="translate(${hit[1]} ${hit[2]})"><g class="dg-n"><circle class="dg-pulse dg-pulse-r" r="12"/><circle class="dg-dot" r="5" style="fill:#F59E0B"/><text class="dg-gs" y="-12" text-anchor="middle">${esc(hit[0])}</text></g></g>`;
       centre(hit[1], hit[2], 0.9);
     });
+    /* labels of the plan under the pointer (when zoomed in far enough to read them) */
+    const KIND = { cab: ['ប៉ុស្តិ៍ / កាប៊ីន', 'Post / cabin'], lbs: ['LBS', 'LBS'], fd: ['Feeder', 'Feeder'], tr: ['ត្រង់ស្វូ', 'Transformer'], cb: ['CB (ឧបករណ៍ផ្តាច់)', 'Circuit breaker'], eq: ['ឧបករណ៍', 'Equipment'], gs: ['GS', 'GS'] };
+    const grid = new Map(), CELL = 40;
+    (typeof DstDpText !== 'undefined' ? DstDpText.items : []).forEach(x => { const k = Math.floor(x[2] / CELL) + ':' + Math.floor(x[3] / CELL); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(x); });
+    const labelAt = (px, py) => {
+      if (s < 0.9 || !card.classList.contains('dg-plan')) return null;
+      const cx = Math.floor(px / CELL), cy = Math.floor(py / CELL), pad = 1;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const x of grid.get((cx + i) + ':' + (cy + j)) || [])
+        if (px >= x[2] - pad && px <= x[2] + x[4] + pad && py >= x[3] - pad && py <= x[3] + x[5] + pad) return x;
+      return null;
+    };
+    const labelTip = x => {
+      const area = x[1] === 'cab' ? d.cab.find(c => c[0] === x[0]) : x[1] === 'lbs' ? d.lbs.find(c => c[0] === x[0]) : null;
+      const gs = area && area[3] >= 0 ? st[area[3]].name : '';
+      const extra = x[6] ? (x[1] === 'fd' ? `${L('ចរន្ត', 'Rating')} ${esc(x[6])}` : `${L('ម៉ាក', 'Make')} ${esc(x[6])}`) : '';
+      return `<b>${esc(x[0])}</b> · ${L(...KIND[x[1]])}${extra ? '<br>' + extra : ''}${gs ? `<br>${L('តំបន់', 'Area')} ${esc(gs)}` : ''}`;
+    };
     /* tooltip and details */
     const tipFor = t => {
       if (t.dataset.dgCab) { const h = DstData.CABIN_HIST[t.dataset.dgCab], ys = Object.keys(h.years).sort(), y = ys.filter(k => h.years[k].check.some(Number.isFinite)).pop();
@@ -173,8 +216,10 @@ const DstGrid = (() => {
     };
     svgEl.addEventListener('pointermove', e => {
       if (drag && moved) { tip.hidden = true; return; }
-      const t = e.target.closest('[data-dg-gs], [data-dg-cab]'); if (!t) { tip.hidden = true; return; }
-      const r = stage.getBoundingClientRect(); tip.innerHTML = tipFor(t); tip.hidden = false;
+      const t = e.target.closest('[data-dg-gs], [data-dg-cab]'), r = stage.getBoundingClientRect();
+      const lab = t ? null : labelAt((e.clientX - r.left - tx) / s, (e.clientY - r.top - ty) / s);
+      if (!t && !lab) { tip.hidden = true; return; }
+      tip.innerHTML = t ? tipFor(t) : labelTip(lab); tip.hidden = false;
       tip.style.left = Math.min(r.width - 240, e.clientX - r.left + 14) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px';
     });
     svgEl.addEventListener('pointerleave', () => { tip.hidden = true; });

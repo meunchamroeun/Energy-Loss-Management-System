@@ -19,7 +19,6 @@ i18n.add({
   grp_lossoff:    { en: 'Loss Office',           km: 'ការិយាល័យបាត់បង់' },
   nv_lbp:         { en: 'Loss by unit (LBP)',    km: 'បាត់បង់តាមអង្គភាព (LBP)' },
   nv_lbpin:       { en: 'Monthly LBP input',     km: 'បញ្ចូល LBP ប្រចាំខែ' },
-  nv_lbpletter:   { en: 'LBP letter',            km: 'លិខិត LBP' },
   pg_dst_lbpin:   { en: 'Monthly LBP input',     km: 'បញ្ចូល LBP ប្រចាំខែ' },
   grp_data:       { en: 'Data',                  km: 'ទិន្នន័យ' },
   grp_reports:    { en: 'Reports',               km: 'របាយការណ៍' },
@@ -218,7 +217,6 @@ const Sidebar = (() => {
       { id: 'lbp',       label: 'nv_lbp',       icon: 'trend',     route: '/dst/province',     routes: ['/dst/province'] },
       { id: 'lbpin',     label: 'nv_lbpin',     icon: 'database',  route: '/dst/lbp-entry',    routes: ['/dst/lbp-entry'] },
       { id: 'inspect',   label: 'nv_inspect',   icon: 'clipboard', route: '/dst/inspect',      routes: ['/dst/inspect'] },
-      { id: 'lbpletter', label: 'nv_lbpletter', icon: 'report',    route: '/report/dst-lbp',   routes: ['/report/dst-lbp'] },
     ]},
     { group: 'grp_gmeter', items: [
       { id: 'meters', label: 'nv_meters', icon: 'meterbox',    route: '/gen/meters',  routes: ['/gen/meters', '/trn/meters'], seg: true },

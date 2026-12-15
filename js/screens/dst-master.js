@@ -231,13 +231,15 @@ const DstMasterScreen = (() => {
     if (kind === 'unit') {
       const all = M().list('unit').filter(u => hit(u.code, u.km, u.en));
       cols = ['លេខកូដ|Code', 'ឈ្មោះ|Name', 'ប្រភេទ|Type', 'អង្គភាពមេ|Parent', 'Feeder|Feeders', 'កាប៊ីន|Cabins', 'ស្ថានភាព|Status', ''];
+      const FD = M().list('feeder'), CB = M().list('cabin');
       rows = all.map(u => [`<strong>${esc(u.code)}</strong>`, esc(L(u.km, u.en || u.km)), M().lab(M().UNIT_TYPES, u.type), u.parent ? un(u.parent) : dash(''),
-        M().list('feeder').filter(f => f.unit === u.code).length || dash(''), M().list('cabin').filter(c => c.unit === u.code).length || dash(''), stChip(u.status), acts('unit', u.id, ed)]);
+        FD.filter(f => f.unit === u.code).length || dash(''), CB.filter(c => c.unit === u.code).length || dash(''), stChip(u.status), acts('unit', u.id, ed)]);
     } else if (kind === 'feeder') {
       const all = M().list('feeder').filter(f => hit(f.code, f.gs, f.unit));
-      cols = ['លេខកូដ|Code', 'GS|GS', 'ទ្វារចរន្ត|Bay', 'kV|kV', 'អង្គភាព|Unit', 'គូ|Pair', 'កាប៊ីន|Cabins', 'ចាប់ពី|Since', 'ស្ថានភាព|Status', ''];
-      rows = all.map(f => { const b = f.bay && typeof TrnSite !== 'undefined' ? TrnSite.bay(f.bay) : null, p = M().list('pair').find(x => x.a === f.code || x.b === f.code);
-        return [`<strong>${esc(f.code)}</strong>`, esc(f.gs), b ? esc(b.bay) : dash(''), esc(f.kv), un(f.unit), p ? esc(p.code) : dash(''), M().list('cabin').filter(c => c.feeder === f.code).length || dash(''), esc(f.since), stChip(f.status), acts('feeder', f.id, ed)]; });
+      cols = ['លេខកូដ|Code', 'GS|GS', 'ទ្វារចរន្ត|Bay', 'kV|kV', 'អង្គភាព|Unit', 'គូ|Pair', 'កាប៊ីន|Cabins', 'ចំណាំ|Note', 'ចាប់ពី|Since', 'ស្ថានភាព|Status', ''];
+      const PR = M().list('pair'), CB = M().list('cabin');
+      rows = all.map(f => { const b = f.bay && typeof TrnSite !== 'undefined' ? TrnSite.bay(f.bay) : null, p = PR.find(x => x.a === f.code || x.b === f.code);
+        return [`<strong>${esc(f.code)}</strong>`, esc(f.gs), b ? esc(b.bay) : dash(''), esc(f.kv), un(f.unit), p ? esc(p.code) : dash(''), CB.filter(c => c.feeder === f.code).length || dash(''), `<span class="muted-sm">${dash(f.note)}</span>`, esc(f.since), stChip(f.status), acts('feeder', f.id, ed)]; });
     } else if (kind === 'pair') {
       const all = M().list('pair').filter(p => hit(p.code, p.a, p.b));
       cols = ['គូ|Pair', 'Feeder A|Feeder A', 'Feeder B|Feeder B', 'កាប៊ីន|Cabins', 'Open point ដំបូង|First open point', 'ចាប់ពី|Since', 'ចំណាំ|Note', ''];

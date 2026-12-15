@@ -72,6 +72,9 @@ const Access = (() => {
     /* Transmission: no Billing upload, no all-department balance pages (its own dashboard stays);
        its readings are entered by hand, so no HES pages either */
     if (r.role === 'role_trn' && ['/meter/upload', '/meter/hes', '/bal/levels', '/bal/tl-ntl'].includes(path)) return false;
+    /* Distribution: its documents give the LBP letter, the cabin-loss report of EDC-ICT and the inspection letters;
+       the pilot feeder pages, the network tree, HES readings and the Billing upload have no data from them (minutes 19-11-2026) */
+    if (r.role === 'role_dst' && ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period', '/network/hierarchy', '/meter/hes', '/meter/manual', '/meter/upload', '/meter/status', '/bill/upload', '/bill/links'].includes(path)) return false;
     const g = Sidebar.groupOf(path);
     if (!g || !r.menus.includes(g)) return false;
     if (r.pages && g === 'dst' && !r.pages.includes(path)) return false;
@@ -108,7 +111,7 @@ const Access = (() => {
     if (!r) return [];
     if (['role_mgmt', 'role_ict'].includes(r.role)) return ['gen', 'trn', 'dst', 'all'];
     const own = { role_gen: 'gen', role_trn: 'trn', role_dst: 'dst', role_loss: 'dst' }[r.role];   /* the Loss Office is part of Distribution */
-    if (own === 'trn') return ['trn'];   /* Transmission: its own report only, no all-level summary */
+    if (own === 'trn' || own === 'dst') return [own];   /* Transmission, Distribution and the Loss Office: their own report only, no all-level summary */
     return own ? [own, 'all'] : [];
   }
 

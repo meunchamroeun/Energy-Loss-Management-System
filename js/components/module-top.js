@@ -318,46 +318,40 @@ const ModuleTop = (() => {
     },
   };
 
-  /* ═══ Cabin Loss ═════════════════════════════════════ */
+  /* ═══ Cabin Loss: the cabins of letter 1442 (Kampong Cham, August 2026) ═══ */
+  const cabTxt = k => k.pct === null ? (k.use ? UI.num(k.use) + ' kWh' : '#DIV/0!') : UI.num(k.pct, 2) + '%';
   const cabin = {
     id: 'cabin',
     routes: ['/dst/cabin'],
     filters: () => [
-      { id: 'feeder', options: opts('mt_all_feeders', DstData.SETS.flatMap(s => s.feeders).map(x => [x, x])) },
-      { id: 'st', options: opts('mt_all_status', [['above', i18n.t('mt_above')], ['missing', i18n.t('st_missing')]]) },
+      { id: 'grp', options: opts('mt_all_status', [...new Set(DstData.LETTER_1442.map(k => k.grp))].map(g => [g, i18n.t(g)])) },
     ],
-    main: m => {
-      const T = DstData.THRESHOLD;
-      let cs = DstData.month(m).cabins.filter(c => c.type === 'check' && (f('cabin', 'feeder') === 'all' || c.feeder === f('cabin', 'feeder')));
-      if (f('cabin', 'st') === 'above') cs = cs.filter(c => c.lossPct !== null && c.lossPct >= T.pct);
-      if (f('cabin', 'st') === 'missing') cs = cs.filter(c => c.lossPct === null);
-      const ranked = cs.slice().sort((a, b) => (b.lossPct === null ? -99 : b.lossPct) - (a.lossPct === null ? -99 : a.lossPct)).slice(0, 12);
-      const rows = ranked.map(c => ({ key: c.id, id: c.dp, sub: `${c.feeder} · ${c.kva} kVA`, val: c.lossPct === null ? UI.noData() : UI.num(c.lossPct, 2) + '%', bar: c.lossPct === null ? 0 : Math.abs(c.lossPct) / 12 * 100, color: col(c.lossPct, T.pct * 0.6, T.pct), right: c.lossKwh ? UI.num(c.lossKwh) + ' kWh' : '' }));
-      const att = cs.filter(c => c.lossPct !== null && (c.lossPct >= T.pct || c.lossPct < 0)).sort((a, b) => b.lossKwh - a.lossKwh)
-        .map(c => ({ key: c.id, id: c.dp, val: UI.num(c.lossPct, 2) + '%', sub: `${c.feeder} · ${UI.num(c.lossKwh)} kWh`, sev: c.lossPct < 0 ? 'info' : c.lossKwh >= T.kwh ? 'error' : 'warning' }));
-      return row(card(`${UI.icon('activity')} ${i18n.t('mt_cabins')}`, i18n.t('mt_cabins_sub'), UI.rankRows(rows)), attCard(att, att.length));
+    main: () => {
+      const L1 = DstData.LETTER_1442.filter(k => f('cabin', 'grp') === 'all' || k.grp === f('cabin', 'grp'));
+      const rows = L1.slice().sort((a, b) => Math.abs(b.kwh || b.use || 0) - Math.abs(a.kwh || a.use || 0)).map(k => ({ key: 'c' + k.no, id: k.cabin, sub: i18n.t(k.grp),
+        val: cabTxt(k), bar: Math.min(100, Math.abs(k.pct || 0) / 10 * 100), color: k.pct !== null && k.pct < 0 ? '#3B82F6' : col(k.pct, 3, 5),
+        right: k.kwh === null ? '' : UI.num(k.kwh) + ' kWh' }));
+      const att = L1.filter(k => k.high || (k.pct !== null && k.pct < 0)).map(k => ({ key: 'c' + k.no, id: k.cabin, val: cabTxt(k), sub: i18n.t(k.grp), sev: k.pct < 0 ? 'info' : 'error' }));
+      return row(card(`${UI.icon('activity')} ${L('កាប៊ីនក្នុងលិខិត ១៤៤២', 'Cabins in letter 1442')}`, L('កំពង់ចាម · សីហា ២០២៦ · ពីឯកសារ', 'Kampong Cham · August 2026 · from the document'), UI.rankRows(rows)), attCard(att, att.length));
     },
-    detail: (id, m) => {
-      const c = DstData.month(m).cabins.find(x => String(x.id) === String(id));
-      if (!c) return;
-      const cust = SetupData.customers().filter(x => x.cabin === c.dp).length;
-      UI.detailModal({ id: c.dp, badge: UI.status(c.lossStatus || c.status), sub: `${c.feeder} · ${i18n.t('set')} ${c.set} · ${c.kva} kVA`,
-        kpis: [{ label: 'EDC CHECK kWh', value: c.check === null || c.check === undefined ? UI.noData() : UI.num(c.check) }, { label: L('លក់ kWh', 'Sales kWh'), value: c.sale === null || c.sale === undefined ? UI.noData() : UI.num(c.sale) },
-          { label: 'Loss %', value: c.lossPct === null ? UI.noData() : UI.num(c.lossPct, 2) + '%', color: col(c.lossPct, 3, 5) }, { label: 'Loss kWh', value: c.lossKwh ? UI.num(c.lossKwh) : '—' }, { label: i18n.t('mt_customers'), value: cust }],
-        sections: [{ title: i18n.t('mt_route'), html: `<span class="badge ${c.route === 'R1' ? 'badge-success' : 'badge-warning'}">${c.route === 'R1' ? i18n.t('mt_same') : i18n.t('mt_diff')}</span>` }] });
+    detail: id => {
+      const k = DstData.LETTER_1442.find(x => 'c' + x.no === String(id));
+      if (!k) return;
+      UI.detailModal({ id: k.cabin, badge: UI.status('doc'), sub: L('លិខិត ១៤៤២ · កំពង់ចាម · សីហា ២០២៦ · ជួរ ', 'Letter 1442 · Kampong Cham · August 2026 · row ') + k.no,
+        kpis: [{ label: 'Loss %', value: k.pct === null ? '#DIV/0!' : UI.num(k.pct, 2) + '%', color: k.pct < 0 ? '#3B82F6' : '' },
+          { label: 'Loss kWh', value: k.kwh === null ? UI.noData() : UI.num(k.kwh) }, ...(k.use ? [{ label: L('ប្រើប្រាស់ kWh', 'Used kWh'), value: UI.num(k.use) + ' · ' + k.note }] : [])],
+        sections: [{ title: L('មូលហេតុ', 'Cause'), html: UI.esc(i18n.t(k.grp)) + (k.other ? ' · ' + UI.esc(i18n.t('o_mdrive')) : '') }] });
     },
   };
 
   /* ═══ Energy balance ═════════════════════════════════ */
-  const levelsOf = m => {
-    const b = DataService.balance(m), P = DstData.pilotLevels(m);
+  const balM = m => (typeof DstLbp !== 'undefined' ? DstLbp.clamp(m) : m);
+  const levelsOf = m0 => {
+    const m = balM(m0), b = DataService.balance(m);
     return [
       { k: 'L1', n: i18n.t('nm_l1'), dept: 'trn', pct: b.l1.pct, kwh: b.l1.kwh, st: b.l1.status, f: i18n.t('lv_l1') },
       { k: 'L2', n: i18n.t('nm_l2'), dept: 'trn', pct: b.l2.pct, kwh: b.l2.kwh, st: b.l2.status, f: i18n.t('lv_l2') },
       { k: 'L3–L5', n: i18n.t('nm_dst_tot'), dept: 'dst', pct: b.dst.pct, kwh: b.dst.kwh, st: b.dst.status, f: L('ថាមពលចែកចាយ − ថាមពលប្រើប្រាស់', 'dispatched − sold') },
-      { k: 'L3', n: i18n.t('nm_l3'), dept: 'dst', pct: P.l3.pct, kwh: P.l3.kwh, st: P.l3.status, f: 'GS01‑F40 / GS11‑F9' },
-      { k: 'L4', n: i18n.t('nm_cab') + ' · GS01‑F40', dept: 'dst', pct: P.l4.pct, kwh: P.l4.kwh, st: P.l4.status, f: L('កាប៊ីន EDC CHECK', 'EDC CHECK cabins') },
-      { k: 'L5', n: i18n.t('nm_cab') + ' · GS11‑F9', dept: 'dst', pct: P.l5.pct, kwh: P.l5.kwh, st: P.l5.status, f: L('កាប៊ីន EDC CHECK', 'EDC CHECK cabins') },
     ];
   };
   const balAtt = m => {
@@ -366,7 +360,7 @@ const ModuleTop = (() => {
     return out;
   };
   function transmissionTotal(m) {
-    const total = DataService.balance(m).trn;
+    const total = DataService.balance(balM(m)).trn;
     return { k: 'trn-total', n: UI.deptLabel('trn'), dept: 'trn', pct: total.pct, kwh: total.kwh, st: total.status, f: 'L1 + L2' };
   }
   function levelRanking(l) {
@@ -377,14 +371,13 @@ const ModuleTop = (() => {
     id: 'bal',
     routes: ['/bal/levels', '/bal/tl-ntl'],
     filters: () => [{ id: 'dept', options: opts('mt_all_depts', [['trn', UI.deptLabel('trn')], ['dst', UI.deptLabel('dst')]]) }],
-    kpis: m => {
-      const b = DataService.balance(m);
-      const tot = b.dst.kwh === null ? null : (b.trn.kwh + b.dst.kwh) / b.A * 100;
+    kpis: m0 => {
+      const m = balM(m0), b = DataService.balance(m), per = UI.monthLabel(m);
       return kpiGrid([
-        UI.kpi({ icon: 'zap', label: i18n.t('nm_a'), value: UI.mwh(b.A) + ' <small>MWh</small>', sub: L('ផ្គត់ផ្គង់ផ្ទាល់ ', 'direct supply ') + UI.mwh(b.direct) + ' MWh' }),
-        UI.kpi({ icon: 'layers', label: L('Loss សរុប', 'Total loss'), value: pctTxt(tot), sub: L('Loss ទាំងអស់ ÷ ថាមពលចេញ', 'all loss ÷ energy out'), badge: UI.status(b.dst.status), tone: tot === null ? 'warn' : '' }),
-        UI.kpi({ icon: 'activity', label: i18n.t('dash_kpi_trn'), value: pctTxt(b.trn.pct), sub: UI.mwh(b.trn.kwh, 2) + ' MWh', badge: UI.status(b.trn.status) }),
-        UI.kpi({ icon: 'activity', label: i18n.t('dash_kpi_dst'), value: pctTxt(b.dst.pct), sub: b.dst.kwh === null ? i18n.t('dash_dst_missing') : UI.mwh(b.dst.kwh, 2) + ' MWh', badge: UI.status(b.dst.status), tone: b.dst.negative ? 'neg' : '' }),
+        UI.kpi({ icon: 'zap', status: per, label: L('ថាមពលចូលបញ្ជូន', 'Into transmission'), value: UI.mwh(b.aTrn) + ' <small>MWh</small>', sub: L('Monthly Loss · បញ្ជូន', 'Monthly Loss · Transmission'), badge: UI.status(b.trn.status) }),
+        UI.kpi({ icon: 'layers', status: per, label: L('ថាមពលចែកចាយ', 'Distribution dispatch'), value: b.dst.inKwh === null ? UI.noData() : UI.mwh(b.dst.inKwh) + ' <small>MWh</small>', sub: 'LBP 09-2026 · EDC', badge: UI.status(b.dst.status) }),
+        UI.kpi({ icon: 'activity', status: per, label: i18n.t('dash_kpi_trn'), value: pctTxt(b.trn.pct), sub: UI.mwh(b.trn.kwh, 2) + ' MWh', badge: UI.status(b.trn.status) }),
+        UI.kpi({ icon: 'activity', status: per, label: i18n.t('dash_kpi_dst'), value: pctTxt(b.dst.pct), sub: b.dst.kwh === null ? i18n.t('dash_dst_missing') : UI.mwh(b.dst.kwh, 2) + ' MWh', badge: UI.status(b.dst.status), tone: b.dst.negative ? 'neg' : '' }),
       ]);
     },
     main: m => {
@@ -395,7 +388,7 @@ const ModuleTop = (() => {
         .map(l => ({ ...levelRanking(l), group: l.dept }));
       const departments = [
         ['trn', levelRanking(transmissionTotal(m))],
-        ['dst', { ...levelRanking(distribution), id: UI.deptLabel('dst'), childLabel: L('កម្រិត Loss ក្នុងគម្រោងសាកល្បង', 'Pilot loss levels') }],
+        ['dst', { ...levelRanking(distribution), id: UI.deptLabel('dst'), childLabel: 'LBP 09-2026' }],
       ];
       const att = balAtt(m);
       return row(card(`${UI.icon('layers')} ${i18n.t('mt_levels')}`, i18n.t('mt_levels_sub'), groupedRankRows(rows, departments, L('កម្រិត Loss', 'Loss levels'))), attCard(att, att.length));
@@ -403,7 +396,7 @@ const ModuleTop = (() => {
     detail: (k, m, trigger) => {
       const l = k === 'trn-total' ? transmissionTotal(m) : levelsOf(m).find(x => x.k === k);
       if (!l) return;
-      UI.detailModal({ id: l.n, badge: UI.status(l.st), sub: `${l.f} · ${UI.deptLabel(l.dept)} · ${UI.monthLabel(m)}`, trigger,
+      UI.detailModal({ id: l.n, badge: UI.status(l.st), sub: `${l.f} · ${UI.deptLabel(l.dept)} · ${UI.monthLabel(balM(m))}`, trigger,
         kpis: [{ label: 'Loss %', value: pctTxt(l.pct), color: col(l.pct, 3, 5) }, { label: 'Loss', value: l.kwh === null || l.kwh === undefined ? UI.noData() : (Math.abs(l.kwh) >= 1e6 ? UI.mwh(l.kwh, 2) + ' MWh' : UI.num(l.kwh) + ' kWh') }],
         insight: l.pct === null ? { level: 'warning', text: L('គ្មានទិន្នន័យសម្រាប់ខែនេះ · មិនបង្ហាញជា 0', 'No data for this month · not shown as 0') } : null });
     },

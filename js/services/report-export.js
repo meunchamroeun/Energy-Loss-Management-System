@@ -124,27 +124,23 @@ const LossReportExport = (() => {
   }
 
   function distribution(m) {
-    const b = DataService.balance(m);
-    const d = DstData.month(m);
+    /* from the documents: LBP 09-2026 (months after the last one show the last month) and letter 1442 (cabins, Aug 2026) */
+    const lm = DstLbp.clamp(m), y = +lm.slice(0, 4), i = +lm.slice(5, 7) - 1, e = DstLbp.month('edc', y, i);
     return [
-      { name: 'Distribution summary', title: L('របាយការណ៍ Loss ចែកចាយប្រចាំខែ', 'Monthly distribution loss report'),
+      { name: 'Distribution summary', title: L('របាយការណ៍ Loss ចែកចាយប្រចាំខែ', 'Monthly distribution loss report') + ' · ' + UI.monthLabel(lm) + ' (LBP)',
         columns: [kwh('energy_in'), kwh('sale_kwh'), c('Loss (kWh)'), c('Loss %'), c(t('status'), 25)],
-        rows: [[b.dst.inKwh, b.dst.sold, b.dst.kwh, b.dst.pct, status(b.dst.status)]] },
+        rows: [e ? [e.d, e.s, e.loss, e.pct, L('ពីឯកសារ', 'From the documents')] : [null, null, null, null, status('missing')]] },
       { name: 'Provinces', title: t('rp_dst_prov'),
         columns: [c(t('province'), 34), c(t('plan_2026') + ' (%)'), c('2024 (%)'), c('2025 (%)'), c(t('ytd_2026') + ' (%)'), c(L('ខែអវិជ្ជមាន', 'Negative months'))],
         rows: DstData.PROVINCES.map(p => [L(p.km, p.en), p.plan, p.y24, p.y25, p.y26, p.neg]) },
-      { name: 'Feeder pairs', title: L('Loss តាមគូ Feeder', 'Loss by feeder pair'),
-        columns: [c(t('pair')), c(t('set')), c('Feeder 1', 21), c('Feeder 2', 21), kwh('energy_in'), c('Loss (kWh)'), c('Loss %'), c(t('status'), 22)],
-        rows: d.pairs.map(p => [p.id, p.set, p.a, p.b, p.e, p.loss, p.pct, status(p.status)]) },
-      { name: 'Cabins', title: L('Loss តាមកាប៊ីន EDC CHECK', 'Loss by EDC CHECK cabin'),
-        columns: [c(t('cabin'), 22), c('Feeder', 22), c('kVA'), c('EDC CHECK (kWh)'), kwh('sale_kwh'), c('Loss (kWh)'), c('Loss %'), c(t('status'), 23)],
-        rows: d.cabins.filter(c => c.type === 'check').map(c => [c.dp, c.feeder, c.kva, c.check, c.sale, c.lossKwh, c.lossPct, status(c.lossStatus || c.status)]) },
+      { name: 'Cabins', title: L('លិខិតស្នើពិនិត្យកាប៊ីន ១៤៤២ · កំពង់ចាម · សីហា ២០២៦', 'Cabin inspection letter 1442 · Kampong Cham · August 2026'),
+        columns: [c('No', 6), c(t('cabin'), 16), c('Loss %'), c('Loss (kWh)'), c(L('មូលហេតុ', 'Cause'), 44), c(L('ផ្សេងៗ', 'Other'), 22)],
+        rows: DstData.LETTER_1442.map(k => [k.no, k.cabin, k.div0 ? '#DIV/0!' : (k.pct ?? k.note ?? null), k.kwh ?? null, i18n.t(k.grp), k.other ? i18n.t('o_mdrive') : '']) },
     ];
   }
 
   function allLevels(m) {
     const b = DataService.balance(m);
-    const p = DstData.pilotLevels(m);
     return [
       { name: 'Energy balance', title: t('rp_all_title'),
         columns: [c(L('ចំណុច', 'Point'), 22), c(L('ធាតុ', 'Item'), 40), c('kWh')],
@@ -154,10 +150,8 @@ const LossReportExport = (() => {
         columns: [c(L('កម្រិត', 'Level'), 32), c(t('department'), 25), c('Loss (kWh)'), c('Loss %'), c(t('status'), 22)],
         rows: [[t('nm_l1'), UI.deptLabel('trn'), b.l1.kwh, b.l1.pct, status(b.l1.status)],
           [t('nm_l2'), UI.deptLabel('trn'), b.l2.kwh, b.l2.pct, status(b.l2.status)],
-          ...[['l3', t('nm_l3')], ['l4', L('Loss កាប៊ីន · GS01‑F40', 'Cabin loss · GS01‑F40')], ['l5', L('Loss កាប៊ីន · GS11‑F9', 'Cabin loss · GS11‑F9')]]
-            .map(([key, name]) => [key.toUpperCase() + ' · ' + name + ' · ' + L('សាកល្បង', 'Pilot'), UI.deptLabel('dst'), p[key].kwh, p[key].pct, status(p[key].status)]),
           [t('nm_dst_tot'), UI.deptLabel('dst'), b.dst.kwh, b.dst.pct, status(b.dst.status)]],
-        note: L('កម្រិត L3–L5 សាកល្បង មានវិសាលភាពខុសពី Loss ចែកចាយសរុប។', 'Pilot L3–L5 cover a different scope from total distribution loss.') },
+},
     ];
   }
 

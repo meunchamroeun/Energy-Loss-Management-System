@@ -171,50 +171,38 @@ const DstData = (() => {
   /* cabin limit from Configuration › Thresholds (dst_cab); 5% and 1,000 kWh until it is changed there */
   const _cab = () => (typeof SetupData !== 'undefined' && SetupData.thresholds().find(t => t.key === 'dst_cab')) || { pct: 5, kwh: 1000 };
   const THRESHOLD = { get pct() { return _cab().pct; }, get kwh() { return _cab().kwh; } };
-  /* Kampong Cham inspection request, August 2026, 14 cabins (study 7.A.1).
-     Values not given in the study are sample and marked so. */
-  const KC = [
-    { cabin: 'P‑54',  grp: 'r_nohes',    pct: 90.21, kwh: 147678, src: 'study' },
-    { cabin: 'S155',  grp: 'r_nohes',    pct: 12.40, kwh: 9820,   src: 'sample' },
-    { cabin: 'S136',  grp: 'r_nohes',    pct: 8.95,  kwh: 6410,   src: 'sample' },
-    { cabin: 'PK17',  grp: 'r_nohes',    pct: 7.10,  kwh: 3955,   src: 'sample' },
-    { cabin: 'PS13',  grp: 'r_nohes',    pct: 3.20,  kwh: 1210,   src: 'sample' },
-    { cabin: 'PS08‑1',grp: 'r_overload', pct: null,  kwh: 28648,  src: 'study' },
-    { cabin: 'PT30',  grp: 'r_abnormal', pct: 0.00,  kwh: 2,      src: 'study' },
-    { cabin: 'PC18',  grp: 'r_reactive', pct: 0.10,  kwh: 10,     src: 'study' },
-    { cabin: 'PT13',  grp: 'r_reactive', pct: 0.31,  kwh: 34,     src: 'sample' },
-    { cabin: 'PT29',  grp: 'r_reactive', pct: 0.42,  kwh: 55,     src: 'study' },
-    { cabin: 'P115',  grp: 'r_reactive', pct: null,  kwh: null,   src: 'study', div0: true },
-    { cabin: 'PC10',  grp: 'r_plant',    pct: -0.30, kwh: -795,   src: 'study' },
-    { cabin: 'P110',  grp: 'r_plant',    pct: -0.41, kwh: -987,   src: 'study' },
-    { cabin: 'P‑43',  grp: 'r_use',      pct: null,  kwh: null,   src: 'study', div0: true },
+  /* Letter 1442 (Loss Management Office → Kampong Cham, 08-09-2026): 14 cabins of August 2026, as written in the letter.
+     pct / kwh null = «#DIV/0!» or a figure the letter does not give. Customer names are not kept. */
+  const LETTER_1442 = [
+    { no: 1,  cabin: 'P‑54',   grp: 'r_up_meter', pct: 90.21, kwh: 147678, other: 'mdrive', high: true },
+    { no: 2,  cabin: 'S155',   grp: 'r_up_meter', pct: 0.30,  kwh: 1830,   other: 'mdrive' },
+    { no: 3,  cabin: 'S136',   grp: 'r_up',       pct: 0.41,  kwh: 1730,   other: 'mdrive' },
+    { no: 4,  cabin: 'PK17',   grp: 'r_up_meter', pct: 0.10,  kwh: 660,    other: 'mdrive' },
+    { no: 5,  cabin: 'PS13',   grp: 'r_up_meter', pct: 0.16,  kwh: 620,    other: 'mdrive' },
+    { no: 6,  cabin: 'PS08‑1 PS08', grp: 'r_overload', pct: null, kwh: null, use: 28648, note: '1Phx63A' },
+    { no: 7,  cabin: 'PT30',   grp: 'r_abnormal', pct: 0.00,  kwh: 2 },
+    { no: 8,  cabin: 'PC18',   grp: 'r_reactive', pct: 0.07,  kwh: 55 },
+    { no: 9,  cabin: 'PT13',   grp: 'r_reactive', pct: 0.21,  kwh: 10 },
+    { no: 10, cabin: 'PT29',   grp: 'r_reactive', pct: -0.12, kwh: -11 },
+    { no: 11, cabin: 'PT15',   grp: 'r_reactive', pct: null,  kwh: null,   div0: true },
+    { no: 12, cabin: 'PC10',   grp: 'r_plant',    pct: -0.30, kwh: -795 },
+    { no: 13, cabin: 'P110',   grp: 'r_plant',    pct: -0.41, kwh: -987 },
+    { no: 14, cabin: 'P‑43',   grp: 'r_use',      pct: null,  kwh: null,   div0: true },
   ];
+  const KC = LETTER_1442.map(k => Object.assign({ src: 'study' }, k));
 
-  /* Siem Reap cabins raised in September and October 2026 (sample) */
-  const SR = [
-    { cabin: 'SR‑C214', grp: 'r_theft',    pct: 14.6, kwh: 18420 },
-    { cabin: 'SR‑C087', grp: 'r_nohes',    pct: 9.8,  kwh: 7350 },
-    { cabin: 'SR‑P311', grp: 'r_meter',    pct: 6.2,  kwh: 4110 },
-    { cabin: 'SR‑C150', grp: 'r_overload', pct: 5.4,  kwh: 2280 },
-    { cabin: 'SR‑P042', grp: 'r_reactive', pct: 0.6,  kwh: 120 },
-    { cabin: 'SR‑C033', grp: 'r_plant',    pct: -1.2, kwh: -640 },
-  ];
   function alerts(m) {
     const st = Storage.get('dst_alert_state') || {};
     const out = [];
-    month(m).cabins.filter(c => c.type === 'check' && c.lossPct !== null).forEach(c => out.push({
-      key: m + c.id, province: 'pp', cabin: c.dp, feeder: c.feeder, month: m,
-      pct: c.lossPct, kwh: c.lossKwh, grp: c.comm === 'none' ? 'r_nohes' : (c.lossPct > 10 ? 'r_theft' : 'r_meter'), src: 'sample',
-    }));
-    if (m === '2026-09' || m === '2026-10') SR.forEach((k, i) => out.push({ key: m + k.cabin, province: 'sr', cabin: k.cabin, feeder: '—', month: m,
-      pct: m === '2026-10' ? +(k.pct * (0.9 + i * 0.03)).toFixed(2) : k.pct, kwh: m === '2026-10' ? Math.round(k.kwh * (0.9 + i * 0.03)) : k.kwh, grp: k.grp, src: 'sample' }));
-    KC.forEach(k => out.push({ key: '2026-08' + k.cabin, province: 'kc', cabin: k.cabin, feeder: '—', month: '2026-08', pct: k.pct, kwh: k.kwh, grp: k.grp, src: k.src, div0: k.div0 }));
+    /* only the cabins of the documents (letter 1442); the pilot and sample cabins raise no alert */
+    KC.forEach(k => out.push({ key: '2026-08' + k.cabin, province: 'kc', cabin: k.cabin, feeder: '—', month: '2026-08', pct: k.pct, kwh: k.kwh, grp: k.grp, src: k.src, div0: k.div0, use: k.use, other: k.other, letter: k.no }));
     out.forEach(a => {
       a.negative = a.pct !== null && a.pct < 0;
       a.noData = a.pct === null && a.kwh === null;
       a.pctOk = a.pct === null ? a.kwh >= THRESHOLD.kwh * 10 : a.pct >= THRESHOLD.pct;
-      a.raised = !a.negative && !a.noData && a.kwh !== null && a.kwh >= THRESHOLD.kwh && a.pctOk;
-      a.severity = a.raised ? a.kwh * (a.pct === null ? 1 : a.pct) : null;
+      /* a cabin of letter 1442 is a request to inspect: it stays an alert whatever its size (a negative one stays «Loss អវិជ្ជមាន») */
+      a.raised = !a.negative && (a.letter ? true : !a.noData && a.kwh !== null && a.kwh >= THRESHOLD.kwh && a.pctOk);
+      a.severity = a.raised ? (a.kwh || a.use || 0) * (a.pct === null ? 1 : a.pct) : null;
       a.state = st[a.key] || (a.raised ? 'new' : null);
     });
     return out.sort((x, y) => (y.raised - x.raised) || ((Math.abs(y.kwh || 0)) - (Math.abs(x.kwh || 0))));
@@ -288,6 +276,6 @@ const DstData = (() => {
   return {
     CABIN_HIST,
     SETS, PILOT_TOTAL, PAIRS, openPointLog, addOpenPoint, cabins, openPointAt, route, month, pilotLevels,
-    THRESHOLD, alerts, setAlertState, PROVINCES, PROV_TOTAL, UNITS_2026, EDC_PLAN, P210,
+    THRESHOLD, alerts, setAlertState, LETTER_1442, PROVINCES, PROV_TOTAL, UNITS_2026, EDC_PLAN, P210,
   };
 })();

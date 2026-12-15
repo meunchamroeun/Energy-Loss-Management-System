@@ -134,7 +134,6 @@ const ReportsScreen = (() => {
       const neg = e.d.slice(0, mi + 1).filter((d, k) => Number.isFinite(d) && Number.isFinite(e.s[k]) && d - e.s[k] < 0).length;
       return { km: u.km, en: u.en, ab: u.ab, pct: a ? a.pct : null, plan: planOf(u.ab), neg }; }).filter(p => p.pct !== null).sort((a, c) => c.pct - a.pct);
     const T = DstData.THRESHOLD;
-    const cabs = DstData.month(m).cabins.filter(c => c.type === 'check' && c.lossKwh).sort((a, c) => c.lossKwh - a.lossKwh).slice(0, 10);
     const over = P.filter(p => p.plan !== null && p.pct > p.plan).length;
     const span = L(`មករា–${UI.monthLabel(lm)}`, `Jan–${UI.monthLabel(lm)}`);
     const items = P.filter(p => p.neg || p.pct < 0).map(p => ({ id: i18n.L(p.km, p.en), val: i18n.t('mt_neg_months', { n: p.neg }), sub: p.pct.toFixed(2) + '% · ' + L('ផែនការ', 'plan') + ' ' + (p.plan === null ? '—' : p.plan.toFixed(2) + '%'), sev: p.pct < 0 ? 'error' : 'warning' }));
@@ -150,10 +149,11 @@ const ReportsScreen = (() => {
         </div>` +
         row(rankCard(UI.icon('trend-down') + ' ' + i18n.t('rp_dst_prov'), span + ' · ' + L('% បង្គរ ធៀបផែនការ', 'accumulated % against plan'),
           P.map(p => ({ id: i18n.L(p.km, p.en), sub: L('ផែនការ', 'plan') + ' ' + (p.plan === null ? '—' : p.plan.toFixed(2) + '%'), val: p.pct.toFixed(2) + '%', bar: p.plan ? Math.abs(p.pct) / p.plan * 100 : 0, color: col(p), right: i18n.t('mt_neg_months', { n: p.neg }) }))).replace('class="card"', 'class="card mt-rank-names"'), att(items)) +
-        UI.card({ title: i18n.t('rp_dst_cab') + ' · ' + UI.monthLabel(m), right: `<span class="badge badge-neutral">${L('ទិន្នន័យគំរូ · រង់ចាំរបាយការណ៍ EDC-ICT', 'Sample data · awaiting the EDC-ICT report')}</span>`,
-          sub: L(`(EDC CHECK − លក់) ÷ EDC CHECK · កម្រិតជូនដំណឹង ${T.pct}% និង ${UI.num(T.kwh)} kWh`, `(EDC CHECK − sales) ÷ EDC CHECK · alert limit ${T.pct}% and ${UI.num(T.kwh)} kWh`),
-          body: UI.table([{ label: L('កាប៊ីន', 'Cabin') }, { label: 'Feeder' }, { label: 'kVA', align: 'r' }, { label: 'Loss kWh', align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('status') }],
-            cabs.map(c => [`<strong>${c.dp}</strong>`, c.feeder, c.kva, UI.num(c.lossKwh), UI.lossPct(c.lossPct, { warn: 3, crit: T.pct }), UI.status(c.lossStatus || c.status)])), cls: 'mb-md' }),
+        UI.card({ title: L('កាប៊ីនបាត់បង់ខុសប្រក្រតី · លិខិត ១៤៤២', 'Cabins with abnormal loss · letter 1442'), right: UI.status('doc'),
+          sub: L('កំពង់ចាម · សីហា ២០២៦ · (EDC Check − Bill) ÷ EDC Check · កាប៊ីនខេត្តផ្សេង រង់ចាំរបាយការណ៍ EDC-ICT', 'Kampong Cham · August 2026 · (EDC Check − Bill) ÷ EDC Check · other provinces wait for the EDC-ICT report'),
+          body: UI.table([{ label: L('កាប៊ីន', 'Cabin') }, { label: 'Loss %', align: 'r' }, { label: 'Loss kWh', align: 'r' }, { label: L('មូលហេតុ', 'Cause') }],
+            DstData.LETTER_1442.map(k => [`<strong>${UI.esc(k.cabin)}</strong>`, k.pct === null ? (k.use ? UI.esc(k.note) : '#DIV/0!') : UI.lossPct(k.pct, { warn: 3, crit: T.pct }),
+              k.kwh === null ? (k.use ? L('ប្រើ ', 'used ') + UI.num(k.use) : '—') : UI.num(k.kwh), UI.esc(i18n.t(k.grp))])), cls: 'mb-md' }),
       bind($c) {
         $c.querySelector('#rd-csv').onclick = () => ExportService.csv('ELMS_distribution_report_' + lm, ['Province', 'Plan %', 'Accumulated % ' + span, 'Negative months'],
           P.map(p => [p.en, p.plan, +p.pct.toFixed(2), p.neg]));

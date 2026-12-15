@@ -16,7 +16,7 @@
    ═══════════════════════════════════════════════════════════ */
 const DstMaster = (() => {
   const L = (km, en) => i18n.L(km, en);
-  const KEY = k => 'dstm_' + k, FLAG = 'dstm_seed_20261214';
+  const KEY = k => 'dstm_' + k, FLAG = 'dstm_seed_20261214', FLAG_1442 = 'dstm_insp_1442_v2', FLAG_DP = 'dstm_dp_20261218';
   const KINDS = ['unit', 'feeder', 'pair', 'xfer', 'cabin', 'meter', 'plan', 'insp'];
   const S = s => String(s === undefined || s === null ? '' : s).trim();
   const isNum = v => S(v) !== '' && !isNaN(+S(v).replace(/,/g, ''));
@@ -67,28 +67,34 @@ const DstMaster = (() => {
   /* ── first load ── */
   function seed() {
     const units = SetupData.units().map((u, i) => ({ id: 'U' + u.ab, code: u.ab, km: u.km, en: u.en, type: i ? 'province' : 'pp', parent: '', status: 'active', note: '' }));
-    const fd = typeof TrnData !== 'undefined' ? TrnData.FEEDERS : [];
-    const feeders = DstData.SETS.flatMap(s => s.feeders).map((k, i) => ({ id: 'F' + (i + 1), code: k, gs: normGs((fd.find(f => f.key === k) || {}).gs || k.split('‑')[0]), bay: '', kv: '22', unit: 'PP', status: 'active', since: '2026-09-08', note: L('Feeder សាកល្បង សំណុំ ', 'Pilot feeder, set ') + DstData.SETS.find(s => s.feeders.includes(k)).id }));
-    const cabs = DstData.cabins();
-    const pairs = DstData.PAIRS.map(p => {
-      const cs = cabs.filter(c => c.pair === p.id).sort((a, b) => a.idx - b.idx);
-      const log = DstData.openPointLog().filter(o => o.pair === p.id);
-      return { id: p.id, code: p.id, a: p.a, b: p.b, order: cs.map(c => c.dp).join(', '), op: log.length ? log[0].to : Math.round(cs.length / 2), since: log.length ? log[0].date : '2026-09-08', note: p.src === 'sample' ? L('គូពីសំណុំ ៣ ត្រូវបញ្ជាក់', 'Set 3 pair, to confirm') : '' };
-    });
-    const pr = Object.fromEntries(pairs.map(p => [p.id, p]));
-    const cabins = cabs.map(c => ({ id: 'C' + c.id.slice(1), code: c.dp, name: '', unit: 'PP', feeder: c.idx < pr[c.pair].op ? pr[c.pair].a : pr[c.pair].b,
-      type: c.type === 'mv' ? 'mv' : c.type === 'lv' ? 'lv' : 'public', owner: c.type === 'mv' || c.type === 'lv' ? 'customer' : 'EDC', kva: c.kva, kv: '22', ct: c.hasMeter ? c.ct : '',
-      noload: '', gps: '', status: 'active', since: '2026-09-08', note: c.type === 'check' ? 'EDC CHECK' : c.type === 'none' ? L('គ្មាននាឡិកាស្ទង់', 'No meter') : '' }));
+    /* Feeders and cabins from DCC's plan «ប្លង់បណ្តាញជាតិ(DP).pdf» (18-11-2026, Phnom Penh unit incl. Kandal):
+       the feeder labels next to each GS with their rating, and the post / cabin codes with the GS area and the make
+       written beside them; plus the cabins of letter 1442 (Kampong Cham) and of the Bill vs EDC Check comparison.
+       Feeder pairs are not in the documents (the minutes ask for them from GIS): the list starts empty. */
+    const G = typeof DstGridDoc !== 'undefined' ? DstGridDoc : { gs: [], fd: [], cab: [] };
+    const gsName = g => g >= 0 && G.gs[g] ? G.gs[g][0] : '';
+    const DP = L('ប្លង់ DP 18-11-2026', 'DP plan 18-11-2026'), DPD = '2026-11-18';
+    const feeders = [], seenF = new Set();
+    G.fd.forEach(([f, a, g]) => { const gs = gsName(g); if (!gs) return; const code = gs + '‑' + f; if (seenF.has(code)) return; seenF.add(code);
+      feeders.push({ id: 'DF-' + gs + '-' + f, code, gs: normGs(gs), bay: '', kv: '22', unit: 'PP', status: 'active', since: DPD, note: (a ? L('ចរន្ត ', 'Rating ') + a + ' · ' : '') + DP }); });
+    const make = {};
+    (typeof DstDpText !== 'undefined' ? DstDpText.items : []).forEach(x => { if (x[1] === 'cab' && x[6] && !make[x[0]]) make[x[0]] = x[6]; });
+    const cabins = [], seenC = new Set();
+    const addCab = (code, unit, note, since) => { if (!code || seenC.has(code)) return; seenC.add(code);
+      cabins.push({ id: 'DC-' + code, code, name: '', unit, feeder: '', type: '', owner: '', kva: '', kv: '22', ct: '', noload: '', gps: '', status: 'active', since, note }); };
+    DstData.LETTER_1442.forEach(k => k.cabin.split(' ').forEach(c => addCab(c, 'KC', L('លិខិត ១៤៤២', 'Letter 1442'), '2026-08-01')));
+    Object.keys(DstData.CABIN_HIST || {}).forEach(c => addCab(c, 'PP', L('Bill ធៀប EDC Check', 'Bill vs EDC Check'), '2024-01-01'));
+    G.cab.forEach(([code, , , g]) => addCab(code, 'PP', [gsName(g), make[code], DP].filter(Boolean).join(' · '), DPD));
+    const pairs = [];
     const P = SetupData.plans();
     const plans = [{ id: 'PL2026EDC', year: '2026', unit: 'EDC', sales: '', pct: P.edc, budget: '', note: 'LBP 09-2026' }]
       .concat(P.provinces.map(x => ({ id: 'PL2026' + x.ab, year: '2026', unit: x.ab, sales: '', pct: x.plan, budget: '', note: 'LBP 09-2026' })));
-    /* letter 1442 (KPC): the Kampong Cham cabins of August 2026, the rows given in the study */
-    const G = { r_nohes: ['o_nohes', ''], r_overload: ['t_load', ''], r_plant: ['o_plant', ''], r_abnormal: ['o_other', L('ការប្រើខុសប្រក្រតី', 'Abnormal use')],
-      r_reactive: ['o_other', L('ពិនិត្យថាមពល Reactive', 'Reactive energy check')], r_use: ['o_other', L('ពិនិត្យការប្រើថាមពល', 'Energy use check')] };
-    const insp = [['P‑54', 'r_nohes', 90.21, 147678], ['PS08‑1', 'r_overload', null, 28648], ['PT30', 'r_abnormal', 0, 2], ['PC18', 'r_reactive', 0.10, 10], ['PT29', 'r_reactive', 0.42, 55],
-      ['P115', 'r_reactive', null, null], ['PC10', 'r_plant', -0.30, -795], ['P110', 'r_plant', -0.41, -987], ['P‑43', 'r_use', null, null]]
-      .map(([cab, g, pct, kwh], i) => ({ id: 'I' + (i + 1), unit: 'KC', month: '2026-08', cabin: cab, cust: '', pct: pct === null ? '' : String(pct), kwh: kwh === null ? '' : String(kwh),
-        cause: G[g][0], detail: G[g][1], result: '', by: '', date: '', status: 'open', other: '', src: L('លិខិត ១៤៤២', 'Letter 1442') }));
+    /* letter 1442 (KPC): the 14 Kampong Cham cabins of August 2026, as in the letter (DstData.LETTER_1442) */
+    const GRP = { r_up_meter: 'o_other', r_up: 'o_other', r_overload: 't_load', r_plant: 'o_plant', r_abnormal: 'o_other', r_reactive: 'o_other', r_use: 'o_other' };
+    const insp = DstData.LETTER_1442.map(k => ({ id: 'L1442-' + k.no, unit: 'KC', month: '2026-08', cabin: k.cabin, cust: '',
+      pct: k.pct === null ? '' : String(k.pct), kwh: k.kwh === null ? (k.use ? String(k.use) : '') : String(k.kwh),
+      cause: GRP[k.grp] || 'o_other', detail: i18n.t(k.grp) + (k.use ? ' · ' + L('ខែសីហា ប្រើ ', 'used in August ') + k.use + ' kWh (' + k.note + ')' : ''), result: '', by: '', date: '', status: 'open',
+      other: k.other === 'mdrive' ? i18n.t('o_mdrive') : '', src: L('លិខិត ១៤៤២', 'Letter 1442') }));
     return { unit: units, feeder: feeders, pair: pairs, xfer: [], cabin: cabins, meter: [], plan: plans, insp };
   }
   function list(kind) {
@@ -96,6 +102,23 @@ const DstMaster = (() => {
       const s = seed();
       KINDS.forEach(k => { const own = (Storage.get(KEY(k)) || []); Storage.set(KEY(k), s[k].concat(own.filter(o => !s[k].some(x => x.id === o.id)))); });
       Storage.set(FLAG, 1);
+    }
+    /* letter 1442 corrected (14 rows as in the letter): replace the old seeded rows I1…I9 nobody has worked on */
+    if (!Storage.get(FLAG_1442)) {
+      const worked = x => x.result || x.by || x.date || x.status !== 'open';
+      const own = (Storage.get(KEY('insp')) || []).filter(x => !/^(I\d+|L1442-\d+)$/.test(x.id) || worked(x));
+      Storage.set(KEY('insp'), seed().insp.filter(s0 => !own.some(o => o.id === s0.id)).concat(own));
+      Storage.set(FLAG_1442, 1);
+    }
+    /* feeders and cabins from the DP plan replace the pilot sample rows (F1…, C…, the pilot pairs); rows people made stay */
+    if (!Storage.get(FLAG_DP)) {
+      const s0 = seed(), pilot = { feeder: /^F\d+$/, cabin: /^C\d+$/ };
+      const pilotPairs = new Set((DstData.PAIRS || []).map(p => p.id));
+      ['feeder', 'cabin', 'pair'].forEach(k => {
+        const own = (Storage.get(KEY(k)) || []).filter(o => !(k === 'pair' ? pilotPairs.has(o.id) : pilot[k].test(o.id)) && !/^D[FC]-/.test(o.id));
+        Storage.set(KEY(k), s0[k].filter(x => !own.some(o => o.code === x.code)).concat(own));
+      });
+      Storage.set(FLAG_DP, 1);
     }
     return Storage.get(KEY(kind)) || [];
   }

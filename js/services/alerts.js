@@ -65,15 +65,8 @@ const AlertService = (() => {
         pct: a.pct, kwh: a.kwh, month: a.month, limit: type === 'al_cabin' ? th('dst_cab').pct : null,
         link: '/dst/cabin', src: a.src, legacy: old === 'sent' ? { st: 'sent' } : old === 'ack' ? { st: 'inspected' } : null });
     });
-    /* Distribution: feeder pair loss over the limit */
-    const fd = th('dst_fd');
-    DstData.month(m).pairs.forEach(p => {
-      if (p.pct === null || p.loss === null || !(p.pct >= fd.pct && p.loss >= fd.kwh)) return;
-      out.push({ key: 'dst|fd|' + m + '|' + p.id, dept: 'dst', type: 'al_feeder', where: p.id + ' · ' + p.a + ' / ' + p.b, province: 'pp',
-        pct: p.pct, kwh: p.loss, month: m, limit: fd.pct, link: '/dst/feeders', src: p.src || 'sample' });
-    });
-    /* Transmission alerts of a workbook month are real (from the department documents), not samples */
-    return out.map(alert => ({ ...alert, example: !(alert.dept === 'trn' && alert.src === 'study') }));
+    /* Distribution feeder pairs: pilot sample only, no alert until real feeder readings exist */
+    return out.map(alert => ({ ...alert, example: !(['trn', 'dst'].includes(alert.dept) && alert.src === 'study') }));
   }
 
   /* ── Collect the alerts of a month ── */
