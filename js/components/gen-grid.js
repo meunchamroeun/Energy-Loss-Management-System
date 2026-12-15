@@ -282,7 +282,7 @@ const GenGrid = (() => {
     const meters = rowsR.flatMap(r => GenMeter.byPlant ? GenMeter.byPlant(r.id) : []);
     const mt = meters.length ? L(meters.length + ' គ្រឿង · Main ' + meters.filter(x => x.role === 'Main').length + ' · Backup ' + meters.filter(x => x.role === 'Backup').length,
       meters.length + ' meters · Main ' + meters.filter(x => x.role === 'Main').length + ' · Backup ' + meters.filter(x => x.role === 'Backup').length) : L('មិនទាន់ភ្ជាប់នាឡិកាស្ទង់ក្នុង ELMS', 'No meter mapped in ELMS yet');
-    const meterTable = meters.length ? `<table class="data-table"><thead><tr><th>${L('ខ្សែ', 'Line')}</th><th>${L('តួនាទី', 'Role')}</th><th>${L('លេខសេរី', 'Serial')}</th><th>${L('ម៉ាក · ម៉ូដែល', 'Brand · model')}</th></tr></thead><tbody>${
+    const meterTable = meters.length ? `<table class="data-table"><thead><tr><th>${L('ខ្សែ', 'Line')}</th><th>Main / Backup</th><th>${L('លេខសេរី', 'Serial')}</th><th>${L('ម៉ាក · ម៉ូដែល', 'Brand · model')}</th></tr></thead><tbody>${
       meters.map(x => `<tr><td>${esc(x.line || '—')}</td><td>${esc(x.role || '—')}</td><td class="num">${esc(x.serial)}</td><td>${esc([x.brand, x.model].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table>` : '';
     /* energy-out formula of the plant (System Configuration › Formulas), e.g. LS.II from the Minutes of Meeting EDC–HPLSS2 */
     const fx = typeof GenFormula !== 'undefined' ? rowsR.map(r => GenFormula.current(r.id)).find(Boolean) : null;

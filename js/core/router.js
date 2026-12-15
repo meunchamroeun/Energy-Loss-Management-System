@@ -5,6 +5,7 @@
    ═══════════════════════════════════════════════════════════ */
 const Router = (() => {
   const _routes  = new Map();
+  const _aliases = new Map();
   let _current   = null;
   let _params    = {};
   let _authCheck = () => false;
@@ -16,11 +17,15 @@ const Router = (() => {
   const AUTH_ROUTES = new Set(['/login']);
 
   function register(path, screen) { _routes.set(path, screen); }
+  function registerAlias(path, target) { _aliases.set(path, target); }
   function setAuthCheck(fn) { _authCheck = fn; }
   function setFallback(screen) { _fallback = screen; }
   function setGuard(fn, deniedScreen, afterMount) { _guard = fn; _denied = deniedScreen; _after = afterMount || null; }
 
   function go(path, params = {}, refresh = false) {
+    const target = _aliases.get(path);
+    const replace = target && window.location.hash.slice(1).split('?')[0] === path;
+    path = target || path;
     let route = _routes.get(path);
     if (!route && !AUTH_ROUTES.has(path) && _fallback && path.startsWith('/')) route = _fallback;
     if (!route) { go('/dashboard'); return; }
@@ -81,7 +86,10 @@ const Router = (() => {
     }
 
     const hash = Object.keys(params).length ? path + '?' + new URLSearchParams(params).toString() : path;
-    if (window.location.hash !== '#' + hash) window.history.pushState({ path, params }, '', '#' + hash);
+    if (window.location.hash !== '#' + hash) {
+      if (replace) window.history.replaceState({ path, params }, '', '#' + hash);
+      else window.history.pushState({ path, params }, '', '#' + hash);
+    }
     document.dispatchEvent(new CustomEvent('lms:routechange', { detail: { path } }));
     if (keep && _current === path) {
       // Selects are enhanced synchronously by the routechange handler.
@@ -106,5 +114,5 @@ const Router = (() => {
     if (hash && hash !== _current) go(hash);
   });
 
-  return { register, setAuthCheck, setFallback, setGuard, go, reload, current };
+  return { register, registerAlias, setAuthCheck, setFallback, setGuard, go, reload, current };
 })();

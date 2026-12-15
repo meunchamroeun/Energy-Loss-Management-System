@@ -8,14 +8,17 @@ i18n.add({
   dh_manager:    { en: 'Management',                   km: 'ថ្នាក់ដឹកនាំ' },
   dh_generation: { en: 'Generation Dept',              km: 'នាយកដ្ឋានផលិតកម្ម' },
   dh_operator:   { en: 'Transmission Dept',            km: 'នាយកដ្ឋានបញ្ជូន' },
-  dh_analyst:    { en: 'Loss analyst',                 km: 'អ្នកវិភាគ Loss' },
+  dh_distribution: { en: 'Distribution Business Dept', km: 'នាយកដ្ឋានអាជីវកម្មចែកចាយ' },
+  dh_analyst:    { en: 'Loss Management Office · Distribution Business Dept', km: 'ការិយាល័យគ្រប់គ្រងការបាត់បង់ · នាយកដ្ឋានអាជីវកម្មចែកចាយ' },
   dh_viewer:     { en: 'Provincial unit (Siem Reap)',  km: 'អង្គភាពខេត្ត (សៀមរាប)' },
   qr_title:    { en: 'Demo role',                          km: 'តួនាទីសាកល្បង' },
   qr_choose:   { en: 'Choose a role to fill the account…', km: 'ជ្រើសតួនាទី ដើម្បីបំពេញគណនី…' },
   qr_admin:    { en: 'Every menu and right',                km: 'គ្រប់ Menu និងគ្រប់សិទ្ធិ' },
   qr_manager:  { en: 'Every menu and right',                km: 'គ្រប់ Menu និងគ្រប់សិទ្ធិ' },
   qr_operator: { en: 'Transmission, energy balance, meter data, thresholds', km: 'បញ្ជូន តុល្យភាពថាមពល ទិន្នន័យនាឡិកាស្ទង់ កម្រិតជូនដំណឹង' },
-  qr_analyst:  { en: 'Same menus as operator, view only',   km: 'Menu ដូច operator តែមើលប៉ុណ្ណោះ' },
+  /* one account for the whole Distribution Business Dept, its Loss Management Office included */
+  qr_distribution: { en: 'Whole department, Loss Office included: dashboard, loss by province (LBP), cabin loss, feeders, master data, alerts, inspections, reports', km: 'គ្រប់ការងារនាយកដ្ឋាន រួមទាំងការិយាល័យគ្រប់គ្រងការបាត់បង់៖ Dashboard បាត់បង់តាមអង្គភាព (LBP) Loss កាប៊ីន Feeder ទិន្នន័យមេ ការជូនដំណឹង ការចុះពិនិត្យ របាយការណ៍' },
+  qr_analyst:  { en: 'Loss by province (LBP), cabin loss, alerts (view only); records site inspections', km: 'បាត់បង់តាមខេត្ត (LBP) Loss កាប៊ីន ការជូនដំណឹង (មើល) និងកត់ត្រាការចុះពិនិត្យ' },
   qr_generation:   { en: 'Plants, Main/Backup, energy out', km: 'រោងចក្រ Main/Backup ថាមពលចេញ' },
   qr_viewer:   { en: 'Alerts and trend, Siem Reap only',    km: 'ការជូនដំណឹង និងនិន្នាការ តែខេត្តសៀមរាប' },
 });
@@ -28,7 +31,7 @@ const LoginScreen = (() => {
     ['manager',    'Virak Seng',  'dh_manager'],
     ['generation', 'Vanna Kim',   'dh_generation'],
     ['operator',   'Chanda Vong', 'dh_operator'],
-    ['analyst',    'Sophea Chan', 'dh_analyst'],
+    ['distribution', 'Sokha Meas', 'dh_distribution'],
     ['viewer',     'Ratana Khem', 'dh_viewer'],
   ];
   const initials = n => n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();

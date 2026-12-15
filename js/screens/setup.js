@@ -87,9 +87,9 @@ i18n.add({
   us_rule:        { en: 'Click a mark to change a right; it applies at once. Enter and Edit thresholds need View. The OMMD administrator has every right. Each change is recorded in the audit log.', km: 'ចុចលើសញ្ញា ដើម្បីប្តូរសិទ្ធិ ហើយអនុវត្តភ្លាម។ បញ្ចូល និងកែប្រែកម្រិតជូនដំណឹង ត្រូវមានសិទ្ធិមើល។ អ្នកគ្រប់គ្រង OMMD មានសិទ្ធិទាំងអស់។ ការផ្លាស់ប្តូរនីមួយៗត្រូវកត់ក្នុង Audit log។' },
   sc_gen:         { en: 'Plants, Main/Backup, test period and COD, formulas, energy out', km: 'រោងចក្រ Main/Backup រយៈពេលសាកល្បង និង COD រូបមន្ត ថាមពលចេញ' },
   sc_trn:         { en: 'Substations, line/transformer/busbar loss, network changes, energy at substations', km: 'អនុស្ថានីយ៍ Loss ខ្សែ/ត្រង់ស្វូ/busbar ការប្រែប្រួលបណ្តាញ ថាមពលនៅអនុស្ថានីយ៍' },
-  sc_dst:         { en: 'Feeders, cabins, EDC CHECK, cabin loss, alerts to provinces', km: 'Feeder កាប៊ីន EDC CHECK Loss កាប៊ីន ការជូនដំណឹងទៅខេត្ត' },
+  sc_dst:         { en: 'Whole department, Loss Office included: loss by province (LBP), feeders, cabins, EDC CHECK, cabin loss, alerts, inspections', km: 'គ្រប់ការងារនាយកដ្ឋាន រួមទាំងការិយាល័យបាត់បង់៖ បាត់បង់តាមអង្គភាព (LBP) Feeder កាប៊ីន EDC CHECK Loss កាប៊ីន ការជូនដំណឹង ការចុះពិនិត្យ' },
   sc_prov:        { en: 'Own province only: cabin alerts and loss against the plan', km: 'តែខេត្តខ្លួន៖ ការជូនដំណឹងកាប៊ីន និង Loss ធៀបផែនការ' },
-  sc_loss:        { en: 'All departments, read only; follows up alerts', km: 'គ្រប់នាយកដ្ឋាន មើលតែប៉ុណ្ណោះ តាមដានការជូនដំណឹង' },
+  sc_loss:        { en: 'Office of the Distribution Business Dept · loss by province (LBP), cabin loss, alerts (view only); records site inspections', km: 'ការិយាល័យក្នុងនាយកដ្ឋានអាជីវកម្មចែកចាយ · Loss តាមខេត្ត (LBP) Loss កាប៊ីន ការជូនដំណឹង (មើល) និងកត់ត្រាការចុះពិនិត្យ' },
   sc_mgmt:        { en: 'Dashboard and the five levels, read only', km: 'Dashboard និង ៥ កម្រិត មើលតែប៉ុណ្ណោះ' },
   sc_ict:         { en: 'Setup, HES status, uploads and customer code links', km: 'ការកំណត់ ស្ថានភាព HES ការ Upload និងការភ្ជាប់កូដអតិថិជន' },
   role_prov:      { en: 'Provincial units',            km: 'អង្គភាពខេត្ត' },
@@ -175,7 +175,7 @@ const SetupScreen = (() => {
       <div class="settings-hub-card" data-go="${h.route}">
         <div class="settings-hub-card-icon">${UI.icon(h.icon)}</div>
         <div class="settings-hub-card-title">${i18n.t(h.label)}</div>
-        <div class="settings-hub-card-desc">${_isTrn() && TRN_DESC[h.route] ? L(TRN_DESC[h.route][0], TRN_DESC[h.route][1]) : h.route === '/setup/formulas' && Access.formulaViews().join() === 'gen' ? L('បញ្ជីរូបមន្តថាមពលចេញ មានកំណែ និងថ្ងៃចាប់ផ្តើម · រោងចក្រជ្រើសរូបមន្តពេលបង្កើត', 'Energy-out formulas with versions and start dates · a plant chooses one when it is created') : h.route === '/setup/thresholds' && AlertService.depts().length === 1 ? L('កម្រិតជូនដំណឹង % និង kWh', 'Alert limits in % and kWh') : L(h.desc[0], h.desc[1])}</div>
+        <div class="settings-hub-card-desc">${_isTrn() && TRN_DESC[h.route] ? L(TRN_DESC[h.route][0], TRN_DESC[h.route][1]) : h.route === '/setup/formulas' && Access.formulaViews().join() === 'dst' ? L('រូបមន្ត Loss ចែកចាយ និង Loss កាប៊ីន តាមឯកសារ LBP និង EDC Check', 'Distribution and cabin loss formulas from the LBP and EDC Check documents') : h.route === '/setup/plans' && (Access.role() || {}).role === 'role_dst' ? L('ផែនការ Loss EDC ភ្នំពេញ និង ១៥ ខេត្ត · Budget kWh ២០២៤–២០២៦ ពី LBP', 'Loss plan for EDC, Phnom Penh and 15 provinces · budget kWh 2024–2026 from LBP') : h.route === '/setup/formulas' && Access.formulaViews().join() === 'gen' ? L('បញ្ជីរូបមន្តថាមពលចេញ មានកំណែ និងថ្ងៃចាប់ផ្តើម · រោងចក្រជ្រើសរូបមន្តពេលបង្កើត', 'Energy-out formulas with versions and start dates · a plant chooses one when it is created') : h.route === '/setup/thresholds' && AlertService.depts().length === 1 ? L('កម្រិតជូនដំណឹង % និង kWh', 'Alert limits in % and kWh') : L(h.desc[0], h.desc[1])}</div>
         <div style="margin-top:auto;padding-top:12px;"><span class="btn btn-ghost" style="font-size:0.8125rem;padding:6px 12px;">${i18n.t('hub_configure')} →</span></div>
       </div>`).join('');
     $c.innerHTML = `<div class="page-header"><div class="page-header-row"><div><h1>${i18n.t('nv_config')}</h1>${Access.isAdmin() ? `<p>${i18n.t('hub_sub')}</p>` : ''}</div></div></div>
@@ -218,10 +218,10 @@ const SetupScreen = (() => {
     const me = Access.me();
     if (_fxFor !== (me && me.login) || !views.includes(_fxView)) { _fxFor = me && me.login; if (!views.includes(_fxView)) _fxView = views[0]; }
     const edit = Access.canEditFormula(_fxView);
-    const seg = views.length > 1 ? `<div class="view-switcher">${views.map(v => `<button class="view-btn${v === _fxView ? ' active' : ''}" data-fxv="${v}">${i18n.t(v === 'gen' ? 'rv_gen' : 'rv_trn')}</button>`).join('')}</div>` : '';
+    const seg = views.length > 1 ? `<div class="view-switcher">${views.map(v => `<button class="view-btn${v === _fxView ? ' active' : ''}" data-fxv="${v}">${i18n.t(v === 'gen' ? 'rv_gen' : v === 'dst' ? 'rv_dst' : 'rv_trn')}</button>`).join('')}</div>` : '';
     const ro = edit ? '' : `<span class="badge badge-neutral">${UI.icon('lock')} ${L('មើលប៉ុណ្ណោះ', 'Read only')}</span>`;
     const newBtn = id => edit ? `<button class="btn btn-primary btn-sm" id="${id}">${UI.icon('plus')} ${i18n.t('new_version')}</button>` : ro;
-    const body = _fxView === 'gen' ? _fxGen(newBtn) : _fxTrn(newBtn);
+    const body = _fxView === 'gen' ? _fxGen(newBtn) : _fxView === 'dst' ? _fxDst() : _fxTrn(newBtn);
     return {
       month: false,
       html: (seg ? `<div class="formula-seg" style="margin-bottom:var(--space-md);display:flex;align-items:center;gap:12px;">${seg}<span class="muted-sm">${L('រូបមន្តជាការកំណត់ មិនមែនលទ្ធផលប្រចាំខែទេ', 'Formulas are configuration, not monthly results')}</span></div>` : '') + body.html,
@@ -232,12 +232,49 @@ const SetupScreen = (() => {
     };
   }
 
+  /* ═══ Distribution: the loss formulas of the department's own documents (read only) ═══
+     LBP 09-2026 (Loss Office letter), P548 / K022 (cabin Bill vs EDC Check), minutes 19-11-2026.
+     Each row shows a worked example from the document so the formula can be checked by eye. */
+  function _fxDst() {
+    const pct = v => v === null || v === undefined || !isFinite(v) ? '—' : v.toFixed(2) + '%';
+    const lbp = typeof DstLbp !== 'undefined' ? DstLbp : null;
+    const mi = lbp ? +lbp.LAST.slice(5) - 1 : 8, mName = lbp ? UI.monthLabel(lbp.LAST) : '';
+    const one = lbp && lbp.month('edc', 2026, mi), acc = lbp && lbp.span('edc', 2026, 0, mi), pl = lbp && lbp.plan('edc', 2026);
+    const h = (DstData.CABIN_HIST || {}).P548, y = h && h.years[2025];
+    const cab = y ? (() => { const c = y.check.reduce((t, v) => t + (v || 0), 0), sl = y.sale.reduce((t, v, i) => t + (y.check[i] ? v : 0), 0); return c ? (c - sl) / c * 100 : null; })() : null;
+    const src = t => `<span class="muted-sm">${t}</span>`;
+    const rows = [
+      [`<strong>${L('Loss អង្គភាព (ប្រចាំខែ)', 'Unit loss (month)')}</strong>`, `<code class="expr">Loss = ${L('ចែកចាយ', 'Dispatch')} − ${L('លក់', 'Sales')} · Loss % = Loss ÷ ${L('ចែកចាយ', 'Dispatch')} × 100</code>`,
+        L('EDC · ខេត្ត · សាខា', 'EDC · province · branch'), src('LBP 09-2026'), one ? `EDC ${mName}: <strong>${pct(one.pct)}</strong>` : '—'],
+      [`<strong>${L('Loss បង្គរ', 'Accumulated loss')}</strong>`, `<code class="expr">Σ Loss ${L('ពីខែមករា', 'from January')} ÷ Σ ${L('ចែកចាយ ពីខែមករា', 'dispatch from January')} × 100</code>`,
+        L('EDC · ខេត្ត · សាខា', 'EDC · province · branch'), src(L('LBP 09-2026 · ជួរបង្គរ', 'LBP 09-2026 · accumulated column')), acc ? `EDC ${L('មករា', 'Jan')}–${mName}: <strong>${pct(acc.pct)}</strong>` : '—'],
+      [`<strong>${L('ផែនការ Loss', 'Loss plan')}</strong>`, `<code class="expr">(Budget ${L('ចែកចាយ', 'dispatch')} − Budget ${L('លក់', 'sales')}) ÷ Budget ${L('ចែកចាយ', 'dispatch')} × 100</code>`,
+        L('EDC · ខេត្ត', 'EDC · province'), src(L('LBP 09-2026 · ជួរ Budget', 'LBP 09-2026 · Budget column')), pl ? `EDC 2026: <strong>${pct(pl.pct)}</strong>` : '—'],
+      [`<strong>${L('Loss កាប៊ីន', 'Cabin loss')}</strong>`, `<code class="expr">(EDC Check − Sales) ÷ EDC Check × 100</code>`,
+        L('កាប៊ីន / ត្រង់ស្វូ', 'Cabin / transformer'), src('P548.pdf · k022.pdf'), cab !== null ? `P548 2025: <strong>${pct(cab)}</strong>` : '—'],
+    ];
+    const card = UI.card({ title: L('រូបមន្ត Loss ចែកចាយ', 'Distribution loss formulas'),
+      sub: L('តាមឯកសារនាយកដ្ឋានអាជីវកម្មចែកចាយ · ឧទាហរណ៍គណនាពីតួលេខក្នុងឯកសារ', 'From the Distribution Business Dept documents · examples worked out from the document figures'),
+      right: `<span class="badge badge-neutral">${UI.icon('lock')} ${L('តាមឯកសារ · មើលប៉ុណ្ណោះ', 'From the documents · read only')}</span>`,
+      body: UI.table([{ label: i18n.t('formula') }, { label: L('កន្សោម', 'Expression') }, { label: L('កម្រិត', 'Level') }, { label: L('ប្រភព', 'Source') }, { label: L('ឧទាហរណ៍', 'Example') }], rows) +
+        `<div class="note-line">${L('ការកែរូបមន្ត ស្នើតាមនាយកដ្ឋានអាជីវកម្មចែកចាយ និងការិយាល័យគ្រប់គ្រងការបាត់បង់ · មិនកែក្នុងប្រព័ន្ធ', 'A formula change is requested through the Distribution Business Dept and the Loss Office · not edited in ELMS')}</div>`, cls: 'mb-md' });
+    const scope = UI.card({ title: L('វិសាលភាពគណនា', 'What is counted'), sub: L('កំណត់ហេតុអង្គប្រជុំ ១៩-១១-២០២៦', 'Minutes 19-11-2026'),
+      body: `<ul class="muted-list" style="margin:0;padding-left:18px;line-height:1.8">
+        <li>${L('Loss ចែកចាយ រាប់ពីត្រង់ស្វូចុះមក (ក្រោយ GS / Feeder 22 kV)', 'Distribution loss is counted from the transformer down (after the GS / 22 kV feeder)')}</li>
+        <li>${L('ទិន្នន័យ៖ របាយការណ៍ Loss តាមកាប៊ីនប្រចាំខែ ដែល EDC-ICT ផ្ញើ (EDC Check ធៀបការលក់)', 'Data: the monthly loss-by-cabin report sent by EDC-ICT (EDC Check vs sales)')}</li>
+        <li>${L('សាខាមិនគណនា Loss ទេ មានតែចុះពិនិត្យ និងរាយការណ៍ · ការិយាល័យបាត់បង់ ពិនិត្យគ្រប់អង្គភាពពីប្រវត្តិចាប់ពីឆ្នាំ ២០២៤', 'Branches do not calculate loss; they inspect and report · the Loss Office checks every unit from the history since 2024')}</li>
+        <li>${L('Loss បច្ចេកទេស (TL) ឬមិនមែនបច្ចេកទេស (NTL) កំណត់ដោយការចុះពិនិត្យនៅទីតាំង', 'Technical (TL) or non-technical (NTL) loss is decided by a site inspection')}</li>
+        <li>${L('ការផ្ទេរបន្ទុកក្នុងខែ ដែលមិនទាន់កែក្នុងប្រព័ន្ធ ធ្វើឲ្យ Loss កាប៊ីនខុស (អាចអវិជ្ជមាន)', 'A load transfer during the month that is not yet updated makes the cabin loss wrong (it can be negative)')}</li>
+      </ul>` });
+    return { html: card + scope, bind() {} };
+  }
+
   /* ═══ Plans: Distribution loss plan and Generation energy-out plan, 2026 ═══ */
-  let _plView = 'dst';
+  let _plView = 'dst', _plYear = 2026;
   function _plans() {
     const P = SetupData.plans();
     const edDst = Access.canEditPlan('dst'), edGen = Access.canEditPlan('gen');
-    const r0 = Access.role(), own = !Access.isAdmin() && r0 && ({ role_gen: 'gen', role_trn: 'trn', role_dst: 'dst', role_prov: 'dst' })[r0.role];
+    const r0 = Access.role(), own = !Access.isAdmin() && r0 && ({ role_gen: 'gen', role_trn: 'trn', role_dst: 'dst', role_prov: 'dst', role_loss: 'dst' })[r0.role];
     if (own) _plView = own;
     if (_plView === 'trn') return _plansTrn(own);
     const seg = own ? '' : `<div class="view-switcher">${[['dst', 'rv_dst'], ['gen', 'rv_gen'], ['trn', 'rv_trn']].map(([k, l]) => `<button class="view-btn${_plView === k ? ' active' : ''}" data-plv="${k}">${i18n.t(l)}</button>`).join('')}</div>`;
@@ -246,10 +283,25 @@ const SetupScreen = (() => {
     const genSet = P.gen.filter(g => g.gwh !== null).length;
     let body;
     if (_plView === 'dst') {
-      const rows = [{ cls: 'row-hl', cells: [`<strong>${L('សរុប EDC', 'EDC total')}</strong>`, '—', `<strong>${P.edc.toFixed(2)}%</strong>`, edDst ? btn('dst', 'EDC') : ''] }]
-        .concat(P.provinces.map(x => ({ cells: [L(x.km, x.en), x.ab, x.plan.toFixed(2) + '%', edDst ? btn('dst', x.ab) : ''] })));
-      body = UI.card({ title: L('ផែនការ Loss ចែកចាយ ២០២៦', 'Distribution loss plan 2026'), sub: L(`EDC សរុប និង ${P.provinces.length} ខេត្ត · % នៃថាមពលចែកចាយ`, `EDC total and ${P.provinces.length} provinces · % of energy dispatched`), right: edDst ? '' : ro,
-        body: UI.table([{ label: L('ទីតាំង', 'Location') }, { label: L('កូដ', 'Code') }, { label: L('ផែនការ ២០២៦', 'Plan 2026'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
+      /* LBP 09-2026: every unit has a Budget (dispatch, sales) for 2024, 2025 and 2026; 2026 is the plan in use (editable),
+         earlier years are shown from the document, read only */
+      const lbp = typeof DstLbp !== 'undefined' ? DstLbp : null;
+      const Y = _plYear, cur = Y === 2026, edY = edDst && cur;
+      const lid = ab => { const u = lbp && lbp.UNITS.find(x => x.ab === ab && !x.parent); return u ? u.id : null; };
+      const bud = ab => { const id = lid(ab); return id ? lbp.plan(id, Y) : null; };
+      const kwh = v => v ? UI.num(v) : '—';
+      const row = (name, ab, code, val, hl) => { const b = bud(ab), pv = cur ? val : b ? b.pct : null;
+        const off = cur && b && Math.abs(b.pct - val) >= 0.01;
+        return { cls: hl ? 'row-hl' : '', cells: [hl ? `<strong>${name}</strong>` : name, code,
+          (pv === null ? '—' : (hl ? `<strong>${pv.toFixed(2)}%</strong>` : pv.toFixed(2) + '%')) + (off ? ` <span class="badge badge-warning" title="${L('ខុសពី Budget kWh ក្នុង LBP', 'Differs from the LBP budget kWh')}: ${b.pct.toFixed(2)}%">!</span>` : ''),
+          b ? kwh(b.d) : '—', b ? kwh(b.s) : '—', edY ? btn('dst', ab) : ''] }; };
+      const rows = [row(L('សរុប EDC', 'EDC total'), 'EDC', '—', P.edc, true), row(L('ក្រុងភ្នំពេញ', 'Phnom Penh'), 'PP', 'PP', P.pp, true), row(L('សរុប ១៥ ខេត្ត', '15 provinces total'), '15P', '—', P.p15, true)]
+        .concat(P.provinces.map(x => row(`<span style="padding-left:14px">${L(x.km, x.en)}</span>`, x.ab, x.ab, x.plan)));
+      const yrs = `<div class="view-switcher">${[2026, 2025, 2024].map(y => `<button class="view-btn${y === Y ? ' active' : ''}" data-ply="${y}">${y}</button>`).join('')}</div>`;
+      body = UI.card({ title: L(`ផែនការ Loss ចែកចាយ ${Y}`, `Distribution loss plan ${Y}`),
+        sub: L(`EDC សរុប ភ្នំពេញ និង ${P.provinces.length} ខេត្ត · % = (Budget ចែកចាយ − Budget លក់) ÷ Budget ចែកចាយ · Budget ពី LBP 09-2026`, `EDC total, Phnom Penh and ${P.provinces.length} provinces · % = (budget dispatch − budget sales) ÷ budget dispatch · budget from LBP 09-2026`),
+        right: `<span style="display:flex;gap:8px;align-items:center">${yrs}${edY ? '' : cur ? ro : `<span class="badge badge-neutral">${UI.icon('lock')} ${L('ពី LBP · មើលប៉ុណ្ណោះ', 'From LBP · read only')}</span>`}</span>`,
+        body: UI.table([{ label: L('ទីតាំង', 'Location') }, { label: L('កូដ', 'Code') }, { label: L(`ផែនការ ${Y}`, `Plan ${Y}`), align: 'r' }, { label: L('Budget ចែកចាយ (kWh)', 'Budget dispatch (kWh)'), align: 'r' }, { label: L('Budget លក់ (kWh)', 'Budget sales (kWh)'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
     } else {
       const rows = P.gen.map(g => ({ cells: [UI.monthLabel(g.m), g.gwh === null ? `<span class="muted-sm">${i18n.t('pa_no_plan')}</span>` : `<strong>${UI.num(g.gwh * 1000, 1)}</strong>`,
         DataService.MONTHS.includes(g.m) ? UI.mwh(DataService.balance(g.m).aTrn, 1) : '—', edGen ? btn('gen', g.m) : ''] }));
@@ -257,7 +309,7 @@ const SetupScreen = (() => {
         body: UI.table([{ label: i18n.t('month') }, { label: L('ផែនការ (MWh)', 'Plan (MWh)'), align: 'r' }, { label: L('ជាក់ស្តែង ប្រគល់ទៅប្រព័ន្ធបញ្ជូន (MWh)', 'Actual handed to Transmission (MWh)'), align: 'r' }, { label: '' }], rows), cls: 'mb-md' });
     }
     const log = P.log.filter(x => x.kind === _plView);
-    const nm = (k, key) => k === 'gen' ? UI.monthLabel(key) : key === 'EDC' ? L('សរុប EDC', 'EDC total') : (P.provinces.find(x => x.ab === key) ? L(P.provinces.find(x => x.ab === key).km, P.provinces.find(x => x.ab === key).en) : key);
+    const nm = (k, key) => k === 'gen' ? UI.monthLabel(key) : key === 'EDC' ? L('សរុប EDC', 'EDC total') : key === 'PP' ? L('ក្រុងភ្នំពេញ', 'Phnom Penh') : key === '15P' ? L('សរុប ១៥ ខេត្ត', '15 provinces total') : (P.provinces.find(x => x.ab === key) ? L(P.provinces.find(x => x.ab === key).km, P.provinces.find(x => x.ab === key).en) : key);
     const fmt = (k, v) => v === null || v === undefined ? '—' : k === 'gen' ? UI.num(v * 1000, 1) + ' MWh' : (+v).toFixed(2) + '%';
     const logCard = UI.card({ title: L('ប្រវត្តិការកែប្រែ', 'Change history'), sub: L('កាលបរិច្ឆេទ មូលហេតុ និងអ្នកកែប្រែ · កត់ក្នុង Audit log ផងដែរ', 'Date, reason and who changed it · also written to the audit log'),
       body: UI.table([{ label: L('កាលបរិច្ឆេទ', 'Date') }, { label: L('ធាតុ', 'Item') }, { label: L('ពី', 'From'), align: 'r' }, { label: L('ទៅ', 'To'), align: 'r' }, { label: i18n.t('reason') }, { label: i18n.t('mn_by') }],
@@ -267,10 +319,11 @@ const SetupScreen = (() => {
       html: `<div style="margin-bottom:var(--space-md);display:flex;align-items:center;gap:12px;">${seg}<span class="muted-sm">${L('ផែនការជាការកំណត់ មានថ្ងៃ និងមូលហេតុរាល់ការកែប្រែ', 'Plans are configuration · every change has a date and a reason')}</span></div>` + body + logCard,
       bind($c) {
         $c.querySelectorAll('[data-plv]').forEach(b => b.onclick = () => { _plView = b.dataset.plv; Router.reload(); });
+        $c.querySelectorAll('[data-ply]').forEach(b => b.onclick = () => { _plYear = +b.dataset.ply; Router.reload(); });
         $c.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => {
           const [kind, key] = b.dataset.pl.split('|');
           if (!Access.canEditPlan(kind)) return;
-          const cur = kind === 'gen' ? P.gen.find(g => g.m === key).gwh : key === 'EDC' ? P.edc : P.provinces.find(x => x.ab === key).plan;
+          const cur = kind === 'gen' ? P.gen.find(g => g.m === key).gwh : key === 'EDC' ? P.edc : key === 'PP' ? P.pp : key === '15P' ? P.p15 : P.provinces.find(x => x.ab === key).plan;
           UI.formModal({
             title: i18n.t('pl_edit') + ' · ' + nm(kind, key),
             fields: [
@@ -892,11 +945,14 @@ const SetupScreen = (() => {
     const cards = (DS.length ? DS : ['gen', 'trn', 'dst']).map(d => { const TT = T.filter(t => t.dept === d), has = f => TT.some(t => t[f] !== undefined);
       /* «Sent to» only when more than one department is shown: a department sees alerts sent to itself */
       const keep = [true, has('pct'), has('kwh'), has('days'), DS.length !== 1, true, true, true, true], pick = a => a.filter((_, i) => keep[i]);
+      /* Distribution: the minutes (19-11-2026) ask for alerts «by the set % limit» but give no figure; the values here are proposals */
+      const dstNote = d !== 'dst' ? '' : `<div class="note-line">${L('កំណត់ហេតុ ១៩-១១-២០២៦៖ ជូនដំណឹងតាមកម្រិត % ដែលបានកំណត់ ប៉ុន្តែការជូនដំណឹងដោយដៃ មានការជូនដំណឹងខុសចំពោះអតិថិជនប្រើភ្លើងតិច ដូច្នេះច្បាប់នីមួយៗមាន kWh អប្បបរមាផង · ម៉ោងអាន SIM (00:00) និងអានដោយដៃ ខុសគ្នា ១–២ ថ្ងៃ ដូច្នេះ «គ្មាន EDC Check» រង់ចាំ ៣ ថ្ងៃ · ចំនួន «ខែនេះ» គណនាពីទិន្នន័យកាប៊ីនគំរូ រហូតដល់មានរបាយការណ៍ពី EDC-ICT', 'Minutes 19-11-2026: alerts follow the set % limit, but manual alerts raised false alarms on low-use customers, so each rule also has a minimum kWh · SIM reads (00:00) and manual reads differ by 1–2 days, so «No EDC Check» waits 3 days · the «This month» counts use sample cabin data until the EDC-ICT report arrives')}</div>`;
       return UI.card({ title: DS.length === 1 ? i18n.t('pg_setup_thresh') + ' · ' + UI.deptLabel(d) : UI.deptLabel(d),
+      right: d === 'dst' ? `<span class="badge badge-warning" title="${L('មិនមានតួលេខក្នុងឯកសារ', 'No figure in the documents')}">${L('តម្លៃស្នើ · រង់ចាំនាយកដ្ឋានបញ្ជាក់', 'Proposed · awaiting the department')}</span>` : '',
       body: UI.table(pick([{ label: i18n.t('th_alert') }, { label: i18n.t('th_pct') }, { label: i18n.t('th_kwh') }, { label: i18n.t('th_days') }, { label: i18n.t('th_to') }, { label: i18n.t('th_ch') }, { label: i18n.t('lk_since') }, { label: i18n.t('th_now'), align: 'r' }, { label: '' }]),
         TT.map(t => pick([`<strong>${i18n.t(t.alert)}</strong>`, inp(t, 'pct', 76), inp(t, 'kwh', 100), inp(t, 'days', 64), i18n.t(t.to), `<span class="muted-sm">${i18n.t(t.ch)}</span>`,
           `<input class="form-input th-in" type="date" data-k="${t.key}" data-f="since" value="${t.since}" style="width:140px" data-need="thresh:${t.dept}">`,
-          now[t.key] ? `<span class="badge badge-warning">${now[t.key]}</span>` : '<span class="muted-sm">0</span>', `<button class="btn btn-ghost btn-sm" data-sv="${t.key}" data-need="thresh:${t.dept}">${i18n.t('save')}</button>`]))),
+          (now[t.key] ? `<span class="badge badge-warning">${now[t.key]}</span>` : '<span class="muted-sm">0</span>') + (t.dept === 'dst' ? ` <span class="muted-sm" title="${L('គណនាពីទិន្នន័យគំរូ', 'Worked out from sample data')}">${L('គំរូ', 'sample')}</span>` : ''), `<button class="btn btn-ghost btn-sm" data-sv="${t.key}" data-need="thresh:${t.dept}">${i18n.t('save')}</button>`]))) + dstNote,
       cls: 'mb-md' }); }).join('');
     /* Transmission: the reading days (minutes 18-11-2026: readings twice a month, on day 27 for billing and at month end for loss) */
     const showRead = (DS.length ? DS : ['gen', 'trn', 'dst']).includes('trn');
@@ -905,7 +961,7 @@ const SetupScreen = (() => {
     const readCard = !showRead ? '' : UI.card({ title: L('ថ្ងៃស្រង់អំណាន', 'Reading days') + (DS.length === 1 ? '' : ' · ' + UI.deptLabel('trn')),
       sub: L('ស្រង់ ២ ដងក្នុងមួយខែ ពី Load Profile ដដែល · កំណត់ហេតុប្រជុំនាយកដ្ឋានបញ្ជូន ១៨-១១-២០២៦', 'Read twice a month from the same load profile · Transmission Dept minutes 18-11-2026'),
       body: UI.table([{ label: L('ការស្រង់', 'Reading') }, { label: L('រយៈពេល', 'Period') }, { label: L('ប្រើសម្រាប់', 'Used for') }, { label: i18n.t('lk_since') }, { label: '' }], [
-        [`<strong>${L('Loss ប្រចាំខែ', 'Monthly loss')}</strong>`, L('ថ្ងៃទី ១ 00:00 → ថ្ងៃចុងខែ 24:00', 'Day 1 00:00 → last day 24:00'), `<span class="muted-sm">${L('Loss បញ្ជូន និងការប្រគល់ថាមពល · តាមឯកសារ Loss', 'Transmission loss and the energy hand-over · as the loss sheets')}</span>`, '—', `<span class="badge badge-neutral">${L('ថេរ', 'Fixed')}</span>`],
+        [`<strong>${L('Loss ប្រចាំខែ', 'Monthly loss')}</strong>`, L('ថ្ងៃទី ១ 00:00 → ថ្ងៃចុងខែ 24:00', 'Day 1 00:00 → last day 24:00'), `<span class="muted-sm">${L('Loss បញ្ជូន និងការផ្គត់ផ្គង់ថាមពល · តាមឯកសារ Loss', 'Transmission loss and the energy hand-over · as the loss sheets')}</span>`, '—', `<span class="badge badge-neutral">${L('ថេរ', 'Fixed')}</span>`],
         [`<strong>${L('Billing អតិថិជនធំ', 'Large-customer billing')}</strong>`, L(`ថ្ងៃទី ${bd + 1} ខែមុន 00:00 → ថ្ងៃទី ${bd} 24:00`, `Day ${bd + 1} of the month before 00:00 → day ${bd} 24:00`), `<span class="muted-sm">${L('អតិថិជនធំទិញផ្ទាល់ពី GS', 'Large customers buying straight from a GS')}</span>`,
           dmy(TrnConf.billVersions().filter(v => v.since <= new Date().toISOString().slice(0, 10)).pop().since), edRead ? `<button class="btn btn-ghost btn-sm" id="rd-bill">${i18n.t('pl_edit')}</button>` : ''],
         [`<strong>${L('រយៈពេលស្រង់ក្រោយចុងខែ', 'Reading window after month end')}</strong>`, L(`${miss.days === undefined ? '—' : miss.days} ថ្ងៃ`, `${miss.days === undefined ? '—' : miss.days} days`), `<span class="muted-sm">${L('ក្រោយរយៈពេលនេះ អំណានដែលមិនទាន់បញ្ចូលជា «អំណានបាត់» · ប្រតិទិនស្រង់អំណាន', 'After it a reading not entered is «missing» · reading calendar')}</span>`,
@@ -1173,7 +1229,7 @@ const SetupScreen = (() => {
       const lv = [i18n.t('pm_view')];
       if (has('enter')) lv.push(i18n.t('pm_enter'));
       if (has('thresh')) lv.push(i18n.t('pm_thresh'));
-      const pages = r.pages && mn === 'dst' ? `<div class="sub-date">${r.pages.map(pg => i18n.t(Sidebar.findItem(pg).label)).join(' · ')} · ${L('តែខេត្តខ្លួន', 'own province')}</div>` : '';
+      const pages = r.pages && mn === 'dst' ? `<div class="sub-date">${r.pages.map(pg => i18n.t(Sidebar.findItem(pg).label)).join(' · ')}${r.own ? ' · ' + L('តែខេត្តខ្លួន', 'own province') : ''}</div>` : '';
       return `<span class="pm-lv pm-${lv.length}">${lv.join(' · ')}</span>${pages}`;
     };
     const menuRows = R.map(r => [`<strong>${i18n.t(r.role)}</strong>`].concat(MENUS.map(mn => cell(r, mn))));

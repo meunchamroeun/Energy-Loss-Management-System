@@ -76,7 +76,7 @@ const KnowledgeScreen = (() => {
         </div>` +
         row([
           `<div class="kb-info-card kb-amber"><div class="kb-info-card-title">${UI.icon('zap')} ${L('Loss បច្ចេកទេស (TL)', 'Technical loss (TL)')}</div>${p(L('ថាមពលបាត់ជាកំដៅក្នុងខ្សែ ត្រង់ស្វូ និង Busbar។ មិនអាចលុបបាត់ទាំងស្រុងបាន តែអាចកាត់បន្ថយបាន។', 'Energy lost as heat in lines, transformers and busbars. It cannot be removed completely, but it can be reduced.'))}</div>`,
-          `<div class="kb-info-card kb-red"><div class="kb-info-card-title">${UI.icon('alert-triangle')} ${L('Loss មិនមែនបច្ចេកទេស (NTL)', 'Non-technical loss (NTL)')}</div>${p(L('ថាមពលប្រើ តែមិនបានវាស់ ឬមិនបានចេញវិក្កយបត្រ៖ នាឡិកាស្ទង់ខុស ការភ្ជាប់ខុសច្បាប់ កំហុស Billing ឬថ្ងៃកត់ខុសគ្នា។', 'Energy used but not measured or billed: faulty meters, illegal connections, billing errors or different cut-off dates.'))}</div>`,
+          `<div class="kb-info-card kb-red"><div class="kb-info-card-title">${UI.icon('alert-triangle')} ${L('Loss មិនមែនបច្ចេកទេស (NTL)', 'Non-technical loss (NTL)')}</div>${p(L('ថាមពលប្រើ តែមិនបានវាស់ ឬមិនបានចេញវិក្កយបត្រ៖ នាឡិកាស្ទង់ខុស ការភ្ជាប់ខុសច្បាប់ កំហុស Billing ឬថ្ងៃស្រង់ទិន្នន័យខុសគ្នា។', 'Energy used but not measured or billed: faulty meters, illegal connections, billing errors or different cut-off dates.'))}</div>`,
         ]) +
         h3(L('ថាមពល ៥ កម្រិត', 'The five levels')) +
         table([L('កម្រិត', 'Level'), L('ពី → ទៅ', 'From → to'), L('នាយកដ្ឋាន', 'Owner'), L('ទិន្នន័យ', 'Data used'), UI.monthLabel(m)], [
@@ -95,7 +95,7 @@ const KnowledgeScreen = (() => {
         h3(L('របារតម្រង', 'Filter bar')) +
         row([
           plain(L('ស្វែងរក', 'Search'), L('ប្រអប់ស្វែងរកនៅខាងឆ្វេង ត្រងគ្រប់តារាង និងបញ្ជីលើទំព័រ។ «-» ធម្មតា ត្រូវនឹង «‑» ក្នុងកូដ ហើយឈ្មោះខ្មែរ ត្រូវនឹងឈ្មោះអង់គ្លេស។', 'The search box on the left filters every table and list on the page. A normal "-" matches the "‑" in codes, and Khmer names match English names.')),
-          plain(L('រយៈពេល', 'Period'), L('ខែចុងក្រោយ · ខែមុន · ពីដើមឆ្នាំ · ជ្រើសខែ។ ELMS គណនាប្រចាំខែ ថ្ងៃកត់ ២៤:០០ ចុងខែ។', 'Latest month · Last month · YTD · Custom. ELMS works per month, cut-off 24:00 at month end.')),
+          plain(L('រយៈពេល', 'Period'), L('ខែចុងក្រោយ · ខែមុន · ពីដើមឆ្នាំ · ជ្រើសខែ។ ELMS គណនាប្រចាំខែ ថ្ងៃដាច់ខែ ម៉ោង ២៤:០០។', 'Latest month · Last month · YTD · Custom. ELMS works per month, cut-off 24:00 at month end.')),
           plain(L('ទំព័ររង និងនាំចេញ', 'Views and export'), L('ប៊ូតុងតម្រៀប ប្តូរទំព័ររងនៃម៉ឺនុយដដែល។ នាំចេញ CSV, Excel ឬ PDF យកតែជួរដែលបានត្រង។', 'The segmented buttons switch the views of one menu item. Export CSV, Excel or PDF takes only the filtered rows.')),
         ]) +
         h3(L('ផ្នែកខាងលើ', 'Top bar')) +
@@ -111,7 +111,7 @@ const KnowledgeScreen = (() => {
       const RT = SetupData.RIGHTS;
       const MN = { gen: 'kb_s_gen', trn: 'kb_s_trn', dst: 'kb_s_dst', meter: 'nv_meter', bill: 'nv_bill', setup: 'nv_config', bal: 'nv_levels' };
       const ms = list => list.length ? list.map(x => i18n.t(MN[x] || x)).join(', ') : '—';
-      const rows = ['admin', 'manager', 'generation', 'operator', 'analyst', 'viewer'].map(login => {
+      const rows = ['admin', 'manager', 'generation', 'operator', 'distribution', 'viewer'].map(login => {
         const u = SetupData.users().find(x => x.login === login);
         if (!u) return null;
         const r = SetupData.roles().find(x => x.role === u.role) || {};
@@ -146,7 +146,7 @@ const KnowledgeScreen = (() => {
         h3(i18n.t('sg_gen_plants')) + p(L(`រោងចក្រ និងនាឡិកាស្ទង់ ${n0(T.meters)}៖ គូ Main និង Backup មេគុណ (CT × VT) និង Rollover ពេល Register ត្រឡប់ទៅ 0។`, `Plants and their ${n0(T.meters)} meters: Main and Backup pairs, the multiplier (CT × VT) and rollover when a register returns to 0.`)) +
         h3(i18n.t('sg_gen_mb')) + p(L(`Main និង Backup ត្រូវវាស់ដូចគ្នា។ ពេលខុសគ្នាលើស ${mb.pct}% ប្រព័ន្ធលើកការជូនដំណឹង។ ចុច «ទទួលស្គាល់» ហើយវាយមូលហេតុ។`, `Main and Backup must measure the same. When they differ by more than ${mb.pct}% an alert is raised. Click “Acknowledge” and type the reason.`)) +
         h3(i18n.t('sg_gen_test')) + p(L('ថាមពលពេលតេស្ត និងមុនថ្ងៃ COD ត្រូវដកចេញពីថាមពលចេញ A។', 'Energy during tests and before the COD date is taken out of energy out A.')) +
-        h3(i18n.t('sg_gen_out')) + p(L('ថាមពលចេញតាមរូបមន្តរោងចក្រ (Export − Import − Auxiliary − Wheeling)។ «ពិនិត្យនៅ GS» ធៀបថាមពលចេញ និងថាមពលទទួលនៅចំណុចភ្ជាប់ GS។ ថ្ងៃអំណានរោងចក្របង្ហាញក្បែរថ្ងៃកត់ចុងខែ។', 'Energy out by the plant formula (Export − Import − Auxiliary − Wheeling). "Check at GS" compares energy out with the energy received at the GS connection point. Each plant\'s reading date shows next to the month-end cut-off.')) +
+        h3(i18n.t('sg_gen_out')) + p(L('ថាមពលចេញតាមរូបមន្តរោងចក្រ (Export − Import − Auxiliary − Wheeling)។ «ពិនិត្យនៅ GS» ធៀបថាមពលចេញ និងថាមពលទទួលនៅចំណុចភ្ជាប់ GS។ ថ្ងៃអំណានរោងចក្របង្ហាញក្បែរថ្ងៃដាច់ខែ។', 'Energy out by the plant formula (Export − Import − Auxiliary − Wheeling). "Check at GS" compares energy out with the energy received at the GS connection point. Each plant\'s reading date shows next to the month-end cut-off.')) +
         h3(L('រោងចក្រគ្មានបណ្តាញ', 'Plants with no network')) + p(L(`រោងចក្រដែលនាឡិកាស្ទង់មិនភ្ជាប់ HES (${offline}) បញ្ចូលអំណាននៅ ទិន្នន័យនាឡិកាស្ទង់ › បញ្ចូលដោយដៃ។`, `Plants whose meters are not on HES (${offline}) are entered in Meter Data › Manual.`))
     },
 
@@ -275,7 +275,7 @@ const KnowledgeScreen = (() => {
           ${sw('kb-red', '', L('ក្រហម', 'Red'), L(`លើសកម្រិត · Main/Backup លើស ${th.find(t => t.key === 'gen_mb').pct}% · កាប៊ីន ${th.find(t => t.key === 'dst_cab').pct}%។`, `Above the limit · Main/Backup above ${th.find(t => t.key === 'gen_mb').pct}% · cabin ${th.find(t => t.key === 'dst_cab').pct}%.`))}
           ${sw('', '#3B82F6', L('ខៀវ', 'Blue'), L('Loss អវិជ្ជមាន។', 'Negative loss.'))}
         </div>` +
-        tip(L('Loss អវិជ្ជមាន មិនមែនជាលទ្ធផលល្អទេ៖ ចំណុចទទួលលើសចំណុចផ្ញើ។ ពិនិត្យការវាស់ មេគុណ ឬថ្ងៃកត់។ ខែអវិជ្ជមានមិនចូលនិន្នាការ និងចំណាត់ថ្នាក់។', 'A negative loss is not a gain: the receiving end shows more than the sending end. Check the metering, the multiplier or the cut-off date. Negative months are held out of trend and ranking.'));
+        tip(L('Loss អវិជ្ជមាន មិនមែនជាលទ្ធផលល្អទេ៖ ចំណុចទទួលលើសចំណុចផ្ញើ។ ពិនិត្យការវាស់ មេគុណ ឬថ្ងៃស្រង់ទិន្នន័យ។ ខែអវិជ្ជមានមិនចូលនិន្នាការ និងចំណាត់ថ្នាក់។', 'A negative loss is not a gain: the receiving end shows more than the sending end. Check the metering, the multiplier or the cut-off date. Negative months are held out of trend and ranking.'));
     },
 
     settings() {
@@ -285,7 +285,7 @@ const KnowledgeScreen = (() => {
         `<div class="kb-card-row kb-card-row-3">
           ${c(i18n.t('pg_setup_network'), L('ការភ្ជាប់ រោងចក្រ → GS → Feeder → កាប៊ីន → អតិថិជន ជាមួយថ្ងៃប្រែប្រួល។', 'Links plant → GS → feeder → cabin → customers, with the date of each change.'), 'EDC‑ICT · ' + adm)}
           ${c(i18n.t('pg_setup_meters'), L('ចំណុចវាស់ មេគុណ និងប្រភេទ HES / Offline។', 'Metering points, multipliers and HES / Offline type.'), 'EDC‑ICT · ' + adm)}
-          ${c(i18n.t('pg_setup_formulas'), L('រូបមន្តថាមពល និង Loss មានកំណែ និងថ្ងៃចាប់ផ្តើម។', 'Energy and loss formulas with versions and start dates.'), dept('gen') + ', ' + dept('trn') + ', ' + i18n.t('role_loss') + ' · ' + adm)}
+          ${c(i18n.t('pg_setup_formulas'), L('រូបមន្តថាមពល និង Loss មានកំណែ និងថ្ងៃចាប់ផ្តើម។', 'Energy and loss formulas with versions and start dates.'), dept('gen') + ', ' + dept('trn') + ', ' + dept('dst') + ' (' + L('មើល', 'view') + ') · ' + adm)}
           ${c(i18n.t('pg_setup_plans'), L('ផែនការ Loss តាមខេត្ត និងផែនការថាមពលចេញប្រចាំខែ។', 'Loss plan by province and the monthly energy-out plan.'), dept('dst') + ', ' + dept('gen') + ' · ' + adm)}
           ${c(i18n.t('pg_setup_thresh'), L('កម្រិតជូនដំណឹង % និង kWh តាមកម្រិត និងអ្នកទទួល។', 'Alert limits in % and kWh by level, and who receives them.'), L('នាយកដ្ឋាននៃកម្រិតនីមួយៗ', 'the department of each level') + ' · ' + adm)}
           ${c(i18n.t('pg_setup_users'), L('អ្នកប្រើ តួនាទី និងសិទ្ធិ មើល បញ្ចូល កែប្រែកម្រិត។', 'Users, roles and the rights to view, enter and edit thresholds.'), adm)}
@@ -298,7 +298,7 @@ const KnowledgeScreen = (() => {
         ['A', 'A', L('ថាមពលចេញពីរោងចក្រ ប្រគល់ទៅកម្រិត ១ ឬផ្គត់ផ្គង់ផ្ទាល់។', 'Energy out of the plants, handed to level 1 or supplied directly.')],
         ['B', 'B', L('ថាមពលចូល GS បន្ទាប់ពី Loss ខ្សែ។', 'Energy into the GS after line loss.')],
         ['C, D', 'C, D', L('អតិថិជនធំនៅ GS អានថ្ងៃទី ២៧ សម្រាប់ Billing។', 'Large customers at the GS, read on day 27 for billing.')],
-        ['E', 'E', L('ថាមពលចេញតាម Feeder 22 kV ប្រគល់ទៅចែកចាយ។', 'Energy out on 22 kV feeders, handed to Distribution.')],
+        ['E', 'E', L('ថាមពលចេញតាម Feeder 22 kV ផ្គត់ផ្គង់ទៅចែកចាយ។', 'Energy out on 22 kV feeders, handed to Distribution.')],
         ['F', 'F', L('ថាមពលនៅកាប៊ីន ឬត្រង់ស្វូ (F1, F2 តាមគូ Feeder)។', 'Energy at the cabin or transformer (F1, F2 by feeder pair).')],
         ['GS', 'GS', L('អនុស្ថានីយ៍ 230/115/22 kV។', 'Substation 230/115/22 kV.')],
         ['Feeder', 'Feeder', L('ខ្សែ 22 kV ចេញពី GS។', '22 kV line leaving a GS.')],
@@ -318,7 +318,7 @@ const KnowledgeScreen = (() => {
         [L('ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV', 'Direct supply 22/35 kV'), 'Direct supply 22/35 kV', L('រោងចក្រភ្ជាប់ផ្ទាល់ចែកចាយ មិនឆ្លង GS។', 'Plant connected straight to distribution, not through a GS.')],
         ['T‑Connection', 'T‑Connection', L('ខ្សែបំបែកពីខ្សែមួយទៀត · បែងចែកការវាស់។', 'A line tapped from another line · splits the metering.')],
         ['Open point', 'Open point', L('ចំណុចបើករវាង Feeder ពីរ ដែលអាចផ្លាស់ទី។', 'The open switch between two feeders, which can move.')],
-        [L('ថ្ងៃកត់ ២៤:០០', 'Cut-off 24:00'), 'Cut-off 24:00', L('ពេលកត់អំណានចុងខែ។', 'The month-end reading time.')],
+        [L('ថ្ងៃដាច់ខែ ម៉ោង ២៤:០០', 'Cut-off 24:00'), 'Cut-off 24:00', L('ពេលកត់អំណានចុងខែ។', 'The month-end reading time.')],
         ['TL', 'TL', L('Loss បច្ចេកទេស។', 'Technical loss.')],
         ['NTL', 'NTL', L('Loss មិនមែនបច្ចេកទេស។', 'Non-technical loss.')],
         ['BESS', 'BESS', L('ប្រព័ន្ធស្តុកថាមពលដោយថ្ម · ជាប្រភពចូល។', 'Battery energy storage system · counted as a source.')],
@@ -330,7 +330,7 @@ const KnowledgeScreen = (() => {
     faq() {
       const th = SetupData.thresholds();
       const Q = [
-        [L('ហេតុអ្វី Loss អវិជ្ជមាន?', 'Why is a loss negative?'), L('ថាមពលទទួលបង្ហាញលើសថាមពលផ្ញើ៖ មេគុណខុស នាឡិកាស្ទង់ខុស ឬថ្ងៃកត់ខុសគ្នា។ ខែនោះមិនចូលនិន្នាការ និងចំណាត់ថ្នាក់ រហូតត្រូវបានពិនិត្យ។', 'The receiving end shows more than the sending end: a wrong multiplier, a faulty meter or different cut-off dates. The month is held out of trend and ranking until it is checked.')],
+        [L('ហេតុអ្វី Loss អវិជ្ជមាន?', 'Why is a loss negative?'), L('ថាមពលទទួលបង្ហាញលើសថាមពលផ្ញើ៖ មេគុណខុស នាឡិកាស្ទង់ខុស ឬថ្ងៃស្រង់ទិន្នន័យខុសគ្នា។ ខែនោះមិនចូលនិន្នាការ និងចំណាត់ថ្នាក់ រហូតត្រូវបានពិនិត្យ។', 'The receiving end shows more than the sending end: a wrong multiplier, a faulty meter or different cut-off dates. The month is held out of trend and ranking until it is checked.')],
         [L('ហេតុអ្វី Loss កាប៊ីនបាត់?', 'Why is a cabin loss missing?'), L('EDC CHECK មិនទាន់មានអំណាន ឬ Billing មិនគ្របរយៈពេលដូចគ្នា។ ELMS មិនបង្ហាញ 0 ជំនួសទេ។', 'EDC CHECK has no reading yet, or billing does not cover the same period. ELMS does not show 0 instead.')],
         [L('ហេតុអ្វីផលិតកម្មមិនគណនា Loss?', 'Why does Generation not calculate loss?'), L('ផលិតកម្មប្រគល់ថាមពលចេញ A។ Loss ចាប់ផ្តើមពី A ទៅ B (កម្រិត ១)។', 'Generation hands over energy out A. Loss starts from A to B (level 1).')],
         [L('ហេតុអ្វីមានថ្ងៃអំណានពីរ?', 'Why are there two reading dates?'), L('ថ្ងៃទី ២៧ សម្រាប់ Billing អតិថិជនធំ និងចុងខែ ២៤:០០ សម្រាប់ Loss · ពី Load profile ដដែល។', 'Day 27 for billing large customers, and month end 24:00 for loss · from the same load profile.')],
@@ -398,7 +398,7 @@ const KnowledgeScreen = (() => {
           L('បញ្ជីរោងចក្រ EDC រោងចក្រ IPP និងប្រភពនាំចូល ជាមួយនាឡិកាស្ទង់ ផែនការឆ្នាំ តម្លៃខែ សរុបពីដើមឆ្នាំ អត្រាធៀបផែនការ និងស្ថានភាព។', 'The list of EDC plants, IPP plants and import sources, with meters, annual plan, month value, year to date, rate against plan and status.'),
           L('បង្កើត ឬកែប្រែរោងចក្រ៖ លេខកូដ ឈ្មោះ ប្រភព ប្រភេទ ខេត្ត ថាមពលអាចផលិតបាន (MW) តង់ស្យុងភ្ជាប់ ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV Register និងតារាងតម្លៃ រូបមន្តថាមពលចេញ និងនាឡិកាស្ទង់ Main/Backup។ ផែនការប្រចាំឆ្នាំកំណត់ដាច់ដោយឡែក ហើយមូលហេតុកែប្រែជាវាលស្រេចចិត្ត។', 'Create or edit a plant: code, name, source, type, province, available capacity (MW), connection voltage, direct supply 22/35 kV, registers and tariffs, the energy-out formula and its Main/Backup meters. The annual plan is set separately, and the reason for a change is optional.')) +
         pcard('/gen/meters', i18n.t('pg_gen_meters'),
-          L('នាឡិកាស្ទង់ទាំងអស់ ពី OMMD និងដែលបង្កើតក្នុង ELMS៖ លេខសេរី ម៉ាក ប្រភេទ រោងចក្រ ចំណុចវាស់ តួនាទី មេគុណ ខ្ទង់អំណាន និងវិធីទទួលទិន្នន័យ។', 'All meters, from OMMD and created in ELMS: serial, brand, type, plant, metering point, role, multiplier, reading digits and how data comes in.'),
+          L('នាឡិកាស្ទង់ទាំងអស់ ពី OMMD និងដែលបង្កើតក្នុង ELMS៖ លេខសេរី ម៉ាក ប្រភេទ រោងចក្រ ចំណុចវាស់ Main / Backup មេគុណ ខ្ទង់អំណាន និងវិធីទទួលទិន្នន័យ។', 'All meters, from OMMD and created in ELMS: serial, brand, type, plant, metering point, Main / Backup, multiplier, reading digits and how data comes in.'),
           L('បង្កើតនាឡិកាស្ទង់ (ខ្ទង់អំណាន ខ្ទង់ទសភាគ Register ថ្ងៃចាប់ផ្តើមប្រើ អំណានដំបូង ចំណាំ/សម្គាល់) ហើយភ្ជាប់វាទៅរោងចក្រ។', 'Create a meter (reading digits, decimals, registers, start-of-use date, first reading, note), and map it to a plant.')) +
         h3(L('ការងារប្រចាំខែ', 'Monthly work')) +
         pcard('/gen/report', i18n.t('pg_gen_report'),
@@ -510,7 +510,7 @@ const KnowledgeScreen = (() => {
         ['HES', L('ប្រព័ន្ធទទួលទិន្នន័យនាឡិកាស្ទង់ពីចម្ងាយ។', 'Head-end system that reads meters remotely.')],
         [L('នាឡិកាស្ទង់ Offline', 'Offline meter'), L('មិនភ្ជាប់ HES · ស្រង់ដោយដៃ ឬ Handheld។', 'Not on HES · read by hand or Handheld.')],
         ['GS', L('អនុស្ថានីយ៍ 230/115/22 kV ដែលរោងចក្រភ្ជាប់។', 'The 230/115/22 kV substation a plant connects to.')],
-        [L('ថ្ងៃកត់ ២៤:០០', 'Cut-off 24:00'), L('ពេលកត់អំណានចុងខែ។', 'The month-end reading time.')],
+        [L('ថ្ងៃដាច់ខែ ម៉ោង ២៤:០០', 'Cut-off 24:00'), L('ពេលកត់អំណានចុងខែ។', 'The month-end reading time.')],
       ];
       return table([L('ពាក្យ', 'Term'), L('អត្ថន័យ', 'Meaning')], G.map(x => [`<strong>${x[0]}</strong>`, x[1]]));
     },

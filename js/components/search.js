@@ -26,6 +26,7 @@ i18n.add({
   sr_ph_alerts:  { en: 'Search place, type or province',        km: 'ស្វែងរកទីតាំង ប្រភេទ ឬខេត្ត' },
   sr_ph_trend:   { en: 'Search province',                       km: 'ស្វែងរកខេត្ត' },
   sr_ph_meter:   { en: 'Search GS, plant, meter serial or point', km: 'ស្វែងរក GS រោងចក្រ លេខនាឡិកាស្ទង់ ឬចំណុចវាស់' },
+  sr_ph_meter_trn:{ en: 'Search GS or meter serial',             km: 'ស្វែងរក GS ឬលេខនាឡិកាស្ទង់' },
   sr_ph_bill:    { en: 'Search unit, cabin or customer code',   km: 'ស្វែងរកអង្គភាព កាប៊ីន ឬកូដអតិថិជន' },
   sr_ph_reports: { en: 'Search plant, GS, province or cabin',   km: 'ស្វែងរករោងចក្រ GS ខេត្ត ឬកាប៊ីន' },
   sr_ph_config:  { en: 'Search name, code or role',             km: 'ស្វែងរកឈ្មោះ កូដ ឬតួនាទី' },
@@ -80,7 +81,7 @@ const SearchKit = (() => {
         sidebar item, cleared when the user leaves it ── */
   let _key = null, _q = '';
   const SKIP = ['/dashboard', '/setup', '/trn/sld', '/login'];
-  const CUSTOM = ['/network/hierarchy', '/gen/annual-plan', '/report/gen-monthly', '/report/gen-meters', '/report/gen-register', '/report/trn-monthly', '/report/trn-cover', '/report/trn-graph', '/report/trn-compare', '/report/trn-border', '/report/trn-aux', '/report/trn-concept', '/report/trn-src', '/report/trn-gs', '/report/trn-lines', '/report/trn-busbar', '/report/trn-system', '/report/trn-readings', '/report/trn-meters', '/report/trn-register'];   /* these pages filter their own data */
+  const CUSTOM = ['/network/hierarchy', '/gen/annual-plan', '/report/gen-monthly', '/report/gen-dispatch', '/report/gen-fuel', '/report/gen-meters', '/report/gen-register', '/report/trn-monthly', '/report/trn-cover', '/report/trn-graph', '/report/trn-compare', '/report/trn-border', '/report/trn-aux', '/report/trn-concept', '/report/trn-src', '/report/trn-gs', '/report/trn-lines', '/report/trn-busbar', '/report/trn-system', '/report/trn-readings', '/report/trn-meters', '/report/trn-register'];   /* these pages filter their own data */
   function navKey(path) {
     const it = typeof Sidebar !== 'undefined' && Sidebar.navItemFor ? Sidebar.navItemFor(path) : null;
     return it ? it.id : path;
@@ -93,7 +94,9 @@ const SearchKit = (() => {
   function query() { return _q; }
   function setQuery(q) { _q = q || ''; }
   function placeholder(path) {
-    const k = navKey(path);
+    /* a Transmission user has no plants in meter data: GS and serial only */
+    const own = typeof Access !== 'undefined' && !Access.isAdmin() && Access.role()?.role === 'role_trn';
+    const k = navKey(path) === 'meter' && own ? 'meter_trn' : navKey(path);
     return i18n.t('sr_ph_' + k) !== 'sr_ph_' + k ? i18n.t('sr_ph_' + k) : i18n.t('sr_ph_any');
   }
 

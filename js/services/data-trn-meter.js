@@ -13,14 +13,10 @@ const TrnMeter = (() => {
   const L = (km, en) => i18n.L(km, en);
   const KEY = 'trnmeter_list', FLAG = 'trnmeter_doc_20261213';
   const TYPES = GenMeter.TYPES;
-  const BRANDS = ['Landis+Gyr', 'EDMI', 'DTS', 'MicroStar', 'ProMeter100', 'Mitsubishi', 'CEWE', 'Other'];
-  /* fields of «All Meter Detail 2026» that the Generation documents do not have */
-  const EXTRA = [
-    { k: 'cur',  km: 'កម្លាំងចរន្ត (A)',  en: 'Rated current (A)', ph: '3x1(2)A' },
-    { k: 'volt', km: 'តង់ស្យុង (V)',      en: 'Voltage (V)',       ph: '3x58-100/245-415' },
-    { k: 'cls',  km: 'កម្រិតលម្អៀង',      en: 'Accuracy class',    ph: '0.2s' },
-    { k: 'year', km: 'ឆ្នាំផលិត',          en: 'Year made',         ph: '2024' },
-  ];
+  /* one meter form with Generation: the same brands, detail fields (A, V, class, year), serial and decimal rules (GenMeter) */
+  const BRANDS = GenMeter.BRANDS;
+  const EXTRA = GenMeter.EXTRA;
+  const SERIAL_LETTERS = GenMeter.SERIAL_LETTERS, MAX_DEC = GenMeter.MAX_DEC;
   const ROLES = ['Main', 'Backup'];
   const brandOf = b => { const s = String(b || ''); return BRANDS.find(x => x.toLowerCase() === s.toLowerCase()) || (/landis/i.test(s) ? 'Landis+Gyr' : /edmi/i.test(s) ? 'EDMI' : 'Other'); };
 
@@ -66,7 +62,7 @@ const TrnMeter = (() => {
     if (!n || isNaN(+n) || +n <= 0) e.push(L('មេគុណត្រូវជាលេខធំជាង 0', 'Multiplier must be a number above 0'));
     const d = parseInt(x.digits, 10), f = parseInt(x.dec, 10);
     if (!(d >= 4 && d <= 10) || String(d) !== String(x.digits).trim()) e.push(L('ខ្ទង់អំណានពី 4 ដល់ 10', 'Reading digits from 4 to 10'));
-    if (!(f >= 0 && f <= 3) || String(f) !== String(x.dec).trim()) e.push(L('ខ្ទង់ទសភាគពី 0 ដល់ 3', 'Decimals from 0 to 3'));
+    if (!(f >= 0 && f <= MAX_DEC) || String(f) !== String(x.dec).trim()) e.push(L('ខ្ទង់ទសភាគពី 0 ដល់ ' + MAX_DEC, 'Decimals from 0 to ' + MAX_DEC));
     if (!x.regs || !x.regs.length) e.push(L('ត្រូវមាន Register យ៉ាងតិចមួយ', 'At least one register is needed'));
     else {
       if (x.regs.some(c => !c || !GenConf.reg(c))) e.push(L('ជួរ Register នីមួយៗត្រូវជ្រើសលេខកូដ', 'Each register row needs a code'));
@@ -86,7 +82,7 @@ const TrnMeter = (() => {
   function add(x) {
     const e = check(x, null); if (e.length) return { errors: e };
     const m = Object.assign({ id: 'TM' + Date.now().toString(36) + Math.floor(Math.random() * 1e3), siteId: '', bayId: '', role: '', data: 'manual' }, clean(x));
-    save(list().concat(m));
+    if (!save(list().concat(m))) return { errors: [L('រក្សាទុកនាឡិកាស្ទង់មិនបាន', 'Could not save meter')] };
     DataService.logAudit(L('បង្កើតនាឡិកាស្ទង់បញ្ជូន', 'Create transmission meter'), m.serial, m.brand + ' · ' + m.type);
     return { errors: [], id: m.id };
   }
@@ -102,35 +98,92 @@ const TrnMeter = (() => {
   function remove(id) {
     const m = find(id);
     if (!m) return [L('រកមិនឃើញនាឡិកាស្ទង់', 'Meter not found')];
-    if (m.bayId) return [L('លុបមិនបាន៖ នាឡិកាស្ទង់នេះភ្ជាប់នឹងទ្វារចរន្ត។ ដកចេញពីទ្វារចរន្តសិន។', 'Cannot delete: this meter is mapped to a bay. Remove it from the bay first.')];
+    if (m.bayId) return [L('លុបមិនបាន៖ នាឡិកាស្ទង់នេះភ្ជាប់នឹងទ្វារចរន្ត។ ដកចេញពីទ្វារចរន្តសិន។', 'Cannot delete: this meter is mapped to a feeder. Remove it from the feeder first.')];
     save(list().filter(x => x.id !== id));
     DataService.logAudit(L('លុបនាឡិកាស្ទង់បញ្ជូន', 'Delete transmission meter'), m.serial, m.brand);
     return [];
   }
   /* rows: [{ meterId, role, data }] for one bay: one Main, at most one Backup */
+  function validStart(meter, value) {
+    const [whole, fraction = ''] = String(value).split('.');
+    return /^\d+(\.\d*)?$/.test(String(value)) && whole.length <= meter.digits && fraction.length <= meter.dec;
+  }
   function checkMap(rows) {
     const e = [], used = rows.filter(r => r.meterId);
     if (rows.some(r => !r.meterId)) e.push(L('ជួរនីមួយៗត្រូវជ្រើសនាឡិកាស្ទង់', 'Each row needs a meter'));
     if (rows.some(r => !ROLES.includes(r.role))) e.push(L('ជួរនីមួយៗត្រូវជ្រើស Main ឬ Backup', 'Each row needs Main or Backup'));
-    if (rows.some(r => !['HES', 'manual'].includes(r.data))) e.push(L('ជួរនីមួយៗត្រូវជ្រើសវិធីទទួលទិន្នន័យ', 'Each row needs how data comes in'));
-    if (used.some(r => (find(r.meterId) || {}).type === 'Mechanical' && r.data === 'HES')) e.push(L('នាឡិកាស្ទង់មេកានិចមិនភ្ជាប់ HES ទេ', 'A mechanical meter has no HES'));
+    if (rows.some(r => r.data !== 'manual')) e.push(L('ទិន្នន័យបញ្ជូនបញ្ចូលដោយដៃប៉ុណ្ណោះ', 'Transmission data is entered by hand only'));
+    for (const row of used) {
+      if (!row.regs) continue;
+      const m = find(row.meterId);
+      if (!m) continue;
+      e.push(...GenMeter.dataCheck({ ...m, data: row.data, regs: row.regs, codes: m.regs }, m.serial + ' · '));
+      for (const c of m.regs) {
+        if (!validStart(m, row.regs[c]?.first)) e.push(m.serial + ' · ' + c + ' · ' +
+          L('សូមពិនិត្យខ្ទង់អំណាន និងទសភាគ', 'Check the reading digits and decimal places'));
+      }
+    }
     const mains = used.filter(r => r.role === 'Main').length;
-    if (used.length && mains !== 1) e.push(L('ទ្វារចរន្តមួយត្រូវមាន Main មួយ', 'A bay needs exactly one Main'));
-    if (used.filter(r => r.role === 'Backup').length > 1) e.push(L('ទ្វារចរន្តមួយមាន Backup យ៉ាងច្រើនមួយ', 'A bay has at most one Backup'));
+    if (used.length && mains !== 1) e.push(L('ទ្វារចរន្តមួយត្រូវមាន Main មួយ', 'A feeder needs exactly one Main'));
+    if (used.filter(r => r.role === 'Backup').length > 1) e.push(L('ទ្វារចរន្តមួយមាន Backup យ៉ាងច្រើនមួយ', 'A feeder has at most one Backup'));
     const ids = used.map(r => r.meterId);
     if (new Set(ids).size !== ids.length) e.push(L('នាឡិកាស្ទង់មួយមិនអាចភ្ជាប់ពីរដង', 'A meter cannot be mapped twice'));
     return e;
   }
-  function assign(bayId, rows) {
-    const b = TrnSite.bay(bayId); if (!b) return;
-    const all = list(), lab = ms => ms.map(m => m.serial + ' ' + m.role).sort().join(', ');
-    const before = lab(all.filter(m => m.bayId === bayId));
-    all.forEach(m => { if (m.bayId === bayId) { m.bayId = ''; m.siteId = ''; m.role = ''; } });
-    rows.forEach(r => { const m = all.find(x => x.id === r.meterId); if (m) { m.bayId = bayId; m.siteId = b.siteId; m.role = r.role; m.data = r.data; } });
-    save(all);
+  function assign(bayId, rows, expectedSite, initial) {
+    const b = TrnSite.bay(bayId);
+    if (!b?.siteId || (expectedSite !== undefined && b.siteId !== expectedSite))
+      return { errors: [L('សូមភ្ជាប់ទីតាំង ហើយបើកទ្វារចរន្តម្ដងទៀត', 'Link the site and reopen the feeder')] };
+    const all = list();
+    const mapped = all.filter(m => m.bayId === bayId);
+    if (initial && (initial.length !== mapped.length || mapped.some(m =>
+      !initial.some(old => old.id === m.id && old.role === m.role && old.data === m.data))))
+      return { errors: [L('ការភ្ជាប់នាឡិកាបានផ្លាស់ប្ដូរ។ សូមបើកទ្វារចរន្តម្ដងទៀត។', 'Meter assignments changed. Reopen the feeder.')] };
+    const errors = checkMap(rows);
+    if (rows.some(r => !all.some(m => m.id === r.meterId && (!m.bayId || m.bayId === bayId))))
+      errors.push(L('នាឡិកាស្ទង់មួយមិនមាន ឬបានភ្ជាប់ទៅទ្វារចរន្តផ្សេង', 'A meter is missing or already mapped to another feeder'));
+    if (errors.length) return { errors };
+    const lab = ms => ms.map(m => {
+      const readings = Object.entries(m.regStart || {}).map(([code, v]) => code + ' ' + v.install + ' ' + v.first);
+      return [m.serial + ' ' + m.role, m.data, ...readings].join(' · ');
+    }).sort().join(', ');
+    const before = lab(mapped);
+    all.forEach(m => {
+      if (m.bayId !== bayId) return;
+      if (!rows.some(r => r.meterId === m.id)) delete m.regStart;
+      m.bayId = ''; m.siteId = ''; m.role = '';
+    });
+    rows.forEach(r => {
+      const m = all.find(x => x.id === r.meterId);
+      m.bayId = bayId; m.siteId = b.siteId; m.role = r.role; m.data = r.data; m.manualEntry = true;
+      if (r.regs) m.regStart = Object.fromEntries(m.regs.map(c => [c, {
+        install: r.regs[c].install, first: Number(r.regs[c].first)
+      }]));
+    });
+    if (!save(all)) return { errors: [L('រក្សាទុកការភ្ជាប់នាឡិកាស្ទង់មិនបាន', 'Could not save meter assignments')] };
     const after = lab(all.filter(m => m.bayId === bayId));
-    if (before !== after) DataService.logAudit(L('ភ្ជាប់នាឡិកាស្ទង់ទៅទ្វារចរន្ត', 'Map meters to bay'), (TrnSite.site(b.siteId) || {}).code + ' · ' + b.bay, (before || '—') + ' → ' + (after || '—'));
+    if (before !== after) DataService.logAudit(L('ភ្ជាប់នាឡិកាស្ទង់ទៅទ្វារចរន្ត', 'Map meters to feeder'), (TrnSite.site(b.siteId) || {}).code + ' · ' + b.bay, (before || '—') + ' → ' + (after || '—'), 'trn');
+    return { errors: [] };
+  }
+  const readingKey = (meterId, reg) => 'trn|m|' + meterId + '|' + reg;
+  function manualMeters(end) {
+    const sites = new Map(TrnSite.sites().filter(s => !s.cod || s.cod <= end).map(s => [s.id, s]));
+    const bays = new Map(TrnSite.bays().filter(b => sites.has(b.siteId) && b.kind !== 'spare' &&
+      (!b.energized || b.energized <= end)).map(b => [b.id, b]));
+    const meters = list().filter(m => bays.get(m.bayId)?.siteId === m.siteId && bays.has(m.bayId));
+    const main = new Set(meters.filter(m => m.role === 'Main').map(m => m.bayId));
+    return meters.filter(m => m.data === 'manual' && m.manualEntry && main.has(m.bayId)).map(meter => {
+      const bay = bays.get(meter.bayId);
+      return { meter, bay, site: sites.get(bay.siteId) };
+    });
+  }
+  /* a feeder can be linked to a site (or detached) after its meters were mapped: follow the bay's site */
+  function resite(bayId, siteId) {
+    const all = list(); let n = 0;
+    all.forEach(m => { if (m.bayId === bayId && (m.siteId || '') !== (siteId || '')) { m.siteId = siteId || ''; n++; } });
+    if (n) save(all);
+    return n;
   }
   const label = m => m ? [m.serial, m.brand, m.role].filter(Boolean).join(' · ') : '—';
-  return { TYPES, BRANDS, EXTRA, ROLES, list, find, bySerial, byBay, bySite, inGen, rollover, check, add, edit, remove, checkMap, assign, label };
+  return { TYPES, BRANDS, EXTRA, ROLES, SERIAL_LETTERS, MAX_DEC, list, find, bySerial, byBay, bySite, inGen, rollover, check, add, edit, remove, validStart, checkMap, assign, resite, readingKey, manualMeters, label };
 })();

@@ -13,7 +13,7 @@ i18n.add({
   gs_over:       { en: 'Check',                       km: 'ត្រូវពិនិត្យ' },
   gs_direct:     { en: 'Direct supply · no GS',       km: 'ផ្គត់ផ្គង់ផ្ទាល់ · គ្មាន GS' },
   gs_check_sub:  { en: 'Plant energy out against energy received at the GS connection point · same 0.4% limit as Main/Backup', km: 'ថាមពលចេញរោងចក្រ ធៀបថាមពលទទួលនៅចំណុចភ្ជាប់ GS · កម្រិត 0.4% ដូច Main/Backup' },
-  rd_note:       { en: 'Reading date of plant / cut-off 24:00', km: 'ថ្ងៃអំណានរោងចក្រ / ថ្ងៃកត់ ២៤:០០' },
+  rd_note:       { en: 'Reading date of plant / cut-off 24:00', km: 'ថ្ងៃអំណានរោងចក្រ / ថ្ងៃដាច់ខែ ម៉ោង ២៤:០០' },
   rd_hes:        { en: 'HES',                         km: 'HES' },
   rd_manual:     { en: 'manual',                      km: 'ដោយដៃ' },
   rd_waiting:    { en: 'reading waiting',             km: 'រង់ចាំអំណាន' },
@@ -346,21 +346,23 @@ const GenerationScreen = (() => {
 
   /* ═══ Meters tab: master list of plant meters (separate from plants) ═══ */
   function _meters() {
-    const all = GenMeter.list();
+    /* admin (EDC-ICT): one list of every meter, Generation and Transmission together */
+    const _all = () => _isAdm() && typeof TrnMeter !== 'undefined' ? GenMeter.list().concat(TrnMeter.list().map(m => Object.assign({ _p: 'tm' }, m))) : GenMeter.list();
+    const all = _all();
     const T = DataService.GEN_TOTALS, inv = DataService.GEN_INVENTORY;
-    const mapped = all.filter(m => m.plantId).length, manual = all.filter(m => m.data === 'manual').length;
+    const mapped = all.filter(m => m.plantId || m.bayId).length, manual = all.filter(m => m.data === 'manual').length;
     const plants = GenReport.meterPlants().filter(p => all.some(m => m.plantId === p.id));
     const kpis = `<div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
       ${UI.kpi({ icon: 'gauge', label: L('នាឡិកាស្ទង់ក្នុង ELMS', 'Meters in ELMS'), value: all.length, sub: L('ចុចដើម្បីមើលទាំងអស់', 'click to see all'), filter: '' })}
-      ${UI.kpi({ icon: 'network', label: L('ភ្ជាប់នឹងរោងចក្រ', 'Mapped to a plant'), value: mapped + ' / ' + all.length, filter: 'unmapped', sub: all.length - mapped ? L('មិនទាន់ភ្ជាប់ ', 'not mapped ') + (all.length - mapped) : L('ភ្ជាប់ទាំងអស់', 'all mapped'), tone: all.length - mapped ? 'warn' : 'ok', ring: all.length ? mapped / all.length * 100 : 0 })}
+      ${UI.kpi({ icon: 'network', label: _isAdm() ? L('ភ្ជាប់រួច', 'Mapped') : L('ភ្ជាប់នឹងរោងចក្រ', 'Mapped to a plant'), value: mapped + ' / ' + all.length, filter: all.length - mapped ? 'unmapped' : '', sub: all.length - mapped ? L('មិនទាន់ភ្ជាប់ ', 'not mapped ') + (all.length - mapped) : L('ភ្ជាប់ទាំងអស់', 'all mapped'), tone: all.length - mapped ? 'warn' : 'ok', ring: all.length ? mapped / all.length * 100 : 0 })}
       ${UI.kpi({ icon: 'wrench', label: L('ភ្ជាប់ HES', 'On HES'), value: (all.length - manual) + ' / ' + all.length,
         sub: L('បញ្ចូលដោយដៃ ', 'read by hand ') + manual + ' · ' + L('ចុចដើម្បីមើល', 'click to see'), ringColor: '#10B981', filter: 'manual' })}
     </div>`;
     const sel = (id, list) => `<select class="form-input gm-f" id="${id}">${list.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
     const filters = `<div class="gm-filters">
       <input class="form-input gm-f" id="gmf-q" placeholder="${L('ស្វែងរកលេខសេរី ម៉ាក ម៉ូដែល…', 'Search serial, brand, model…')}">
-      ${sel('gmf-plant', [['', L('រោងចក្រទាំងអស់', 'All plants')], ['-', L('មិនទាន់ភ្ជាប់', 'Not mapped')]].concat(plants.map(p => [p.id, UI.esc(p.name)])))}
-      ${sel('gmf-role', [['', L('Main / Backup ទាំងអស់', 'All Main / Backup')], ['Main', 'Main'], ['Backup', 'Backup']])}
+      ${_isAdm() ? `<span hidden>${sel('gmf-plant', [['', ''], ['-', '']])}${sel('gmf-role', [['', '']])}</span>${sel('gmf-type', [['', L('ប្រភេទទាំងអស់', 'All types')]].concat(GenMeter.TYPES.map(t => [t, t === 'Mechanical' ? L('មេកានិច', 'Mechanical') : t])))}${sel('gmf-brand', [['', L('ម៉ាកទាំងអស់', 'All brands')]].concat(GenMeter.BRANDS.map(b => [b, b])))}` : `${sel('gmf-plant', [['', L('រោងចក្រទាំងអស់', 'All plants')], ['-', L('មិនទាន់ភ្ជាប់', 'Not mapped')]].concat(plants.map(p => [p.id, UI.esc(p.name)])))}
+      ${sel('gmf-role', [['', L('Main / Backup ទាំងអស់', 'All Main / Backup')], ['Main', 'Main'], ['Backup', 'Backup']])}`}
       ${sel('gmf-data', [['', L('ទិន្នន័យទាំងអស់', 'All data')], ['HES', 'HES'], ['manual', L('ដោយដៃ', 'Manual')]])}
     </div>`;
     const invTable = UI.table([
@@ -377,22 +379,24 @@ const GenerationScreen = (() => {
         UI.card({ title: i18n.t('gen_inventory'), right: UI.studyBadge('5.A.1'), body: invTable }),
       actions: `<button class="btn btn-primary btn-sm" id="gm-add" data-need="enter:gen">${UI.icon('plus')} ${L('បង្កើតនាឡិកាស្ទង់', 'Create meter')}</button>`,
       bind($c) {
-        const $t = $c.querySelector('#gm-table');
+        const $t = $c.querySelector('#gm-table'), adm = _isAdm();
         const v = id => $c.querySelector('#' + id).value;
         function draw() {
           const q = v('gmf-q').trim().toLowerCase(), pl = v('gmf-plant');
-          const list = GenMeter.list().filter(m => (!q || [m.serial, m.brand, m.model].join(' ').toLowerCase().includes(q)) &&
-            (!pl || (pl === '-' ? !m.plantId : m.plantId === pl)) &&
-            (!v('gmf-role') || m.role === v('gmf-role')) && (!v('gmf-data') || m.data === v('gmf-data')));
-          $t.innerHTML = _meterTable(list, GenMeter.list().length);
-          $c.querySelector('#gm-count').textContent = list.length === GenMeter.list().length ? list.length : list.length + ' / ' + GenMeter.list().length;
+          const list = _all().filter(m => (!q || [m.serial, m.brand, m.model].join(' ').toLowerCase().includes(q)) &&
+            (!pl || (pl === '-' ? !(m.plantId || m.bayId) : m.plantId === pl)) &&
+            (!v('gmf-role') || m.role === v('gmf-role')) && (!v('gmf-data') || m.data === v('gmf-data')) &&
+            (!adm || ((!v('gmf-type') || m.type === v('gmf-type')) && (!v('gmf-brand') || m.brand === v('gmf-brand')))));
+          const n = _all().length;
+          $t.innerHTML = adm && n ? _meterAdminTable(list, 'gm') : _meterTable(list, n);
+          $c.querySelector('#gm-count').textContent = list.length === n ? list.length : list.length + ' / ' + n;
           if (typeof Access !== 'undefined' && Access.apply) Access.apply($t);
         }
         /* cards filter the list: «mapped» → not mapped yet, «data source» → read by hand, «in ELMS» → clear */
         const setSel = (id, val) => { const el = $c.querySelector('#' + id); el.value = val; if (el._ssSync) el._ssSync(); };
         const cardKey = () => v('gmf-plant') === '-' && !v('gmf-data') ? 'unmapped' : v('gmf-data') === 'manual' && !v('gmf-plant') ? 'manual' : '';
         const cards = UI.bindKpiFilters($c, '', key => {
-          if (key === '') { setSel('gmf-q', ''); setSel('gmf-role', ''); }
+          if (key === '') { setSel('gmf-q', ''); setSel('gmf-role', ''); if (adm) { setSel('gmf-type', ''); setSel('gmf-brand', ''); } }
           setSel('gmf-plant', key === 'unmapped' ? '-' : '');
           setSel('gmf-data', key === 'manual' ? 'manual' : '');
           draw();
@@ -402,6 +406,18 @@ const GenerationScreen = (() => {
         const add = () => _gmModal(null, { onDone: () => Router.reload() });
         const g = $c.querySelector('#gm-add'); if (g) g.onclick = add;
         $t.addEventListener('click', e => {
+          const dt = e.target.closest('[data-gm-detail]');
+          if (dt) { const m = GenMeter.find(dt.dataset.gmDetail); if (m) _meterDetail(m, false, dt); return; }
+          /* transmission meters in the admin list: same form, own store */
+          const tdt = e.target.closest('[data-tm-detail]'), ted = e.target.closest('[data-tm-edit]'), tdl = e.target.closest('[data-tm-del]');
+          if (tdt) { const m = TrnMeter.find(tdt.dataset.tmDetail); if (m) _meterDetail(m, true, tdt); return; }
+          if (ted) { _gmModal(ted.dataset.tmEdit, { store: TrnMeter, onDone: () => Router.reload() }); return; }
+          if (tdl) { const m = TrnMeter.find(tdl.dataset.tmDel);
+            if (m.bayId) { Toast.show(TrnMeter.remove(m.id)[0], 'warning', 5000); return; }
+            Modal.confirm({ title: L('លុបនាឡិកាស្ទង់', 'Delete meter') + ' · ' + UI.esc(m.serial), message: L('លុបនាឡិកាស្ទង់នេះចេញពីបញ្ជី?', 'Delete this meter from the list?'),
+              confirmText: L('លុប', 'Delete'), confirmClass: 'btn-danger',
+              onConfirm: () => { const er = TrnMeter.remove(m.id); Toast.show(er.length ? er[0] : L('បានលុប', 'Deleted'), er.length ? 'warning' : 'success'); Router.reload(); } });
+            return; }
           const ed = e.target.closest('[data-gm-edit]'), del = e.target.closest('[data-gm-del]'), nw = e.target.closest('[data-gm-new]'), pl = e.target.closest('[data-gm-plant]'), mp = e.target.closest('[data-gm-map]');
           if (nw) add();
           if (mp) _pickPlant(mp.dataset.gmMap);
@@ -956,13 +972,7 @@ const GenerationScreen = (() => {
     bd.querySelector('#pm-own').onchange = () => render();
     const free = () => GenMeter.list().filter(m => !m.plantId || m.plantId === id || rows.some(x => x.meterId === m.id));
     /* start reading shown with the meter's digits, 0 by default (8 digits, 2 decimals: 00000000.00) */
-    const padRead = (v, dg, dc) => {
-      dg = parseInt(dg, 10) || 0; dc = parseInt(dc, 10) || 0;
-      const n = v === undefined || v === null || String(v).trim() === '' ? 0 : +String(v).replace(/,/g, '');
-      if (isNaN(n)) return String(v);
-      const [ip, fp = ''] = n.toFixed(dc).split('.');
-      return (dg ? ip.padStart(dg, '0') : ip) + (dc ? '.' + fp : '');
-    };
+    const padRead = GenMeter.padRead;
     /* how data comes in is not chosen here: it comes from the meter (entered by hand by default) */
     const _dataOf = m => m ? (m.data || 'manual') : '';
     function render() {
@@ -981,7 +991,7 @@ const GenerationScreen = (() => {
       const isLead = x => x.role === 'Main';
       const R = ' <span class="req">*</span>';
       /* one line per reading code (as the meter register list): meter, line, type, role and data once per meter; tariff, install date, start reading and unit per code */
-      const head = [L('នាឡិកាស្ទង់', 'Meter'), L('ខ្សែបណ្តាញ', 'Line'), L('ប្រភេទ', 'Type') + R, L('តួនាទី', 'Role') + R,
+      const head = [L('នាឡិកាស្ទង់', 'Meter'), L('ខ្សែបណ្តាញ', 'Line'), L('ប្រភេទ', 'Type') + R, 'Main / Backup' + R,
         L('ថ្នាក់នាឡិកា', 'Meter unit'), L('លេខកូដស្រង់អំណាន', 'Reading code'), L('តារាងតម្លៃ', 'Tariff') + ' <span class="req" title="' + L('ចាំបាច់សម្រាប់ Main', 'Required for Main') + '">*</span>', L('ថ្ងៃចាប់ផ្តើមប្រើ', 'Start-of-use date') + R, L('អំណានចាប់ផ្តើម', 'Start reading') + R, ''];
       const rowHtml = [];
       rows.forEach((x, i) => { let body = '';
@@ -1110,7 +1120,7 @@ const GenerationScreen = (() => {
       <div class="modal-body">
         <div class="gm-step">${L('ឧបករណ៍', 'Device')}</div>
         <div class="form-row" style="grid-template-columns:1fr">
-          <div class="form-group"><label class="form-label">${L('លេខសេរី', 'Serial number')} <span class="req">*</span></label>${inp('gm-serial', m.serial, '', ' inputmode="numeric" maxlength="20"')}</div>
+          <div class="form-group"><label class="form-label">${L('លេខសេរី', 'Serial number')} <span class="req">*</span></label>${inp('gm-serial', m.serial, '', ` inputmode="${S.SERIAL_LETTERS ? 'text' : 'numeric'}" maxlength="20"`)}</div>
         </div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group"><label class="form-label">${L('ម៉ាក', 'Brand')} <span class="req">*</span></label>${sel('gm-brand', S.BRANDS, m.brand)}</div>
@@ -1153,11 +1163,13 @@ const GenerationScreen = (() => {
     $('[data-rg-del]').onclick = () => { if (rgSel < 0 || rgSel >= rg.length) { Toast.show(L('ចុចលើជួរ Register ដែលចង់លុបសិន', 'Click the register row to delete first'), 'info'); return; } rg.splice(rgSel, 1); rgSel = Math.min(rgSel, rg.length - 1); rgRender(); };
     rgRender();
     ['#gm-dig', '#gm-dec'].forEach(k => $(k).addEventListener('input', syncCalc));
-    $('#gm-serial').addEventListener('input', e => { const v = e.target.value.replace(/\D/g, ''); if (v !== e.target.value) e.target.value = v; });   /* serial: digits only */
+    /* serial: digits only; Transmission meters (SERIAL_LETTERS) also have Latin letters, e.g. WP017832 */
+    const serialOf = v => S.SERIAL_LETTERS ? v.replace(/[^0-9a-z]/gi, '').toUpperCase() : v.replace(/\D/g, '');
+    $('#gm-serial').addEventListener('input', e => { const v = serialOf(e.target.value); if (v !== e.target.value) e.target.value = v; });
     syncCalc();
     $('[data-x]').onclick = () => bd.remove();
     $('[data-ok]').onclick = () => {
-      const x = { src: 'ELMS', serial: $('#gm-serial').value, brand: $('#gm-brand').value, model: $('#gm-model').value, type: $('#gm-type').value,
+      const x = { src: 'ELMS', serial: S.SERIAL_LETTERS ? serialOf($('#gm-serial').value) : $('#gm-serial').value, brand: $('#gm-brand').value, model: $('#gm-model').value, type: $('#gm-type').value,
         mult: $('#gm-mult').value, digits: $('#gm-dig').value, dec: $('#gm-dec').value, regs: rg.map(r => r.code), regNotes: rg.reduce((o, r) => { if (r.code && r.note.trim()) o[r.code] = r.note.trim(); return o; }, {}),
         seal: $('#gm-seal').value };
       (S.EXTRA || []).forEach(f => { x[f.k] = $('#gm-x-' + f.k).value; });
@@ -1169,6 +1181,45 @@ const GenerationScreen = (() => {
   }
 
   /* ── meter table (Meters tab) ── */
+  /* admin (EDC-ICT) meter list: only the fields of the meter form; where it is mapped shows in the detail */
+  function _isAdm() { return typeof Access !== 'undefined' && Access.isAdmin && Access.isAdmin(); }
+  function _meterAdminTable(list, p0) {
+    const e = UI.esc, typ = t => t === 'Mechanical' ? L('មេកានិច', 'Mechanical') : e(t || '—');
+    return UI.table([
+      { label: L('លេខសេរី', 'Serial') }, { label: L('ម៉ាក', 'Brand') }, { label: L('ម៉ូដែល', 'Model') }, { label: L('ប្រភេទ', 'Type') },
+      { label: L('មេគុណ', 'Multiplier'), align: 'r' }, { label: L('ខ្ទង់', 'Digits'), align: 'r' },
+    ].concat(GenMeter.EXTRA.map(f => ({ label: L(f.km, f.en) }))).concat([{ label: 'Register' }, { label: '' }]),
+    list.map(m0 => { const m = m0, p = m0._p || p0; return [
+      `<button type="button" class="record-title-link" data-${p}-detail="${e(m.id)}" aria-haspopup="dialog">${e(m.serial || '—')}</button>`,
+      e(m.brand || '—'), e(m.model || '—'), typ(m.type),
+      e(m.mult ?? '—'), m.digits || m.digits === 0 ? `${m.digits}${m.dec ? '.' + m.dec : ''}` : '—',
+    ].concat(GenMeter.EXTRA.map(f => e(m[f.k] || '—'))).concat([
+      `<span class="muted-sm">${e((m.regs || []).join(', ') || '—')}</span>`,
+      `<span style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-${p}-edit="${m.id}">${L('កែប្រែ', 'Edit')}</button> <button class="btn btn-ghost btn-sm" data-${p}-del="${m.id}">${L('លុប', 'Delete')}</button></span>`,
+    ]); }), { empty: L('គ្មាននាឡិកាស្ទង់ត្រូវនឹងការច្រោះ', 'No meter matches the filter') });
+  }
+  /* one meter: the form fields, then the department and place it is mapped to */
+  function _meterDetail(m, trn, trigger) {
+    const e = UI.esc, dash = v => v === undefined || v === null || v === '' ? '—' : v;
+    const own = [[L('លេខសេរី', 'Serial'), m.serial], [L('ម៉ាក', 'Brand'), m.brand], [L('ម៉ូដែល', 'Model'), m.model],
+      [L('ប្រភេទឧបករណ៍', 'Device type'), m.type === 'Mechanical' ? L('មេកានិច', 'Mechanical') : m.type],
+      [L('មេគុណ', 'Multiplier'), m.mult], [L('ខ្ទង់អំណាន', 'Reading digits'), m.digits], [L('ខ្ទង់ទសភាគ', 'Decimals'), m.dec]]
+      .concat(GenMeter.EXTRA.map(f => [L(f.km, f.en), m[f.k]]))
+      .concat([[L('លេខកូដស្រង់អំណាន', 'Reading codes'), (m.regs || []).join(', ')], [L('ចំណាំ', 'Note'), m.note || m.seal]]);
+    let at;
+    if (trn) { const b = m.bayId && TrnSite.bay(m.bayId);
+      at = m.bayId ? [[L('នាយកដ្ឋាន', 'Department'), L('នាយកដ្ឋានបញ្ជូន', 'Transmission Department')], [L('ទីតាំង', 'Site'), m.siteId ? TrnSite.siteLabel(m.siteId) : ''],
+        [L('ទ្វារចរន្ត', 'Feeder'), b ? b.bay + (b.to ? ' · ' + b.to : '') : ''], ['Main / Backup', m.role], ['CT / VT', b ? (b.ct || '—') + ' · ' + (b.vt || '—') : '']] : null;
+    } else { const pl = m.plantId && GenReport.find(m.plantId);
+      at = m.plantId ? [[L('នាយកដ្ឋាន', 'Department'), L('នាយកដ្ឋានផលិតកម្ម', 'Generation Department')], [L('រោងចក្រ', 'Plant'), pl ? pl.name : m.plantId],
+        [L('ខ្សែបណ្តាញ', 'Line'), m.point ? String(GenMeter.pointName(m.point, m.line || '')).replace(/<[^>]+>/g, '') : ''], ['Main / Backup', m.role],
+        [L('ទិន្នន័យ', 'Data'), m.data === 'HES' ? 'HES' : m.data === 'manual' ? L('ដោយដៃ', 'Manual') : '']] : null; }
+    const kv = rows => `<table class="dt-kv"><tbody>${rows.map(([k, v]) => `<tr><th scope="row">${e(k)}</th><td>${e(dash(v))}</td></tr>`).join('')}</tbody></table>`;
+    UI.detailModal({ id: e(m.serial || '—'), sub: e([m.brand, m.model].filter(Boolean).join(' · ')), trigger, sections: [
+      { title: L('នាឡិកាស្ទង់', 'Meter'), html: kv(own) },
+      { title: L('ភ្ជាប់នៅ', 'Mapped at'), html: at ? kv(at) : `<div class="warn-txt">${L('មិនទាន់ភ្ជាប់', 'Not mapped')}</div>` },
+    ] });
+  }
   function _meterTable(list, total) {
     if (!total) return `<div class="gm-empty">${UI.icon('gauge')}<div><strong>${L('មិនទាន់មាននាឡិកាស្ទង់ក្នុង ELMS', 'No meter in ELMS yet')}</strong><div class="muted-sm">${L('ចុច «បង្កើតនាឡិកាស្ទង់» ដើម្បីបន្ថែមនាឡិកាស្ទង់', 'Click “Create meter” to add a meter')}</div></div><button class="btn btn-primary btn-sm" data-gm-new data-need="enter:gen">${UI.icon('plus')} ${L('បង្កើតនាឡិកាស្ទង់', 'Create meter')}</button></div>`;
     if (!list.length) return `<div class="muted-sm" style="padding:12px 0">${L('គ្មាននាឡិកាស្ទង់ត្រូវនឹងការច្រោះ', 'No meter matches the filter')}</div>`;
@@ -1178,7 +1229,7 @@ const GenerationScreen = (() => {
       { label: L('ខ្សែបណ្តាញ', 'Line') }, { label: 'Main / Backup' },
       { label: L('ទិន្នន័យ', 'Data') }, { label: '' },
     ], list.map(m => [
-      `<strong>${UI.esc(m.serial)}</strong>`, UI.esc(m.brand) + (m.model ? ' ' + UI.esc(m.model) : ''), m.type === 'Mechanical' ? L('មេកានិច', 'Mechanical') : UI.esc(m.type || '—'),
+      `<button type="button" class="record-title-link" data-gm-detail="${UI.esc(m.id)}" aria-haspopup="dialog">${UI.esc(m.serial)}</button>`, UI.esc(m.brand) + (m.model ? ' ' + UI.esc(m.model) : ''), m.type === 'Mechanical' ? L('មេកានិច', 'Mechanical') : UI.esc(m.type || '—'),
       plantName(m.plantId, m.id), m.point ? GenMeter.pointName(m.point, m.line || '') : '—', m.role || `<span class="muted-sm">${L('មិនទាន់កំណត់', 'Not set')}</span>`,
       m.data === 'HES' ? 'HES' : m.data === 'manual' ? L('ដោយដៃ', 'Manual') : '—',
       `<span style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-gm-edit="${m.id}" data-need="enter:gen">${L('កែប្រែ', 'Edit')}</button> <button class="btn btn-ghost btn-sm" data-gm-del="${m.id}" data-need="enter:gen">${L('លុប', 'Delete')}</button></span>`,
@@ -1239,9 +1290,9 @@ const GenerationScreen = (() => {
             : fo ? 'Main' : `<span class="muted-sm">${L('រង់ចាំអំណាន', 'Waiting for readings')}</span>`;
           return `<tr><td><strong>${UI.esc(m.serial)}</strong> · ${UI.esc(m.brand || '')}</td><td class="muted-sm">${GenMeter.pointName(GenMeter.ptKey(m))}</td><td>${m.role}</td><td class="ta-r num">${val}${(f || fo)?.practice ? ` <span class="muted-sm">${L('កំណត់ត្រា ELMS', 'ELMS records')}</span>` : ''}</td><td class="ta-r">${vs}</td></tr>`;
         }).join('');
-        return `<div class="sw-card"><div class="sw-card-h">${UI.esc(GenConf.regLabel(c))}</div><table class="pc-table sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទីបច្ចុប្បន្ន', 'Role now')}</th><th class="ta-r">${unit}</th><th class="ta-r">${L('ខុសពី Main %', 'vs Main %')}</th></tr></thead><tbody>${lines}</tbody></table></div>`;
+        return `<div class="sw-card"><div class="sw-card-h">${UI.esc(GenConf.regLabel(c))}</div><table class="pc-table sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('Main / Backup បច្ចុប្បន្ន', 'Main / Backup now')}</th><th class="ta-r">${unit}</th><th class="ta-r">${L('ខុសពី Main %', 'vs Main %')}</th></tr></thead><tbody>${lines}</tbody></table></div>`;
       };
-      $('#sw-list').innerHTML = `<table class="pc-table pr-edit sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទីបច្ចុប្បន្ន', 'Role now')}</th><th>Register</th><th></th></tr></thead><tbody>${pickRows}</tbody></table>` +
+      $('#sw-list').innerHTML = `<table class="pc-table pr-edit sw-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('Main / Backup បច្ចុប្បន្ន', 'Main / Backup now')}</th><th>Register</th><th></th></tr></thead><tbody>${pickRows}</tbody></table>` +
         (ms.some(x => !used(x.id)) ? `<button type="button" class="btn btn-ghost btn-sm" data-sw-add style="margin-top:8px">${UI.icon('plus')} ${L('បន្ថែមនាឡិកាស្ទង់', 'Add a meter')}</button>` : `<div class="muted-sm" style="margin-top:8px">${L('នាឡិកាស្ទង់ទាំងអស់របស់រោងចក្រនេះ ត្រូវបានជ្រើសរួចហើយ', 'All meters of this plant are already picked')}</div>`) +
         (codes.length ? `<div class="sw-step" style="margin-top:14px"><span>${L('ប្រៀបធៀបតាមលេខកូដស្រង់អំណាន', 'Compare by reading code')}</span></div>${codes.map(card).join('')}` : '');
       bd.querySelectorAll('[data-sw-m]').forEach(el => el.onchange = () => { rows[+el.dataset.swM] = { id: el.value, role: '' }; draw(); });
@@ -1325,7 +1376,7 @@ const GenerationScreen = (() => {
       ]);
     }
     const table = UI.table([
-      { label: i18n.t('meter') }, { label: i18n.t('role') }, { label: i18n.t('serial') }, { label: i18n.t('brand') },
+      { label: i18n.t('meter') }, { label: 'Main / Backup' }, { label: i18n.t('serial') }, { label: i18n.t('brand') },
       { label: i18n.t('meter_type') }, { label: i18n.t('registers') }, { label: i18n.t('source') },
     ], rows);
     UI.detailModal({ id: UI.esc(code), sub: i18n.t('meters'), trigger, sections: [{ title: i18n.t('meters'), html: table }] });
@@ -1713,7 +1764,7 @@ const GenerationScreen = (() => {
       if (!ms.length) { $m.innerHTML = `<div class="form-group"><label class="form-label">${L('នាឡិកាស្ទង់ដែលតេស្ត', 'Meters tested')}${req}</label><div class="muted-sm">${L('រោងចក្រនេះមិនទាន់មាននាឡិកាស្ទង់ភ្ជាប់ទេ៖ ភ្ជាប់ក្នុងទម្រង់រោងចក្រសិន', 'This plant has no mapped meter yet: map it in the plant form first')}</div></div>`; return; }
       mrows = mrows.filter(id => !id || ms.some(x => x.id === id)); if (!mrows.length) mrows = [''];
       $m.innerHTML = `<div class="form-group"><label class="form-label">${L('នាឡិកាស្ទង់ដែលតេស្ត', 'Meters tested')}${req}</label>
-        <table class="pc-table pr-edit tp-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>${L('តួនាទី', 'Role')}</th><th></th></tr></thead><tbody>` +
+        <table class="pc-table pr-edit tp-rows"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')}</th><th>${L('ខ្សែបណ្តាញ', 'Line')}</th><th>Main / Backup</th><th></th></tr></thead><tbody>` +
         mrows.map((id, i) => { const x = GenMeter.find(id);
           return `<tr><td><select class="form-input" data-tp-m="${i}"><option value="">—</option>${ms.filter(o => o.id === id || !mrows.includes(o.id)).map(o => `<option value="${o.id}"${o.id === id ? ' selected' : ''}>${UI.esc(GenMeter.label(o))}</option>`).join('')}</select></td>
             <td class="muted-sm">${x && x.point ? GenMeter.pointName(GenMeter.ptKey(x)) : '—'}</td><td>${x ? x.role || '—' : '—'}</td>
@@ -1984,5 +2035,5 @@ const GenerationScreen = (() => {
     };
   }
 
-  return { mount, unmount() {}, gsCheck, readingDate, planActualCard, drawPlanActual, handover: _handover, meterModal: _gmModal, addressField: _plantAddressField, bindAddress: _bindPlantAddress };
+  return { mount, unmount() {}, gsCheck, readingDate, planActualCard, drawPlanActual, handover: _handover, meterModal: _gmModal, meterAdminTable: _meterAdminTable, meterDetail: _meterDetail, isAdminView: _isAdm, addressField: _plantAddressField, bindAddress: _bindPlantAddress };
 })();

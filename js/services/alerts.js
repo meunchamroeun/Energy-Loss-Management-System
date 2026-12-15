@@ -51,7 +51,7 @@ const AlertService = (() => {
     });
 
     /* Transmission: Main vs Backup, negative or too large balance, missing reading */
-    const TYPE = { 'Main vs Backup': 'al_mb', 'Missing reading': 'al_missing', 'Negative loss': 'al_balance' };
+    const TYPE = { 'Main vs Backup': 'al_mb', 'Missing reading': 'al_missing', 'Negative loss': 'al_balance', 'Line loss': 'al_line', 'Transformer loss': 'al_tr' };
     TrnData.alerts(m).forEach(a => out.push({ key: 'trn|' + m + '|' + a.where, dept: 'trn', type: TYPE[a.type_en] || 'al_balance', where: a.where,
       pct: a.pct, kwh: a.kwh, month: a.month, limit: null, link: '/trn/loss', src: a.src }));
 
@@ -72,7 +72,8 @@ const AlertService = (() => {
       out.push({ key: 'dst|fd|' + m + '|' + p.id, dept: 'dst', type: 'al_feeder', where: p.id + ' · ' + p.a + ' / ' + p.b, province: 'pp',
         pct: p.pct, kwh: p.loss, month: m, limit: fd.pct, link: '/dst/feeders', src: p.src || 'sample' });
     });
-    return out.map(alert => ({ ...alert, example: true }));
+    /* Transmission alerts of a workbook month are real (from the department documents), not samples */
+    return out.map(alert => ({ ...alert, example: !(alert.dept === 'trn' && alert.src === 'study') }));
   }
 
   /* ── Collect the alerts of a month ── */
@@ -119,8 +120,8 @@ const AlertService = (() => {
     if (!r || !r.view) return [];
     const own = Object.keys(IN_CHARGE).find(d => IN_CHARGE[d] === r.role);
     if (own) return [own];
-    if (r.role === 'role_prov') return ['dst'];
-    return DEPTS.slice();   /* management, loss office, ICT: all departments, read only */
+    if (r.role === 'role_prov' || r.role === 'role_loss') return ['dst'];   /* provinces and the Loss Office: Distribution */
+    return DEPTS.slice();   /* management, ICT: all departments, read only */
   }
   function visible(a) {
     if (!depts().includes(a.dept)) return false;

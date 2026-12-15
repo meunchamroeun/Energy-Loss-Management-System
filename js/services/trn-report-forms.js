@@ -60,7 +60,9 @@ const TrnForms = (() => {
   /* months of the year up to m that hold Transmission data */
   const D = TrnReportData;
   const idx = x => +x.slice(5)-1;
-  const archive = x => D.years[x.slice(0,4)]?.[idx(x)];
+  /* BLANK: draw a report part as an empty form (a period without data): every month reads as having none */
+  let BLANK = false;
+  const archive = x => (BLANK ? undefined : D.years[x.slice(0,4)]?.[idx(x)]);
   const hasData = x => !!archive(x);
   const detail = x => x.startsWith('2026-') && hasData(x);
   function balance(x) {
@@ -214,12 +216,14 @@ const TrnForms = (() => {
       body.push(subtotal('សរុប ' + kv + ' kV', rows));
     });
     if (list.length) body.push(subtotal('សរុបរួម', list));
+    /* no reading for the period: the table is still shown, one blank line per voltage */
+    if (!lineRows(m).length) [230, 115].forEach(kv => { if (!f.voltage || +f.voltage === kv) body.push([C('', { al: 'c' }), C('—'), C('', { al: 'c' }), C(kv + ' kV', { al: 'c' }), N(null), N(null), N(null), N(null, 'pct')]); });
     const recon = list.length && !f.q && !f.voltage ? sumOver(periodMonths(m),x=>lossParts(x).l1) : null;
     const gap = recon == null ? '' : 'L1 (A − B) = '+f0(recon)+' kWh · ខុសពីផលបូកតាមខ្សែ '+f0(recon-add(list.map(r=>r.loss)))+' kWh។';
     const missing = list.filter(s => !Number.isFinite(s.recv)).map(s => s.id);
     return { key: 'lines', sheet: 'Line loss', tab: '', unit: 'Unit : kWh', org: true, orgLines: ORG, motto: true, landscape: false,
       title: `ថាមពលបាត់បង់លើខ្សែបញ្ជូន ១១៥ និង ២៣០ គីឡូវ៉ុល តាមចន្លោះខ្សែបញ្ជូន ${period(m)}`,
-      note: missing.length ? 'ខ្សែ ' + missing.join(', ') + ' គ្មានអំណានចុងទទួល · Loss មិនគណនា ហើយមិនរាប់ក្នុងសរុប' : gap,
+      note: missing.length ? 'ខ្សែ ' + missing.join(', ') + ' គ្មានអំណានGS ទទួល · Loss មិនគណនា ហើយមិនរាប់ក្នុងសរុប' : gap,
       cols: [5, 30, 10, 10, 16, 16, 15, 10], blocks: [{ head, body }], sign: signoff(m) };
   }
 
@@ -227,7 +231,11 @@ const TrnForms = (() => {
   function gsLoss(m,f={}) {
     const ms = periodMonths(m);
     const tr = aggregate(ms.flatMap(x=>D.tr[idx(x)]),2).filter(([id,name])=>matches(f,id.replace(/ /g,''),name));
-    const body = tr.map(([id,name,a,b,l])=>[C(id),C(name),N(a),N(b),N(l,'int',{cs:2}),N(ratio(l,a),'pct',{hl:ratio(l,a)>limit('trn_tr')})]);
+    /* no data in the period: the stations of the October table, with blank cells */
+    const none = !ms.length;
+    const body = none
+      ? D.tr[9].filter(([id,name])=>matches(f,id.replace(/ /g,''),name)).map(([id,name])=>[C(id),C(name),N(null),N(null),N(null,'int',{cs:2}),N(null,'pct')])
+      : tr.map(([id,name,a,b,l])=>[C(id),C(name),N(a),N(b),N(l,'int',{cs:2}),N(ratio(l,a),'pct',{hl:ratio(l,a)>limit('trn_tr')})]);
     const hv = ms.flatMap(x=>Object.entries(TrnReadingTotals).flatMap(([id,months])=>{
       const name=D.hv.find((_,i)=>station(i)===id)?.[0];
       if (!matches(f,id,name)) return [];
@@ -243,13 +251,14 @@ const TrnForms = (() => {
       const sums = ms.map(x=>[row[idx(x)+1],D.out[i][idx(x)+1],r?.[idx(x)+2]]);
       const sum = j => sums.every(s=>Number.isFinite(s[j])) ? add(sums.map(s=>s[j])) : null;
       const a=sum(0),b=sum(1),c=sum(2);
+      if (none) return [[C(id),C(row[0]),N(null),N(null),N(null,'dec2'),N(null,'dec2'),N(null,'pct')]];
       if (![a,b,c].some(Number.isFinite)) return [];
       const l=[a,b,c].every(Number.isFinite) ? a-b-c : null;
       return [[C(id),C(row[0]),N(a),N(b),N(c,'dec2'),N(l,'dec2'),N(ratio(l,a),'pct')]];
     });
     return form('gsloss','Busbar and TR','ត្រង់ស្វូ និង Bus Bar HV / 22 kV · '+period(m),[10,22,17,17,15,15,12],[
-      ...(hv.length ? [{caption:'Bus Bar HV · សន្លឹក GS ដែលមានតុល្យភាព',head:[[H('GS'),H('ខែ'),H('Bus Bar'),H('ចូល'),H('ចេញ'),H('Loss'),H('%')]],
-        body:hv.map(([id,x,title,a,b,l])=>[C(id),C(x),C(title),N(a),N(b),N(l),N(ratio(l,a),'pct')])}] : []),
+      ...(hv.length || none ? [{caption:'Bus Bar HV · សន្លឹក GS ដែលមានតុល្យភាព',head:[[H('GS'),H('ខែ'),H('Bus Bar'),H('ចូល'),H('ចេញ'),H('Loss'),H('%')]],
+        body:none ? [[C(''),C(''),C(''),N(null),N(null),N(null),N(null,'pct')]] : hv.map(([id,x,title,a,b,l])=>[C(id),C(x),C(title),N(a),N(b),N(l),N(ratio(l,a),'pct')])}] : []),
       {caption:'Transformer',head:[[H('GS'),H('ឈ្មោះ'),H('TR HV'),H('Incoming'),H('Loss',{cs:2}),H('%')]],body},
       {caption:'22 kV · Incoming − Outgoing − Aux (Total Auxilary)',head:[[H('GS'),H('ឈ្មោះ'),H('Incoming'),H('Outgoing'),H('Aux'),H('Δ kWh'),H('%')]],body:mv}
     ],m,'Δ ជាផលដកតាមតារាង GS។ គ្មានការបន្ថែម Import តាម GS ដោយឡែក។ បើខ្វះ Aux ក្នុងតារាងសរុប នោះ Δ នៅទទេ។');
@@ -401,6 +410,57 @@ const TrnForms = (() => {
   const periodMonths = m => (UI.isYtd() ? yearCols(m).filter(Boolean) : [m]).filter(detail);
   const sumOver = (ms, fn) => add(ms.map(fn));
 
+  /* ═══ Cover letter note: high-loss routes by Zone, as in «10. Cover Power Loss for Oct - NEW.doc».
+     Each route: the lines that feed it (send) and the lines along it (loss), named as in «Report Line Loss».
+     For October 2026 these lists give the document's figures for Sesan, Stung Hav and Upper Tatay, the loss of the
+     GS7 route and the source of the HSPG and O'Som routes; the other lists follow the route names, as the
+     document does not name its lines. ═══ */
+  const ZONES = [
+    ['Zone1 (ឡាវ និង សេសានក្រោម ២)', [
+      ['ស្ទឹងត្រែង - ក្រចេះ - ត្បូងឃ្មុំ - កំពង់ចាម - កំពង់ធំ - GS6', ['GS Banhat(Laos) To GS STR(GS37)'],
+        ['GS Banhat(Laos) To GS STR(GS37)', 'GS STR(GS37) To GS KTE(GS34)', 'GS KTE(GS34) To GS TKM(GS48)', 'GS TKM(GS48) To GS KCM(GS24)',
+          'GS KCM(GS24) To GS KTH(GS40)@230', 'GS KCM(GS24) To GS SKN(GS71)', 'GS SKN(GS71) To GS6']],
+      ['សេសានក្រោម ២ - ភ្នំព្រិច - ត្បូងឃ្មុំ', ['SESAN II To GS RTK(GS44), GS PNP(GS77) T-CON'],
+        ['SESAN II To GS RTK(GS44), GS PNP(GS77) T-CON', 'GS PNP(GS77) To GS TKM(GS48)', 'GS PNP(GS77) To GS UBE(GS69)']],
+      ['GS7 - ត្បូងឃ្មុំ - ស្វាយអន្ទរ - កំពង់សឹង្ហ - ស្វាយរៀង - ច្រកម្ទេស - បាវិត', ['GS7 To GS KSG(GS32)& GS SRT(GS60) T-Con', 'GS SVA(GS39) To GS KSG(GS32)'],
+        ['GS7 To GS KSG(GS32)& GS SRT(GS60) T-Con', 'GS SVA(GS39) To GS KSG(GS32)', 'GS KSG(GS32) To GS CMT(GS33)', 'GS KSG(GS32) To GS SVR(GS80)',
+          'GS SVR(GS80) To GS CMT(GS33)', 'GS CMT(GS33) To GS BVT(GS66)']],
+    ]],
+    ['Zone4 (CEL, CIIDG, KAMCHAY និង EVN)', [
+      ['ស្ទឹងហាវ - កំពត - ឈូក - តាកែវ - GS4', ['Coal 700MW To GS STH(GS23)', 'CEL To GS STH(GS23)', 'CEL II To GS STH(GS23)', 'CIIDG To GS STH(GS23)'],
+        ['Coal 700MW To GS STH(GS23)', 'CEL To GS STH(GS23)', 'CEL II To GS STH(GS23)', 'CIIDG To GS STH(GS23)', 'GS STH(GS23) To Coal 700MW',
+          'GS STH(GS23) To GS KPT(GS20)', 'GS KPT(GS20) To GS CHK(GS26)', 'GS CHK(GS26) To GS TKO(GS18)', 'GS KPT(GS20) To GS TKO(GS18)',
+          'Chau Doc(Vietnam) To GS TKO(GS18)', 'GS TKO(GS18) To GS4']],
+      ['HSPG - ចំការហ្លួង - GS12 - GS4', ['Coal 700MW To GS CKL(GS43)', 'Chau Doc(Vietnam) To GS TKO(GS18)'],
+        ['Coal 700MW To GS CKL(GS43)', 'GS CKL(GS43) To GS12', 'GS12 To GS4']],
+      ['UPPER TATAY - ឱរ៉ាល់ - GS12', ['UPPER TATAY To GS12', 'UPPER TATAY To GS AUR(GS82)'],
+        ['UPPER TATAY To GS12', 'UPPER TATAY To GS AUR(GS82)', 'GS AUR(GS82) To GS12', 'GS82 AUR To GS74 CONCH KT']],
+    ]],
+    ['Zone3 (LSRC, ATAY, SOLAR, EGAT)', [
+      ['អូរសោម - ពោធិ៍សាត់ - បន្ទាយមានជ័យ - ឧត្តរមានជ័យ - បាត់ដំបង - សៀមរាប', ['RUSSEY CHHRUM To GS OSM(GS22)', 'ATAY PLANT TO GS OSM(GS22)', 'GS OSM(GS22) To GS PST(GS21)', 'GS ALR(GS54)To GS BTB(GS15),GS RTM(T-Con)'],
+        ['RUSSEY CHHRUM To GS OSM(GS22)', 'ATAY PLANT TO GS OSM(GS22)', 'GS OSM(GS22) To GS PST(GS21)', 'GS ALR(GS54)To GS BTB(GS15),GS RTM(T-Con)',
+          'GS PST(GS21) To GS BTB-CPG(GS15)', 'GS BTB-CPG(GS15) To GS SR2(GS31)', 'GS BMC To GS BTB-CPTL & GS BTB-CPG(T-Con)',
+          'GS BMC To GS ODM & GS SR1(T-Con)', 'GS CHK(GS26) TO GS BTM(GS29)', 'GS SR2(GS31) To GS SR1(GS30)']],
+    ]],
+  ];
+  const lineKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  /* a name matches the lines whose name starts with it (the documents rename lines through the year,
+     e.g. «GS TKO(GS18) To GS4» became «GS TKO(GS18) To GS4, GS SRY(GS85)»); «@230» also asks for the voltage */
+  function zoneNotes(m) {
+    const rows = lineRows(m).map(r => Object.assign({ k: lineKey(r.name) }, r));
+    const pick = n => { const [name, kv] = n.split('@'), k = lineKey(name); return rows.filter(r => r.k.startsWith(k) && (!kv || r.kv === +kv)); };
+    const sum = (names, f) => add([...new Set(names.flatMap(pick))].map(r => r[f]));
+    const out = [];
+    ZONES.forEach(([zone, routes]) => {
+      out.push(zone + '៖');
+      routes.forEach(([name, src, along]) => {
+        const send = sum(src, 'send'), loss = sum(along, 'loss'), pct = ratio(loss, send);
+        out.push(`   - ${name}៖ ប្រភពបញ្ជូនប្រមាណ ${send == null ? '..............' : f0(send)} kWh ថាមពលបាត់បង់សរុប ${loss == null ? '..............' : f0(loss)} kWh ស្មើនឹង ${pct == null ? '......' : fp(pct)}`);
+      });
+    });
+    return out;
+  }
+
   /* ═══ Cover letter (document «1 cover»): to the EDC Director General, with the month's energy and loss ═══ */
   function cover(m) {
     const ms = periodMonths(m);
@@ -417,8 +477,7 @@ const TrnForms = (() => {
       lossRow('-', 'ពីទ្វារចរន្តចេញ ២២ គីឡូវ៉ុល ទៅប្រភពផលិត (22kV Import)', lp('imp22')),
       { total: true, cells: [C('', {}), C('ពីប្រភពផលិត មកដល់ទ្វារចរន្តចេញ ២២ គីឡូវ៉ុល (Total Loss)', { b: true }), N(ratio(total, sent), 'pct', { b: true }), N(total, 'int', { cs: 2, b: true })] },
     ];
-    const topLines = lineRows(m).filter(r=>r.loss>0).sort((a,b)=>b.loss-a.loss).slice(0,5)
-      .map((r,i)=>[C(i+1),C(r.name+' · '+r.id),N(r.send),N(r.loss),N(ratio(r.loss,r.send),'pct')]);
+    const zoneText = zoneNotes(m);
     const [y, mo] = m.split('-').map(Number), next = mo === 12 ? [y + 1, 1] : [y, mo + 1];
     const lunar = 'ថ្ងៃ............ ខែ............ ឆ្នាំ............ ព.ស. ............';
     const place = `រាជធានីភ្នំពេញ, ថ្ងៃទី........ ខែ${KM_MONTHS[next[1] - 1]} ឆ្នាំ${kh(next[0])}`;
@@ -432,7 +491,9 @@ const TrnForms = (() => {
         { caption: `បរិមាណថាមពលអគ្គិសនីបញ្ជូនតាមប្រភព = ${f0(sent)} kWh`, head: th(['ល.រ'], ['ប្រភព', { cs: 2 }], ['ថាមពល (kWh)', { cs: 2 }]), body: srcBody },
         { caption: 'បរិមាណថាមពល និងភាគរយបាត់បង់សរុបលើប្រព័ន្ធបញ្ជូនជាតិ', head: th([''], ['បរិយាយ'], ['ភាគរយ (%)'], ['ថាមពល (kWh)', { cs: 2 }]), body: lossBody },
         { text: ['*Note: Total Loss ≈ Line Loss + TR Loss + 22kV Loss + Loss 22kV Import'], head: [], body: [] },
-        { caption: 'ចំណុចកត់សម្គាល់៖ ខ្សែបញ្ជូនដែលបាត់បង់ខ្ពស់ ៥ ដំបូងតាម kWh', head: th(['ល.រ'], ['ខ្សែ'], ['ប្រភពបញ្ជូន (kWh)'], ['ថាមពលបាត់បង់ (kWh)'], ['%']), body: topLines },
+        { text: ['- លំអិតបរិមាណថាមពល និងភាគរយបាត់បង់លើខ្សែបញ្ជូន ១១៥-២៣០គីឡូវ៉ុល តាមចន្លោះខ្សែបញ្ជូនពីអនុស្ថានីយអគ្គិសនីមួយ ទៅអនុស្ថានីយអគ្គិសនីមួយទៀត',
+          '- ក្រាហ្វិចបង្ហាញពី បរិមាណថាមពលអគ្គិសនីបញ្ជូនសរុប បរិមាណថាមពលអគ្គិសនីបញ្ជូនតាមប្រភព និង ភាគរយកំហាតបង់ថាមពលប្រចាំខែ'], head: [], body: [] },
+        { caption: 'ចំណុចកត់សម្គាល់ ខ្សែបញ្ជូនដែលបាត់បង់ខ្ពស់តាម Zone នីមួយៗ៖', text: zoneText, head: [], body: [] },
         { text: ['អាស្រ័យហេតុដូចបានជម្រាបជូនខាងលើ សូម ឯកឧត្តម ប្រតិភូរាជរដ្ឋាភិបាលកម្ពុជា មេត្តាជ្រាបជារបាយការណ៍ ដោយក្តីអនុគ្រោះ។',
           'សូម ឯកឧត្តម ប្រតិភូរាជរដ្ឋាភិបាលកម្ពុជា មេត្តាទទួលនូវការគោរពដ៏ខ្ពង់ខ្ពស់អំពីខ្ញុំបាទ។'], head: [], body: [] },
       ], sign: { left: ['', '', '', ''], right: [lunar, place, '', 'នាយកនាយកដ្ឋានបញ្ជូនអគ្គិសនី'] } };
@@ -469,7 +530,7 @@ const TrnForms = (() => {
      Energy sold in the transmission system = energy sent − loss. Years without data in ELMS are left out. */
   function compare(m) {
     const y = +m.slice(0, 4);
-    const years = [y - 2, y - 1, y].map(Y => ({ Y, cols: Y === y ? yearCols(m) : yearCols(Y + '-12') })).filter(o => o.cols.some(Boolean));
+    const years = [y - 2, y - 1, y].map(Y => ({ Y, cols: Y === y ? yearCols(m) : yearCols(Y + '-12') })).filter(o => o.cols.some(Boolean) || o.Y === y); // the report's own year stays, blank when it has no data
     const widths = [16, 22, ...KM_MONTHS.map(() => 12), 14];
     const COL = ['#0070c0', '#ff0000', '#ffc000'].slice(-years.length);
     const b = x => balance(x);
@@ -580,7 +641,7 @@ const TrnForms = (() => {
     return out;
   }
   function meterSummary(m, f = {}) {
-    const list = meterGroups(m, f).sort((a, b) => typeName(a.site.type).localeCompare(typeName(b.site.type)) || String(a.site.no || a.site.code).localeCompare(String(b.site.no || b.site.code), undefined, { numeric: true }));
+    const list = meterGroups(m, f).sort((a, b) => typeName(a.site.type).localeCompare(typeName(b.site.type)) || String(a.site.code).localeCompare(String(b.site.code), undefined, { numeric: true }));
     const used = TrnMeter.BRANDS.filter(br => list.some(x => x.meters.some(mt => mt.brand === br)));
     const brands = used.length ? used : ['Landis+Gyr'];
     const head = [[H('ល.រ', { rs: 2 }), H('ទីតាំង', { cs: 2, rs: 2 }), H('ម៉ាកនាឡិកាស្ទង់', { cs: brands.length }), H('Main', { rs: 2 }), H('Backup', { rs: 2 }), H('ចំនួនសរុប', { rs: 2 })],
@@ -624,7 +685,16 @@ const TrnForms = (() => {
 
   const REGS = [['1.8.0', 'P kWh'], ['2.8.0', 'P kWh'], ['3.8.0', 'Q kVarh'], ['4.8.0', 'Q kVarh']];
   const prevMonth = m => { const [y, mo] = m.split('-').map(Number); return mo === 1 ? (y - 1) + '-12' : y + '-' + String(mo - 1).padStart(2, '0'); };
-  function measured(site,mt,reg,m) {
+  function measured(site, mt, reg, m, period) {
+    const readingKey = TrnMeter.readingKey(mt.id, reg);
+    const start = mt.regStart?.[reg];
+    const current = period?.current[readingKey];
+    const previous = start?.install?.slice(0, 7) === m ? { value: start.first } : period?.previous[readingKey];
+    if (current || previous) {
+      const energy = SetupData.recordedMeterEnergy(period, readingKey, mt, reg, mt.mult);
+      return { od: previous?.value, nw: current?.value, mult: current?.mult ?? mt.mult, e: energy?.energy };
+    }
+    if (!detail(m)) return {};
     const key=site.code+'|'+String(mt.serial).replace(/\s/g,'').replace(/^0+/,'');
     const r=TrnReadingData[key]?.[idx(m)]?.[REGS.findIndex(pair=>pair[0]===reg)];
     if (!r) return {};
@@ -666,15 +736,18 @@ const TrnForms = (() => {
   /* sites that have meters, for the site picker; the document's own GS (GS4) first */
   function readingSites() {
     const list = ix().sites.filter(x => ix().siteMeters(x.id).length);
-    return list.sort((a, b) => (b.code === 'GS4') - (a.code === 'GS4') || String(a.no || a.code).localeCompare(String(b.no || b.code), undefined, { numeric: true }));
+    return list.sort((a, b) => (b.code === 'GS4') - (a.code === 'GS4') || String(a.code).localeCompare(String(b.code), undefined, { numeric: true }));
   }
   function readings(m, f = {}) {
     const sites = readingSites();
     const site = sites.find(x => x.id === f.site) || sites[0];
     const blank = { key: 'readings', sheet: 'Readings', org: true, orgLines: ORG, motto: true, landscape: false, title: 'តារាងសំរង់ថាមពលអគ្គិសនី', cols: [5], blocks: [{ head: [], body: [] }] };
-    if (!site || !detail(m)) return blank;
+    if (!site) return blank;
+    const recorded = SetupData.recordedReadingPeriod(m);
     const end = SetupData.monthEnd(m), prevEnd = SetupData.monthEnd(prevMonth(m));
-    const all = ix().bays(site.id).filter(b => !b.energized || b.energized <= end);
+    const archived = detail(m);
+    const all = ix().bays(site.id).filter(b => (!b.energized || b.energized <= end) && (!site.cod || site.cod <= end) &&
+      ((archived && b.doc) || (b.kind !== 'spare' && ix().meters(b.id).some(mt => mt.role === 'Main' && mt.siteId === site.id))));
     const order = ['line230', 'line115', 'tr', 'mv', 'aux'];
     const bays = all.filter(b => hit(f.q, b.bay, b.to, ...ix().meters(b.id).map(x => x.serial)))
       .sort((a, b) => (order.indexOf(a.group) + 1 || 9) - (order.indexOf(b.group) + 1 || 9));
@@ -697,7 +770,7 @@ const TrnForms = (() => {
           if (bi === 0 && mi === 0 && ri === 0) row.push(C(groupName(g), { rs: gRows, al: 'c', vert: true, b: true }));
           if (mi === 0 && ri === 0) row.push(C(b.to || '', { rs: bRows, al: 'c' }), C(b.bay, { rs: bRows, al: 'c' }));
           if (ri === 0) row.push(C(mt.role === 'Backup' ? 'B' : 'M', { rs: 4, al: 'c' }), C(mt.serial || '—', { rs: 4, al: 'c' }), C(b.ct || '', { rs: 4, al: 'c' }), C(b.vt || '', { rs: 4, al: 'c' }));
-          const {od=null,nw=null,mult=null,e=null}=measured(site,mt,reg,m);
+          const {od=null,nw=null,mult=null,e=null}=measured(site,mt,reg,m,recorded);
           row.push(C(++no, { al: 'c', small: true }), C(reg, { al: 'c' }), C(unit, { al: 'c', small: true }), C(mult, { al: 'c' }),
             N(nw, 'dec2'), N(od, 'dec2'), N(unit.startsWith('P') ? e : null), N(unit.startsWith('Q') ? e : null));
           body.push(row);
@@ -705,7 +778,7 @@ const TrnForms = (() => {
       });
     });
     const sum = [[H('កម្រិត',{cs:3}),H('ប្រភព',{cs:2}),H('ចូល',{cs:2}),H('ចេញ',{cs:2}),H('Aux',{cs:2}),H('Loss (kWh)',{cs:2}),H('%',{cs:2})]];
-    const sumBody = f.q ? [] : formulaRows(site,all,m);
+    const sumBody = f.q || !archived ? [] : formulaRows(site,all,m);
     const lastDay = kh(end.slice(8, 10));
     return { key: 'readings', sheet: 'Readings ' + site.code, tab: `ថ្ងៃទី${lastDay} ម៉ោង ២៤:០០`, unit: '', org: true, orgLines: ORG, motto: true, landscape: false,
       title: `តារាងសំរង់ថាមពលអគ្គិសនីនៅ${['gs', 'gs_cust', 'mobile'].includes(site.type) ? 'អនុស្ថានីយអគ្គិសនី ' : ' '}${site.name || site.code}\nប្រចាំខែ${monthName(m)} ឆ្នាំ${kh(m.slice(0, 4))}`,
@@ -733,9 +806,12 @@ const TrnForms = (() => {
     const latest=yearCols(m).filter(Boolean).at(-1);
     return MONTHLY.map(key=>{
       const active=['cover','lines','gsloss'].includes(key);
-      if (key!=='concept' && (!latest || (key!=='compare' && !detail(latest)) || (active && !periodMonths(m).length)))
-        return {key,sheet:key,title:TAB_LABELS[key][0],cols:[10],blocks:[{head:[],body:[]}]};
-      return builders[key](active && UI.isYtd() ? latest : m, !part || part===key ? f : {});
+      /* every part is drawn even for a period without data: the form with blank cells */
+      const none = key!=='concept' && (!latest || (key!=='compare' && !detail(latest)) || (active && !periodMonths(m).length));
+      const at = active && UI.isYtd() && latest ? latest : m;
+      if (!none) return builders[key](at, !part || part===key ? f : {});
+      BLANK = true;
+      try { return builders[key](at, !part || part===key ? f : {}); } finally { BLANK = false; }
     });
   }
   return { MONTHLY, TAB_LABELS, monthlySheets, auxiliary, concept, detail, lossParts, BORDER, readings, readingSites, cover, sources, byGs, lines, gsLoss, graph, monthly, compare, border, meterSummary, meterRegister, typeName };

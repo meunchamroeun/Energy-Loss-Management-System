@@ -50,7 +50,7 @@ const i18n = (() => {
     badge_5levels:      { en: '5 loss levels',                       km: 'Loss ៥ កម្រិត' },
     badge_hes:          { en: 'HES load profile',                    km: 'HES Load Profile' },
     badge_alerts:       { en: 'Alerts by kWh',                       km: 'ការជូនដំណឹងតាម kWh' },
-    badge_monthly:      { en: 'Monthly, cut-off 24:00',              km: 'ប្រចាំខែ ថ្ងៃកត់ ២៤:០០' },
+    badge_monthly:      { en: 'Monthly, cut-off 24:00',              km: 'ប្រចាំខែ ថ្ងៃដាច់ខែ ម៉ោង ២៤:០០' },
 
     /* ── Roles ───────────────────────────────────────────── */
     role_mgmt:          { en: 'Management',                          km: 'ថ្នាក់ដឹកនាំ' },
@@ -58,12 +58,12 @@ const i18n = (() => {
     role_trn:           { en: 'Transmission Dept',                   km: 'នាយកដ្ឋានបញ្ជូន' },
     role_dst:           { en: 'Distribution Business Dept',          km: 'នាយកដ្ឋានអាជីវកម្មចែកចាយ' },
     role_ict:           { en: 'EDC‑ICT',                             km: 'EDC‑ICT' },
-    role_loss:          { en: 'Loss office',                         km: 'ការិយាល័យគ្រប់គ្រងការបាត់បង់' },
+    role_loss:          { en: 'Loss Management Office · Distribution', km: 'ការិយាល័យគ្រប់គ្រងការបាត់បង់ · នាយកដ្ឋានអាជីវកម្មចែកចាយ' },
 
     /* ── Menu (OMMD › Loss Management) ──────────────────── */
     exp_btn:            { en: 'Export',                              km: 'នាំចេញ' },
     exp_label:          { en: 'Export current view',                 km: 'នាំចេញទិដ្ឋភាពនេះ' },
-    cutoff_2400:        { en: 'cut-off 24:00',                       km: 'ថ្ងៃកត់ ២៤:០០' },
+    cutoff_2400:        { en: 'cut-off 24:00',                       km: 'ថ្ងៃដាច់ខែ ម៉ោង ២៤:០០' },
     back_config:        { en: 'Back to Configuration',               km: 'ត្រឡប់ទៅការកំណត់' },
     pr_month:           { en: 'Latest month',                        km: 'ខែចុងក្រោយ' },
     pr_last:            { en: 'Last month',                          km: 'ខែមុន' },
@@ -96,7 +96,7 @@ const i18n = (() => {
     pg_meter_status:    { en: 'Data status',                         km: 'ស្ថានភាពទិន្នន័យ' },
 
     pg_gen_plants:      { en: 'Plants',                              km: 'រោងចក្រ' },
-    pg_gen_meters:      { en: 'Plant meters',                        km: 'នាឡិកាស្ទង់រោងចក្រ' },
+    pg_gen_meters:      { en: 'Meters',                              km: 'នាឡិកាស្ទង់' },
     pg_gen_mb:          { en: 'Main vs Backup',                      km: 'Main ធៀប Backup' },
     pg_gen_test:        { en: 'Status by date & tests',              km: 'ស្ថានភាពតាមថ្ងៃ និងតេស្ត' },
     pg_gen_formula:     { en: 'Formula per plant',                   km: 'រូបមន្តតាមរោងចក្រ' },
@@ -105,13 +105,13 @@ const i18n = (() => {
     pg_trn_gs:          { en: 'Substations (GS)',                    km: 'អនុស្ថានីយ៍ (GS)' },
     pg_trn_dash:        { en: 'Transmission dashboard',              km: 'ផ្ទាំងសង្ខេបបញ្ជូន' },
     pg_trn_sites:       { en: 'Sites: GS, Solar, BESS',              km: 'ទីតាំង GS · Solar · BESS' },
-    pg_trn_bays:        { en: 'Bays',                                km: 'ទ្វារចរន្ត' },
+    pg_trn_bays:        { en: 'Feeders',                                km: 'ទ្វារចរន្ត' },
     pg_trn_lines:       { en: 'Transmission lines',                  km: 'ខ្សែបញ្ជូន' },
-    pg_trn_meters:      { en: 'Transmission meters',                 km: 'នាឡិកាស្ទង់បញ្ជូន' },
+    pg_trn_meters:      { en: 'Meters',                              km: 'នាឡិកាស្ទង់' },
     pg_trn_loss:        { en: 'Line, transformer & busbar loss',     km: 'Loss ខ្សែ ត្រង់ស្វូ និង busbar' },
     pg_trn_src:         { en: 'Energy in by source',                 km: 'ថាមពលចូលតាមប្រភព' },
     pg_trn_change:      { en: 'Network changes',                     km: 'ការផ្លាស់ប្តូរបណ្តាញ' },
-    pg_trn_cutoff:      { en: 'Cut-off & hand-over',                 km: 'ថ្ងៃកត់ និងការប្រគល់' },
+    pg_trn_cutoff:      { en: 'Cut-off & hand-over',                 km: 'ថ្ងៃស្រង់ទិន្នន័យ និងការផ្គត់ផ្គង់' },
     pg_trn_sld:         { en: 'Single line diagram',                 km: 'ប្លង់ខ្សែតែមួយ' },
     pg_trn_report:      { en: 'Monthly loss report',                 km: 'របាយការណ៍ Loss ប្រចាំខែ' },
 
@@ -135,6 +135,7 @@ const i18n = (() => {
     st_manual:          { en: 'Manual entry',                        km: 'បញ្ចូលដោយដៃ' },
     st_missing:         { en: 'No data',                             km: 'មិនមានទិន្នន័យ' },
     st_partial:         { en: 'Partial',                             km: 'មិនពេញ' },
+    st_doc:             { en: 'From the workbook',                   km: 'ពីឯកសារ' },
     no_data:            { en: 'No data',                             km: 'គ្មានទិន្នន័យ' },
     no_data_hint:       { en: 'A blank is never shown as 0%.',       km: 'តម្លៃទទេមិនបង្ហាញជា 0% ទេ។' },
 
@@ -165,7 +166,7 @@ const i18n = (() => {
     abnormal:           { en: 'Abnormal',                            km: 'ខុសប្រក្រតី' },
     direct_supply:      { en: 'Direct supply 22/35 kV',              km: 'ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV' },
     customers:          { en: 'Customers',                           km: 'អតិថិជន' },
-    cutoff_month_end:   { en: 'Cut-off: month end 24:00',            km: 'ថ្ងៃកត់៖ ចុងខែ ២៤:០០' },
+    cutoff_month_end:   { en: 'Cut-off: month end 24:00',            km: 'ថ្ងៃស្រង់ទិន្នន័យ៖ ថ្ងៃដាច់ខែ ម៉ោង ២៤:០០' },
 
     /* ── Confirmation states ─────────────────────────────── */
 
@@ -216,7 +217,7 @@ const i18n = (() => {
     gen_title:          { en: 'Generation',                          km: 'ផលិតកម្ម' },
     gen_sub:            { en: 'Energy out of each plant, handed to Transmission. The Generation Dept does not calculate loss.', km: 'ថាមពលចេញពីរោងចក្រនីមួយៗ ប្រគល់ទៅប្រព័ន្ធបញ្ជូន។ នាយកដ្ឋានផលិតកម្មមិនគណនា Loss ទេ។' },
     gen_kpi_plants:     { en: 'Plants in the meter list',            km: 'រោងចក្រក្នុងបញ្ជីនាឡិកាស្ទង់' },
-    gen_kpi_meters:     { en: 'Plant meters',                        km: 'នាឡិកាស្ទង់រោងចក្រ' },
+    gen_kpi_meters:     { en: 'Meters',                              km: 'នាឡិកាស្ទង់' },
     gen_kpi_offline:    { en: 'Offline meters (manual entry)',       km: 'នាឡិកាស្ទង់ Offline (បញ្ចូលដោយដៃ)' },
     gen_kpi_mb:         { en: 'Main/Backup alerts > 0.4%',           km: 'ការជូនដំណឹង Main/Backup > 0.4%' },
     gen_inventory:      { en: 'Meter list by source type',           km: 'បញ្ជីនាឡិកាស្ទង់តាមប្រភេទប្រភព' },

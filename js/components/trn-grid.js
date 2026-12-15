@@ -8,8 +8,10 @@
    style as GenGrid, with animated flow on every line.
    Click a GS: its lines, plants, and (when in ELMS) bays and Main/Backup meters
    (TrnSite, TrnMeter: 25% of «All GS METER»). Click a line: energy sent,
-   received and line loss. Line and GS loss are a sample spread of the month's
-   balance (DataService.balance: L1, L2) until readings are in ELMS.
+   received and line loss. Line energy and loss come from the Transmission Dept's
+   «2. Report Line Loss 2026» and the loss inside each GS from «a,TR.230,115 & 22 kV
+   2026» (TrnLinesDoc). When the selected month is not in the document yet, the
+   latest document month is shown and named.
    Styles: the gg-* classes of GenGrid.
    ═══════════════════════════════════════════════════════════ */
 const TrnGrid = (() => {
@@ -38,7 +40,7 @@ const TrnGrid = (() => {
     const docMeters = (typeof TrnDoc !== 'undefined' && TrnDoc.DOC.meters) || 3204;
     const hours = TrnPeriod.months(m).reduce((h, x) => h + new Date(+x.slice(0, 4), +x.slice(5, 7), 0).getDate() * 24, 0);
     const reach = b.aTrn == null ? null : b.aTrn - (b.l1.kwh || 0);
-    return TrnSite.sites().filter(s => s.status !== 'retired').map(s => {
+    return TrnSite.sites().filter(s => !['retired', 'planned'].includes(s.status)).map(s => {
       const bays = TrnSite.baysOf(s.id), meters = TrnMeter.bySite(s.id);
       const src = s.type === 'solar' || s.type === 'bess';
       const n = 1 + noise(s.code + m, 0.25);
@@ -62,7 +64,7 @@ const TrnGrid = (() => {
   }
 
   /* the plants that feed each GS (Generation's map), with this month's energy */
-  function plantsOf(m, by) {
+  function plantsOf(ms, by) {
     const out = {};
     if (typeof GenGrid === 'undefined' || !GenGrid.REGIONS) return out;
     const nodeOf = gs => by[gs] || Object.values(by).find(n => n.ab === gs);
@@ -71,12 +73,23 @@ const TrnGrid = (() => {
       st.plants.forEach(p => {
         /* the plant's energy for the period (the month, or January to the month) */
         const v = p.ids.reduce((a, id) => { const row = typeof GenReport !== 'undefined' ? GenReport.find(id) : null;
-          return TrnPeriod.months(m).reduce((t, mm) => { const x = row ? GenReport.value(row, mm) : null; return x == null ? t : (t || 0) + x; }, a); }, null);
+          return ms.reduce((t, mm) => { const x = row ? GenReport.value(row, mm) : null; return x == null ? t : (t || 0) + x; }, a); }, null);
         (out[n.code] = out[n.code] || []).push({ name: p.name, type: p.type, kv: p.kv, mw: p.mw, mwh: v == null ? null : v / 1e3 });
       });
     }));
     return out;
   }
+
+  /* the months of the document for the period: the period's own months, else the latest document month before it */
+  const DOC = () => typeof TrnLinesDoc !== 'undefined' ? TrnLinesDoc : null;
+  function docMonths(m) {
+    const D = DOC(); if (!D) return [];
+    const want = TrnPeriod.months(m), have = want.filter(x => D.MONTHS.includes(x));
+    if (have.length) return have;
+    const prev = D.MONTHS.filter(x => x <= want[want.length - 1]);
+    return prev.length ? [prev[prev.length - 1]] : [];
+  }
+  const docLabel = ms => !ms.length ? '' : ms.length === 1 ? UI.monthLabel(ms[0]) : UI.monthLabel(ms[0]) + ' – ' + UI.monthLabel(ms[ms.length - 1]);
 
   /* the national grid of the SLD with the month's energy */
   function model(m) {
@@ -86,7 +99,8 @@ const TrnGrid = (() => {
     const by = Object.fromEntries(nodes.map(n => [n.code, n]));
     const sites = sitesOf(m, b);
     sites.forEach(x => { if (by[x.s.code]) by[x.s.code].site = x; });
-    const plants = plantsOf(m, by);
+    const dms = docMonths(m), DD = DOC();
+    const plants = plantsOf(dms.length ? dms : TrnPeriod.months(m), by);
     nodes.forEach(n => { n.plants = plants[n.code] || []; n.gen = n.plants.reduce((a, p) => a + Math.max(0, p.mwh || 0), 0); });
     const edges = D.EDGES.filter(([a, c]) => by[a] && by[c]).map(([a, c, kv, lines, from], i) => {
       const A = by[a], C = by[c], s = from === c ? C : A, r = s === A ? C : A;
@@ -94,21 +108,37 @@ const TrnGrid = (() => {
       A.deg++; C.deg++; A.kv = Math.max(A.kv, kv); C.kv = Math.max(C.kv, kv);
       return { id: 'E' + i, a, c, kv, lines, from: s.code, to: r.code, known: !!from, len, w: len * (kv === 230 ? 2.2 : 1) * (1 + (lines.length > 1 ? .6 : 0)) };
     });
-    /* sample: energy on each line follows the energy in (plants at the sending end weigh more), loss % by length and
-       voltage, then scaled so that the lines together lose the month's line loss L1 */
-    const meanGen = (nodes.reduce((t, n) => t + n.gen, 0) / Math.max(1, nodes.filter(n => n.gen > 0).length)) || 1;
-    const ew = e => (e.kv === 230 ? 2.2 : 1) * (1 + (e.lines.length > 1 ? .6 : 0)) * (1 + 2 * by[e.from].gen / meanGen);
-    const sw = edges.reduce((t, e) => t + ew(e), 0) || 1;
+    /* real: the document's rows (one per circuit and direction) summed on the SLD line between the same two GS;
+       a T-connection goes on the first GS after «To» that has a line on the SLD. Parallel SLD lines of one pair:
+       the pair's total is on the first, the others are marked as part of it. */
+    const pk = (a, c) => a < c ? a + '|' + c : c + '|' + a;
+    const byPair = {}; edges.forEach(e => (byPair[pk(e.a, e.c)] = byPair[pk(e.a, e.c)] || []).push(e));
+    const agg = {}, offBy = {};
+    dms.forEach(mm => ((DD && DD.LINES[mm]) || []).forEach(([name, kv, snd, rcv, f, tos]) => {
+      const t = f && (tos || []).find(c => byPair[pk(f, c)]);
+      if (!t) { const o = offBy[name] = offBy[name] || { name, kv, send: 0, recv: 0 }; o.send += snd; o.recv += rcv; return; }
+      const A = agg[pk(f, t)] = agg[pk(f, t)] || { dir: {}, rows: {} };
+      const d = A.dir[f + '>' + t] = A.dir[f + '>' + t] || { from: f, to: t, send: 0, recv: 0 }; d.send += snd; d.recv += rcv;
+      const r = A.rows[name] = A.rows[name] || { name, kv, from: f, to: t, send: 0, recv: 0 }; r.send += snd; r.recv += rcv;
+    }));
     edges.forEach(e => {
-      if (b.l1.kwh == null || b.aTrn == null) { e.loss = e.pct = e.send = null; return; }
-      e.send = b.aTrn / 1e3 * 1.6 * ew(e) / sw * (1 + noise('s' + e.a + e.c + m, 0.15));
-      e.pct = Math.max(0.25, (e.kv === 230 ? 1.1 : 1.8) * (1 + noise(e.a + e.c + m, 0.6)) * Math.min(2.2, 0.5 + e.len / 260));
-      e.loss = e.send * e.pct / 100;
+      const k = pk(e.a, e.c), A = agg[k], first = byPair[k][0];
+      e.doc = !!A; e.rows = []; e.send = e.loss = e.pct = null;
+      if (!A) return;
+      const ds = Object.values(A.dir).sort((x, y) => y.send - x.send), S = ds.reduce((t, d) => t + d.send, 0), R = ds.reduce((t, d) => t + d.recv, 0);
+      e.from = ds[0].from; e.to = ds[0].to; e.known = true; e.dirs = ds;
+      e.pct = S ? (S - R) / S * 100 : null;
+      if (first !== e) { e.twin = first.id; return; }
+      e.rows = Object.values(A.rows); e.send = S / 1e3; e.loss = (S - R) / 1e3;
     });
-    const tl = edges.reduce((t, e) => t + (e.loss || 0), 0);
-    if (tl) { const k = b.l1.kwh / 1e3 / tl; edges.forEach(e => { if (e.loss != null) { e.loss *= k; e.pct *= k; } }); }
+    /* loss inside each GS: all transformers, import − export */
+    nodes.forEach(n => {
+      let i = 0, o = 0, has = false;
+      dms.forEach(mm => { const v = DD && DD.TR[mm] && DD.TR[mm][n.code]; if (v) { i += v[0]; o += v[1]; has = true; } });
+      n.tr = has ? { ein: i / 1e3, eout: o / 1e3, loss: (i - o) / 1e3, pct: i ? (i - o) / i * 100 : null } : null;
+    });
     nodes.forEach(n => { if (n.imp) n.kv = n.kv || 115; if (!n.kv && n.site) n.kv = n.site.kv; });
-    return { b, nodes, edges, by, sites, W: D.W * S, H: D.H * S };
+    return { b, nodes, edges, by, sites, dms, dLabel: docLabel(dms), stale: !!dms.length && !TrnPeriod.months(m).some(x => dms.includes(x)), off: Object.values(offBy), W: D.W * S, H: D.H * S };
   }
 
   /* SLD-like elbow: along x from the sending end, then along y; parallel lines between the same GS are offset */
@@ -123,7 +153,7 @@ const TrnGrid = (() => {
     const maxS = Math.max(1, ...g.edges.map(e => e.send || 0));
     const maxG = Math.max(1, ...g.nodes.map(n => n.gen || 0));
     const dur = (v, max) => (2.8 - 1.8 * Math.sqrt(Math.min(1, v / max))).toFixed(2) + 's';
-    let out = `<rect x="0" y="0" width="${g.W}" height="${g.H}" rx="14" class="gg-band"/>`;
+    let out = '';
     /* lines */
     g.edges.forEach(e => {
       const d = path(e, g.by), col = mode === 'loss' ? lossColor(e.pct) : KV[e.kv];
@@ -163,10 +193,11 @@ const TrnGrid = (() => {
   function html(m) {
     const g = model(m);
     const c230 = g.edges.filter(e => e.kv === 230).length, c115 = g.edges.length - c230;
-    const gs = g.nodes.filter(n => !n.imp).length, inE = g.nodes.filter(n => n.site).length;
+    const gs = g.nodes.filter(n => !n.imp).length, inE = g.nodes.filter(n => n.site).length, withD = g.edges.filter(e => e.doc).length;
     return `<div class="card gg-card mb-md db-reveal">
       <div class="card-header"><div><div class="card-title">${UI.icon('network')} ${L('លំហូរថាមពល · បណ្តាញបញ្ជូនជាតិ 115/230 kV', 'Energy flow · national grid 115/230 kV')}</div>
-        <div class="card-subtitle">${L('តាមប្លង់បណ្តាញជាតិ (PDF) · ', 'From the national single line diagram (PDF) · ')}${gs} GS · ${g.edges.length} ${L('ខ្សែ', 'lines')} · ${inE} ${L('GS មានទិន្នន័យមេក្នុង ELMS', 'GS with master data in ELMS')} · ${TrnPeriod.label(m)}</div></div>
+        <div class="card-subtitle">${gs} ${L('អនុស្ថានីយ', 'substations')} · ${g.edges.length} ${L('ខ្សែបញ្ជូន', 'lines')} · ${withD} ${L('ខ្សែមានអំណាន', 'lines with readings')} · ${inE} ${L('អនុស្ថានីយបានចុះក្នុង ELMS', 'substations registered in ELMS')} · ${g.dLabel || TrnPeriod.label(m)}
+          ${g.stale ? `<span class="badge badge-warning" style="margin-left:6px">${L(TrnPeriod.label(m) + ' មិនទាន់មានអំណាន', 'No readings yet for ' + TrnPeriod.label(m))}</span>` : ''}</div></div>
         <div class="gg-tools">
           <input class="form-input" id="tg-q" placeholder="${L('រក GS…', 'Find GS…')}" style="height:32px;width:130px">
           <button type="button" class="gg-btn" data-gg-zoom="in" title="${L('ពង្រីក', 'Zoom in')}">+</button>
@@ -187,11 +218,11 @@ const TrnGrid = (() => {
       </div>
       <div class="gg-stage" id="tg-stage">${svg(m, _mode).html}<div class="gg-tip" hidden></div>
         <div class="gg-hint">${L('រំកិលកង់កណ្តុរ ដើម្បីពង្រីក · អូសដើម្បីផ្លាស់ទី · ចុចលើ GS ខ្សែ ឬរោងចក្រ ដើម្បីមើលទិន្នន័យ', 'Scroll to zoom · drag to move · click a GS, a line or a plant for its data')}</div></div>
-      <div class="gg-note">${L('GS ខ្សែ លេខខ្សែ និងចំណុចព្រំដែន តាមប្លង់បណ្តាញជាតិ (PDF) និងទ្វារចរន្ត «To/From» ក្នុងឯកសារនាឡិកាស្ទង់ · ថាមពលរោងចក្រពីទិន្នន័យផលិតកម្ម · ', 'GS, lines, line numbers and border points from the national SLD (PDF) and the «To/From» bays of the meter document · plant energy from Generation data · ')}<span style="color:#10B981">●</span> ${L('មានទ្វារចរន្ត និងនាឡិកាស្ទង់ក្នុង ELMS (25%) · Line Loss និង Loss ក្នុង GS ជាតម្លៃគំរូ រហូតដល់មានអំណាននៅ ELMS', 'bays and meters in ELMS (25%) · line loss and loss inside GS are a sample until readings are in ELMS')}</div>
+      <div class="gg-note">${L('GS ខ្សែ លេខខ្សែ និងចំណុចព្រំដែន តាមប្លង់បណ្តាញជាតិ (PDF) និងទ្វារចរន្ត «To/From» ក្នុងឯកសារនាឡិកាស្ទង់ · ថាមពលរោងចក្រពីទិន្នន័យផលិតកម្ម · ', 'GS, lines, line numbers and border points from the national SLD (PDF) and the «To/From» feeders of the meter document · plant energy from Generation data · ')}<span style="color:#10B981">●</span> ${L('មានទ្វារចរន្ត និងនាឡិកាស្ទង់ក្នុង ELMS (25%) · ', 'feeders and meters in ELMS (25%) · ')}${L('Line Loss ពីឯកសារ «2. Report Line Loss 2026» និង Loss ក្នុង GS ពី «a,TR.230,115 & 22 kV 2026» របស់នាយកដ្ឋានបញ្ជូន · ', 'line loss from «2. Report Line Loss 2026» and loss inside GS from «a,TR.230,115 & 22 kV 2026» of the Transmission Dept · ')}${g.dLabel ? L('ខែ ', 'month ') + g.dLabel : L('គ្មានខែក្នុងឯកសារ', 'no month in the document')}${g.off.length ? ` · ${g.off.length} ${L('ខ្សែក្នុងឯកសារ មិនមានលើប្លង់ (រោងចក្រ ឬ GS ថ្មី)', 'document lines not on the SLD (plants or new GS)')}` : ''} · <span style="color:#94A3B8">━</span> ${L('គ្មានទិន្នន័យក្នុងឯកសារ', 'no data in the document')}</div>
     </div>`;
   }
   const legend = mode => (mode === 'loss'
-    ? [['#16A34A', '< 1%'], ['#EAB308', '1–2%'], ['#F97316', '2–3%'], ['#DC2626', '≥ 3%']].map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')
+    ? [['#16A34A', '< 1%'], ['#EAB308', '1–2%'], ['#F97316', '2–3%'], ['#DC2626', '≥ 3%'], ['#94A3B8', L('គ្មានទិន្នន័យ', 'No data')]].map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')
     : `<span><i style="background:${KV[230]}"></i>230 kV</span><span><i style="background:${KV[115]}"></i>115 kV</span><span><i style="background:${IMP}"></i>${L('ព្រំដែន', 'Border')}</span>`) +
     `<span><i class="gg-lg-flow"></i>${L('លំហូរ (ក្រាស់ = ថាមពលច្រើន)', 'Flow (thicker = more energy)')}</span>`;
 
@@ -205,7 +236,7 @@ const TrnGrid = (() => {
     const off = new Set();
     let s = 1, tx = 0, ty = 0;
     const apply = () => view && view.setAttribute('transform', `translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${s.toFixed(4)})`);
-    const fit = () => { const r = stage.getBoundingClientRect(); s = Math.min(r.width / g.W, r.height / g.H) * 0.98; tx = (r.width - g.W * s) / 2; ty = (r.height - g.H * s) / 2; apply(); };
+    const fit = () => { const r = stage.getBoundingClientRect(); s = r.width / g.W; tx = 0; ty = Math.max(0, (r.height - g.H * s) / 2); apply(); };
     const zoomAt = (k, cx, cy) => { const ns = Math.max(0.3, Math.min(6, s * k)); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; apply(); };
     const dimAll = () => svgEl.querySelectorAll('.tg-line, .tg-gen').forEach(x => x.classList.toggle('dim', off.has(x.dataset.kv)));
     const draw = () => {
@@ -250,9 +281,9 @@ const TrnGrid = (() => {
         if (drag && moved) { tip.hidden = true; return; }
         const t = e.target.closest('[data-tg-line], [data-tg-gs], [data-tg-gen]'); if (!t) { tip.hidden = true; return; }
         let h;
-        if (t.dataset.tgLine) { const x = edge(t.dataset.tgLine); h = `<b>${esc(lab(x.from, g))} → ${esc(lab(x.to, g))}</b> · ${x.kv} kV${x.lines.length ? '<br>Line ' + esc(x.lines.join(', ')) : ''}<br>${x.pct == null ? L('គ្មានទិន្នន័យ', 'No data') : UI.num(x.send, 0) + ' MWh · Line Loss ' + UI.num(x.pct, 2) + '% (' + L('គំរូ', 'sample') + ')'}`; }
+        if (t.dataset.tgLine) { const x = edge(t.dataset.tgLine); h = `<b>${esc(lab(x.from, g))} → ${esc(lab(x.to, g))}</b> · ${x.kv} kV${x.lines.length ? '<br>Line ' + esc(x.lines.join(', ')) : ''}<br>${x.pct == null ? L('គ្មានទិន្នន័យក្នុងឯកសារ', 'No data in the document') : (x.twin ? L('ខ្សែស្រប · ', 'Parallel line · ') : UI.num(x.send, 0) + ' MWh · ') + 'Line Loss ' + UI.num(x.pct, 2) + '%'}<br><span style="opacity:.7">${esc(g.dLabel)}</span>`; }
         else if (t.dataset.tgGen) { const n = g.by[t.dataset.tgGen]; h = `<b>${L('រោងចក្រ → ', 'Plants → ')}${esc(n.ab || n.code)}</b><br>${n.plants.map(p => esc(p.name)).slice(0, 5).join('<br>')}${n.plants.length > 5 ? '<br>…' : ''}<br>${fmt(n.gen)} MWh`; }
-        else { const n = g.by[t.dataset.tgGs]; h = `<b>${esc(n.ab || n.code)}</b> ${esc(n.imp ? '' : n.code)}<br>${esc(n.name)}<br>${n.deg} ${L('ខ្សែ', 'lines')}${n.kv ? ' · ' + n.kv + ' kV' : ''}${n.site ? '<br>' + n.site.bays.length + ' ' + L('ទ្វារ', 'bays') + ' · ' + n.site.meters.length + ' ' + L('នាឡិកាស្ទង់', 'meters') : ''}`; }
+        else { const n = g.by[t.dataset.tgGs]; h = `<b>${esc(n.ab || n.code)}</b> ${esc(n.imp ? '' : n.code)}<br>${esc(n.name)}<br>${n.deg} ${L('ខ្សែ', 'lines')}${n.kv ? ' · ' + n.kv + ' kV' : ''}${n.site ? '<br>' + n.site.bays.length + ' ' + L('ទ្វារ', 'feeders') + ' · ' + n.site.meters.length + ' ' + L('នាឡិកាស្ទង់', 'meters') : ''}`; }
         const r = stage.getBoundingClientRect(); tip.innerHTML = h; tip.hidden = false;
         tip.style.left = Math.min(r.width - 240, e.clientX - r.left + 14) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px';
       });
@@ -278,53 +309,68 @@ const TrnGrid = (() => {
   const goSite = () => {
     const a = document.querySelector('dialog[open] [data-go-site]');
     if (a) a.onclick = () => { const d = a.closest('dialog'); if (d) { d.close(); d.remove(); } TrnMaster.select(a.dataset.goSite); Router.go('/trn/sites'); };
+    /* the GS single line diagram (from the GS workbook) */
+    const s = document.querySelector('dialog[open] [data-go-sld]');
+    if (s) s.onclick = () => { const d = s.closest('dialog'); if (d) { d.close(); d.remove(); } window._trnSldGs = s.dataset.goSld; Router.go('/trn/sld'); };
   };
   function gsDetail(n, g, m) {
     const ls = g.edges.filter(e => e.a === n.code || e.c === n.code), x = n.site;
     const sent = ls.filter(e => e.from === n.code).reduce((a, e) => a + (e.send || 0), 0);
     const recv = ls.filter(e => e.to === n.code).reduce((a, e) => a + (e.send ? e.send - e.loss : 0), 0);
-    const lineRows = ls.map(e => { const o = e.a === n.code ? e.c : e.a; return `<tr><td>${esc(lab(o, g))}</td><td>${e.kv} kV</td><td>${esc(e.lines.join(', ') || '—')}</td><td>${e.from === n.code ? L('ចេញ', 'Out') : L('ចូល', 'In')}${e.known ? '' : ' <span class="muted-sm">?</span>'}</td><td class="ta-r num">${e.send == null ? '—' : UI.num(e.send, 0)}</td><td class="ta-r num">${e.pct == null ? '—' : UI.num(e.pct, 2) + '%'}</td></tr>`; });
+    const lineRows = ls.map(e => { const o = e.a === n.code ? e.c : e.a; return `<tr><td>${esc(lab(o, g))}</td><td>${e.kv} kV</td><td>${esc(e.lines.join(', ') || '—')}</td><td>${e.from === n.code ? L('ចេញ', 'Out') : L('ចូល', 'In')}${e.known ? '' : ' <span class="muted-sm">?</span>'}</td><td class="ta-r num">${e.twin ? L('ស្រប', 'parallel') : e.send == null ? '—' : UI.num(e.send, 0)}</td><td class="ta-r num">${e.pct == null ? '—' : UI.num(e.pct, 2) + '%'}</td></tr>`; });
     const plantRows = n.plants.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.type)}</td><td>${p.kv} kV</td><td class="ta-r num">${p.mw ? UI.num(p.mw, p.mw % 1 ? 1 : 0) : '—'}</td><td class="ta-r num">${p.mwh == null ? '—' : fmt(p.mwh)}</td></tr>`);
-    const sections = [{ title: L('ខ្សែ 115/230 kV ភ្ជាប់', 'Connected 115/230 kV lines'), html: table([[L('ទៅ/មកពី', 'To / from')], ['kV'], ['Line'], [L('ទិស', 'Direction')], ['MWh', 1], ['Line Loss', 1]], lineRows, L('គ្មានខ្សែក្នុងឯកសារ', 'No line in the document')) }];
+    const sections = [];
+    if (n.tr) sections.push({ title: L('ត្រង់ស្វូ 230/115/22 kV · ពីឯកសារ', 'Transformers 230/115/22 kV · from the document'), html: table([['Import MWh', 1], ['Export MWh', 1], ['Loss MWh', 1], ['%', 1]],
+      [`<tr><td class="ta-r num">${UI.num(n.tr.ein, 0)}</td><td class="ta-r num">${UI.num(n.tr.eout, 0)}</td><td class="ta-r num">${UI.num(n.tr.loss, 1)}</td><td class="ta-r num">${n.tr.pct == null ? '—' : UI.num(n.tr.pct, 2) + '%'}</td></tr>`], '') });
+    sections.unshift({ title: L('ខ្សែ 115/230 kV ភ្ជាប់', 'Connected 115/230 kV lines'), html: table([[L('ទៅ/មកពី', 'To / from')], ['kV'], ['Line'], [L('ទិស', 'Direction')], ['MWh', 1], ['Line Loss', 1]], lineRows, L('គ្មានខ្សែក្នុងឯកសារ', 'No line in the document')) });
     if (n.plants.length) sections.push({ title: L('រោងចក្រភ្ជាប់ GS នេះ', 'Plants connected to this GS'), html: table([[L('រោងចក្រ', 'Plant')], [L('ប្រភេទ', 'Type')], ['kV'], ['MW', 1], ['MWh', 1]], plantRows, '') });
     if (x) {
       const rowsG = [{ name: L('ខ្សែ 115/230 kV', '115/230 kV lines'), bays: x.lines, mwh: null }].concat(x.groups.map(q => ({ name: L(q.G.km, q.G.en), bays: q.bays, mwh: q.mwh }))).filter(r => r.bays.length);
-      sections.push({ title: L('ទ្វារចរន្ត និងនាឡិកាស្ទង់ក្នុង ELMS', 'Bays and meters in ELMS'), html: table([[L('ប្រភេទ', 'Group')], [L('ទ្វារ', 'Bays'), 1], ['Main', 1], ['Backup', 1], ['MWh (' + L('គំរូ', 'sample') + ')', 1]],
-        rowsG.map(r => { const ms = x.meters.filter(z => r.bays.some(b => b.id === z.bayId)); return `<tr><td>${esc(r.name)}</td><td class="ta-r num">${r.bays.length}</td><td class="ta-r num">${ms.filter(z => z.role === 'Main').length}</td><td class="ta-r num">${ms.filter(z => z.role === 'Backup').length}</td><td class="ta-r num">${r.mwh == null ? '—' : fmt(r.mwh)}</td></tr>`; }), '') +
-        `<div style="margin-top:10px"><a class="link" data-go-site="${esc(x.s.id)}">${L('បើកទីតាំង ទ្វារចរន្ត និងនាឡិកាស្ទង់ →', 'Open site, bays and meters →')}</a></div>` });
+      sections.push({ title: L('ទ្វារចរន្ត និងនាឡិកាស្ទង់ក្នុង ELMS', 'Feeders and meters in ELMS'), html: table([[L('ប្រភេទ', 'Group')], [L('ទ្វារ', 'Feeders'), 1], ['Main', 1], ['Backup', 1], ],
+        rowsG.map(r => { const ms = x.meters.filter(z => r.bays.some(b => b.id === z.bayId)); return `<tr><td>${esc(r.name)}</td><td class="ta-r num">${r.bays.length}</td><td class="ta-r num">${ms.filter(z => z.role === 'Main').length}</td><td class="ta-r num">${ms.filter(z => z.role === 'Backup').length}</td></tr>`; }), '') +
+        `<div style="margin-top:10px"><a class="link" data-go-site="${esc(x.s.id)}">${L('បើកទីតាំង ទ្វារចរន្ត និងនាឡិកាស្ទង់ →', 'Open site, feeders and meters →')}</a></div>` });
     }
+    if (!n.imp && typeof TrnGsSheets !== 'undefined' && TrnGsSheets.GS.some(q => q.code === n.code) && Access.canRoute('/trn/sld'))
+      sections.push({ title: '', html: `<a class="link" data-go-sld="${esc(n.code)}">${L('មើលប្លង់ GS', 'Open the GS diagram')} →</a>` });
     UI.detailModal({
       id: esc((n.ab ? n.ab + ' · ' : '') + (n.imp ? n.name : n.code)),
       badge: (n.kv ? `<span class="badge" style="background:${(KV[n.kv] || IMP)}22;color:${KV[n.kv] || IMP}">${n.imp ? L('ព្រំដែន', 'Border') : (x ? esc(x.s.kv) : n.kv) + ' kV'}</span> ` : '') +
         (x ? `<span class="badge badge-success">${L('មានក្នុង ELMS', 'In ELMS')}</span>` : n.imp ? '' : `<span class="badge badge-neutral">${L('មិនទាន់មានទិន្នន័យមេ', 'No master data yet')}</span>`),
-      sub: esc((n.imp ? L('ចំណុចព្រំដែន', 'Border point') : n.name) + ' · ' + TrnPeriod.label(m)),
+      sub: esc((n.imp ? L('ចំណុចព្រំដែន', 'Border point') : n.name) + ' · ' + (g.dLabel || TrnPeriod.label(m))),
       kpis: [
         { label: L('ថាមពលចូលតាមខ្សែ', 'Energy in by line'), value: recv ? UI.num(recv, 0) + ' MWh' : '—' },
         { label: L('ថាមពលចេញតាមខ្សែ', 'Energy out by line'), value: sent ? UI.num(sent, 0) + ' MWh' : '—' },
         { label: L('ពីរោងចក្រ', 'From plants'), value: n.plants.length ? fmt(n.gen) + ' MWh' : '—' },
-        { label: L('Loss ក្នុង GS (L2)', 'Loss inside GS (L2)'), value: x && x.pct != null ? UI.num(x.pct, 2) + '%' : '—' },
+        { label: L('Loss ក្នុង GS (ត្រង់ស្វូ)', 'Loss inside GS (transformers)'), value: n.tr && n.tr.pct != null ? UI.num(n.tr.pct, 2) + '% · ' + UI.num(n.tr.loss, 1) + ' MWh' : '—' },
       ],
       sections,
     });
     goSite();
   }
   function lineDetail(e, g, m) {
+    const base = e.twin ? g.edges.find(x => x.id === e.twin) : e;
+    const kwh = v => UI.num(v, 0);
+    const rows = (base.rows || []).map(r => `<tr><td>${esc(r.name)}</td><td>${r.kv || '—'}</td><td class="ta-r num">${kwh(r.send)}</td><td class="ta-r num">${kwh(r.recv)}</td><td class="ta-r num">${kwh(r.send - r.recv)}</td><td class="ta-r num">${r.send ? UI.num((r.send - r.recv) / r.send * 100, 2) + '%' : '—'}</td></tr>`);
+    const sections = e.doc ? [{ title: L('ជួរក្នុងឯកសារ «2. Report Line Loss 2026» · ', 'Rows of «2. Report Line Loss 2026» · ') + esc(g.dLabel),
+      html: (e.twin ? `<p class="muted-sm" style="margin:0 0 8px">${L('ខ្សែស្របនៃគូ GS ដដែល · ឯកសារមិនបំបែកតាមខ្សែ ដូច្នេះថាមពលសរុបដាក់លើខ្សែទីមួយ', 'A parallel line of the same GS pair · the document does not split by circuit, so the total is on the first line')}</p>` : '') +
+        table([[L('ខ្សែក្នុងឯកសារ', 'Document line')], ['kV'], [L('ផ្ញើ kWh', 'Sent kWh'), 1], [L('ទទួល kWh', 'Received kWh'), 1], ['Loss kWh', 1], ['%', 1]], rows, '') }] : [];
     UI.detailModal({
       id: esc(lab(e.from, g) + ' → ' + lab(e.to, g)),
-      badge: `<span class="badge" style="background:${KV[e.kv]}22;color:${KV[e.kv]}">${e.kv} kV</span> <span class="badge badge-warning">${L('Loss ជាតម្លៃគំរូ', 'Loss is a sample')}</span>`,
-      sub: esc((e.lines.length ? 'Line ' + e.lines.join(', ') + ' · ' : '') + TrnPeriod.label(m)),
+      badge: `<span class="badge" style="background:${KV[e.kv]}22;color:${KV[e.kv]}">${e.kv} kV</span> ` + (e.doc ? `<span class="badge badge-success">${L('ទិន្នន័យពីឯកសារ', 'From the document')}</span>` : `<span class="badge badge-neutral">${L('គ្មានទិន្នន័យក្នុងឯកសារ', 'No data in the document')}</span>`),
+      sub: esc((e.lines.length ? 'Line ' + e.lines.join(', ') + ' · ' : '') + (g.dLabel || TrnPeriod.label(m))),
       kpis: [
-        { label: L('ថាមពលផ្ញើ', 'Energy sent'), value: e.send == null ? '—' : UI.num(e.send, 0) + ' MWh' },
-        { label: L('ថាមពលទទួល', 'Energy received'), value: e.send == null ? '—' : UI.num(e.send - e.loss, 0) + ' MWh' },
+        { label: L('ថាមពលផ្ញើ', 'Energy sent'), value: base.send == null ? '—' : UI.num(base.send, 0) + ' MWh' },
+        { label: L('ថាមពលទទួល', 'Energy received'), value: base.send == null ? '—' : UI.num(base.send - base.loss, 0) + ' MWh' },
         { label: 'Line Loss', value: e.pct == null ? '—' : UI.num(e.pct, 2) + '%' },
-        { label: L('បាត់បង់', 'Lost'), value: e.loss == null ? '—' : UI.num(e.loss, 1) + ' MWh' },
+        { label: L('បាត់បង់', 'Lost'), value: base.loss == null ? '—' : UI.num(base.loss, 1) + ' MWh' },
       ],
       fields: [
-        [L('ចុងផ្ញើ', 'Sending end'), lab(e.from, g) + ' · ' + g.by[e.from].name],
-        [L('ចុងទទួល', 'Receiving end'), lab(e.to, g) + ' · ' + g.by[e.to].name],
-        [L('ទិសថាមពល', 'Direction'), e.known ? L('តាមទ្វារចរន្ត «From/To» ក្នុងឯកសារ', 'From the «From/To» bays of the document') : L('មិនទាន់ដឹង (ត្រូវបញ្ជាក់)', 'Not known yet (to confirm)')],
-        [L('រូបមន្ត', 'Formula'), L('Line Loss = (ថាមពលផ្ញើ − ថាមពលទទួល) ÷ ថាមពលផ្ញើ', 'Line loss = (sent − received) ÷ sent')],
+        [L('ពី GS', 'Sending end'), lab(e.from, g) + ' · ' + g.by[e.from].name],
+        [L('ទៅ GS', 'Receiving end'), lab(e.to, g) + ' · ' + g.by[e.to].name],
+        [L('ទិសថាមពល', 'Direction'), e.doc ? L('ទិសដែលផ្ញើថាមពលច្រើនជាងគេក្នុងឯកសារ', 'The direction that sent the most energy in the document') : e.known ? L('តាមទ្វារចរន្ត «From/To» ក្នុងឯកសារ', 'From the «From/To» feeders of the document') : L('មិនទាន់ដឹង (ត្រូវបញ្ជាក់)', 'Not known yet (to confirm)')],
+        [L('រូបមន្ត', 'Formula'), L('Line Loss = Σ(ថាមពលផ្ញើ − ថាមពលទទួល) ÷ Σថាមពលផ្ញើ (គ្រប់ខ្សែ និងទិសទាំងពីរ)', 'Line loss = Σ(sent − received) ÷ Σsent (every circuit, both directions)')],
       ],
+      sections,
     });
   }
 

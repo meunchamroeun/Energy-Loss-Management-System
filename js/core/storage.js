@@ -66,11 +66,40 @@ const Storage = (() => {
     } catch (e) { online = false; }
   })();
 
+  // Buffer synchronous related writes until the caller has checked every result.
+  let staged = null;
+  function batch(write) {
+    if (staged) throw new Error('Nested storage batch');
+    const changes = new Map(), originals = new Map();
+    staged = changes;
+    try {
+      const result = write();
+      if (result.errors.length) return result;
+      for (const [key, value] of changes) {
+        const k = _key(key), prior = localStorage.getItem(k);
+        localStorage.setItem(k, JSON.stringify(value));
+        originals.set(k, prior);
+      }
+      for (const [key, value] of changes) {
+        if (shared(key)) { pend[key] = value; pendRm.delete(key); }
+      }
+      if (changes.size) queue();
+      return result;
+    } catch (error) {
+      for (const [k, prior] of [...originals].reverse()) {
+        if (prior === null) localStorage.removeItem(k);
+        else localStorage.setItem(k, prior);
+      }
+      throw error;
+    } finally { staged = null; }
+  }
   function get(key, fallback = null) {
+    if (staged?.has(key)) return structuredClone(staged.get(key));
     try { const v = localStorage.getItem(_key(key)); return v !== null ? JSON.parse(v) : fallback; }
     catch { return fallback; }
   }
   function set(key, value) {
+    if (staged) { staged.set(key, structuredClone(value)); return true; }
     try { localStorage.setItem(_key(key), JSON.stringify(value)); }
     catch { return false; }
     if (shared(key)) { pend[key] = value; pendRm.delete(key); queue(); }
@@ -133,5 +162,5 @@ const Storage = (() => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { pullData(); checkBuild(); } });
   }
 
-  return { get, set, remove, clear, isShared };
+  return { get, set, remove, clear, isShared, batch };
 })();

@@ -23,7 +23,17 @@ const GenMeter = (() => {
     { id: 'wheeling', km: 'Wheeling', en: 'Wheeling' },
   ];
   const TYPES = ['SmartMeter', 'IoT', 'Gateway', 'Mechanical'];
-  const BRANDS = ['Landis+Gyr', 'EDMI', 'Mitsubishi', 'CEWE', 'Other'];
+  /* ONE meter form for Generation and Transmission (TrnMeter uses these same lists and fields) */
+  const BRANDS = ['Landis+Gyr', 'EDMI', 'DTS', 'MicroStar', 'ProMeter100', 'Mitsubishi', 'CEWE', 'Other'];
+  /* meter details of «All Meter Detail 2026», kept for every meter */
+  const EXTRA = [
+    { k: 'cur',  km: 'កម្លាំងចរន្ត (A)',  en: 'Rated current (A)', ph: '3x1(2)A' },
+    { k: 'volt', km: 'តង់ស្យុង (V)',      en: 'Voltage (V)',       ph: '3x58-100/245-415' },
+    { k: 'cls',  km: 'កម្រិតលម្អៀង',      en: 'Accuracy class',    ph: '0.2s' },
+    { k: 'year', km: 'ឆ្នាំផលិត',          en: 'Year made',         ph: '2024' },
+  ];
+  /* serials with Latin letters (WP017832) and readings with up to 4 decimals, as in the GS workbooks */
+  const SERIAL_LETTERS = true, MAX_DEC = 4;
   const REGS = [
     { id: '2.8.0', km: 'Export Wh (2.8.0 [-A])', en: 'Export Wh (2.8.0 [-A])' },
     { id: '1.8.0', km: 'Import Wh (1.8.0 [+A])', en: 'Import Wh (1.8.0 [+A])' },
@@ -148,6 +158,13 @@ const GenMeter = (() => {
 
   /* x: meter fields; id: when editing. Plant mapping is checked by checkMap. */
   /* how data comes in, install date and first reading: set when the meter is mapped in the plant form */
+  const padRead = (v, dg, dc) => {
+    dg = parseInt(dg, 10) || 0; dc = parseInt(dc, 10) || 0;
+    const n = v === undefined || v === null || String(v).trim() === '' ? 0 : +String(v).replace(/,/g, '');
+    if (isNaN(n)) return String(v);
+    const [ip, fp = ''] = n.toFixed(dc).split('.');
+    return (dg ? ip.padStart(dg, '0') : ip) + (dc ? '.' + fp : '');
+  };
   function dataCheck(x, pre) {
     const e = [];
     if (!['HES', 'manual'].includes(x.data)) e.push(pre + L('ត្រូវជ្រើសវិធីទទួលទិន្នន័យ', 'Choose how data comes in'));
@@ -184,20 +201,22 @@ const GenMeter = (() => {
     if (x.mult !== undefined && (!isNum(x.mult) || num(x.mult) <= 0)) e.push(L('មេគុណត្រូវជាលេខធំជាង 0', 'Multiplier must be a number above 0'));
     const d = parseInt(x.digits, 10), f = parseInt(x.dec, 10);
     if (!(d >= 4 && d <= 10) || String(d) !== String(x.digits).trim()) e.push(L('ខ្ទង់អំណានពី 4 ដល់ 10', 'Reading digits from 4 to 10'));
-    if (!(f >= 0 && f <= 3) || String(f) !== String(x.dec).trim()) e.push(L('ខ្ទង់ទសភាគពី 0 ដល់ 3', 'Decimals from 0 to 3'));
+    if (!(f >= 0 && f <= MAX_DEC) || String(f) !== String(x.dec).trim()) e.push(L('ខ្ទង់ទសភាគពី 0 ដល់ ' + MAX_DEC, 'Decimals from 0 to ' + MAX_DEC));
     if (!x.regs || !x.regs.length) e.push(L('ត្រូវមាន Register យ៉ាងតិចមួយ', 'At least one register is needed'));
     else {
       if (x.regs.some(c => !c || !GenConf.reg(c))) e.push(L('ជួរ Register នីមួយៗត្រូវជ្រើសលេខកូដ', 'Each register row needs a code'));
       const ok = x.regs.filter(Boolean);
       if (new Set(ok).size !== ok.length) e.push(L('Register មួយមិនអាចមានពីរដង', 'A register cannot be listed twice'));
     }
+    if (x.year && !(/^\d{4}$/.test(String(x.year).trim()) && +x.year >= 1950 && +x.year <= new Date().getFullYear())) e.push(L('ឆ្នាំផលិតជាលេខ 4 ខ្ទង់ មិនលើសឆ្នាំនេះ', 'Year made: 4 digits, not after this year'));
     if (x.data !== undefined) e.push(...dataCheck(x, ''));
     return e;
   }
   function clean(x) {
     return { serial: String(x.serial).trim(), src: 'ELMS', brand: x.brand, model: String(x.model || '').trim(), type: x.type,
       mult: x.mult === undefined ? 1 : num(x.mult), digits: parseInt(x.digits, 10), dec: parseInt(x.dec, 10),
-      regs: x.regs.slice(), regNotes: Object.assign({}, x.regNotes || {}), seal: String(x.seal || '').trim() };
+      regs: x.regs.slice(), regNotes: Object.assign({}, x.regNotes || {}), seal: String(x.seal || '').trim(),
+      ...Object.fromEntries(EXTRA.map(f => [f.k, String(x[f.k] || '').trim()])) };
   }
   function add(x) {
     const e = check(x, null); if (e.length) return { errors: e };
@@ -230,14 +249,14 @@ const GenMeter = (() => {
     const used = rows.filter(r => r.meterId);
     if (rows.some(r => !r.meterId)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសនាឡិកាស្ទង់', 'Each row needs a meter'));
     rows.forEach(r => { const m = find(r.meterId); if (m) e.push(...dataCheck({ data: r.data, regs: r.regs, codes: m.regs || [], digits: m.digits, dec: m.dec, type: m.type }, m.serial + '៖ ')); });
-    if (rows.some(r => !r.role)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសតួនាទី (Main ឬ Backup)', 'Each row needs a role (Main or Backup)'));
+    if (rows.some(r => !r.role)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើស Main ឬ Backup', 'Each row needs Main or Backup'));
     if (rows.some(r => !r.point)) e.push(L('ជួរដេកនីមួយៗត្រូវជ្រើសប្រភេទខ្សែបណ្តាញ', 'Each row needs a metering point type'));
     if (rows.some(r => String(r.line || '').length > 40)) e.push(L('ឈ្មោះខ្សែបណ្តាញយ៉ាងច្រើន 40 តួ', 'Metering point name: at most 40 characters'));
     /* each next reading code has its own line, type and role; Main/Backup is checked for each reading code */
     const per = [];
     used.forEach(r => { const m = find(r.meterId); if (!m) return; (m.regs || []).forEach((c, j) => { const v = (r.regs || {})[c] || {};
       const o = j ? { point: v.point === undefined ? r.point : v.point, line: v.line === undefined ? r.line : v.line, role: v.role === undefined ? r.role : v.role } : { point: r.point, line: r.line, role: r.role };
-      if (j && (!o.point || !o.role)) e.push(L(m.serial + ' · ' + c + '៖ ត្រូវជ្រើសប្រភេទ និងតួនាទី', m.serial + ' · ' + c + ': choose the type and the role'));
+      if (j && (!o.point || !o.role)) e.push(L(m.serial + ' · ' + c + '៖ ត្រូវជ្រើសប្រភេទ និង Main / Backup', m.serial + ' · ' + c + ': choose the type and Main / Backup'));
       if (o.point) per.push(Object.assign(o, { c })); }); });
     [...new Set(per.map(o => ptKey(o) + '#' + o.c))].forEach(k => {
       const at = per.filter(o => ptKey(o) + '#' + o.c === k), nm = pointName(ptKey(at[0])) + ' · ' + at[0].c, mains = at.filter(o => o.role === 'Main').length;
@@ -262,5 +281,5 @@ const GenMeter = (() => {
 
   /* dropdown text for a meter: serial · brand · role · line, e.g. 01010101 · EDMI · Main · L126 */
   const label = m => m ? [m.serial, m.brand, m.role, m.line].filter(Boolean).join(' · ') : '—';
-  return { label, POINTS, TYPES, BRANDS, REGS, OMMD, docMeters, backup, list, find, bySerial, byPlant, ommdFree, pointName, point, ptKey, hasKvar, regStart, rollover, check, add, edit, remove, checkMap, assign };
+  return { label, POINTS, TYPES, BRANDS, EXTRA, SERIAL_LETTERS, MAX_DEC, REGS, OMMD, docMeters, backup, list, find, bySerial, byPlant, ommdFree, pointName, point, ptKey, hasKvar, regStart, padRead, dataCheck, rollover, check, add, edit, remove, checkMap, assign };
 })();

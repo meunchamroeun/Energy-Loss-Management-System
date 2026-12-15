@@ -33,7 +33,7 @@ const TrnDashboard = (() => {
     const ein = b.aTrn == null ? null : b.aTrn / 1e3, pein = prev && prev.aTrn != null ? prev.aTrn / 1e3 : null;
     const d = !TrnPeriod.isYtd(m) && ein != null && pein != null ? ein - pein : null;
     const delta = d == null ? '' : `<span class="db-delta ${Math.abs(d) < 1e-9 ? '' : d >= 0 ? 'good' : 'bad'}">${d >= 0 ? '▲' : '▼'} ${UI.num(Math.abs(d), 0)} MWh</span> <span class="db-delta-of">${L('ធៀបខែមុន', 'vs last month')}</span>`;
-    const ms = TrnMeter.list(), hes = ms.filter(x => x.data && x.data !== 'manual').length;
+    const ms = TrnMeter.list(), mapped = ms.filter(x => x.bayId).length;
     const series = f => bal.map(x => x && x.aTrn != null ? f(x) : null);
     return [
       card(0, { key: 'in', go: '/trn/sources', label: L('ថាមពលចូលបញ្ជូន', 'Energy into transmission'), color: '#4F46E5', value: ein, dec: 0, unit: 'MWh', sub: delta || (TrnPeriod.isYtd(m) ? TrnPeriod.label(m) : L('ពីរោងចក្រ និងការនាំចូល', 'from plants and imports')), spark: _spark(series(x => x.aTrn / 1e3)) }),
@@ -43,13 +43,13 @@ const TrnDashboard = (() => {
         sub: `${b.l1.kwh == null ? '—' : UI.num(b.l1.kwh / 1e3, 0)} MWh · ${L('ខ្សែ 115/230 kV', '115/230 kV lines')}`, spark: _spark(series(x => x.l1.pct)) }),
       card(3, { key: 'l2', go: '/trn/loss', label: L('Loss ក្នុង GS (L2)', 'Loss inside GS (L2)'), color: '#F97316', value: b.l2.pct, dec: 2, unit: '%',
         sub: `${b.l2.kwh == null ? '—' : UI.num(b.l2.kwh / 1e3, 0)} MWh · ${L('ត្រង់ស្វូ និង MV', 'transformers and MV')}`, spark: _spark(series(x => x.l2.pct)) }),
-      card(4, { key: 'hes', go: '/trn/meters', label: L('នាឡិកាស្ទង់បញ្ជូនភ្ជាប់ HES', 'Transmission meters on HES'), color: '#64748B', value: ms.length ? hes / ms.length * 100 : null, dec: 0, unit: '%',
-        sub: `${hes} / ${UI.num(ms.length)} ${L('នាឡិកាស្ទង់', 'meters')}`, bar: ms.length ? hes / ms.length * 100 : 0 }),
+      card(4, { key: 'mapped', go: '/trn/meters', label: L('នាឡិកាស្ទង់ភ្ជាប់ទ្វារចរន្ត', 'Meters mapped to a feeder'), color: '#64748B', value: ms.length ? mapped / ms.length * 100 : null, dec: 0, unit: '%',
+        sub: `${UI.num(mapped)} / ${UI.num(ms.length)} ${L('នាឡិកាស្ទង់', 'meters')}`, bar: ms.length ? mapped / ms.length * 100 : 0 }),
     ].join('');
   }
 
   function page() {
-    const m = DataService.getMonth(), b = TrnPeriod.balance(m), per = TrnPeriod.label(m);
+    const m = TrnPeriod.eff(DataService.getMonth()), b = TrnPeriod.balance(m), per = TrnPeriod.label(m);
     const months = DataService.yearMonths(m);
     const alerts = [].concat(...TrnPeriod.months(m).map(x => DataService.alerts(x))).filter(a => a.dept === 'trn' && (typeof Access === 'undefined' || Access.alertVisible(a)));
     const g = TrnGrid.model(m);
@@ -62,7 +62,7 @@ const TrnDashboard = (() => {
           ${UI.card({ title: UI.icon('alert-triangle') + ' ' + L('ត្រូវយកចិត្តទុកដាក់', 'Needs attention'), sub: per, right: `<span class="badge ${alerts.length ? 'badge-error' : 'badge-success'}">${alerts.length}</span>`, body: _rail(alerts) })}
         </div>` +
         `<div class="dashboard-grid-2 db-reveal">
-          ${UI.card({ title: UI.icon('layers') + ' ' + L('GS ដែលមាន Loss ក្នុង GS ខ្ពស់', 'GS with the highest loss inside'), sub: per + ' · ' + L('GS ក្នុង ELMS · តម្លៃគំរូ', 'GS in ELMS · sample'), body: _topGs(g) })}
+          ${UI.card({ title: UI.icon('layers') + ' ' + L('GS ដែលមាន Loss ត្រង់ស្វូខ្ពស់', 'GS with the highest transformer loss'), sub: per + ' · ' + L('ថាមពលចូល − ថាមពលចេញ', 'energy in − energy out'), body: _topGs(g, m) })}
           ${UI.card({ title: UI.icon('network') + ' ' + L('Line Loss តាមខ្សែ', 'Line loss by line'), sub: per + ' · ' + L('ថាមពលផ្ញើ − ថាមពលទទួល', 'energy sent − energy received'), body: _lines(m) })}
         </div></div>`,
       /* Export: CSV / Excel of the headline figures, the GS and the lines; PDF prints the page */
@@ -75,7 +75,7 @@ const TrnDashboard = (() => {
           [L('សង្ខេប', 'Summary'), L('Loss បញ្ជូនសរុប', 'Total transmission loss'), '', n(b.trn.kwh / 1e3), n(b.trn.pct), ''],
         ].concat(g.nodes.filter(x => !x.imp).map(x => ['GS', x.code + (x.ab ? ' · ' + x.ab : ''), x.name, x.site ? n(x.site.ein) : '', x.site ? n(x.site.pct) : '', x.site ? x.site.bays.length + ' / ' + x.site.meters.length : '']))
           .concat(g.edges.map(e => [L('ខ្សែ', 'Line'), (e.lines.join(', ') || '—') + ' · ' + e.kv + ' kV', e.from + ' → ' + e.to, n(e.send), n(e.pct), n(e.loss)]));
-        return TrnPeriod.download(kind, 'trn_dashboard', [L('ផ្នែក', 'Part'), L('ឈ្មោះ', 'Name'), L('ព័ត៌មាន', 'Detail'), 'MWh', '%', L('ទ្វារ / នាឡិកា · Loss MWh', 'Bays / meters · loss MWh')], rows);
+        return TrnPeriod.download(kind, 'trn_dashboard', [L('ផ្នែក', 'Part'), L('ឈ្មោះ', 'Name'), L('ព័ត៌មាន', 'Detail'), 'MWh', '%', L('ទ្វារ / នាឡិកា · Loss MWh', 'Feeders / meters · loss MWh')], rows);
       },
       bind($c) {
         const data = months.map(x => { const bx = DataService.balance(x); return x > m || bx.aTrn == null ? null : bx; });
@@ -100,16 +100,22 @@ const TrnDashboard = (() => {
       ${typeof Access === 'undefined' || Access.canRoute('/dst/alerts') ? `<div class="card-action db-rail-more" data-go="/dst/alerts">${i18n.t('details')} →</div>` : ''}</div>`;
   }
   const lossColor = p => p >= 3 ? '#DC2626' : p >= 2 ? '#F97316' : p >= 1 ? '#EAB308' : '#16A34A';
-  function _topGs(g) {
+  function _topGs(g, m) {
+    const rows = TrnPeriod.gsLoss(m);
+    if (rows.length && rows[0].doc) {
+      const top = rows.filter(r => r.loss > 0 && r.pct != null).sort((a, b) => b.loss - a.loss).slice(0, 8), mx = top.length ? top[0].loss : 1;
+      return `<div style="padding:4px 0;">${UI.rankRows(top.map(r => ({ id: esc(r.code + (r.name && r.name !== r.code ? ' · ' + r.name : '')), sub: L('ត្រង់ស្វូ', 'Transformers') + ' · ' + UI.num(r.pct, 2) + '%',
+        bar: r.loss / mx * 100, color: lossColor(r.pct * 5), val: UI.num(r.loss / 1e3, 0) + ' MWh' })))}</div>`;
+    }
     const list = g.sites.filter(x => x.pct != null && x.loss != null).sort((a, b) => b.loss - a.loss).slice(0, 8);
     const max = list.length ? list[0].loss : 1;
     return `<div style="padding:4px 0;">${UI.rankRows(list.map(x => ({ id: esc(x.s.code + (x.s.short ? ' · ' + x.s.short : '')), sub: esc(x.s.name) + ' · ' + UI.num(x.pct, 2) + '%',
       bar: x.loss / max * 100, color: lossColor(x.pct), val: UI.num(x.loss, 0) + ' MWh' })))}</div>`;
   }
   function _lines(m) {
-    const list = TrnPeriod.lineLoss(m).filter(r => !r.agg && r.pct != null).sort((a, b) => b.pct - a.pct).slice(0, 8);
+    const list = TrnPeriod.lineLoss(m).filter(r => !r.agg && r.pct != null && (!r.doc || r.send >= 1e6)).sort((a, b) => b.pct - a.pct).slice(0, 8);
     const max = list.length ? list[0].pct : 1;
-    return `<div style="padding:4px 0;">${UI.rankRows(list.map(r => ({ id: 'Line ' + esc(r.id), sub: esc(r.from + ' → ' + r.to) + ' · ' + r.kv + ' kV',
+    return `<div style="padding:4px 0;">${UI.rankRows(list.map(r => ({ id: r.doc ? esc(r.name) : 'Line ' + esc(r.id), sub: (r.doc ? 'Line ' + esc(r.id) : esc(r.from + ' → ' + r.to)) + ' · ' + r.kv + ' kV',
       bar: r.pct / max * 100, color: lossColor(r.pct), val: UI.num(r.pct, 2) + '%', right: UI.num(r.loss / 1e3, 0) + ' MWh' })))}</div>`;
   }
 

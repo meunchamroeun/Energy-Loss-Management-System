@@ -92,7 +92,7 @@ const LossReportExport = (() => {
         rows: grouped, total: [totalLabel(), null, null, ...brands.map((_, i) => sum(grouped.map(x => x[i + 3]))), allMeters.length],
         note: L('ចំនួននាឡិកាស្ទង់យកពីបញ្ជី ELMS បច្ចុប្បន្ន។', 'Meter counts use the current ELMS inventory.') },
       { name: 'Meter registers', title: L('បញ្ជីលម្អិតនាឡិកាស្ទង់រោងចក្រ', 'Plant meter register'),
-        columns: [plant(), c(t('serial'), 23), c(t('brand')), c(t('mp_point'), 31), c(t('role')), c(t('registers'), 24), c(t('source'))],
+        columns: [plant(), c(t('serial'), 23), c(t('brand')), c(t('mp_point'), 31), c('Main / Backup'), c(t('registers'), 24), c(t('source'))],
         rows: allMeters.map(x => [plants.find(p => p.id === x.plantId)?.name, String(x.serial ?? ''), x.brand, x.line || GenMeter.pointName(x.point, ''), x.role, (x.regs || []).join(', '), x.data]) },
     ];
   }

@@ -50,6 +50,7 @@ const UI = (() => {
     manual:    { cls: 'st-manual',    key: 'st_manual' },
     missing:   { cls: 'st-missing',   key: 'st_missing' },
     partial:   { cls: 'st-partial',   key: 'st_partial' },
+    doc:       { cls: 'st-measured',  key: 'st_doc' },      /* figure taken from the department's workbook */
   };
   function status(st) {
     if (st === 'na') return `<span class="st-chip st-na">—</span>`;
@@ -186,7 +187,7 @@ const UI = (() => {
     const ok = r => typeof Access === 'undefined' || Access.canRoute(r);
     /* pages listed under an expandable sidebar item (Generation, Transmission) need no second row of tabs */
     const nav = Sidebar.navItemFor(path);
-    let seg = path.indexOf('/gen/') === 0 || (nav && nav.expand) ? [] : Sidebar.segFor(path).filter(s => ok(s.route));
+    let seg = (path.indexOf('/gen/') === 0 && !(nav && nav.id === 'meters')) || (nav && nav.id === 'meters') || (nav && nav.expand) ? [] : Sidebar.segFor(path).filter(s => ok(s.route));
     if (path.indexOf('/setup/') === 0) seg = Sidebar.PAGES.filter(x => x.route.indexOf('/setup/') === 0 && ok(x.route)).map(x => ({ route: x.route, label: i18n.t(x.label) }));
     const segHtml = seg.length > 1 ? `<div class="view-switcher">${seg.map(s => `<button class="view-btn${s.route === path ? ' active' : ''}" data-seg="${s.route}">${s.label}</button>`).join('')}</div>` : '';
     const fl = top && top.filters ? top.filters(DataService.getMonth()) : [];

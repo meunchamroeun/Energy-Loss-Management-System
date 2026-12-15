@@ -242,7 +242,7 @@ const DstData = (() => {
     { km: 'ស្វាយរៀង',        en: 'Svay Rieng', ab: 'SVR',              plan: 5.70, y24: 4.24, y25: 3.87, y26: 3.07, neg: 1, sub: 1.5 },
     { km: 'មណ្ឌលគិរី (រួមសាខា)', en: 'Mondulkiri (with branches)', ab: 'MK', plan: 6.10, y24: 5.02, y25: 5.26, y26: 5.02, neg: 0 },
     { km: 'កំពង់ស្ពឺ',        en: 'Kampong Speu', ab: 'KS',            plan: 5.50, y24: 3.27, y25: 2.59, y26: 2.96, neg: 0 },
-    { km: 'ក្រចេះ (រួមសាខា)',  en: 'Kratie (with branch)', ab: 'KT',     plan: 5.80, y24: 4.32, y25: 4.25, y26: 3.80, neg: 1 },
+    { km: 'ក្រចេះ (រួមសាខា)',  en: 'Kratie (with branch)', ab: 'KT',     plan: 5.80, y24: 4.32, y25: 4.25, y26: 3.85, neg: 1 },
   ];
   const PROV_TOTAL = { km: '១៥ ខេត្ត', en: '15 provinces', plan: 5.65, y24: 3.51, y25: 3.16, y26: 2.25 };
   const UNITS_2026 = [
@@ -267,7 +267,26 @@ const DstData = (() => {
     { m: '2026-03', check: 20180, sale: 19741, oldPct: 2.18 },
   ];
 
+  /* Cabin Bill vs EDC Check by month, from the Distribution documents P548.pdf and k022.pdf
+     (Jan … Dec; null = «-» in the document, no figure). Loss % = (EDC Check − Sales) ÷ EDC Check, as in those sheets. */
+  const _ = null;
+  const CABIN_HIST = {
+    P548: { cust: { 2024: 1, 2025: 1, 2026: 18 }, years: {
+      2024: { sale: [216372, 266646, 338756, 308860, 307285, 198946, 163587, 145294, 116764, 199862, 318479, 328438],
+              check: [_, _, _, _, _, _, 119600, 145160, 116650, 199590, 317970, 327890] },
+      2025: { sale: [319543, 351396, 413470, 472184, 605665, 571742, 312180, 199500, 244020, 479790, 713320, 654960],
+              check: [318870, 350810, 412710, 471570, 605000, 572160, 313420, 200290, 244840, 481670, 715560, 657020] },
+      2026: { sale: [723990, 834660, _, _, _, _, _, _, _, _, _, _], check: [726190, 836760, _, _, _, _, _, _, _, _, _, _] } } },
+    K022: { cust: { 2024: 1, 2025: 1, 2026: 4 }, years: {
+      2024: { sale: [17714, 19188, 21036, 22152, 24715, 23855, 15925, 17325, 17394, 13045, 24001, 24321],
+              check: [_, _, _, _, _, _, 15880, 17278, 17346, 13010, 23933, 24253] },
+      2025: { sale: [14419, 15651, 18157, 17411, 20834, 19932, 12643, 10888, _, _, _, _],
+              check: [14378, 15607, 18109, 17368, 20780, 19884, 12610, 10725, _, _, _, _] },
+      2026: { sale: Array(12).fill(_), check: Array(12).fill(_) } } },
+  };
+
   return {
+    CABIN_HIST,
     SETS, PILOT_TOTAL, PAIRS, openPointLog, addOpenPoint, cabins, openPointAt, route, month, pilotLevels,
     THRESHOLD, alerts, setAlertState, PROVINCES, PROV_TOTAL, UNITS_2026, EDC_PLAN, P210,
   };

@@ -41,7 +41,18 @@ const CambodiaLocations = (() => {
   }
 
   const name = place => i18n.L(place.khmer, place.latin || place.khmer);
-  const format = (location, legacy = '') => levels.map(level => location?.[level]).filter(Boolean).map(name).join(' · ') || legacy;
+  /* the source names municipalities, khans and sangkats in full; a name without its unit word is a province, district, commune or village */
+  const UNITS = {
+    province: ['ខេត្ត', /^(ខេត្ត|រាជធានី)/, 'Province', /(Capital|Province)$/],
+    district: ['ស្រុក', /^(ស្រុក|ខណ្ឌ|ក្រុង)/, 'District', /(Municipality|Khan|District)$/],
+    commune: ['ឃុំ', /^(ឃុំ|សង្កាត់)/, 'Commune', /(Sangkat|Commune)$/],
+    village: ['ភូមិ', /^ភូមិ/, 'Village', /^Phum\b|Village$/],
+  };
+  const unitName = (level, place) => {
+    const [km, hasKm, en, hasEn] = UNITS[level], latin = place.latin || place.khmer;
+    return i18n.L(hasKm.test(place.khmer) ? place.khmer : km + place.khmer, hasEn.test(latin) ? latin : latin + ' ' + en);
+  };
+  const format = (location, legacy = '') => levels.filter(level => location?.[level]).map(level => unitName(level, location[level])).join(' · ') || legacy;
 
   return { load, levels, children, name, format, provinceForLegacy };
 })();

@@ -42,26 +42,33 @@
   Router.register('/gen/energy-out', samplePeriod(GenerationScreen));
 
   /* Transmission menu: master data (sites, lines, meters) does not depend on the month */
-  ['/trn/sites', '/trn/bays', '/trn/lines', '/trn/meters', '/trn/sld'].forEach(r => Router.register(r, TransmissionScreen));
-  ['/trn/dashboard', '/trn/substations', '/trn/loss', '/trn/sources', '/trn/changes', '/trn/cutoff']
+  ['/trn/sites', '/trn/feeders', '/trn/lines', '/trn/meters', '/trn/sld'].forEach(r => Router.register(r, TransmissionScreen));
+  Router.registerAlias('/trn/bays', '/trn/feeders');
+  ['/trn/dashboard', '/trn/substations', '/trn/loss', '/trn/sources', '/trn/cutoff']
     .forEach(r => Router.register(r, samplePeriod(TransmissionScreen)));
+  Router.registerAlias('/trn/changes', '/trn/loss');   /* «ការផ្លាស់ប្តូរបណ្តាញ» hidden (not in the Transmission documents); old links open Loss */
 
   /* Loss Reports: Generation | Transmission | Distribution | All levels */
   Router.register('/trn/report', samplePeriod(ReportsScreen));
-  Router.register('/report/gen-monthly', GenReportSheetsScreen);   /* any month or year: the form shows what ELMS holds */
+  ['/report/gen-monthly', '/report/gen-dispatch', '/report/gen-fuel'].forEach(path => Router.register(path, GenReportSheetsScreen));   /* any month or year: the form shows what ELMS holds */
   Router.register('/report/gen-meters', GenReportSheetsScreen);
   Router.register('/report/gen-register', GenReportSheetsScreen);
   /* Transmission Department forms (TrnForms): the monthly loss report, one route per printed part */
   ['/report/trn-monthly', '/report/trn-cover', '/report/trn-graph', '/report/trn-compare', '/report/trn-border', '/report/trn-aux', '/report/trn-concept', '/report/trn-src', '/report/trn-gs', '/report/trn-lines', '/report/trn-busbar', '/report/trn-system', '/report/trn-readings'].forEach(r => Router.register(r, GenReportSheetsScreen));
   Router.register('/report/trn-meters', GenReportSheetsScreen);
   Router.register('/report/trn-register', GenReportSheetsScreen);
+  ['/report/dst-lbp', '/report/dst-trend', '/report/dst-cabin', '/report/dst-inspect'].forEach(p => Router.register(p, GenReportSheetsScreen));
 
   /* Distribution menu */
   ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period', '/dst/cabin', '/dst/province']
     .forEach(r => Router.register(r, samplePeriod(DistributionScreen)));
 
+  /* Distribution master data and site inspections (DstMaster): not tied to the month */
+  ['/dst/master', '/dst/inspect'].forEach(r => Router.register(r, DstMasterScreen));
+
   /* Monitoring › Alerts: the alerts of all three departments (route kept) */
   Router.register('/dst/alerts', AlertsScreen);
+  Router.register('/dst/lbp-entry', DstLbpEntryScreen);   /* Loss Office: monthly LBP input */
 
   /* Energy balance menu (the Dashboard is its first page) */
   ['/bal/levels', '/bal/tl-ntl']

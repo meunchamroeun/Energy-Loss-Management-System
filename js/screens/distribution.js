@@ -77,10 +77,12 @@ i18n.add({
   sub_trn:        { en: 'Sub‑transmission loss by province',     km: 'Loss បញ្ជូនរង (sub‑transmission) តាមខេត្ត' },
   march_peak:     { en: 'Repeating March peak',                  km: 'កំពូលខែមីនាដែលកើតឡើងម្តងទៀត' },
 });
+if (typeof DstLbp !== 'undefined') DstLbp.apply();   /* «ytd_2026» (Jan–…) follows the last LBP month, entered months included */
 
 const DistributionScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
   let _set = 'all', _pair = 'P1', _feederSel = 'GS01‑F40';
+  let _hCab = 'P548', _hYear = '2025';   /* cabin history card (documents P548 / K022) */
 
   function mount(params, path) {
     const $c = document.getElementById('content');
@@ -326,26 +328,81 @@ const DistributionScreen = (() => {
         UI.card({ title: i18n.t('pg_dst_cabin') + ' · ' + UI.monthLabel(m), sub: L('កាប៊ីនដែលមាន EDC CHECK · តម្រៀបតាម Loss kWh · តម្លៃទទេមិនបង្ហាញជា 0% ទេ', 'Cabins with EDC CHECK · sorted by loss kWh · a blank is never shown as 0%'), right: setSelect() + UI.sampleBadge(),
           body: UI.table([{ label: i18n.t('cabin') }, { label: 'Feeder' }, { label: 'kVA' }, { label: i18n.t('check_total'), align: 'r' }, { label: i18n.t('sale_kwh'), align: 'r' },
             { label: i18n.t('diff_kwh'), align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('status') }], rows), cls: 'mb-md' }) +
+        _cabinHistCard() +
         UI.card({ title: L('ប្រវត្តិកាប៊ីន P210', 'Cabin history · P210'), sub: L('EDC CHECK ស្មើ 0 បង្ហាញ «គ្មានទិន្នន័យ» · ខែមិនពេញបង្ហាញ «មិនពេញ»', 'EDC CHECK of 0 shows No data · a partial month shows Partial'),
           right: UI.studyBadge(''),
           body: UI.table([{ label: i18n.t('month') }, { label: 'EDC CHECK', align: 'r' }, { label: i18n.t('sale_kwh'), align: 'r' }, { label: 'Loss' }], p210) +
             `<div class="note-line">${L('តម្លៃទទេមិនបង្ហាញជា 0% ទេ។', 'A blank is never shown as 0%.')}</div>` }),
-      bind: bindSet,
+      bind($c) {
+        bindSet($c);
+        const go = (sel, set) => { const el = $c.querySelector(sel); if (el) el.onchange = e => { set(e.target.value); Router.reload(); }; };
+        go('#d-hcab', v => { _hCab = v; }); go('#d-hyear', v => { _hYear = v; });
+        const y = (DstData.CABIN_HIST[_hCab] || {}).years?.[_hYear], el = $c.querySelector('#d-hchart');
+        if (y && el) {
+          const pct = y.sale.map((s, i) => Number.isFinite(s) && Number.isFinite(y.check[i]) && y.check[i] ? +((y.check[i] - s) / y.check[i] * 100).toFixed(2) : null);
+          const ms = Array.from({ length: 12 }, (_, i) => _hYear + '-' + String(i + 1).padStart(2, '0'));
+          Chart.line(el, [{ label: _hCab + ' · Loss %', color: 'var(--c-chart-2)', data: pct }], ms.map(x => UI.monthLabel(x, true)), { unit: '%', pointLabels: ms.map(x => UI.monthLabel(x)) });
+        }
+      },
     };
+  }
+
+  /* Cabin Bill vs EDC Check over 12 months, as in the documents P548.pdf / k022.pdf */
+  function _cabinHistCard() {
+    const H = DstData.CABIN_HIST, cab = H[_hCab] || H.P548, y = cab.years[_hYear];
+    const opt = (v, cur, lab = v) => `<option value="${v}"${v === cur ? ' selected' : ''}>${lab}</option>`;
+    const right = `<select class="filter-select" id="d-hcab" aria-label="${L('កាប៊ីន', 'Cabin')}">${Object.keys(H).map(k => opt(k, _hCab)).join('')}</select>
+      <select class="filter-select" id="d-hyear" aria-label="${L('ឆ្នាំ', 'Year')}">${Object.keys(cab.years).map(k => opt(k, _hYear)).join('')}</select>`;
+    let tS = 0, tC = 0;
+    const rows = y.sale.map((s, i) => {
+      const c = y.check[i], has = Number.isFinite(s) && Number.isFinite(c) && c;
+      if (has) { tS += s; tC += c; }
+      const ml = UI.monthLabel(_hYear + '-' + String(i + 1).padStart(2, '0'));
+      return [ml, Number.isFinite(s) ? UI.kwh(s) : UI.noData(), Number.isFinite(c) ? UI.kwh(c) : UI.noData(),
+        has ? UI.kwh(c - s) : '—', has ? UI.lossPct((c - s) / c * 100) : UI.noData()];
+    });
+    const foot = [L('សរុប (ខែមានទិន្នន័យទាំងពីរ)', 'Total (months with both figures)'), tC ? UI.kwh(tS) : '—', tC ? UI.kwh(tC) : '—', tC ? UI.kwh(tC - tS) : '—', tC ? UI.lossPct((tC - tS) / tC * 100) : UI.noData()];
+    return UI.card({ title: L('ប្រៀបធៀប Bill និង EDC Check', 'Bill vs EDC Check') + ' · ' + _hCab + ' · ' + _hYear,
+      sub: L('ការប្រើប្រាស់ទាំង ១២ ខែ · ', '12 months · ') + (cab.cust[_hYear] || '—') + L(' អតិថិជន', ' customers'), right,
+      body: `<div id="d-hchart" class="mb-md"></div>` +
+        UI.table([{ label: i18n.t('month') }, { label: 'Sales (kWh)', align: 'r' }, { label: 'EDC Check (kWh)', align: 'r' }, { label: 'Different (kWh)', align: 'r' }, { label: 'Losses %', align: 'r' }], rows, { foot }) +
+        `<div class="note-line">${L('Different = EDC Check − Sales · Losses % = Different ÷ EDC Check · ប្រភព៖ ឯកសារ P548 និង K022 · ខែគ្មានតួលេខមិនបង្ហាញជា 0% ទេ', 'Different = EDC Check − Sales · Losses % = Different ÷ EDC Check · Source: documents P548 and K022 · a month without figures is never shown as 0%')}</div>`,
+      cls: 'mb-md' });
   }
 
   /* ═══ 7. Loss by province against the plan ════════════ */
   function _province() {
     /* a provincial role sees only its own province */
     const own = Access.provinceInfo();
-    const P = own ? DstData.PROVINCES.filter(p => p.ab === own.ab) : DstData.PROVINCES, T = DstData.PROV_TOTAL;
+    /* 2026 so far from LBP (DstLbp): accumulated %, negative months and the monthly range move on when a month is entered */
+    const nL = DstLbp.months(2026), lastL = UI.monthLabel(DstLbp.LAST);
+    i18n.add({ ytd_2026: { en: 'Jan–' + lastL, km: 'មករា–' + lastL } });
+    const lbpOf = (ab, id) => { const u = id ? DstLbp.unit(id) : DstLbp.UNITS.find(x => x.ab === ab && !x.parent); if (!u) return null;
+      const a = DstLbp.upTo(u.id, 2026, nL), ms = Array.from({ length: nL }, (_, i) => DstLbp.month(u.id, 2026, i)).filter(Boolean).map(x => x.pct);
+      return a ? { y26: +a.pct.toFixed(2), neg: ms.filter(v => v < 0).length, range: ms.length ? Math.min(...ms).toFixed(1).replace('-', '−') + ' … ' + Math.max(...ms).toFixed(1).replace('-', '−') : '—' } : null; };
+    const live = p => Object.assign({}, p, lbpOf(p.ab) || {});
+    const P = (own ? DstData.PROVINCES.filter(p => p.ab === own.ab) : DstData.PROVINCES).map(live), T = Object.assign({}, DstData.PROV_TOTAL, lbpOf(null, 'p15') || {});
     const rows = P.map(p => ({ cls: p.y26 < 0 ? 'row-hl' : '', cells: [
       `<strong>${i18n.L(p.km, p.en)}</strong>`, p.plan.toFixed(2) + '%', p.y24.toFixed(2) + '%', p.y25.toFixed(2) + '%', UI.lossPct(p.y26, { warn: 5, crit: 6 }),
       `<span class="muted-sm">${(p.y26 - p.plan).toFixed(2)}</span>`,
       p.neg ? `<span class="badge ${p.neg >= 4 ? 'badge-error' : 'badge-warning'}">${p.neg}</span>` : '0',
     ] }));
-    const units = DstData.UNITS_2026.filter(u => !own || u.en === own.en).map(u => [i18n.L(u.km, u.en), u.plan + '%', UI.lossPct(u.y26), u.neg, `<span class="muted-sm">${u.range}</span>`]);
+    const PL = SetupData.plans();
+    const unitList = own ? P.map(p => ({ km: p.km, en: p.en, plan: p.plan, ...lbpOf(p.ab) })) : [
+      { km: 'សរុប EDC', en: 'EDC total', plan: PL.edc, ...lbpOf(null, 'edc') }, { km: 'ភ្នំពេញ', en: 'Phnom Penh', plan: PL.pp, ...lbpOf(null, 'pp') }, { km: 'សរុប ១៥ ខេត្ត', en: '15 provinces', plan: PL.p15, ...lbpOf(null, 'p15') }];
+    const units = unitList.filter(u => u.y26 !== undefined).map(u => [i18n.L(u.km, u.en), (+u.plan).toFixed(2) + '%', UI.lossPct(u.y26), u.neg, `<span class="muted-sm">${u.range}</span>`]);
+    const edcL = lbpOf(null, 'edc') || { y26: null }, negTop = P.filter(p => !own).slice().sort((a, b) => a.y26 - b.y26)[0];
     const sub = P.filter(p => p.sub).map(p => [i18n.L(p.km, p.en), p.sub + '%', '0', UI.noData() + ' ' + UI.status('missing')]);
+    /* LBP 09-2026 (DstLbp): the trend of EDC, or of the province itself, and the kWh of each unit with its branches */
+    const lu = (own && DstLbp.UNITS.find(u => u.ab === own.ab)) || DstLbp.unit('edc');
+    const n9 = DstLbp.months(2026), fmt = v => (Number.isFinite(v) ? Math.round(v).toLocaleString('en-US') : '–');
+    const lbpUnits = DstLbp.UNITS.filter(u => (own ? u.id === lu.id || u.parent === lu.id : u.id !== 'p15'));
+    const lbpRows = lbpUnits.map(u => {
+      const c = DstLbp.upTo(u.id, 2026, n9), pl = DstLbp.plan(u.id, 2026);
+      return { cls: c && c.pct < 0 ? 'row-hl' : '', cells: [u.parent ? `<span class="muted-sm">— ${UI.esc(DstLbp.name(u))}</span>` : `<strong>${UI.esc(DstLbp.name(u))}</strong>`,
+        fmt(c && c.d), fmt(c && c.s), fmt(c && c.loss), c ? UI.lossPct(+c.pct.toFixed(2), { warn: 5, crit: 6 }) : '–', fmt(pl && pl.s), pl ? pl.pct.toFixed(2) + '%' : '–'] };
+    });
+    const lbpLink = Access.canRoute('/report/dst-lbp') ? `<a class="btn btn-ghost btn-sm" href="#/report/dst-lbp">${UI.icon('file-text')} ${L('ទម្រង់ LBP', 'LBP form')}</a>` : '';
 
     return {
       month: false,
@@ -356,13 +413,15 @@ const DistributionScreen = (() => {
           ${UI.kpi({ label: i18n.t('vs_plan'), value: (P[0].y26 - P[0].plan).toFixed(2), sub: L('ពិន្ទុភាគរយ', 'percentage points') })}
           ${UI.kpi({ label: i18n.t('neg_months'), value: P[0].neg, sub: L('ខែអវិជ្ជមាន មិនចូលចំណាត់ថ្នាក់', 'negative months are kept out of rankings'), tone: P[0].neg ? 'warn' : '' })}
         </div>` : `<div class="kpi-grid">
-          ${UI.kpi({ label: L('សរុប EDC', 'EDC total') + ' · ' + i18n.t('ytd_2026'), value: '2.21%', sub: i18n.t('plan_2026') + ' ' + SetupData.plans().edc.toFixed(2) + '%', badge: UI.studyBadge('') })}
+          ${UI.kpi({ label: L('សរុប EDC', 'EDC total') + ' · ' + i18n.t('ytd_2026'), value: edcL.y26 === null ? UI.noData() : edcL.y26.toFixed(2) + '%', sub: i18n.t('plan_2026') + ' ' + PL.edc.toFixed(2) + '%', badge: UI.studyBadge('') })}
           ${UI.kpi({ label: '15 ' + L('ខេត្ត', 'provinces') + ' · ' + i18n.t('ytd_2026'), value: T.y26.toFixed(2) + '%', sub: i18n.t('plan_2026') + ' ' + T.plan.toFixed(2) + '%', badge: UI.studyBadge('') })}
-          ${UI.kpi({ label: L('ជាក់ស្តែង ធៀបផែនការ', 'Actual vs plan'), value: '≈ ⅓', sub: L('EDC ២.២១% ធៀបផែនការ ៥.៦០%', 'EDC 2.21% against plan 5.60%'), badge: UI.studyBadge('') })}
-          ${UI.kpi({ label: L('ព្រះសីហនុ', 'Sihanoukville'), value: '−0.89%', sub: L('៦ ក្នុង ៩ ខែអវិជ្ជមាន → បញ្ហាវាស់ ឬថ្ងៃកត់', '6 of 9 months negative → metering or cut‑off problem'), badge: UI.studyBadge(''), tone: 'neg' })}
+          ${UI.kpi({ label: L('ជាក់ស្តែង ធៀបផែនការ', 'Actual vs plan'), value: edcL.y26 === null ? UI.noData() : Math.round(edcL.y26 / PL.edc * 100) + '%', sub: L(`EDC ${edcL.y26}% ធៀបផែនការ ${PL.edc.toFixed(2)}%`, `EDC ${edcL.y26}% against plan ${PL.edc.toFixed(2)}%`), badge: UI.studyBadge('') })}
+          ${negTop ? UI.kpi({ label: i18n.L(negTop.km, negTop.en), value: negTop.y26.toFixed(2).replace('-', '−') + '%', sub: L(`${negTop.neg} ក្នុង ${nL} ខែអវិជ្ជមាន → ពិនិត្យការវាស់ ឬថ្ងៃស្រង់ទិន្នន័យ`, `${negTop.neg} of ${nL} months negative → check metering or cut-off`), badge: UI.studyBadge(''), tone: negTop.y26 < 0 ? 'neg' : '' }) : ''}
         </div>`) +
-        (own ? '' : UI.card({ title: UI.icon('trend-down') + ' ' + i18n.t('dash_trend'), sub: i18n.t('dash_trend_sub'), body: '<div id="pv-trend"></div>' + `<div class="note-line">${i18n.t('excluded_negative')}</div>`, cls: 'mb-md' })) +
-        UI.card({ title: i18n.t('pg_dst_province') + ' · ' + i18n.t('ytd_2026'), sub: L('ផែនការ ២០២៦ ធៀប Loss មករា–កញ្ញា ២០២៦ (%)', 'Plan 2026 against loss Jan–Sep 2026 (%)'), right: UI.studyBadge(''),
+        UI.card({ title: UI.icon('trend-down') + ' ' + L('ប្រវត្តិបាត់បង់ ', 'Loss history · ') + DstLbp.name(lu), sub: L('Loss ប្រចាំខែ ២០២៦ · Loss បង្គរ ២០២៦ និង ២០២៥ · ពី LBP 09-2026', 'Monthly loss 2026 · accumulated 2026 and 2025 · from LBP 09-2026'),
+          right: Access.canRoute('/report/dst-trend') ? `<a class="btn btn-ghost btn-sm" href="#/report/dst-trend">${UI.icon('file-text')} ${L('ទម្រង់', 'Form')}</a>` : '',
+          body: '<div id="pv-trend"></div>' + `<div class="note-line">${L('ខែអវិជ្ជមាន (លក់លើសចែកចាយ) បង្ហាញតាមឯកសារ ហើយត្រូវពិនិត្យអំណាន និង Billing', 'Negative months (sales above dispatch) are shown as printed and need a reading and billing check')}</div>`, cls: 'mb-md' }) +
+        UI.card({ title: i18n.t('pg_dst_province') + ' · ' + i18n.t('ytd_2026'), sub: L(`ផែនការ ២០២៦ ធៀប Loss មករា–${lastL} (%)`, `Plan 2026 against loss Jan–${lastL} (%)`), right: UI.studyBadge(''),
           body: '<div id="pv-chart"></div>' + `<div class="note-line">${P.map(p => p.ab + ' = ' + i18n.L(p.km, p.en)).join(' · ')}</div>`, cls: 'mb-md' }) +
         `<div class="dashboard-grid-2">
           ${UI.card({ title: L('Loss តាមខេត្ត ២០២៤–២០២៦', 'Loss by province, 2024–2026'), sub: L('ខេត្តដែលមាន Loss អវិជ្ជមាន មានពណ៌ខុសគ្នា', 'Provinces with negative loss are highlighted'), right: UI.studyBadge(''),
@@ -370,12 +429,16 @@ const DistributionScreen = (() => {
               { label: i18n.t('ytd_2026'), align: 'r' }, { label: i18n.t('vs_plan'), align: 'r' }, { label: i18n.t('neg_months'), align: 'r' }], rows,
               { foot: own ? null : [i18n.L(T.km, T.en), T.plan.toFixed(2) + '%', T.y24.toFixed(2) + '%', T.y25.toFixed(2) + '%', T.y26.toFixed(2) + '%', (T.y26 - T.plan).toFixed(2), '–'] }) })}
           <div>
-            ${UI.card({ title: L('Loss តាមអង្គភាព មករា–កញ្ញា ២០២៦', 'Loss by unit, Jan–Sep 2026'), right: UI.studyBadge(''),
-              body: UI.table([{ label: L('អង្គភាព', 'Unit') }, { label: i18n.t('plan') }, { label: '9 ' + L('ខែ', 'months') }, { label: L('ខែអវិជ្ជមាន', 'Neg.'), align: 'r' }, { label: L('ជួរប្រចាំខែ %', 'Monthly range %') }], units), cls: 'mb-md' })}
-            ${UI.card({ title: i18n.t('sub_trn'), sub: L('Loss រវាងចំណុចប្រគល់ និងថាមពលចូលចែកចាយ តាមខេត្ត · យកពីផ្នែកបញ្ជូន', 'Loss between the hand-over point and the distribution input, by province · from the Transmission part'), right: UI.studyBadge(''),
+            ${UI.card({ title: L(`Loss តាមអង្គភាព មករា–${lastL}`, `Loss by unit, Jan–${lastL}`), right: UI.studyBadge(''),
+              body: UI.table([{ label: L('អង្គភាព', 'Unit') }, { label: i18n.t('plan') }, { label: nL + ' ' + L('ខែ', 'months') }, { label: L('ខែអវិជ្ជមាន', 'Neg.'), align: 'r' }, { label: L('ជួរប្រចាំខែ %', 'Monthly range %') }], units), cls: 'mb-md' })}
+            ${UI.card({ title: i18n.t('sub_trn'), sub: L('Loss រវាងចំណុចផ្គត់ផ្គង់ និងថាមពលចូលចែកចាយ តាមខេត្ត · យកពីផ្នែកបញ្ជូន', 'Loss between the hand-over point and the distribution input, by province · from the Transmission part'), right: UI.studyBadge(''),
               body: UI.table([{ label: i18n.t('province') }, { label: L('អត្រាសន្មត', 'Assumed rate'), align: 'r' }, { label: L('តម្លៃទទួល', 'Value received'), align: 'r' }, { label: 'ELMS' }], sub) })}
           </div>
         </div>` +
+        UI.card({ title: L(`ថាមពលចែកចាយ និងលក់ មករា–${UI.monthLabel('2026-' + String(n9).padStart(2, '0'), true)} ២០២៦ (kWh)`, `Dispatch and sales, Jan–${UI.monthLabel('2026-' + String(n9).padStart(2, '0'), true)} 2026 (kWh)`),
+          sub: L('តាមអង្គភាព និងសាខា ធៀបផែនការឆ្នាំ · LBP 09-2026', 'By unit and branch, against the yearly plan · LBP 09-2026'), right: lbpLink, cls: 'mt-md',
+          body: UI.table([{ label: L('អង្គភាព', 'Unit') }, { label: L('ចែកចាយ', 'Dispatch'), align: 'r' }, { label: L('លក់', 'Sales'), align: 'r' }, { label: L('បាត់បង់', 'Loss'), align: 'r' },
+            { label: '%', align: 'r' }, { label: L('ផែនការលក់', 'Plan sales'), align: 'r' }, { label: L('ផែនការ %', 'Plan %'), align: 'r' }], lbpRows) }) +
         UI.card({ title: i18n.t('hi_title'), sub: i18n.t('hi_sub'), cls: 'mt-md',
           body: UI.table([{ label: i18n.t('province') }, { label: L('ឯកសារ', 'File') }, { label: L('ខែបាននាំចូល', 'Months imported'), align: 'r' }, { label: L('ខែបដិសេធ', 'Months rejected'), align: 'r' }, { label: L('ស្លាកត្រូវពិនិត្យ', 'Labels flagged'), align: 'r' }, { label: i18n.t('up_at') }, { label: i18n.t('mn_by') }],
             SetupData.histImports().filter(h => !own || h.ab === own.ab).slice().reverse().map(h => [`<strong>${UI.esc(h.name)}</strong>`, `<span class="muted-sm nw">${UI.esc(h.file)}</span>`, h.months, h.rejected, h.flagged, `<span class="nw">${h.at}</span>`, UI.esc(h.by)]),
@@ -383,11 +446,15 @@ const DistributionScreen = (() => {
       bind($c) {
         const tr = $c.querySelector('#pv-trend');
         if (tr) {
-          const ms = DataService.MONTHS, bs = ms.map(DataService.balance);
+          const ms = Array.from({ length: 12 }, (_, i) => '2026-' + String(i + 1).padStart(2, '0'));
+          const acc = y => ms.map((_, i) => { const c = DstLbp.month(lu.id, y, i) && DstLbp.upTo(lu.id, y, i + 1); return c ? +c.pct.toFixed(2) : null; });
+          const mon = ms.map((_, i) => { const c = DstLbp.month(lu.id, 2026, i); return c ? +c.pct.toFixed(2) : null; });
+          const pl = DstLbp.plan(lu.id, 2026);
           Chart.line(tr, [
-            { label: i18n.t('trn_series'), color: 'var(--c-chart-1)', data: bs.map(b => +b.trn.pct.toFixed(2)) },
-            { label: i18n.t('dst_series'), color: 'var(--c-chart-2)', data: bs.map(b => b.dst.pct), flags: bs.map(b => b.dst.negative) },
-          ], ms.map(x => UI.monthLabel(x, true)), { unit: '%', pointLabels: ms.map(x => UI.monthLabel(x)), refLines: [{ value: SetupData.plans().edc, color: 'var(--c-success)', label: L('ផែនការចែកចាយ ', 'Distribution plan ') + SetupData.plans().edc.toFixed(2) + '%' }] });
+            { label: L('ប្រចាំខែ ២០២៦', 'Monthly 2026'), color: 'var(--c-chart-1)', data: mon, flags: mon.map(v => v !== null && v < 0) },
+            { label: L('បង្គរ ២០២៦', 'Accumulated 2026'), color: 'var(--c-chart-2)', data: acc(2026) },
+            { label: L('បង្គរ ២០២៥', 'Accumulated 2025'), color: 'var(--c-border-2)', data: acc(2025) },
+          ], ms.map(x => UI.monthLabel(x, true)), { unit: '%', pointLabels: ms.map(x => UI.monthLabel(x)), refLines: pl ? [{ value: +pl.pct.toFixed(2), color: 'var(--c-success)', label: L('ផែនការ ', 'Plan ') + pl.pct.toFixed(2) + '%' }] : [] });
         }
         Chart.bar($c.querySelector('#pv-chart'), [
           { label: i18n.t('plan_2026'), color: 'var(--c-border-2)', data: P.map(p => p.plan) },

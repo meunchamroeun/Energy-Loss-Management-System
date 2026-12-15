@@ -86,15 +86,28 @@ const DataService = (() => {
   const CD_SHARE   = 0.072;  /* sample: large customers C, D of energy leaving the GS */
   const DIRECT_SHARE = 0.035; /* sample: plants supplying 22/35 kV directly, of A */
 
+  /* Transmission months in the department's workbooks (TrnReportData, «VI. Monthly Loss 2026» and
+     «II.115-230kV.2026»): energy in (A), sold and loss; L1 = A − energy into the GS at HV, L2 = the rest. */
+  function _trnDoc(m) {
+    if (typeof TrnReportData === 'undefined' || !/^2026-/.test(m)) return null;
+    const i = +m.slice(5) - 1, y = TrnReportData.years['2026'] && TrnReportData.years['2026'][i], hv = TrnReportData.hvTotal[i];
+    return y && y[0] != null && hv != null ? { aTrn: y[0], sold: y[1], loss: y[2], hv } : null;
+  }
+
   function balance(m) {
-    const aTrn = A_TRN[m];
+    const doc = _trnDoc(m);
+    const aTrn = doc ? doc.aTrn : A_TRN[m];
     if (aTrn === undefined) {
       const missing = { kwh: null, pct: null, status: 'missing' };
       return { month: m, A: null, aTrn: null, direct: null, B: null, CD: null, E: null,
         l1: { ...missing }, l2: { ...missing }, trn: { ...missing }, dst: { ...missing, inKwh: null, sold: null, negative: false } };
     }
     let trnLoss, l1, l2;
-    if (m === '2026-10') {
+    if (doc) {
+      trnLoss = doc.loss;
+      l1 = doc.aTrn - doc.hv;
+      l2 = trnLoss - l1;
+    } else if (m === '2026-10') {
       l1 = TRN_OCT_PARTS[0].kwh;
       l2 = TRN_OCT_PARTS.slice(1).reduce((s, p) => s + p.kwh, 0);
       trnLoss = l1 + l2;
@@ -118,9 +131,9 @@ const DataService = (() => {
     return {
       month: m,
       A, aTrn, direct, B, CD, E,
-      l1: { kwh: l1, pct: l1 / aTrn * 100, status: m === '2026-10' ? 'partial' : 'measured' }, /* Oct: line 172 reading missing */
-      l2: { kwh: l2, pct: l2 / B * 100,    status: 'measured' },
-      trn: { kwh: trnLoss, pct: trnLoss / aTrn * 100, status: m === '2026-10' ? 'partial' : 'measured', src: m === '2026-10' ? 'study' : 'sample' },
+      l1: { kwh: l1, pct: l1 / aTrn * 100, status: doc ? 'doc' : m === '2026-10' ? 'partial' : 'measured' }, /* Oct sample: line 172 reading missing */
+      l2: { kwh: l2, pct: l2 / B * 100,    status: doc ? 'doc' : 'measured' },
+      trn: { kwh: trnLoss, pct: trnLoss / aTrn * 100, status: doc ? 'doc' : m === '2026-10' ? 'partial' : 'measured', src: doc || m === '2026-10' ? 'study' : 'sample', doc: !!doc },
       dst: {
         inKwh: dIn, kwh: dLoss, pct: dPct, sold,
         status: dPct === null ? 'missing' : 'measured',

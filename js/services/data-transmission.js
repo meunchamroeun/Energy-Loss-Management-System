@@ -38,6 +38,9 @@ const TrnData = (() => {
     { code: 'GS KPS',    kv: '115/22 kV',     zone: 'z_west',  share: 0.016, meters: 14, hes: 6,  tcon: true },
   ];
   const ZONES = {
+    kv230:   { km: 'ខ្សែ 230 kV', en: '230 kV lines' },
+    kv115:   { km: 'ខ្សែ 115 kV', en: '115 kV lines' },
+    kv22:    { km: 'ខ្សែ 22 kV',  en: '22 kV lines' },
     z_pp:    { km: 'ភ្នំពេញ និងកណ្តាល', en: 'Phnom Penh & Kandal' },
     z_south: { km: 'ភាគខាងត្បូង',       en: 'South' },
     z_west:  { km: 'ភាគខាងលិច',         en: 'West' },
@@ -45,8 +48,68 @@ const TrnData = (() => {
     z_east:  { km: 'ភាគខាងកើត',         en: 'East' },
   };
 
+  /* ── Months in the department's workbooks (TrnReportData) ──
+     Line loss: «Report Line Loss» (each line: sending, receiving, loss).
+     Loss inside the GS: «IV. Busbar and transformer» (each GS: transformer import, export, loss).
+     Energy in by source: «I. Import Energy». The sample code below stays for months without a workbook. */
+  const DOC = () => (typeof TrnReportData !== 'undefined' ? TrnReportData : null);
+  function docIdx(m) {
+    const D = DOC();
+    if (!D || !/^2026-/.test(m || '')) return -1;
+    const i = +m.slice(5) - 1;
+    return D.years['2026'] && D.years['2026'][i] && D.lines[i] && D.tr[i] ? i : -1;
+  }
+  const isDoc = m => docIdx(m) >= 0;
+  /* the last month in the workbooks: a later month shows this one */
+  function docLast() {
+    for (let i = 11; i >= 0; i--) { const m = '2026-' + String(i + 1).padStart(2, '0'); if (isDoc(m)) return m; }
+    return null;
+  }
+  const docGs = name => String(name || '').replace(/^GS\s+(\d+)$/i, 'GS$1').replace(/\s+/g, ' ').trim();
+  function docLines(m) {
+    const D = DOC(), i = docIdx(m);
+    return D.lines[i].filter(r => r[3] || r[4]).map(r => {
+      const name = String(r[0]).replace(/\s+/g, ' ').trim(), parts = name.split(/\s+To\s+/i);
+      const send = r[3], recv = r[4], loss = r[5] != null ? r[5] : send - recv;
+      return { id: r[1] ? String(r[1]) : name, name, key: name + '|' + r[2], from: parts[0], to: parts.slice(1).join(' → ') || '—', kv: r[2],
+        zone: 'kv' + r[2], send, recv, loss, pct: send ? loss / send * 100 : null, status: 'doc', doc: true };
+    });
+  }
+  function docGsLoss(m) {
+    const D = DOC(), i = docIdx(m);
+    return D.tr[i].filter(r => r[2] || r[3]).map(r => {
+      const loss = r[4] != null ? r[4] : r[2] - r[3];
+      return { code: docGs(r[0]), name: docGs(r[1]), kv: '', zone: null, eIn: r[2], eOut: r[3], tr: loss, mv: null, imp: null, bus230: null,
+        loss, pct: r[2] ? loss / r[2] * 100 : null, status: 'doc', doc: true };
+    });
+  }
+  /* source groups of «I. Import Energy» (group number in TrnReportData.sources) */
+  const DOC_GROUPS = ['src_import', 'src_hydro', 'src_coal', 'src_fuel', 'src_other', 'src_solar', 'src_bess'];
+  function docSources(m) {
+    const D = DOC(), i = docIdx(m), col = 2 + i;
+    const rows = DOC_GROUPS.map((key, g) => {
+      const list = D.sources.filter(r => r[0] === g && r[col] != null);
+      return { key, n: list.filter(r => r[col]).length, kwh: list.reduce((t, r) => t + (r[col] || 0), 0), status: 'doc', bess: key === 'src_bess',
+        list: list.map(r => ({ name: r[1], kwh: r[col] })) };
+    });
+    const imports = D.sources.filter(r => r[0] === 0).map(r => ({ code: r[1], km: r[1], en: r[1], kwh: r[col], status: 'doc' }));
+    return { rows, imports, total: rows.filter(r => !r.bess).reduce((t, r) => t + r.kwh, 0), doc: true };
+  }
+  /* alerts of a workbook month: a line or a transformer over the limit of Setup › Alert thresholds (1 % by default, as the reports mark in yellow) */
+  function docAlerts(m) {
+    const lim = k => { const t = typeof SetupData !== 'undefined' && SetupData.thresholds().find(x => x.key === k); return t && Number.isFinite(+t.pct) ? +t.pct : 1; };
+    const out = [];
+    /* lines with under 1 GWh sent are left out: a few kWh read as a large % */
+    docLines(m).filter(r => r.pct != null && r.send >= 1e6 && Math.abs(r.pct) >= lim('trn_line')).forEach(r => out.push({ dept: 'trn', where: r.name + ' · ' + r.kv + ' kV',
+      type_km: r.loss < 0 ? 'Loss អវិជ្ជមាន' : 'Line Loss លើសកម្រិត', type_en: r.loss < 0 ? 'Negative loss' : 'Line loss', pct: r.pct, kwh: r.loss, month: m, src: 'study' }));
+    docGsLoss(m).filter(r => r.pct != null && Math.abs(r.pct) >= lim('trn_tr')).forEach(r => out.push({ dept: 'trn', where: r.code + ' · ' + i18n.L('ត្រង់ស្វូ', 'Transformer'),
+      type_km: r.loss < 0 ? 'Loss អវិជ្ជមាន' : 'Loss ត្រង់ស្វូលើសកម្រិត', type_en: r.loss < 0 ? 'Negative loss' : 'Transformer loss', pct: r.pct, kwh: r.loss, month: m, src: 'study' }));
+    return out;
+  }
+
   /* Loss inside each GS for a month (LOSS_RESULT, L2 parts) */
   function gsLoss(m) {
+    if (isDoc(m)) return docGsLoss(m);
     const b = DataService.balance(m);
     const f = b.l2.kwh / L2_SUM;
     const rows = GS.map(g => {
@@ -85,6 +148,7 @@ const TrnData = (() => {
     { id: 'L‑TK39', from: 'GS Takeo', to: 'GS39', kv: 115, zone: 'z_south', w: 0.018 },
   ];
   function lineLoss(m) {
+    if (isDoc(m)) return docLines(m);
     const b = DataService.balance(m);
     const rows = SEGMENTS.map(s => {
       const pct = Math.max(0.3, 2.27 * (1 + _noise(s.id + m, 0.55)));
@@ -133,6 +197,7 @@ const TrnData = (() => {
     { code: 'EDL', km: 'ឡាវ (EDL)', en: 'Laos (EDL)', share: 0.32 },
   ];
   function sources(m) {
+    if (isDoc(m)) return docSources(m);
     const b = DataService.balance(m);
     let used = 0;
     const rows = SOURCE_GROUPS.map(g => {
@@ -232,6 +297,14 @@ const TrnData = (() => {
 
   /* ── Reading completeness at month end 24:00 ── */
   function readings(m) {
+    /* a workbook month: Main meters of each GS / Solar / BESS workbook that have energy in the month's sheet */
+    if (isDoc(m) && typeof TrnGsSheets !== 'undefined') {
+      const E = TrnGsSheets.E[m] || {};
+      return TrnGsSheets.GS.map(g => {
+        const met = g.bays.filter(b => b.m && b.kind !== 'spare'), got = met.filter(b => (E[g.code] || {})[b.bay]).length;
+        return { code: g.code, meters: met.length, hes: 0, offline: met.length, manualIn: got, complete: met.length > 0 && got === met.length, doc: true };
+      }).filter(r => r.meters);
+    }
     return GS.map(g => {
       const offline = g.meters - g.hes;
       /* readings still waiting in Meter data › Manual (open month: GS05, GS Takeo, GS10) */
@@ -273,6 +346,12 @@ const TrnData = (() => {
 
   /* ── Alerts (Transmission) for the dashboard / bell ── */
   function alerts(m) {
+    if (isDoc(m)) {
+      const out = docAlerts(m);
+      SetupData.manualRows(m).filter(r => r.dept === 'trn' && r.waiting).forEach(r =>
+        out.push({ dept: 'trn', where: r.node + ' · ' + r.point, type_km: 'អំណានបាត់', type_en: 'Missing reading', pct: null, kwh: null, month: m, src: 'sample' }));
+      return out;
+    }
     const out = [];
     const gx = gsLoss(m).find(r => r.code === 'GS05');
     if (gx.bus230 !== null && gx.bus230 < 0) out.push({ dept: 'trn', where: 'GS05 · Busbar 230 kV', type_km: 'Loss អវិជ្ជមាន', type_en: 'Negative loss', pct: gx.bus230 / gx.eIn * 100, kwh: Math.abs(gx.bus230), month: m, src: 'sample' });
@@ -283,7 +362,7 @@ const TrnData = (() => {
   }
 
   return {
-    TOTALS, GS, ZONES, gsLoss, SEGMENTS, lineLoss, lossByZone, SOURCE_GROUPS, sources,
+    isDoc, docLast, TOTALS, GS, ZONES, gsLoss, SEGMENTS, lineLoss, lossByZone, SOURCE_GROUPS, sources,
     changes, addChange, splitMonth, FORMULAS, CD, cdEnergy, FEEDERS, feederE, readings, sld, alerts,
   };
 })();

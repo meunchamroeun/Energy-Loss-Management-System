@@ -10,13 +10,30 @@
 const TrnPeriod = (() => {
   const NO_ADD = new Set(['kv', 'n', 'mva', 'w', 'share', 'meters', 'hes', 'offline', 'manualIn', 'mw', 'pct', 'reg', 'id', 'code', 'cls']);
   const ytd = () => typeof UI !== 'undefined' && UI.isYtd();
+  /* the month shown: a month after the last month in the department's workbooks shows that last month
+     (same rule as the line list); months without workbooks keep the sample figures */
+  function eff(m) {
+    const last = typeof TrnData !== 'undefined' && TrnData.docLast ? TrnData.docLast() : null;
+    return last && m > last ? last : m;
+  }
   /* months of the period that have data */
   function months(m) {
+    m = eff(m);
     if (!ytd()) return [m];
     const ms = DataService.MONTHS.filter(x => x.slice(0, 4) === m.slice(0, 4) && x <= m && DataService.balance(x).aTrn != null);
     return ms.length ? ms : [m];
   }
-  const label = m => ytd() ? UI.ytdLabel(m) : UI.monthLabel(m);
+  const label = m => ytd() ? UI.ytdLabel(eff(m)) : UI.monthLabel(eff(m));
+  /* workbook rows differ from month to month: add them by key (line name + kV, GS code), not by position */
+  function sumBy(all, key, fix) {
+    const by = new Map();
+    all.forEach(rows => rows.forEach(r => {
+      const k = r[key], o = by.get(k);
+      if (!o) by.set(k, Object.assign({}, r));
+      else ['send', 'recv', 'loss', 'eIn', 'eOut', 'tr', 'kwh'].forEach(f => { if (typeof r[f] === 'number') o[f] = (o[f] || 0) + r[f]; });
+    }));
+    return [...by.values()].map(fix);
+  }
   const isYtd = m => ytd() && months(m).length > 1;
 
   /* add the same structure month by month: numbers are added, other values come from the last month */
@@ -41,9 +58,9 @@ const TrnPeriod = (() => {
 
   function balance(m) {
     const ms = months(m);
-    if (ms.length < 2) return DataService.balance(m);
+    if (ms.length < 2) return DataService.balance(ms[0]);
     const bs = ms.map(DataService.balance), b = sum(bs);
-    b.month = m;
+    b.month = eff(m);
     b.l1.pct = b.aTrn ? b.l1.kwh / b.aTrn * 100 : null;
     b.l2.pct = b.B ? b.l2.kwh / b.B * 100 : null;
     b.trn.pct = b.aTrn ? b.trn.kwh / b.aTrn * 100 : null;
@@ -53,15 +70,19 @@ const TrnPeriod = (() => {
   }
   function gsLoss(m) {
     const ms = months(m);
-    if (ms.length < 2) return TrnData.gsLoss(m);
-    const all = ms.map(TrnData.gsLoss), rows = sum(all);
+    if (ms.length < 2) return TrnData.gsLoss(ms[0]);
+    const all = ms.map(TrnData.gsLoss);
+    if (all.every(rows => rows.length && rows[0].doc)) return sumBy(all, 'code', r => Object.assign(r, { pct: r.eIn ? r.loss / r.eIn * 100 : null }));
+    const rows = sum(all);
     rows.forEach((r, i) => { r.pct = r.eIn ? r.loss / r.eIn * 100 : null; r.status = worst(all.map(x => x[i].status)); });
     return rows;
   }
   function lineLoss(m) {
     const ms = months(m);
-    if (ms.length < 2) return TrnData.lineLoss(m);
-    const all = ms.map(TrnData.lineLoss), rows = sum(all);
+    if (ms.length < 2) return TrnData.lineLoss(ms[0]);
+    const all = ms.map(TrnData.lineLoss);
+    if (all.every(rows => rows.length && rows[0].doc)) return sumBy(all, 'key', r => Object.assign(r, { pct: r.send ? r.loss / r.send * 100 : null }));
+    const rows = sum(all);
     rows.forEach((r, i) => {
       r.status = worst(all.map(x => x[i].status));
       // A partial receiving total cannot be compared with a full period of sending.
@@ -79,15 +100,26 @@ const TrnPeriod = (() => {
     });
     return Object.values(zones).map(z => Object.assign(z, { pct: z.loss / z.send * 100 })).sort((a, b) => b.pct - a.pct);
   }
-  const sources = m => months(m).length < 2 ? TrnData.sources(m) : sum(each(m, TrnData.sources));
-  const cdEnergy = m => months(m).length < 2 ? TrnData.cdEnergy(m) : sum(each(m, TrnData.cdEnergy));
-  const feederE = m => months(m).length < 2 ? TrnData.feederE(m) : sum(each(m, TrnData.feederE));
+  function sources(m) {
+    const ms = months(m);
+    if (ms.length < 2) return TrnData.sources(ms[0]);
+    const all = ms.map(TrnData.sources);
+    if (!all.every(s => s.doc)) return sum(all);
+    /* a source can start during the year: add the source lists by name */
+    const out = sum(all.map(s => ({ rows: s.rows.map(r => ({ key: r.key, n: r.n, kwh: r.kwh, status: r.status, bess: r.bess })), total: s.total })));
+    out.rows.forEach((r, i) => { r.list = sumBy(all.map(s => s.rows[i].list), 'name', x => x); r.n = r.list.filter(x => x.kwh).length; });
+    out.imports = sumBy(all.map(s => s.imports), 'code', x => x);
+    out.doc = true;
+    return out;
+  }
+  const cdEnergy = m => months(m).length < 2 ? TrnData.cdEnergy(months(m)[0]) : sum(each(m, TrnData.cdEnergy));
+  const feederE = m => months(m).length < 2 ? TrnData.feederE(months(m)[0]) : sum(each(m, TrnData.feederE));
   function sld(m) {
     const ms = months(m);
-    if (ms.length < 2) return TrnData.sld(m);
+    if (ms.length < 2) return TrnData.sld(ms[0]);
     const d = sum(ms.map(TrnData.sld));
     d.gx.pct = d.gx.eIn ? d.gx.loss / d.gx.eIn * 100 : null;
-    d.b = balance(m); d.month = m;
+    d.b = balance(m); d.month = eff(m);
     return d;
   }
   /* alerts of every month of the period */
@@ -108,5 +140,5 @@ const TrnPeriod = (() => {
     return true;
   }
 
-  return { download, months, label, isYtd, sum, balance, gsLoss, lineLoss, lossByZone, sources, cdEnergy, feederE, sld, alerts };
+  return { eff, download, months, label, isYtd, sum, balance, gsLoss, lineLoss, lossByZone, sources, cdEnergy, feederE, sld, alerts };
 })();

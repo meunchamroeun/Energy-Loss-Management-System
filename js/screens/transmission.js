@@ -14,6 +14,7 @@ i18n.add({
   trn_kpi_files:    { en: 'Line segments',                                 km: 'ចន្លោះខ្សែ' },
   trn_kpi_close:    { en: 'Open alerts',                                   km: 'ការជូនដំណឹងនៅបើក' },
   trn_kpi_hes:      { en: 'Meters on HES (listed GS)',                     km: 'នាឡិកាស្ទង់ភ្ជាប់ HES (GS ក្នុងបញ្ជី)' },
+  trn_kpi_meters:   { en: 'Meters (listed GS)',                            km: 'នាឡិកាស្ទង់ (GS ក្នុងបញ្ជី)' },
   weeks:            { en: 'weeks',                                         km: 'សប្តាហ៍' },
   zone:             { en: 'Zone',                                          km: 'Zone' },
   gs:               { en: 'GS',                                            km: 'GS' },
@@ -59,14 +60,14 @@ i18n.add({
   ch_split_sub:     { en: 'Each period uses the formula valid on those days', km: 'រយៈពេលនីមួយៗប្រើរូបមន្តដែលមានសុពលភាពក្នុងថ្ងៃទាំងនោះ' },
   period:           { en: 'Period',                                        km: 'រយៈពេល' },
   days:             { en: 'days',                                          km: 'ថ្ងៃ' },
-  cut_loss:         { en: 'Loss period: 1st 00:00 → month end 24:00',      km: 'រយៈពេល Loss៖ ថ្ងៃទី ១ ០០:០០ → ចុងខែ ២៤:០០' },
-  cut_bill:         { en: 'Billing period, large customers: day {{d}}',    km: 'រយៈពេល Billing អតិថិជនធំ៖ ថ្ងៃទី {{d}}' },
+  cut_loss:         { en: 'Loss period: 1st 00:00 → month end 24:00',      km: 'ថ្ងៃដាច់ខែ (គណនាថាមពលបាត់បង់ប្រចាំខែ)៖ ថ្ងៃទី ១ ០០:០០ → ថ្ងៃដាច់ខែ ម៉ោង ២៤:០០' },
+  cut_bill:         { en: 'Billing period, large customers: day {{d}}',    km: 'ថ្ងៃទី {{d}} (ផ្នែកអាជីវកម្មចេញវិក្កយបត្រ អតិថិជនធំ)' },
   cut_same_lp:      { en: 'Both periods come from the same load profile.', km: 'រយៈពេលទាំងពីរ គណនាពី Load Profile ដដែល។' },
   cd_customers:     { en: 'Large customers at the GS',                     km: 'អតិថិជនធំនៅ GS' },
   cd_month:         { en: 'Month end 24:00 (kWh)',                         km: 'ចុងខែ ២៤:០០ (kWh)' },
   cd_day27:         { en: 'Day {{d}} (kWh)',                               km: 'ថ្ងៃទី {{d}} (kWh)' },
   readings_title:   { en: 'Readings at month end 24:00',                   km: 'អំណាននៅចុងខែ ២៤:០០' },
-  readings_rule:    { en: 'Smart Meters send the load profile through HES. Offline meters are read at 24:00 on the last day of the month and entered by hand in OMMD.', km: 'Smart Meter ផ្ញើ Load Profile តាម HES។ នាឡិកាស្ទង់ Offline ស្រង់លេខម៉ោង ២៤:០០ ថ្ងៃចុងខែ ហើយបញ្ចូលដោយដៃក្នុង OMMD។' },
+  readings_rule:    { en: 'Every meter is read at 24:00 on the last day of the month and entered by hand in OMMD.', km: 'នាឡិកាស្ទង់ទាំងអស់ ស្រង់លេខម៉ោង ២៤:០០ ថ្ងៃចុងខែ ហើយបញ្ចូលដោយដៃក្នុង OMMD។' },
   manual_entered:   { en: 'Manual entered',                                km: 'បានបញ្ចូលដោយដៃ' },
   complete:         { en: 'Complete',                                      km: 'គ្រប់' },
   incomplete:       { en: 'Incomplete',                                    km: 'មិនគ្រប់' },
@@ -92,6 +93,8 @@ i18n.add({
 
 const TransmissionScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
+  /* Transmission readings are entered by hand: a reading shows as «បញ្ចូលដោយដៃ», never as HES data */
+  const st = v => UI.status(v === 'measured' ? 'manual' : v);
   let _gs = 'GS05';
   let _chGs = 'GS12';
   let _repGs = 'GS05';
@@ -104,7 +107,7 @@ const TransmissionScreen = (() => {
     const page = {
       '/trn/substations': _substations, '/trn/loss': _loss, '/trn/sources': _sources, '/trn/changes': _changes,
       '/trn/cutoff': _cutoff, '/trn/sld': _sld, '/trn/report': _report,
-      '/trn/dashboard': TrnDashboard.page, '/trn/sites': TrnMaster.sites, '/trn/bays': TrnMaster.bays, '/trn/lines': TrnMaster.lines, '/trn/meters': TrnMaster.meters,
+      '/trn/dashboard': TrnDashboard.page, '/trn/sites': TrnMaster.sites, '/trn/feeders': TrnMaster.bays, '/trn/lines': TrnMaster.lines, '/trn/meters': TrnMaster.meters,
     }[path] || _substations;
     const body = page();
     const master = TrnMaster.isMaster(path);
@@ -130,9 +133,10 @@ const TransmissionScreen = (() => {
   /* ═══ 1. Substations (GS) ═════════════════════════════ */
   function _substations() {
     const m = DataService.getMonth();
+    if (docMonth(m)) return _substationsDoc(m);
     const T = TrnData.TOTALS;
     const loss = TrnPeriod.gsLoss(m);
-    const meters = TrnData.GS.reduce((s, g) => s + g.meters, 0), hes = TrnData.GS.reduce((s, g) => s + g.hes, 0);
+    const meters = TrnData.GS.reduce((s, g) => s + g.meters, 0);
     const al = TrnPeriod.alerts(m);
 
     const rows = loss.map(r => {
@@ -140,10 +144,10 @@ const TransmissionScreen = (() => {
       return { cls: r.agg ? 'row-agg' : '', cells: [
         r.agg ? i18n.t('other_gs', { n: r.n }) : `<a class="link" data-gs="${r.code}">${r.code}</a>${r.tcon ? ' <span class="ch-chip ch-ch_tcon">T‑Con</span>' : ''}`,
         r.kv, zoneName(r.zone),
-        r.agg ? '—' : g.meters, r.agg ? '—' : `${g.hes} / ${g.meters - g.hes}`,
+        r.agg ? '—' : g.meters,
         UI.mwh(r.eIn, 1), UI.lossPct(r.pct, { warn: 1, crit: 2 }),
         r.bus230 === null || r.bus230 === undefined ? '—' : `<span class="${r.bus230 < 0 ? 'err-txt' : ''}">${UI.num(r.bus230)}</span>`,
-        UI.status(r.status),
+        st(r.status),
       ] };
     });
 
@@ -152,12 +156,12 @@ const TransmissionScreen = (() => {
           ${UI.kpi({ label: i18n.t('trn_kpi_gs'), value: T.gs, sub: L('Solar 13 · BESS 3 · ចន្លោះខ្សែ 192', 'Solar 13 · BESS 3 · 192 line segments'), badge: UI.studyBadge('6.A') })}
           ${UI.kpi({ label: i18n.t('trn_kpi_files'), value: T.segments, sub: L('115 kV និង 230 kV · ផ្ញើ − ទទួល', '115 kV and 230 kV · sending − receiving') })}
           ${UI.kpi({ label: i18n.t('trn_kpi_close'), value: al.length, sub: L('អំណានបាត់ · Loss អវិជ្ជមាន', 'Missing reading · negative loss'), tone: al.length ? 'warn' : '' })}
-          ${UI.kpi({ label: i18n.t('trn_kpi_hes'), value: UI.num(hes / meters * 100, 0) + '%', sub: hes + ' / ' + meters + ' · ' + L('ផ្សេងទៀតបញ្ចូលដោយដៃ', 'rest entered by hand'), badge: UI.sampleBadge() })}
+          ${UI.kpi({ label: i18n.t('trn_kpi_meters'), value: UI.num(meters), sub: L('បញ្ចូលអំណានដោយដៃប្រចាំខែ', 'read by hand every month'), badge: UI.sampleBadge() })}
         </div>` +
         UI.card({ title: i18n.t('pg_trn_gs') + ' · ' + TrnPeriod.label(m), sub: L('ចុចកូដ GS ដើម្បីមើលទីតាំងនាឡិកាស្ទង់ (Main, Backup, CT, VT, មេគុណ, register)', 'Click a GS code to see its meter locations (Main, Backup, CT, VT, multiplier, register)'), right: UI.sampleBadge(),
           body: UI.table([
             { label: i18n.t('gs') }, { label: i18n.t('voltage') }, { label: i18n.t('zone') }, { label: i18n.t('meters'), align: 'r' },
-            { label: 'HES / Offline', align: 'r' }, { label: i18n.t('energy_in') + ' (MWh)', align: 'r' }, { label: i18n.t('gs_loss'), align: 'r' },
+            { label: i18n.t('energy_in') + ' (MWh)', align: 'r' }, { label: i18n.t('gs_loss'), align: 'r' },
             { label: i18n.t('bus230') + ' (kWh)', align: 'r' }, { label: i18n.t('status') },
           ], rows), cls: 'mb-md' }) +
         UI.card({ title: i18n.t('trn_alerts'), sub: i18n.t('alert_rules'), right: UI.sampleBadge(),
@@ -187,14 +191,13 @@ const TransmissionScreen = (() => {
     const rows = [];
     pts.forEach(([pt, type, kv, reg], i) => ['Main', 'Backup'].forEach((role, j) => {
       if (role === 'Backup' && !['line', 'incoming', 'transformer'].includes(type)) return;
-      const off = (i * 2 + j) >= g.hes;
       rows.push([pt, type, kv, role, `<code>${(31800000 + code.length * 1201 + i * 37 + j)}</code>`,
         kv.startsWith('230') ? '1200/1' : kv.startsWith('115') ? '800/1' : '600/5', kv.startsWith('230') ? '230000/110' : kv.startsWith('115') ? '115000/110' : '22000/110',
         UI.num(kv.startsWith('230') ? 2509090.9 : kv.startsWith('115') ? 836363.6 : 24000, 1), reg,
-        off ? UI.status('manual') : UI.status('measured')]);
+        st('manual')]);
     }));
     const table = UI.table([
-      { label: L('ចំណុច', 'Point') }, { label: i18n.t('plant_type') }, { label: i18n.t('voltage') }, { label: i18n.t('role') }, { label: i18n.t('serial') },
+      { label: L('ចំណុច', 'Point') }, { label: i18n.t('plant_type') }, { label: i18n.t('voltage') }, { label: 'Main / Backup' }, { label: i18n.t('serial') },
       { label: 'CT' }, { label: 'VT' }, { label: i18n.t('multiplier'), align: 'r' }, { label: i18n.t('register') }, { label: i18n.t('source') },
     ], rows);
     const note = L('លេខស៊េរីរក្សាជាអត្ថបទ។ ទិសដៅថាមពលអាស្រ័យលើ register (ខ្សែ 278 និង 279 ប្រើ 2.8.0)។',
@@ -203,9 +206,183 @@ const TransmissionScreen = (() => {
       sections: [{ title: i18n.t('meas_points'), html: table + `<p class="note-line">${UI.esc(note)}</p>` }] });
   }
 
+  /* ═══ Workbook months (TrnReportData): GS, loss and sources from the department's documents ═══ */
+  const docMonth = m => TrnData.isDoc(TrnPeriod.months(m)[0]);
+  const gsTitle = r => r.name && r.name !== r.code ? r.code + ' · ' + r.name : r.code;
+  /* a GS opens its single line diagram when its workbook is in ELMS */
+  function bindGsSld($c) {
+    $c.querySelectorAll('[data-gs-sld]').forEach(a => a.onclick = () => { window._trnSldGs = a.dataset.gsSld; Router.go('/trn/sld'); });
+  }
+  const gsLink = r => typeof TrnGsSheets !== 'undefined' && TrnGsSheets.GS.some(g => g.code === r.code) && Access.canRoute('/trn/sld')
+    ? `<a class="link" data-gs-sld="${UI.esc(r.code)}">${UI.esc(gsTitle(r))}</a>` : `<strong>${UI.esc(gsTitle(r))}</strong>`;
+
+  function _substationsDoc(m) {
+    const gs = TrnPeriod.gsLoss(m), lines = TrnPeriod.lineLoss(m), al = TrnPeriod.alerts(m);
+    const sites = TrnSite.sites(), bySite = {};
+    TrnMeter.list().forEach(x => { bySite[x.siteId] = (bySite[x.siteId] || 0) + 1; });
+    const metersOf = code => { const s = sites.find(x => x.code === code); return s ? bySite[s.id] || 0 : null; };
+    const tot = k => gs.reduce((t, r) => t + (r[k] || 0), 0);
+    const rows = gs.map(r => [gsLink(r), mwh(r.eIn), mwh(r.eOut), UI.num(r.tr), UI.lossPct(r.pct, { warn: 1, crit: 2 }), metersOf(r.code) == null ? '—' : UI.num(metersOf(r.code)), st(r.status)]);
+    return {
+      html: `<div class="kpi-grid">
+          ${UI.kpi({ status: TrnPeriod.label(m), label: i18n.t('trn_kpi_gs'), value: gs.length, sub: L('GS ដែលមានត្រង់ស្វូក្នុងឯកសារ', 'GS with transformers in the workbook') })}
+          ${UI.kpi({ status: TrnPeriod.label(m), label: L('ខ្សែបញ្ជូន', 'Transmission lines'), value: lines.length, sub: L('115 kV និង 230 kV · ផ្ញើ − ទទួល', '115 kV and 230 kV · sending − receiving') })}
+          ${UI.kpi({ status: TrnPeriod.label(m), label: i18n.t('trn_kpi_close'), value: al.length, sub: L('Loss លើសកម្រិត · អំណានបាត់', 'Loss over the limit · missing reading'), tone: al.length ? 'warn' : '' })}
+          ${UI.kpi({ status: TrnPeriod.label(m), label: i18n.t('trn_kpi_meters'), value: UI.num(TrnMeter.list().length), sub: L('នាឡិកាស្ទង់ក្នុង ELMS', 'meters in ELMS') })}
+        </div>` +
+        UI.card({ title: i18n.t('pg_trn_gs') + ' · ' + TrnPeriod.label(m), sub: L('ត្រង់ស្វូក្នុង GS៖ ថាមពលចូល − ថាមពលចេញ · ចុច GS ដើម្បីមើលប្លង់', 'Transformers in the GS: energy in − energy out · click a GS to open its diagram'),
+          body: UI.table([
+            { label: i18n.t('gs') }, { label: L('ចូលត្រង់ស្វូ (MWh)', 'Transformer in (MWh)'), align: 'r' }, { label: L('ចេញពីត្រង់ស្វូ (MWh)', 'Transformer out (MWh)'), align: 'r' },
+            { label: L('Loss ត្រង់ស្វូ (kWh)', 'Transformer loss (kWh)'), align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('meters'), align: 'r' }, { label: i18n.t('status') },
+          ], rows, { foot: [i18n.t('total'), mwh(tot('eIn')), mwh(tot('eOut')), UI.num(tot('tr')), UI.pct(tot('eIn') ? tot('tr') / tot('eIn') * 100 : null), '', ''] }), cls: 'mb-md' }) +
+        UI.card({ title: i18n.t('trn_alerts'), sub: i18n.t('alert_rules'),
+          body: al.length ? `<div class="rank-list">${al.map((a, i) => `
+            <div class="rank-row"><div class="rank-no">${i + 1}</div>
+              <div class="rank-body"><div class="rank-where">${UI.esc(a.where)}</div><div class="rank-meta">${i18n.L(a.type_km, a.type_en)} · ${UI.monthLabel(a.month)}</div></div>
+              <div class="rank-val">${a.kwh === null ? UI.noData() : UI.num(a.kwh) + ' kWh'}<div class="rank-pct">${a.pct === null ? '' : UI.num(a.pct, 2) + '%'}</div></div>
+            </div>`).join('')}</div>` : `<div class="empty-cell">${L('គ្មានការជូនដំណឹងខែនេះ', 'No alerts this month')}</div>` }),
+      bind: bindGsSld,
+    };
+  }
+
+  function _lossDoc(m) {
+    const b = TrnPeriod.balance(m), gs = TrnPeriod.gsLoss(m), lines = TrnPeriod.lineLoss(m);
+    const tr = gs.reduce((t, r) => t + (r.tr || 0), 0), lnSum = lines.reduce((t, r) => t + (r.loss || 0), 0), rest = b.l2.kwh - tr;
+    const ofA = v => UI.pct(v / b.aTrn * 100);
+    const partsRows = [
+      [i18n.t('line_loss') + ' (GS → GS)', i18n.t('nm_l1'), UI.num(b.l1.kwh), ofA(b.l1.kwh), st(b.l1.status)],
+      [i18n.t('tr_loss'), i18n.t('nm_l2'), UI.num(tr), ofA(tr), st('doc')],
+      [L('Busbar និង 22 kV (L2 − ត្រង់ស្វូ)', 'Busbar and 22 kV (L2 − transformers)'), i18n.t('nm_l2'), UI.num(rest), ofA(rest), st('doc')],
+    ];
+    const gsRows = gs.map(r => ({ cls: r.loss < 0 ? 'row-alert' : '', cells: [gsLink(r), mwh(r.eIn), mwh(r.eOut), UI.num(r.tr), UI.lossPct(r.pct, { warn: 1, crit: 2 }), st(r.status)] }));
+    const lnRows = lines.map(r => [`<strong>${UI.esc(r.id)}</strong>`, UI.esc(r.from + ' → ' + r.to), r.kv + ' kV', mwh(r.send), mwh(r.recv), UI.num(r.loss),
+      UI.lossPct(r.pct, { warn: 1, crit: 3 }), st(r.status)]);
+    const em = TrnPeriod.eff(m), ytd = DataService.ytd(em);
+    return {
+      html: `<div class="kpi-grid">
+          ${UI.kpi({ status: TrnPeriod.label(m), label: i18n.t('nm_l1'), value: UI.pct(b.l1.pct), sub: UI.mwh(b.l1.kwh, 0) + ' MWh · ' + L('ខ្សែ ' + lines.length, lines.length + ' lines') })}
+          ${UI.kpi({ status: TrnPeriod.label(m), label: i18n.t('nm_l2'), value: UI.pct(b.l2.kwh / b.aTrn * 100), sub: UI.mwh(b.l2.kwh, 0) + ' MWh · ' + L('ត្រង់ស្វូ + busbar', 'transformer + busbar') })}
+          ${UI.kpi({ status: TrnPeriod.label(m), label: L('Loss បញ្ជូនសរុប', 'Total transmission loss'), value: UI.pct(b.trn.pct), sub: i18n.t('dash_ytd', { m: UI.monthLabel(em, true) }) + ': ' + UI.pct(ytd.trnPct) })}
+          ${UI.kpi({ status: TrnPeriod.label(m), label: i18n.t('energy_in'), value: UI.mwh(b.aTrn) + ' <small>MWh</small>', sub: L('ថាមពលចូលតាមប្រភព', 'energy in by source') })}
+        </div>` +
+        UI.card({ title: L('Loss តាមផ្នែក', 'Loss by part') + ' · ' + TrnPeriod.label(m), sub: L('% នៃថាមពលចូល', '% of energy in'),
+          body: UI.table([{ label: L('ផ្នែក', 'Part') }, { label: L('ក្រុម Loss', 'Loss group') }, { label: 'kWh', align: 'r' }, { label: '%', align: 'r' }, { label: i18n.t('status') }], partsRows,
+            { foot: [i18n.t('total'), '', UI.num(b.trn.kwh), UI.pct(b.trn.pct), ''] }) +
+            `<div class="note-line">${UI.icon('function', { cls: 'ic-inline' })} ${L('Loss សរុប = ថាមពលចូល − ថាមពលលក់ · L1 = ថាមពលចូល − ថាមពលចូល GS (115/230 kV)', 'Total loss = energy in − energy sold · L1 = energy in − energy into the GS (115/230 kV)')} · <span class="card-action" data-go="/setup/formulas">${i18n.t('nv_config')} › ${L('រូបមន្ត', 'Formulas')} →</span></div>`, cls: 'mb-md' }) +
+        UI.card({ title: L('Loss ត្រង់ស្វូក្នុង GS', 'Transformer loss inside each GS'), sub: L('ថាមពលចូល − ថាមពលចេញ', 'energy in − energy out'),
+          body: UI.table([{ label: i18n.t('gs') }, { label: L('ចូល (MWh)', 'In (MWh)'), align: 'r' }, { label: L('ចេញ (MWh)', 'Out (MWh)'), align: 'r' },
+            { label: 'Loss (kWh)', align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('status') }], gsRows,
+            { foot: [i18n.t('total'), '', '', UI.num(tr), ofA(tr), ''] }), cls: 'mb-md' }) +
+        UI.card({ title: L('Line Loss តាមខ្សែ', 'Line loss by line'), sub: L('(ថាមពលផ្ញើ − ថាមពលទទួល) ÷ ថាមពលផ្ញើ', '(sending − receiving) ÷ sending'),
+          body: UI.table([{ label: L('ខ្សែ', 'Line') }, { label: i18n.t('from_to') }, { label: i18n.t('voltage') }, { label: i18n.t('sending') + ' (MWh)', align: 'r' },
+            { label: i18n.t('receiving') + ' (MWh)', align: 'r' }, { label: 'Loss (kWh)', align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('status') }], lnRows,
+            { foot: [i18n.t('total'), '', '', '', '', UI.num(lnSum), '', ''] }) +
+            `<div class="note-line">${L('ផលបូកតាមខ្សែ ខុសពី L1 ' + UI.num(b.l1.kwh - lnSum) + ' kWh ព្រោះ L1 គិតពីថាមពលចូល GS ទាំងអស់ ហើយខ្សែខ្លះមិនមានអំណានទាំងសងខាង។ តម្លៃអវិជ្ជមានបង្ហាញដូចក្នុងឯកសារ។',
+              'The sum by line differs from L1 by ' + UI.num(b.l1.kwh - lnSum) + ' kWh: L1 counts all energy into the GS, and some lines have no reading at both ends. Negative values are shown as in the workbook.')}</div>` }) + _lossDocExtra(m),
+      bind($c) { bindGsSld($c); },
+    };
+  }
+
+  /* Auxiliary, border import lines and the 2024–2026 history, all from the department workbooks */
+  function _lossDocExtra(m) {
+    const D = TrnReportData, ms = TrnPeriod.months(m), per = TrnPeriod.label(m);
+    const ix = ms.map(x => +x.slice(5) - 1);
+    const sumRow = (row, off) => ix.reduce((t, i) => { const v = row[i + off]; return Number.isFinite(v) ? (t == null ? 0 : t) + v : t; }, null);
+    /* auxiliary */
+    const auxT = ix.reduce((t, i) => t + (D.auxTotal[i] || 0), 0);
+    const aux = D.aux.map(r => ({ gs: String(r[1]), kwh: sumRow(r, 2) })).filter(r => r.kwh).sort((a, b) => b.kwh - a.kwh);
+    const auxRows = aux.map(r => [`<strong>${UI.esc(r.gs)}</strong>`, UI.num(r.kwh), UI.pct(r.kwh / auxT * 100, 2), st('doc')]);
+    /* border import lines (skip the line-length copy of Ban Hat 115 kV) */
+    const B = (typeof TrnForms !== 'undefined' && TrnForms.BORDER) || [];
+    const brRows = B.map((b0, j) => ({ b0, j })).filter(x => !x.b0.same).map(({ b0, j }) => {
+      const got = ix.map(i => D.border[j][i]).filter(v => v && Number.isFinite(v[0]) && Number.isFinite(v[1]));
+      if (!got.length) return [`<strong>${UI.esc(b0.from + ' → ' + b0.to)}</strong> <span class="muted-sm">${UI.esc(b0.country)}</span>`, b0.kv, UI.noData(), UI.noData(), UI.noData(), UI.noData(), UI.noData(), st('missing')];
+      const a = got.reduce((t, v) => t + v[0], 0), bb = got.reduce((t, v) => t + v[1], 0), e = got.reduce((t, v) => t + (v[2] || 0), 0), c = a - bb;
+      return [`<strong>${UI.esc(b0.from + ' → ' + b0.to)}</strong> <span class="muted-sm">${UI.esc(b0.country)}</span>`, b0.kv, mwh(a), mwh(bb), UI.num(c), UI.pct(a ? c / a * 100 : null), UI.num(e),
+        got.length < ix.length ? st('partial') : st('doc')];
+    });
+    /* history: monthly loss % 2024–2026 */
+    const MN = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+    const yrs = ['2024', '2025', '2026'].filter(y => D.years[y]);
+    const pc = (y, i) => { const r = (D.years[y] || [])[i]; return r && r[0] ? r[2] / r[0] * 100 : null; };
+    const hiRows = MN.map((n, i) => [L(n, UI.monthLabel('2026-' + String(i + 1).padStart(2, '0'), true).split(' ')[0]), ...yrs.map(y => UI.pct(pc(y, i)))]);
+    const yrTot = y => { const r = (D.years[y] || []).filter(v => v && v[0]); const a = r.reduce((t, v) => t + v[0], 0), l = r.reduce((t, v) => t + v[2], 0); return a ? UI.pct(l / a * 100) + ' <span class="muted-sm">(' + r.length + ' ' + L('ខែ', 'mo') + ')</span>' : UI.noData(); };
+    return `<div class="dashboard-grid-2 grid-eq mt-md">` +
+      UI.card({ title: L('ថាមពលប្រើក្នុង GS (Auxiliary)', 'Auxiliary use in the GS') + ' · ' + per, sub: L('សរុប ', 'Total ') + UI.num(auxT) + ' kWh · ' + L('ពីឯកសារ All_Auxilary Usage', 'from All_Auxilary Usage'),
+        body: UI.table([{ label: i18n.t('gs') }, { label: 'kWh', align: 'r' }, { label: '%', align: 'r' }, { label: i18n.t('status') }], auxRows) }) +
+      UI.card({ title: L('Loss បញ្ជូនប្រចាំខែ ២០២៤–២០២៦', 'Monthly transmission loss 2024–2026'), sub: L('(ថាមពលនាំចូល − ថាមពលលក់) ÷ ថាមពលនាំចូល · ពី Monthly Loss', '(import − sold) ÷ import · from Monthly Loss'),
+        body: UI.table([{ label: L('ខែ', 'Month') }, ...yrs.map(y => ({ label: y, align: 'r' }))], hiRows, { foot: [i18n.t('total'), ...yrs.map(yrTot)] }) }) +
+      `</div>` +
+      UI.card({ title: L('ខ្សែនាំចូលឆ្លងព្រំដែន', 'Border import lines') + ' · ' + per, sub: L('A = ថាមពលផ្ញើ · B = ថាមពលទទួល · C = A − B · E = ចំណែកនៅខាងប្រទេសជិតខាង (C × Z) · ពីឯកសារ X', 'A = sending · B = receiving · C = A − B · E = the neighbour\'s share (C × Z) · from workbook X'), cls: 'mt-md',
+        body: UI.table([{ label: L('ខ្សែ', 'Line') }, { label: 'kV' }, { label: 'A (MWh)', align: 'r' }, { label: 'B (MWh)', align: 'r' }, { label: 'C (kWh)', align: 'r' }, { label: 'C %', align: 'r' }, { label: 'E (kWh)', align: 'r' }, { label: i18n.t('status') }], brRows) });
+  }
+
+  /* Solar and BESS sites that have their own workbook (ii.SOLAR, iii.BESS): Main meter registers of the month */
+  function _siteBooks(m) {
+    if (typeof TrnGsSheets === 'undefined') return '';
+    const ms = TrnPeriod.months(m), sites = TrnGsSheets.GS.filter(g => g.type === 'solar' || g.type === 'bess');
+    if (!sites.length) return '';
+    const rows = sites.map(g => {
+      const bays = g.bays.filter(b => b.m && b.kind !== 'spare' && b.kind !== 'aux');
+      let r1 = 0, r2 = 0, got = 0;
+      ms.forEach(x => { const e = (TrnGsSheets.E[x] || {})[g.code]; if (!e) return; got++; bays.forEach(b => { const v = e[b.bay]; if (v) { r1 += v[0] || 0; r2 += v[1] || 0; } }); });
+      return [g.type === 'bess' ? 'BESS' : 'Solar', `<strong>${UI.esc(g.code)}</strong> <span class="muted-sm">${UI.esc(g.name)}</span>`, bays.length,
+        got ? mwh(r1) : UI.noData(), got ? mwh(r2) : UI.noData(), got === ms.length ? st('doc') : got ? st('partial') : st('missing')];
+    });
+    return UI.card({ title: L('រោងចក្រ Solar និង BESS ដែលមានសៀវភៅផ្ទាល់', 'Solar and BESS sites with their own workbook') + ' · ' + TrnPeriod.label(m),
+      sub: L('ផលបូក Register នាឡិកាស្ទង់ Main ពីថត ii.SOLAR និង iii.BESS', 'Sum of the Main meter registers from the ii.SOLAR and iii.BESS folders'), cls: 'mb-md',
+      body: UI.table([{ label: L('ប្រភេទ', 'Type') }, { label: L('ទីតាំង', 'Site') }, { label: i18n.t('meters'), align: 'r' }, { label: '1.8.0 (MWh)', align: 'r' }, { label: '2.8.0 (MWh)', align: 'r' }, { label: i18n.t('status') }], rows) +
+        `<div class="note-line">${L('ថាមពលនេះរាប់រួចក្នុងប្រភព Solar / BESS ខាងលើ ដូច្នេះមិនបូកបន្ថែមទេ។', 'This energy is already counted in the Solar / BESS sources above, so it is not added again.')}</div>` });
+  }
+
+  function _sourcesDoc(m) {
+    const s = TrnPeriod.sources(m);
+    const colors = ['#3B82F6', '#EF4444', '#6B7280', '#8B5CF6', '#A3A3A3', '#F59E0B', '#06B6D4'];
+    const supply = s.rows.filter(r => !r.bess), bess = s.rows.find(r => r.bess);
+    const rows = s.rows.map((r, i) => ({ cls: r.bess ? 'row-agg' : '', cells: [
+      `<span class="dot" style="background:${colors[i]}"></span>${i18n.t(r.key)}${r.key === 'src_other' ? ' (Biomass)' : ''}${r.bess ? ' · ' + L('មិនរាប់ក្នុងសរុប', 'not in the total') : ''}`,
+      r.n, UI.mwh(r.kwh, 1), r.bess ? '—' : UI.pct(r.kwh / s.total * 100, 1), st(r.status)] }));
+    const detRows = [];
+    s.rows.forEach(r => r.list.filter(x => x.kwh).forEach(x => detRows.push([i18n.t(r.key), UI.esc(x.name), UI.mwh(x.kwh, 1)])));
+    const last = TrnPeriod.eff(m), ms = DataService.MONTHS.filter(x => x.startsWith(last.slice(0, 5)) && x <= TrnPeriod.eff(DataService.getMonth()) && TrnData.isDoc(x));
+    const imp = s.rows.find(r => r.key === 'src_import');
+    return {
+      html: `<div class="kpi-grid">
+          ${UI.kpi({ status: TrnPeriod.label(m), label: i18n.t('energy_in') + ' · ' + TrnPeriod.label(m), value: UI.mwh(s.total) + ' <small>MWh</small>', sub: L('ប្រភព ' + supply.reduce((t, r) => t + r.n, 0), supply.reduce((t, r) => t + r.n, 0) + ' sources') })}
+          ${UI.kpi({ status: TrnPeriod.label(m), label: i18n.t('src_import'), value: UI.mwh(imp.kwh, 1) + ' <small>MWh</small>', sub: s.imports.filter(x => x.kwh).map(x => x.code).join(' · ') || '—' })}
+          ${UI.kpi({ status: TrnPeriod.label(m), label: i18n.t('src_hydro'), value: UI.mwh(s.rows.find(r => r.key === 'src_hydro').kwh, 1) + ' <small>MWh</small>', sub: UI.pct(s.rows.find(r => r.key === 'src_hydro').kwh / s.total * 100, 1) })}
+          ${UI.kpi({ status: TrnPeriod.label(m), label: 'BESS', value: UI.mwh(bess.kwh, 1) + ' <small>MWh</small>', sub: L('BESS ' + bess.n + ' · មិនរាប់ក្នុងថាមពលចូល', bess.n + ' BESS · not in energy in') })}
+        </div>` +
+        `<div class="dashboard-grid-2">
+          ${UI.card({ title: i18n.t('pg_trn_src') + ' · ' + TrnPeriod.label(m), sub: L('ថាមពលបញ្ជូនតាមប្រភព (I. Import Energy)', 'Energy sent by source (I. Import Energy)'),
+            body: UI.table([{ label: i18n.t('source') }, { label: i18n.t('n_points'), align: 'r' }, { label: 'MWh', align: 'r' }, { label: i18n.t('share'), align: 'r' }, { label: i18n.t('status') }], rows,
+              { foot: [i18n.t('total'), supply.reduce((t, r) => t + r.n, 0), UI.mwh(s.total, 1), '100%', ''] }) })}
+          <div>
+            ${UI.card({ title: L('ចំណែកតាមប្រភព', 'Share by source'), body: `<div class="donut-wrap" id="src-donut"></div>`, cls: 'mb-md' })}
+            ${UI.card({ title: i18n.t('src_import'), sub: L('ចំណុចតភ្ជាប់ឆ្លងព្រំដែន', 'Cross-border connection points'),
+              body: UI.table([{ label: i18n.t('source') }, { label: 'MWh', align: 'r' }, { label: i18n.t('status') }], s.imports.map(i => [UI.esc(i.code), UI.mwh(i.kwh, 1), st(i.status)])) })}
+          </div>
+        </div>` +
+        UI.card({ title: L('ថាមពលតាមប្រភពនីមួយៗ', 'Energy by each source') + ' · ' + TrnPeriod.label(m), body: UI.table([{ label: L('ក្រុម', 'Group') }, { label: i18n.t('source') }, { label: 'MWh', align: 'r' }], detRows), cls: 'mb-md' }) +
+        _siteBooks(m) +
+        UI.card({ title: L('ថាមពលចូលប្រចាំខែ ឆ្នាំ ', 'Monthly energy in, ') + UI.khDigits(last.slice(0, 4)) + ' (MWh)', body: '<div id="src-bars"></div>' }),
+      bind($c) {
+        Chart.donut($c.querySelector('#src-donut'), supply.map((r, i) => ({
+          label: i18n.t(r.key), pct: r.kwh / s.total * 100, color: colors[i],
+          fields: [[i18n.t('energy_in'), UI.mwh(r.kwh, 1) + ' MWh'], [i18n.t('share'), UI.num(r.kwh / s.total * 100, 2) + '%']],
+        })), { centerLabel: UI.mwh(s.total, 0), centerSub: 'MWh' });
+        const per = ms.map(TrnData.sources);
+        Chart.bar($c.querySelector('#src-bars'), supply.map((r, i) => ({
+          label: i18n.t(r.key), color: colors[i], data: per.map(p => +(p.rows[i].kwh / 1e3).toFixed(1)),
+        })), ms.map(x => UI.monthLabel(x, true)), { unit: 'MWh', stacked: true, tickFormat: v => v.toLocaleString('en-US'), pointLabels: ms.map(x => UI.monthLabel(x)) });
+      },
+    };
+  }
+
   /* ═══ 2. Line, transformer & busbar loss ══════════════ */
   function _loss() {
     const m = DataService.getMonth();
+    if (docMonth(m)) return _lossDoc(m);
     const b = TrnPeriod.balance(m);
     const gs = TrnPeriod.gsLoss(m);
     const lines = TrnPeriod.lineLoss(m);
@@ -213,25 +390,25 @@ const TransmissionScreen = (() => {
     const isOct = m === '2026-10' && !UI.isYtd();
 
     const partsRows = [
-      [i18n.t('line_loss') + ' (GS → GS)', i18n.t('nm_l1'), UI.num(b.l1.kwh), UI.pct(b.l1.kwh / b.aTrn * 100), UI.status(b.l1.status)],
-      [i18n.t('tr_loss') + ' HV → Incoming', i18n.t('nm_l2'), UI.num(sum('tr')), UI.pct(sum('tr') / b.aTrn * 100), UI.status('measured')],
-      [i18n.t('mv_loss'), i18n.t('nm_l2'), UI.num(sum('mv')), UI.pct(sum('mv') / b.aTrn * 100), UI.status('measured')],
-      [i18n.t('imp22_loss'), i18n.t('nm_l2'), UI.num(sum('imp')), UI.pct(sum('imp') / b.aTrn * 100), UI.status('measured')],
+      [i18n.t('line_loss') + ' (GS → GS)', i18n.t('nm_l1'), UI.num(b.l1.kwh), UI.pct(b.l1.kwh / b.aTrn * 100), st(b.l1.status)],
+      [i18n.t('tr_loss') + ' HV → Incoming', i18n.t('nm_l2'), UI.num(sum('tr')), UI.pct(sum('tr') / b.aTrn * 100), st('measured')],
+      [i18n.t('mv_loss'), i18n.t('nm_l2'), UI.num(sum('mv')), UI.pct(sum('mv') / b.aTrn * 100), st('measured')],
+      [i18n.t('imp22_loss'), i18n.t('nm_l2'), UI.num(sum('imp')), UI.pct(sum('imp') / b.aTrn * 100), st('measured')],
     ];
 
     const gsRows = gs.map(r => ({ cls: r.agg ? 'row-agg' : (r.bus230 !== null && r.bus230 < 0 ? 'row-alert' : ''), cells: [
       r.agg ? i18n.t('other_gs', { n: r.n }) : `<strong>${r.code}</strong>`, mwh(r.eIn), mwh(r.tr), mwh(r.mv), mwh(r.imp),
       r.bus230 === null ? '—' : `<span class="${r.bus230 < 0 ? 'err-txt' : ''}">${UI.num(r.bus230 / 1000, 1)}</span>`,
-      UI.lossPct(r.pct, { warn: 1, crit: 2 }), UI.status(r.status),
+      UI.lossPct(r.pct, { warn: 1, crit: 2 }), st(r.status),
     ] }));
     const lnRows = lines.map(r => ({ cls: r.agg ? 'row-agg' : (r.status === 'missing' ? 'row-alert' : ''), cells: r.agg
-      ? [i18n.t('other_seg', { n: r.n }), '', '', '', '', mwh(r.loss), '', UI.status(r.status)]
+      ? [i18n.t('other_seg', { n: r.n }), '', '', '', '', mwh(r.loss), '', st(r.status)]
       : [`<strong>${r.id}</strong>${r.tcon ? ' <span class="ch-chip ch-ch_tcon">T‑Con</span>' : ''}`, `${r.from} → ${r.to}`, r.kv + ' kV', mwh(r.send), mwh(r.recv), mwh(r.loss),
-         UI.lossPct(r.pct, { warn: 3, crit: 5 }), UI.status(r.status)] }));
+         UI.lossPct(r.pct, { warn: 3, crit: 5 }), st(r.status)] }));
 
     return {
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: i18n.t('nm_l1'), value: UI.pct(b.l1.pct), sub: UI.mwh(b.l1.kwh, 2) + ' MWh · ' + L('ចន្លោះខ្សែ 192', '192 segments'), badge: UI.status(b.l1.status) + ' ' + UI.srcBadge(isOct ? 'study' : 'sample', '6.A.1') })}
+          ${UI.kpi({ label: i18n.t('nm_l1'), value: UI.pct(b.l1.pct), sub: UI.mwh(b.l1.kwh, 2) + ' MWh · ' + L('ចន្លោះខ្សែ 192', '192 segments'), badge: st(b.l1.status) + ' ' + UI.srcBadge(isOct ? 'study' : 'sample', '6.A.1') })}
           ${UI.kpi({ label: i18n.t('nm_l2'), value: UI.pct(b.l2.pct), sub: UI.mwh(b.l2.kwh, 2) + ' MWh · ' + L('ត្រង់ស្វូ + busbar', 'transformer + busbar'), badge: UI.srcBadge(isOct ? 'study' : 'sample', '6.A.1') })}
           ${UI.kpi({ label: L('Loss បញ្ជូនសរុប', 'Total transmission loss'), value: UI.pct(b.trn.pct), sub: i18n.t('dash_ytd', { m: UI.monthLabel(m, true) }) + ': ' + UI.pct(DataService.ytd(m).trnPct), badge: UI.srcBadge(b.trn.src, '2') })}
           ${UI.kpi({ label: i18n.t('energy_in'), value: UI.mwh(b.aTrn) + ' <small>MWh</small>', sub: L('ថាមពលចូលតាមប្រភព', 'energy in by source'), badge: UI.srcBadge(isOct ? 'study' : 'sample', '6.A.1') })}
@@ -248,20 +425,21 @@ const TransmissionScreen = (() => {
           body: UI.table([{ label: i18n.t('segment') }, { label: i18n.t('from_to') }, { label: i18n.t('voltage') }, { label: i18n.t('sending'), align: 'r' },
             { label: i18n.t('receiving'), align: 'r' }, { label: 'Loss (MWh)', align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('status') }], lnRows,
             { foot: [i18n.t('total'), '', '', '', '', mwh(b.l1.kwh), UI.pct(b.l1.pct), ''] }) +
-            `<div class="note-line">${L('ខ្សែ 171 ជា T‑Connection៖ ចុងទទួលបែងចែក GS78 និង GS KPS ដូច្នេះតម្លៃជាការប៉ាន់ស្មាន។ តម្លៃអវិជ្ជមាន ឬបាត់ បង្ហាញស្ថានភាព ហើយមិនលាក់ទេ។', 'Line 171 is a T‑Connection: the receiving end is split between GS78 and GS KPS, so the value is estimated. Negative or missing values show their status and are never hidden.')}</div>` }),
+            `<div class="note-line">${L('ខ្សែ 171 ជា T‑Connection៖ GS ទទួលបែងចែក GS78 និង GS KPS ដូច្នេះតម្លៃជាការប៉ាន់ស្មាន។ តម្លៃអវិជ្ជមាន ឬបាត់ បង្ហាញស្ថានភាព ហើយមិនលាក់ទេ។', 'Line 171 is a T‑Connection: the receiving end is split between GS78 and GS KPS, so the value is estimated. Negative or missing values show their status and are never hidden.')}</div>` }),
     };
   }
 
   /* ═══ 3. Energy in by source ══════════════════════════ */
   function _sources() {
     const m = DataService.getMonth();
+    if (docMonth(m)) return _sourcesDoc(m);
     const s = TrnPeriod.sources(m);
     const colors = ['#3B82F6', '#6B7280', '#F59E0B', '#FBBF24', '#8B5CF6', '#EC4899', '#10B981', '#94A3B8'];
     const rows = s.rows.map((r, i) => [
       `<span class="dot" style="background:${colors[i]}"></span>${i18n.t(r.key)}${r.bess ? ' ' + UI.confirmBadge() : ''}`,
-      r.n || '—', UI.mwh(r.kwh, 1), UI.pct(r.kwh / s.total * 100, 1), UI.status(r.status),
+      r.n || '—', UI.mwh(r.kwh, 1), UI.pct(r.kwh / s.total * 100, 1), st(r.status),
     ]);
-    const impRows = s.imports.map(i => [i18n.L(i.km, i.en), UI.mwh(i.kwh, 1), UI.status(i.status)]);
+    const impRows = s.imports.map(i => [i18n.L(i.km, i.en), UI.mwh(i.kwh, 1), st(i.status)]);
     const ms = DataService.MONTHS.filter(x => x.startsWith('2026-'));
 
     return {
@@ -279,7 +457,7 @@ const TransmissionScreen = (() => {
             ${UI.card({ title: L('ចំណែកតាមប្រភព', 'Share by source'), body: `<div class="donut-wrap" id="src-donut"></div>`, cls: 'mb-md' })}
             ${UI.card({ title: i18n.t('src_import'), sub: L('ចំណុចតភ្ជាប់ឆ្លងព្រំដែន', 'Cross-border connection points'),
               body: UI.table([{ label: i18n.t('source') }, { label: 'MWh', align: 'r' }, { label: i18n.t('status') }], impRows) +
-                `<div class="note-line">${L('ប្រភពទិន្នន័យ៖ HES Load Profile ឬបញ្ចូលដោយដៃសម្រាប់នាឡិកាស្ទង់ Offline។', 'Data source: HES load profile, or manual entry for offline meters.')}</div>` })}
+                `<div class="note-line">${L('ប្រភពទិន្នន័យ៖ អំណាននាឡិកាស្ទង់ប្រចាំខែ បញ្ចូលដោយដៃ។', 'Data source: monthly meter readings entered by hand.')}</div>` })}
           </div>
         </div>` +
         UI.card({ title: L('ថាមពលចូលប្រចាំខែ ឆ្នាំ ២០២៦ (MWh)', 'Monthly energy in, 2026 (MWh)'), sub: L('ទិន្នន័យគំរូតាមប្រភព', 'Sample data by source'), body: '<div id="src-bars"></div>' }),
@@ -370,6 +548,7 @@ const TransmissionScreen = (() => {
   /* ═══ 5. Cut-off & hand-over ══════════════════════════ */
   function _cutoff() {
     const m = DataService.getMonth();
+    if (docMonth(m) && typeof TrnGsSheets !== 'undefined') return _cutoffDoc(m);
     const b = TrnPeriod.balance(m);
     const cd = TrnPeriod.cdEnergy(m);
     const rd = TrnData.readings(m);
@@ -383,39 +562,39 @@ const TransmissionScreen = (() => {
     const prev = UI.monthLabel(UI.isYtd() || mo === 1 ? (y - 1) + '-12' : y + '-' + String(mo - 1).padStart(2, '0'));
 
     const cdRows = cd.map(c => [`<strong>${UI.esc(c.name)}</strong> ${c.src === 'study' ? UI.studyBadge('6') : UI.sampleBadge()}`, c.gs, c.kv, UI.kwh(c.month), UI.kwh(c.day27), `<span class="muted-sm">${c.diff > 0 ? '+' : ''}${UI.num(c.diff)}</span>`]);
-    const rdRows = rd.map(r => ({ cls: r.complete ? '' : 'row-alert', cells: [`<strong>${r.code}</strong>`, r.meters, r.hes, r.offline, `${r.manualIn} / ${r.offline}`,
-      r.complete ? UI.status('measured') : UI.status('missing')] }));
+    const rdRows = rd.map(r => ({ cls: r.complete ? '' : 'row-alert', cells: [`<strong>${r.code}</strong>`, r.meters, `${r.meters - r.offline + r.manualIn} / ${r.meters}`,
+      r.complete ? st('measured') : st('missing')] }));
     const feRows = fe.map(f => ({ cls: f.agg ? 'row-agg' : '', cells: [f.agg ? i18n.t('other_feeders') : `<strong>${f.key}</strong>`, f.agg ? '' : f.gs, f.agg ? '' : f.f,
-      f.pilot ? `<span class="badge badge-info">${i18n.t('pilot_set')} ${f.pilot}</span>` : '', mwh(f.kwh), UI.status(f.status)] }));
+      f.pilot ? `<span class="badge badge-info">${i18n.t('pilot_set')} ${f.pilot}</span>` : '', mwh(f.kwh), st(f.status)] }));
 
-    const cfHtml = `<span class="badge ${incomplete.length ? 'badge-warning' : 'badge-success'}">${UI.icon(incomplete.length ? 'clock' : 'check')} ${incomplete.length ? L('រង់ចាំអំណាន', 'Waiting for readings') : L('ប្រគល់ដោយស្វ័យប្រវត្តិ', 'Handed over automatically')}</span>`;
+    const cfHtml = `<span class="badge ${incomplete.length ? 'badge-warning' : 'badge-success'}">${UI.icon(incomplete.length ? 'clock' : 'check')} ${incomplete.length ? L('រង់ចាំអំណាន', 'Waiting for readings') : L('ផ្គត់ផ្គង់ដោយស្វ័យប្រវត្តិ', 'Handed over automatically')}</span>`;
 
     return {
-      html: UI.card({ title: L('រយៈពេលពីរ ពី Load Profile ដដែល', 'Two periods from the same load profile'), sub: i18n.t('cut_same_lp'), cls: 'mb-md',
+      html: UI.card({ title: L('ថ្ងៃស្រង់ទិន្នន័យ ២ ដងក្នុងមួយខែ', 'Two reading dates a month'), sub: i18n.t('cut_same_lp'), cls: 'mb-md',
           body: `<div class="period-grid">
             <div class="period-box p-loss"><div class="period-h">${i18n.t('cut_loss')}</div>
               <div class="period-line"><span>1 ${UI.monthLabel(start)} 00:00</span><span class="period-track"></span><span>${last} ${UI.monthLabel(m, true)} 24:00</span></div>
-              <div class="period-n">${L('ប្រើសម្រាប់ Loss បញ្ជូន និងការប្រគល់ថាមពល', 'used for transmission loss and the energy hand-over')}</div></div>
+              <div class="period-n">${L('ប្រើសម្រាប់ Loss បញ្ជូន និងការផ្គត់ផ្គង់ថាមពល', 'used for transmission loss and the energy hand-over')}</div></div>
             <div class="period-box p-bill"><div class="period-h">${i18n.t('cut_bill', { d: bd })}</div>
               <div class="period-line"><span>${bd + 1} ${prev} 00:00</span><span class="period-track"></span><span>${bd} ${UI.monthLabel(m, true)} 24:00</span></div>
               <div class="period-n">${L('ប្រើសម្រាប់ Billing អតិថិជនធំ (K‑Cement, Chip Mong)', 'used for billing large customers (K‑Cement, Chip Mong)')}</div></div>
           </div>` }) +
         `<div class="dashboard-grid-2 grid-eq">
           ${UI.card({ title: i18n.t('readings_title') + ' · ' + UI.monthLabel(m), sub: i18n.t('readings_rule'), right: UI.sampleBadge(),
-            body: UI.table([{ label: i18n.t('gs') }, { label: i18n.t('meters'), align: 'r' }, { label: 'HES', align: 'r' }, { label: 'Offline', align: 'r' }, { label: i18n.t('manual_entered'), align: 'r' }, { label: i18n.t('status') }], rdRows) +
+            body: UI.table([{ label: i18n.t('gs') }, { label: i18n.t('meters'), align: 'r' }, { label: i18n.t('manual_entered'), align: 'r' }, { label: i18n.t('status') }], rdRows) +
               `<div class="note-line">${i18n.t('cut_same_lp')}</div>` })}
           ${UI.card({ title: i18n.t('cd_customers'), sub: L('តម្លៃពីរ ពី Load Profile ដដែល · អតិថិជនធំគិតជាថាមពលចេញ', 'Two values from the same load profile · large customers count as energy out'),
             body: UI.table([{ label: i18n.t('customers') }, { label: i18n.t('gs') }, { label: i18n.t('voltage') }, { label: i18n.t('cd_month'), align: 'r' }, { label: i18n.t('cd_day27', { d: bd }), align: 'r' }, { label: 'Δ', align: 'r' }], cdRows) })}
         </div>` +
-        UI.card({ title: L('ការប្រគល់ពីនាយកដ្ឋានបញ្ជូន', 'Hand-over from the Transmission Dept') + ' · ' + TrnPeriod.label(m), right: cfHtml,
+        UI.card({ title: L('ការផ្គត់ផ្គង់ទៅនាយកដ្ឋានចែកចាយ', 'Hand-over from the Transmission Dept') + ' · ' + TrnPeriod.label(m), right: cfHtml,
           sub: incomplete.length ? `<span class="warn-txt">${i18n.t('trn_confirm_block')} (${incomplete.map(r => r.code).join(', ')})</span>` : L('អំណានគ្រប់', 'All readings in'),
           body: `<div class="handover-grid">
             <div class="handover-box"><div class="handover-h">${i18n.t('handover_b')}</div><div class="handover-v">${UI.mwh(b.B, 1)} <small>MWh</small></div>
-              <div class="muted-sm">${L('ចេញពីរោងចក្រ', 'out of plants')} ${UI.mwh(b.aTrn, 1)} − ${L('Loss ខ្សែ', 'line loss')} ${UI.mwh(b.l1.kwh, 2)} MWh</div>${UI.status(b.l1.status)}</div>
+              <div class="muted-sm">${L('ចេញពីរោងចក្រ', 'out of plants')} ${UI.mwh(b.aTrn, 1)} − ${L('Loss ខ្សែ', 'line loss')} ${UI.mwh(b.l1.kwh, 2)} MWh</div>${st(b.l1.status)}</div>
             <div class="handover-box"><div class="handover-h">${i18n.t('nm_cd')}</div><div class="handover-v">${UI.mwh(b.CD, 1)} <small>MWh</small></div>
-              <div class="muted-sm">${L('ទៅនាយកដ្ឋានចែកចាយ (Billing)', 'to Distribution (billing)')}</div>${UI.status('measured')}</div>
+              <div class="muted-sm">${L('ទៅនាយកដ្ឋានចែកចាយ (Billing)', 'to Distribution (billing)')}</div>${st('measured')}</div>
             <div class="handover-box"><div class="handover-h">${i18n.t('handover_e')}</div><div class="handover-v">${UI.mwh(b.E, 1)} <small>MWh</small></div>
-              <div class="muted-sm">${L('ទទួល − Loss ក្នុងអនុស្ថានីយ៍ − អតិថិជនធំ', 'received − substation loss − large customers')}</div>${UI.status('measured')}</div>
+              <div class="muted-sm">${L('ទទួល − Loss ក្នុងអនុស្ថានីយ៍ − អតិថិជនធំ', 'received − substation loss − large customers')}</div>${st('measured')}</div>
           </div>` +
           UI.table([{ label: L('Feeder (GS + លេខ Feeder)', 'Feeder (GS + feeder no.)') }, { label: i18n.t('gs') }, { label: 'Feeder' }, { label: '' }, { label: 'MWh', align: 'r' }, { label: i18n.t('status') }], feRows) +
           `<div class="note-line">${i18n.t('feeder_key')}</div>` }),
@@ -424,74 +603,88 @@ const TransmissionScreen = (() => {
     };
   }
 
+  /* ═══ ថ្ងៃស្រង់ទិន្នន័យ for a workbook month ═══
+     readings: the GS / Solar / BESS workbooks (a Main meter with energy in the month's sheet);
+     hand-over: energy out of each GS (II. Out 22 kV = energy sold), 22 kV import and auxiliary (TrnReportData);
+     large customers read on day 27: not in the documents → no data. */
+  let _coGs = null;
+  function _cutoffDoc(m) {
+    const D = TrnReportData, ms = TrnPeriod.months(m), mo = TrnPeriod.eff(m), per = TrnPeriod.label(m);
+    const [y, mon] = mo.split('-').map(Number), last = new Date(Date.UTC(y, mon, 0)).getUTCDate();
+    const start = UI.isYtd() ? y + '-01' : mo;
+    const bd = typeof TrnConf !== 'undefined' ? TrnConf.billDay(mo) : 27;
+    const prev = UI.monthLabel(UI.isYtd() || mon === 1 ? (y - 1) + '-12' : y + '-' + String(mon - 1).padStart(2, '0'));
+    const col = (row, off) => ms.reduce((t, x) => { const v = row[+x.slice(5) - 1 + off]; return Number.isFinite(v) ? (t == null ? 0 : t) + v : t; }, null);
+    const tot = arr => ms.reduce((t, x) => t + (arr[+x.slice(5) - 1] || 0), 0);
+    const TYPE = { gs: 'GS', solar: 'Solar', bess: 'BESS' };
+    /* readings of the month: Main meters of each site with energy in the sheet */
+    const E = (TrnGsSheets.E[mo] || {});
+    const rd = TrnGsSheets.GS.map(g => {
+      const met = g.bays.filter(b => b.m && b.kind !== 'spare'), got = met.filter(b => (E[g.code] || {})[b.bay]);
+      return { g, n: met.length, ok: got.length, complete: met.length > 0 && got.length === met.length, sheet: !!E[g.code] };
+    }).filter(r => r.n);
+    const done = rd.filter(r => r.complete).length;
+    const rdRows = rd.sort((a, b) => a.complete - b.complete).map(r => ({ cls: r.complete ? '' : 'row-alert', cells: [
+      `<strong>${UI.esc(r.g.code)}</strong> <span class="muted-sm">${UI.esc(r.g.name)}</span>`, TYPE[r.g.type], r.n, `${r.ok} / ${r.n}`,
+      r.complete ? st('doc') : r.sheet ? st('partial') : st('missing')] }));
+    /* hand-over: energy out of each GS */
+    const out = D.out.map(r => ({ name: String(r[0]).replace(/\s+/g, ' ').trim(), kwh: col(r, 1) })).filter(r => r.kwh);
+    const outT = tot(D.outTotal), impT = tot(D.impTotal), auxT = tot(D.auxTotal);
+    const outRows = out.sort((a, b) => b.kwh - a.kwh).map(r => [`<strong>${UI.esc(r.name)}</strong>`, mwh(r.kwh), UI.pct(r.kwh / outT * 100, 2), st('doc')]);
+    /* 22 kV feeders of one GS, from its workbook */
+    const gsList = TrnGsSheets.GS.filter(g => g.type === 'gs' && g.bays.some(b => b.kind === 'feeder'));
+    if (!gsList.some(g => g.code === _coGs)) _coGs = gsList[0] && gsList[0].code;
+    const feBody = () => {
+      const g = gsList.find(x => x.code === _coGs);
+      if (!g) return `<div class="empty-cell">${UI.noData()}</div>`;
+      const ee = E[g.code] || {};
+      const rows = g.bays.filter(b => b.kind === 'feeder').map(b => { const e = ee[b.bay]; return [`<strong>${UI.esc(b.bay)}</strong>`, UI.esc(b.desc || '—'), (b.kv || 22) + ' kV',
+        e ? UI.num(e[0]) : UI.noData(), e ? UI.num(e[1]) : UI.noData(), e ? st('doc') : st('missing')]; });
+      return UI.table([{ label: 'Feeder' }, { label: L('បរិយាយ', 'Description') }, { label: 'kV' }, { label: '1.8.0 (kWh)', align: 'r' }, { label: '2.8.0 (kWh)', align: 'r' }, { label: i18n.t('status') }], rows) +
+        `<div class="note-line">${L('ថាមពលនាឡិកាស្ទង់ Main ពីសៀវភៅ ', 'Main meter energy from the workbook ')}${UI.esc(g.file)} · ${UI.monthLabel(mo)}</div>`;
+    };
+    return {
+      html: UI.card({ title: L('ថ្ងៃស្រង់ទិន្នន័យ ២ ដងក្នុងមួយខែ', 'Two reading dates a month'), sub: L('តាមកំណត់ហេតុ ១៨-១១-២០២៦', 'From the minutes of 18-11-2026'), cls: 'mb-md',
+          body: `<div class="period-grid">
+            <div class="period-box p-loss"><div class="period-h">${i18n.t('cut_loss')}</div>
+              <div class="period-line"><span>1 ${UI.monthLabel(start)} 00:00</span><span class="period-track"></span><span>${last} ${UI.monthLabel(mo, true)} 24:00</span></div>
+              <div class="period-n">${L('ប្រើសម្រាប់ Loss បញ្ជូន និងការផ្គត់ផ្គង់ថាមពល', 'used for transmission loss and the energy hand-over')}</div></div>
+            <div class="period-box p-bill"><div class="period-h">${i18n.t('cut_bill', { d: bd })}</div>
+              <div class="period-line"><span>${bd + 1} ${prev} 00:00</span><span class="period-track"></span><span>${bd} ${UI.monthLabel(mo, true)} 24:00</span></div>
+              <div class="period-n">${L('ប្រើសម្រាប់ Billing អតិថិជនធំ', 'used for billing large customers')}</div></div>
+          </div>` }) +
+        UI.card({ title: L('ការផ្គត់ផ្គង់ទៅនាយកដ្ឋានចែកចាយ', 'Hand-over to the Distribution Dept') + ' · ' + per, sub: L('ថាមពលចេញពី GS (II. 22 kV ចេញ) · ពីឯកសារ', 'Energy out of each GS (II. 22 kV out) · from the workbook'), cls: 'mb-md',
+          body: `<div class="handover-grid">
+            <div class="handover-box"><div class="handover-h">${L('ថាមពលចេញពី GS (ផ្គត់ផ្គង់)', 'Energy out of the GS (handed over)')}</div><div class="handover-v">${UI.mwh(outT, 1)} <small>MWh</small></div>
+              <div class="muted-sm">${L('ស្មើថាមពលលក់ក្នុង Monthly Loss', 'equals energy sold in Monthly Loss')}</div>${st('doc')}</div>
+            <div class="handover-box"><div class="handover-h">${L('នាំចូល 22 kV (Solar ភ្ជាប់ 22 kV)', '22 kV import (solar on 22 kV)')}</div><div class="handover-v">${UI.mwh(impT, 1)} <small>MWh</small></div>
+              <div class="muted-sm">${L('ថាមពលចូល GS ពីខ្សែ 22 kV', 'energy into the GS from 22 kV')}</div>${st('doc')}</div>
+            <div class="handover-box"><div class="handover-h">${L('ថាមពលប្រើក្នុង GS', 'Auxiliary')}</div><div class="handover-v">${UI.mwh(auxT, 1)} <small>MWh</small></div>
+              <div class="muted-sm">${L('ដកចេញពីការផ្គត់ផ្គង់', 'taken out of the hand-over')}</div>${st('doc')}</div>
+          </div>` +
+          UI.table([{ label: i18n.t('gs') }, { label: 'MWh', align: 'r' }, { label: i18n.t('share'), align: 'r' }, { label: i18n.t('status') }], outRows, { foot: [i18n.t('total'), mwh(outT), '100%', ''] }) }) +
+        `<div class="dashboard-grid-2 grid-eq">
+          ${UI.card({ title: i18n.t('readings_title') + ' · ' + UI.monthLabel(mo), sub: L('GS ' + done + ' / ' + rd.length + ' មានអំណានគ្រប់ · ពីសៀវភៅ GS, Solar, BESS', done + ' / ' + rd.length + ' sites with all readings · from the GS, Solar and BESS workbooks'),
+            body: UI.table([{ label: L('ទីតាំង', 'Site') }, { label: L('ប្រភេទ', 'Type') }, { label: i18n.t('meters'), align: 'r' }, { label: L('មានអំណាន', 'Read'), align: 'r' }, { label: i18n.t('status') }], rdRows) })}
+          ${UI.card({ title: i18n.t('cd_customers'), sub: i18n.t('cd_day27', { d: bd }),
+            body: `<div class="empty-cell">${UI.noData()} · ${L('ឯកសារនាយកដ្ឋានបញ្ជូនមិនមានតួលេខអតិថិជនធំដែលស្រង់នៅថ្ងៃទី ' + bd + ' ទេ។ សូមស្នើពីនាយកដ្ឋាន។', 'The Transmission workbooks have no figures for large customers read on day ' + bd + '. Ask the department.')}</div>` })}
+        </div>` +
+        UI.card({ title: L('Feeder 22 kV ក្នុង GS', '22 kV feeders of a GS') + ' · ' + UI.monthLabel(mo),
+          right: `<select class="filter-select" id="co-gs" aria-label="GS">${gsList.map(g => `<option value="${g.code}"${g.code === _coGs ? ' selected' : ''}>${UI.esc(g.code + ' · ' + g.name)}</option>`).join('')}</select>`,
+          body: `<div id="co-fe">${feBody()}</div>` }),
+      bind($c) {
+        const s = $c.querySelector('#co-gs');
+        if (s) s.onchange = e => { _coGs = e.target.value; $c.querySelector('#co-fe').innerHTML = feBody(); };
+      },
+    };
+  }
+
   /* ═══ 6. Single line diagram ══════════════════════════ */
-  let sldView = 'reference';
+  let sldView = 'network';
   const sldReference = encodeURI('Doc/Study Requirements/នាយកដ្ឋានបញ្ជូន/ប្លង់បណ្តាញជាតិ(GS).pdf');
   const sldVoltage = kv => `<span class="sld-key"><i style="--sld-voltage:${TrnGrid.KV[kv]}"></i>${kv} kV</span>`;
   const sldEnergy = value => Number.isFinite(value) ? UI.mwh(value, 1) + ' MWh' : '—';
   const sldDirection = dir => dir === 'in' ? L('ចូល', 'Incoming') : dir === 'out' ? L('ចេញ', 'Outgoing') : dir === 'spare' ? L('បម្រុង', 'Spare') : '—';
-
-  /* Paths use pixel coordinates of the GS5 crop rendered directly from the national PDF.
-     inward: the path is drawn from the far end towards the busbar · dir: flow direction of the sample energy
-     pill: where the MWh value sits on the drawing. */
-  function _gs05ReferencePoints() {
-    const line = L('ខ្សែបញ្ជូន', 'Transmission line');
-    const transformer = L('ត្រង់ស្វូ', 'Transformer');
-    const lines = [
-      ['272', 230, 'M0 134H102V157 M102 210V243', [[102, 184]], 'GS12', true, 'in', [102, 140]],
-      ['273', 230, 'M0 88H186V157 M186 210V243', [[186, 184]], 'GS12', true, 'in', [186, 140]],
-      ['274', 230, 'M59 253V285 M59 337V692', [[59, 311]], '', false, 'out', [59, 410]],
-      ['275', 230, 'M149 253V285 M149 337V692', [[149, 311]], '', false, 'out', [149, 445]],
-      ['177', 115, 'M850 0V157 M850 210V243', [[850, 184]], '', true, 'out', [850, 105]],
-      ['176', 115, 'M935 0V157 M935 210V243', [[935, 184]], '', true, 'out', [935, 140]],
-      ['175', 115, 'M1608 36H1034V157 M1034 210V243', [[1034, 184]], '', true, 'out', [1034, 140]],
-      ['174', 115, 'M1608 92H1129V157 M1129 210V243', [[1129, 184]], '', true, 'out', [1129, 140]],
-      ['178', 115, 'M749 253V285 M749 338V638H648', [[750, 312]], '', false, 'out', [749, 460]],
-    ].map(([id, kv, path, breakers, to, inward, dir, pill]) => ({ id, kv, path, breakers, type: line, to, inward, dir, pill, kind: 'line' }));
-    const transformers = [
-      ['235 / 135', '230/115', '300 MVA', 'M258 253V285 M258 338V373 M259 461V560H663V338 M663 285V253', [[259, 311], [664, 311]], [460, 560]],
-      ['234 / 134', '230/115', '300 MVA', 'M417 253V285 M417 338V373 M417 461V514H563V338 M563 285V253', [[417, 311], [564, 311]], [490, 514]],
-      ['131 / 431', '115/22', '50 MVA', 'M947 253V285 M947 338V374 M947 489V521 M947 573V632', [[947, 311], [947, 548]], [947, 682]],
-      ['132 / 432', '115/22', '50 MVA', 'M1070 253V285 M1070 338V374 M1070 489V521 M1070 573V632', [[1070, 311], [1070, 548]], [1070, 682]],
-      ['133 / 433', '115/22', '50 MVA', 'M1244 253V285 M1244 338V374 M1244 489V521 M1244 573V632', [[1244, 311], [1244, 548]], [1244, 682]],
-    ].map(([id, kv, rating, path, breakers, pill]) => ({ id, kv, rating, path, breakers, type: transformer, inward: false, dir: 'out', pill, kind: 'tr' }));
-    const compensation = L('ឧបករណ៍សំណងថាមពលរេអាក់ទិវ', 'Reactive compensation');
-    const coupling = L('ទ្វារភ្ជាប់បារ', 'Bus coupler');
-    return [...lines, ...transformers,
-      { id: 'CB', kv: 115, rating: '2 × 20 Mvar', path: 'M1335 253V285 M1335 338V369', breakers: [[1335, 311]], type: compensation, kind: 'cap' },
-      { id: 'CB', kv: 22, path: 'M971 593H994 M1030 593H1058', breakers: [[1013, 593]], type: coupling, kind: 'coupler' },
-      { id: 'CB', kv: 22, path: 'M1081 593H1109 M1145 593H1182', breakers: [[1127, 593]], type: coupling, kind: 'coupler' },
-    ];
-  }
-
-  /* Sample energy for each drawn point, taken from the GS05 sheet of the period (TrnPeriod.sld):
-     230 kV lines keep their sheet values · both 230/115 TR share the sheet's TR total ·
-     the 115 kV lines carry what the 230/115 TR deliver minus what the 115/22 TR take. */
-  function _gs05ReferenceEnergy(m, points) {
-    if (!DataService.hasSampleMonth(m)) return null;
-    const d = TrnPeriod.sld(m), gx = d.gx;
-    const total = list => list.reduce((sum, x) => sum + (Number.isFinite(x.v) ? x.v : 0), 0);
-    const tr230 = total(d.trs), tr22 = total(d.tr22);
-    const lossRate = tr230 + tr22 > 0 && Number.isFinite(gx.tr) ? Math.max(0, gx.tr) / (tr230 + tr22) : 0;
-    const out115 = Math.max(0, tr230 * (1 - lossRate) - tr22);
-    const share = {
-      '235 / 135': tr230 * 0.51, '234 / 134': tr230 * 0.49, '131 / 431': tr22 * 0.36, '132 / 432': tr22 * 0.34, '133 / 433': tr22 * 0.30,
-      177: out115 * 0.24, 176: out115 * 0.22, 175: out115 * 0.20, 174: out115 * 0.19, 178: out115 * 0.15,
-    };
-    ['272', '273', '274', '275'].forEach(id => { share[id] = (d.lines230.find(x => x.id === id) || {}).v; });
-    const lineLoss = TrnPeriod.lineLoss(m);
-    const values = points.map(point => {
-      const v = point.kind === 'line' || point.kind === 'tr' ? share[point.id] : null;
-      if (!Number.isFinite(v)) return null;
-      const r = { v };
-      if (point.kind === 'tr') Object.assign(r, { loss: v * lossRate, out: v * (1 - lossRate), pct: lossRate * 100 });
-      else r.line = lineLoss.find(x => !x.agg && x.id === point.id && x.kv === point.kv && [x.from, x.to].includes(d.code)) || null;
-      return r;
-    });
-    const out = points.reduce((sum, point, i) => sum + (point.kind === 'line' && point.dir === 'out' && values[i] ? values[i].v : 0), 0);
-    return { d, gx, values, out, max: Math.max(...values.map(x => x ? x.v : 0)) || 1 };
-  }
-
   /* each card is its own button (hover marks that card only); inside the balance popup they are plain (click = false) */
   const _sldStats = (gx, out, click = true) => `<div class="sld-ref-stats"${click ? ' data-sld-stats' : ''}>${[
     [L('ថាមពលចូល GS', 'Energy into the GS'), sldEnergy(gx.eIn)],
@@ -515,124 +708,6 @@ const TransmissionScreen = (() => {
       ...['Main', 'Backup'].map(role => [role, meters.filter(meter => meter.role === role).map(meter => meter.serial).join(', ') || '—'])];
   }
 
-  function _gs05ReferenceView(m, toolbar, pdfLink, bindToolbar) {
-    const points = _gs05ReferencePoints();
-    const energy = _gs05ReferenceEnergy(m, points);
-    const month = TrnPeriod.label(m);
-    const title = i18n.t('sld_title');
-    const mwhText = v => UI.num(v / 1000, Math.abs(v) >= 1e7 ? 0 : 1);
-    const kvOf = point => parseInt(point.kv, 10);
-    const drawn = points.map((point, index) => {
-      const label = `${point.type} ${point.id} · ${point.kv} kV`;
-      const e = energy && energy.values[index];
-      const reverse = point.inward === (point.dir === 'out');
-      const flow = e && e.v > 0
-        ? `<path class="sld-ref-flow${reverse ? ' is-rev' : ''}" d="${point.path}" style="animation-duration:${(2.6 - 1.8 * e.v / energy.max).toFixed(2)}s"/>` : '';
-      let pill = '';
-      if (e && point.pill) {
-        const text = mwhText(e.v), w = text.length * 9 + 16, [x, y] = point.pill;
-        pill = `<g class="sld-ref-pill"><rect x="${x - w / 2}" y="${y - 13}" width="${w}" height="26" rx="13"/><text x="${x}" y="${y + 5.5}" text-anchor="middle">${text}</text></g>`;
-      }
-      return `<g class="sld-ref-point" data-sld-reference-point="${index}" data-srch-item="${UI.esc('GS05 GS5 ' + label + ' ' + (point.to || ''))}"
-        style="--sld-voltage:${TrnGrid.KV[kvOf(point)] || '#64748b'}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${UI.esc(label)}">
-        <title>${UI.esc(label + (e ? ' · ' + mwhText(e.v) + ' MWh' : ''))}</title>
-        <path class="sld-ref-trace" d="${point.path}"/>
-        ${flow}
-        <path class="sld-hit" d="${point.path}"/>
-        ${point.breakers.map(([x, y]) => `<rect class="sld-ref-breaker" x="${x - 29}" y="${y - 29}" width="58" height="58" rx="4"/>`).join('')}
-        ${pill}
-        </g>`;
-    }).join('');
-    const stats = energy ? _sldStats(energy.gx, energy.out)
-      : `<div class="muted-sm" style="margin-bottom:10px">${L('គ្មានទិន្នន័យថាមពលសម្រាប់ខែដែលបានជ្រើស · បង្ហាញតែព័ត៌មានពីប្លង់', 'No energy data for the selected month · drawing details only')}</div>`;
-    return {
-      toolbar, actions: pdfLink,
-      html: UI.card({
-        title: title + ' · ' + month,
-        sub: L('ផ្នែក GS5 នៃប្លង់បណ្តាញជាតិរបស់នាយកដ្ឋានបញ្ជូន · ចំណុចផ្លាស់ទីបង្ហាញទិសថាមពល', 'GS5 excerpt from the Transmission Department’s national single-line diagram · moving dots show the energy flow'),
-        right: energy ? UI.sampleBadge() : '',
-        body: `${stats}<div class="sld-legend">${[230, 115, 22].map(sldVoltage).join('')}
-            <span class="muted-sm">${L('លេខលើខ្សែ = MWh', 'Numbers on lines = MWh')}</span>
-            <span class="muted-sm">${L('ចុចលើខ្សែ ឬលេខទ្វារចរន្ត ដើម្បីមើលលម្អិត', 'Select a line or breaker number to see its details')}</span></div>
-          <div class="sld-wrap sld-ref-wrap" role="region" tabindex="0" aria-label="${UI.esc(title)}">
-            <svg class="sld-ref-svg" viewBox="0 0 1610 700" role="group" aria-label="${UI.esc(title)}">
-              <image href="assets/images/gs05-pdf-diagram.png" x="0" y="0" width="1610" height="700"/>
-              ${drawn}
-            </svg>
-          </div>`,
-      }),
-      onExport(kind) {
-        if (kind === 'pdf') return false;
-        const n = v => Number.isFinite(v) ? Math.round(v / 10) / 100 : '';
-        const rows = [...document.querySelectorAll('.sld-ref-point:not(.srch-hide)')].map(el => {
-          const index = +el.dataset.sldReferencePoint;
-          const { id, type, kv, to, rating, dir } = points[index];
-          const e = energy && energy.values[index];
-          return ['GS05', id, type, kv, to || '', rating || '', e ? sldDirection(dir) : '', e ? n(e.v) : '',
-            e && e.loss != null ? n(e.loss) : e && e.line && Number.isFinite(e.line.pct) ? n(e.v * e.line.pct / (dir === 'in' ? 100 - e.line.pct : 100)) : ''];
-        });
-        return TrnPeriod.download(kind, 'trn_sld_GS5', ['GS', L('លេខទ្វារចរន្ត', 'Breaker'), L('ប្រភេទ', 'Type'), 'kV',
-          L('ភ្ជាប់ទៅ', 'Connected to'), L('ទំហំ', 'Rating'), L('ទិស', 'Direction'), 'MWh', 'Loss MWh'], rows);
-      },
-      bind(root) {
-        bindToolbar(root);
-        _sldBindStats(root, energy && energy.d);
-        const diagram = root.querySelector('.sld-ref-svg');
-        const open = event => {
-          const trigger = event.target.closest('[data-sld-reference-point]');
-          if (!trigger) return;
-          const index = +trigger.dataset.sldReferencePoint;
-          const point = points[index];
-          const e = energy && energy.values[index];
-          diagram.querySelector('.sld-ref-active')?.classList.remove('sld-ref-active');
-          trigger.classList.add('sld-ref-active');
-          const fields = [
-            [L('លេខទ្វារចរន្តក្នុងប្លង់', 'Breaker number on drawing'), point.id],
-            [L('ប្រភេទ', 'Type'), point.type],
-            [i18n.t('voltage'), point.kv + ' kV'],
-          ];
-          if (e) fields.push([L('ទិសថាមពល', 'Flow direction'), point.kind === 'tr' ? point.kv.replace('/', ' → ') + ' kV' : sldDirection(point.dir)]);
-          if (point.to) fields.push(point.dir === 'in'
-            ? [L('ចុងផ្ញើ (ប្លង់)', 'Sending end (drawing)'), point.to] : [L('ចុងទទួល (ប្លង់)', 'Receiving end (drawing)'), point.to]);
-          if (point.rating) fields.push([L('ទំហំ', 'Rating'), point.rating]);
-          if (point.kind === 'line') fields.push(..._sldBayFields('GS05', point.kv, point.id, m));
-          if (point.kind === 'tr') fields.push(..._sldBayFields('GS05', 230, point.id.split(' / ')[0], m));
-          const kpis = [];
-          if (e && point.kind === 'tr') kpis.push(
-            { label: L('ថាមពលចូល (ខាងតង់ស្យុងខ្ពស់)', 'Energy in (HV side)'), value: sldEnergy(e.v) },
-            { label: L('ថាមពលចេញ (ខាងតង់ស្យុងទាប)', 'Energy out (LV side)'), value: sldEnergy(e.out) },
-            { label: L('ការបាត់បង់ត្រង់ស្វូ', 'Transformer loss'), value: UI.pct(e.pct, 2) + ' · ' + sldEnergy(e.loss), color: '#EF4444' });
-          else if (e) kpis.push(
-            { label: L('ថាមពលលើប្លង់', 'Energy on diagram'), value: sldEnergy(e.v) },
-            { label: L('ចំណែកនៃថាមពលចូល GS', 'Share of the GS energy in'), value: UI.pct(e.v / energy.gx.eIn * 100, 1) });
-          /* Only the loss % comes from the line-loss table; sent and received follow the energy on this drawing. */
-          if (e && e.line && Number.isFinite(e.line.pct)) {
-            const rate = e.line.pct / 100;
-            const send = point.dir === 'in' ? e.v / (1 - rate) : e.v, recv = point.dir === 'in' ? e.v : e.v * (1 - rate);
-            kpis.push(
-              { label: L('ថាមពលផ្ញើ', 'Energy sent'), value: sldEnergy(send) },
-              { label: L('ថាមពលទទួល', 'Energy received'), value: sldEnergy(recv) },
-              { label: 'Line Loss', value: UI.pct(e.line.pct, 2) + ' · ' + sldEnergy(send - recv), color: '#EF4444' });
-          }
-          const insight = !energy ? { level: 'info', text: L('គ្មានទិន្នន័យថាមពលសម្រាប់ខែនេះ · បង្ហាញតែព័ត៌មានពីប្លង់', 'No energy data for this month · drawing details only') }
-            : point.kind === 'cap' ? { level: 'info', text: L('ឧបករណ៍នេះផ្គត់ផ្គង់ថាមពលរេអាក់ទិវ (Mvar) · មិនរាប់ក្នុង Balance kWh', 'This device supplies reactive power (Mvar) · not counted in the kWh balance') }
-            : point.kind === 'coupler' ? { level: 'info', text: L('ទ្វារភ្ជាប់បារ 22 kV · មិនមាននាឡិកាស្ទង់', '22 kV bus coupler · no meter') }
-            : null;
-          UI.detailModal({
-            id: UI.esc(point.id), sub: UI.esc('GS05 · ' + month), trigger,
-            badge: e ? UI.sampleBadge() : '', kpis, fields, insight,
-          });
-        };
-        diagram.addEventListener('click', open);
-        diagram.addEventListener('keydown', event => {
-          if (!event.target.matches('[data-sld-reference-point]') || !['Enter', ' '].includes(event.key)) return;
-          event.preventDefault();
-          open(event);
-        });
-      },
-    };
-  }
-
   function _sldGroups(d) {
     return [
       ['230 kV', 230, d.lines230], ['TR 230/115 kV', '230/115', d.trs], ['115 kV', 115, d.lines115],
@@ -651,7 +726,7 @@ const TransmissionScreen = (() => {
       [i18n.t('voltage'), kv + ' kV'],
       [L('ទិសថាមពល', 'Flow direction'), point.mva ? String(kv).replace('/', ' → ') + ' kV' : sldDirection(dir)],
     ];
-    if (line) fields.push([L('ចុងផ្ញើ', 'Sending end'), line.from], [L('ចុងទទួល', 'Receiving end'), line.to]);
+    if (line) fields.push([L('ពី GS', 'Sending end'), line.from], [L('ទៅ GS', 'Receiving end'), line.to]);
     else if (point.label || point.ipp) fields.push([L('ភ្ជាប់ទៅ', 'Connected to'), point.label || point.ipp]);
     if (point.mva) fields.push([L('ទំហំត្រង់ស្វូ', 'Transformer capacity'), point.mva + ' MVA']);
     if (point.reg || line?.reg) fields.push([i18n.t('register'), point.reg || line.reg]);
@@ -679,7 +754,7 @@ const TransmissionScreen = (() => {
     } else if (line) kpis.push({ label: 'Line Loss', value: '—' });
     UI.detailModal({
       id: UI.esc(point.id), sub: UI.esc(d.code + ' · ' + TrnPeriod.label(d.month)), trigger,
-      badge: (status ? UI.status(status) : dir === 'spare' ? '<span class="badge badge-neutral">' + sldDirection(dir) + '</span>' : '') + ' ' + UI.sampleBadge(),
+      badge: (status ? st(status) : dir === 'spare' ? '<span class="badge badge-neutral">' + sldDirection(dir) + '</span>' : '') + ' ' + UI.sampleBadge(),
       kpis, fields,
     });
   }
@@ -693,7 +768,7 @@ const TransmissionScreen = (() => {
     const gx = d.gx;
     UI.detailModal({
       id: UI.esc(L('លទ្ធផល Balance', 'Balance results')), sub: UI.esc(d.code + ' · ' + TrnPeriod.label(d.month)), trigger,
-      badge: (gx.bus230 < 0 ? UI.status('missing') : '') + ' ' + UI.sampleBadge(),
+      badge: (gx.bus230 < 0 ? st('missing') : '') + ' ' + UI.sampleBadge(),
       kpis: [
         { label: i18n.t('energy_in'), value: sldEnergy(gx.eIn) },
         { label: i18n.t('bus230'), value: sldEnergy(gx.bus230), color: gx.bus230 < 0 ? '#EF4444' : '' },
@@ -706,10 +781,105 @@ const TransmissionScreen = (() => {
     });
   }
 
+  /* ═══ SLD of one GS, drawn from its workbook («1. ALL GS METERING», TrnGsSheets):
+     one busbar per kV, every feeder with its breaker, description, far GS and the Main meter energy of the month ═══ */
+  let _sldGs = 'GS5';
+  const _gsNo = b => String(b || '').replace(/^(line|cb|tr)\s*\.?\s*/i, '').trim();
+  function _gsSheet(code) { return typeof TrnGsSheets !== 'undefined' ? TrnGsSheets.GS.find(g => g.code === code) : null; }
+  function _gsMonth(code, m) {
+    const have = TrnGsSheets.MONTHS.filter(x => TrnGsSheets.E[x] && TrnGsSheets.E[x][code]);
+    const le = have.filter(x => x <= m);
+    return le.length ? le[le.length - 1] : have[have.length - 1] || null;
+  }
+  /* a line written without «From/To»: the far GS sheet says it for the same feeder number */
+  function _gsDir(g, b) {
+    if (b.dir || b.kind !== 'line' || !b.far) return b.dir;
+    const f = _gsSheet(b.far); if (!f) return '';
+    const o = f.bays.find(x => x.kind === 'line' && _gsNo(x.bay) === _gsNo(b.bay) && x.far === g.code && x.dir);
+    return o ? (o.dir === 'in' ? 'out' : 'in') : '';
+  }
+  function _gsSldView(m, toolbar, pdfLink, bindToolbar) {
+    const all = TrnGsSheets.GS;
+    if (!_gsSheet(_sldGs)) _sldGs = all[0].code;
+    const g = _gsSheet(_sldGs), mo = _gsMonth(g.code, m), E = (mo && TrnGsSheets.E[mo][g.code]) || {};
+    const sel = `<select class="filter-select" id="sld-gs2" aria-label="GS">${[['gs', 'GS'], ['solar', 'Solar'], ['bess', 'BESS']].map(([t, lb]) => { const xs = all.filter(x => (x.type || 'gs') === t); return xs.length ? `<optgroup label="${lb} (${xs.length})">${xs.map(x => `<option value="${x.code}"${x.code === g.code ? ' selected' : ''}>${UI.esc(x.code + (x.name && x.name !== x.code.slice(2) ? ' · ' + x.name : ''))}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>`;
+    const KIND = { line: L('ខ្សែបញ្ជូន', 'Line'), tr: L('ត្រង់ស្វូ', 'Transformer'), feeder: 'Feeder', cap: L('Capacitor', 'Capacitor'), aux: L('ថាមពលប្រើក្នុង GS', 'Auxiliary'), spare: L('បម្រុង', 'Spare') };
+    const val = b => { const e = E[b.bay]; return e ? Math.max(e[0] || 0, e[1] || 0) : null; };
+    const bays = g.bays.map(b => Object.assign({}, b, { dir: _gsDir(g, b), v: val(b) }));
+    const kvs = [...new Set(bays.map(b => b.kv || 22))].sort((a, b) => b - a);
+    const rows = kvs.map(kv => ({ kv, up: bays.filter(b => (b.kv || 22) === kv && (b.kind === 'line' || b.kind === 'spare')), dn: bays.filter(b => (b.kv || 22) === kv && !(b.kind === 'line' || b.kind === 'spare')) }));
+    const STEP = 104, X0 = 120, RH = 310;
+    const W = X0 + Math.max(4, ...rows.map(r => Math.max(r.up.length, r.dn.length))) * STEP + 30, H = rows.length * RH + 10;
+    const mwh = v => v == null ? '—' : !v ? '0' : UI.num(v / 1000, v >= 1e7 ? 0 : 1);
+    const short = t => { t = String(t || ''); return t.length > 16 ? t.slice(0, 15) + '…' : t; };
+    let svg = '', idx = 0;
+    const list = [];
+    rows.forEach((r, ri) => {
+      const top = ri * RH + 10, by = top + 112, c = TrnGrid.KV[r.kv] || '#64748B';
+      const n = Math.max(r.up.length, r.dn.length, 1);
+      svg += `<g style="--sld-voltage:${c}"><line class="sld-bus" x1="${X0 - 70}" y1="${by}" x2="${X0 + n * STEP - 40}" y2="${by}"/><text class="sld-bus-lbl" x="${X0 - 70}" y="${by - 10}">${r.kv} kV</text></g>`;
+      const bay = (b, i, up) => {
+        const x = X0 + i * STEP, y1 = up ? top + 30 : by + 118, mid = up ? (by + y1) / 2 + 8 : by + 34, k = idx++;
+        list.push(b);
+        const flowUp = up ? b.dir === 'out' : true, showFlow = b.v > 0 && (!up || b.dir);
+        const path = flowUp ? `M${x} ${by}V${y1}` : `M${x} ${y1}V${by}`;
+        const sym = b.kind === 'tr' ? `<circle class="sld-tr" cx="${x}" cy="${by + 66}" r="9"/><circle class="sld-tr" cx="${x}" cy="${by + 79}" r="9"/>`
+          : b.kind === 'cap' ? `<path class="sld-wire" d="M${x - 9} ${by + 70}h18M${x - 9} ${by + 76}h18"/>` : '';
+        const tag = up ? (b.far || short(b.desc)) : short(b.desc);
+        return `<g class="sld-point${b.kind === 'spare' || !b.v ? ' sld-inactive' : ''}" data-gs-bay="${k}" tabindex="0" role="button" aria-haspopup="dialog"
+          data-srch-item="${UI.esc([g.code, b.bay, b.desc, b.far, r.kv + ' kV'].join(' '))}" style="--sld-voltage:${c}">
+          <title>${UI.esc(b.bay + ' · ' + b.desc + (b.v != null ? ' · ' + mwh(b.v) + ' MWh' : ''))}</title>
+          <path class="sld-wire" d="M${x} ${by}V${y1}"/>${showFlow ? `<path class="sld-flow" d="${path}"/>` : ''}
+          <rect class="sld-brk" x="${x - 8}" y="${mid - 8}" width="16" height="16" rx="2"/>${sym}
+          <path class="sld-hit" d="M${x} ${by}V${y1}"/>
+          <text class="sld-id" x="${x}" y="${up ? top + 20 : by + 134}" text-anchor="middle">${UI.esc(_gsNo(b.bay))}</text>
+          <text class="sld-sub" x="${x}" y="${up ? top + 8 : by + 147}" text-anchor="middle">${UI.esc(short(tag))}</text>
+          <text class="sld-val" x="${x + 12}" y="${up ? top + 52 : by + 104}">${mwh(b.v)}</text></g>`;
+      };
+      r.up.forEach((b, i) => { svg += bay(b, i, true); });
+      r.dn.forEach((b, i) => { svg += bay(b, i, false); });
+    });
+    const sum = f => bays.filter(f).reduce((t, b) => t + (b.v || 0), 0);
+    const lin = sum(b => b.kind === 'line' && b.dir === 'in'), lout = sum(b => b.kind === 'line' && b.dir === 'out'), fd = sum(b => b.kind === 'feeder' && (b.kv || 22) < 115);
+    const st = mo ? UI.monthLabel(mo) : '';
+    const kpis = `<div class="kpi-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      ${UI.kpi({ icon: 'feeder', status: st, label: L('ទ្វារចរន្ត', 'Feeders'), value: bays.length, sub: rows.map(r => r.kv + ' kV').join(' · ') })}
+      ${UI.kpi({ icon: 'arrow-right', status: st, label: L('ខ្សែចូល (MWh)', 'Lines in (MWh)'), value: mwh(lin), sub: bays.filter(b => b.kind === 'line' && b.dir === 'in').length + ' ' + L('ខ្សែ', 'lines') })}
+      ${UI.kpi({ icon: 'arrow-left-right', status: st, label: L('ខ្សែចេញ (MWh)', 'Lines out (MWh)'), value: mwh(lout), sub: bays.filter(b => b.kind === 'line' && b.dir === 'out').length + ' ' + L('ខ្សែ', 'lines') })}
+      ${UI.kpi({ icon: 'zap', status: st, label: L('Feeder 22 kV (MWh)', '22 kV feeders (MWh)'), value: mwh(fd), sub: bays.filter(b => b.kind === 'feeder').length + ' feeder' })}
+    </div>`;
+    return {
+      toolbar: toolbar + sel, actions: pdfLink,
+      html: kpis + UI.card({ title: L('ប្លង់ខ្សែតែមួយ', 'Single line diagram') + ' · ' + UI.esc(g.code + (g.name && g.name !== g.code.slice(2) ? ' ' + g.name : '')), sub: mo ? UI.monthLabel(mo) : '',
+        body: `<div class="sld-legend">${kvs.map(sldVoltage).join('')}<span class="muted-sm">MWh · ${L('ចុចលើទ្វារចរន្តដើម្បីមើលលម្អិត', 'Select a feeder to see details')}</span></div>
+          <div class="sld-wrap" tabindex="0" role="region"><svg class="sld-svg" viewBox="0 0 ${W} ${H}" style="min-width:${W}px">${svg}</svg></div>` }),
+      onExport(kind) {
+        if (kind === 'pdf') return false;
+        return TrnPeriod.download(kind, 'trn_sld_' + g.code, ['GS', 'kV', L('ទ្វារចរន្ត', 'Feeder'), L('ប្រភេទ', 'Kind'), L('បរិយាយ', 'Description'), L('GS ម្ខាងទៀត', 'Far GS'), L('ទិស', 'Direction'), 'Main', 'kWh 1.8.0', 'kWh 2.8.0'],
+          bays.map(b => [g.code, b.kv || '', b.bay, KIND[b.kind] || b.kind, b.desc, b.far, sldDirection(b.dir), b.m, (E[b.bay] || [])[0] ?? '', (E[b.bay] || [])[1] ?? '']));
+      },
+      bind(root) {
+        bindToolbar(root);
+        const s2 = root.querySelector('#sld-gs2'); if (s2) s2.onchange = e => { _sldGs = e.target.value; Router.reload(); };
+        const open = ev => { const p = ev.target.closest('[data-gs-bay]'); if (!p) return; const b = list[+p.dataset.gsBay], e = E[b.bay] || [];
+          root.querySelector('.sld-active')?.classList.remove('sld-active'); p.classList.add('sld-active');
+          UI.detailModal({ id: UI.esc(g.code + ' · ' + b.bay), sub: UI.esc(b.desc), trigger: p, fields: [
+            [L('ប្រភេទ', 'Kind'), KIND[b.kind] || b.kind], ['kV', b.kv || '—'], [L('បរិយាយ', 'Description'), b.desc || '—'],
+            ...(b.kind === 'line' ? [[L('GS ម្ខាងទៀត', 'Far GS'), b.far || '—'], [L('ទិស', 'Direction'), sldDirection(b.dir)]] : []),
+            ['Main', b.m || '—'], ['Backup', b.b || '—'], ['CT', b.ct || '—'], ['VT', b.vt || '—'],
+            ['kWh 1.8.0', e[0] != null ? UI.num(e[0]) : '—'], ['kWh 2.8.0', e[1] != null ? UI.num(e[1]) : '—'], [L('ខែ', 'Month'), mo ? UI.monthLabel(mo) : '—'],
+          ] }); };
+        const svgEl = root.querySelector('.sld-svg');
+        svgEl.addEventListener('click', open);
+        svgEl.addEventListener('keydown', ev => { if (['Enter', ' '].includes(ev.key) && ev.target.matches('[data-gs-bay]')) { ev.preventDefault(); open(ev); } });
+      },
+    };
+  }
+
   function _sld() {
     const m = DataService.getMonth();
     const toolbar = `<div class="view-switcher" aria-label="${i18n.t('pg_trn_sld')}">
-      ${[['reference', L('ប្លង់ GS5', 'GS5 drawing')], ['station', L('ថាមពលគំរូ', 'Sample energy')], ['network', L('ផែនទីបណ្តាញ', 'Network map')]].map(([view, label]) =>
+      ${[['network', L('ផែនទីបណ្តាញ', 'Network map')], ['gs', L('ប្លង់ GS', 'GS diagram')]].map(([view, label]) =>
         `<button type="button" class="view-btn${sldView === view ? ' active' : ''}" data-sld-view="${view}" aria-pressed="${sldView === view}">${label}</button>`).join('')}
       </div>`;
     const pdfLink = `<a class="btn btn-ghost btn-sm" href="${sldReference}" target="_blank" rel="noopener">${UI.icon('file-text')} ${L('ប្លង់បណ្តាញជាតិ', 'National grid drawing')}</a>`;
@@ -722,8 +892,12 @@ const TransmissionScreen = (() => {
       const station = root.querySelector('#sld-gs');
       if (station) station.onchange = event => { _gs = event.target.value; Router.reload(); };
     };
-    if (sldView === 'reference') return _gs05ReferenceView(m, toolbar, pdfLink, bind);
-    if (!DataService.hasSampleMonth(m)) {
+    /* the national network map is on the Transmission dashboard; this page is the diagram inside one GS */
+    if (typeof TrnGsSheets !== 'undefined') {
+      if (window._trnSldGs) { _sldGs = window._trnSldGs; window._trnSldGs = ''; }
+      return _gsSldView(m, '', pdfLink, bind);
+    }
+    if (sldView !== 'network' && !DataService.hasSampleMonth(m)) {
       const message = L('គ្មានទិន្នន័យសម្រាប់ខែដែលបានជ្រើស', 'No data for the selected month');
       return {
         toolbar, actions: pdfLink, bind,
@@ -911,24 +1085,30 @@ const TransmissionScreen = (() => {
     const gs = TrnPeriod.gsLoss(m);
     const zones = TrnPeriod.lossByZone(m);
     const lines = TrnPeriod.lineLoss(m);
+    const doc = docMonth(m), gsCodes = doc ? gs.map(r => r.code) : TrnData.GS.map(g => g.code);
+    if (!gsCodes.includes(_repGs)) _repGs = gsCodes[0];
     function detailBody() {
-      const det = gs.find(r => r.code === _repGs);
+      const det = gs.find(r => r.code === _repGs) || {};
       const detLines = lines.filter(l => !l.agg && (l.from === _repGs || l.to.startsWith(_repGs)));
       return `<div class="handover-grid">
               <div class="handover-box"><div class="handover-h">${i18n.t('energy_in')}</div><div class="handover-v">${mwh(det.eIn)} <small>MWh</small></div></div>
               <div class="handover-box"><div class="handover-h">${i18n.t('tr_loss')}</div><div class="handover-v">${mwh(det.tr)} <small>MWh</small></div></div>
               <div class="handover-box"><div class="handover-h">${i18n.t('mv_loss')}</div><div class="handover-v">${mwh(det.mv)} <small>MWh</small></div></div>
-              <div class="handover-box"><div class="handover-h">${i18n.t('gs_loss')}</div><div class="handover-v">${UI.lossPct(det.pct, { warn: 1, crit: 2 })}</div>${UI.status(det.status)}</div>
+              <div class="handover-box"><div class="handover-h">${i18n.t('gs_loss')}</div><div class="handover-v">${UI.lossPct(det.pct, { warn: 1, crit: 2 })}</div>${st(det.status)}</div>
             </div>` +
             (detLines.length ? UI.table([{ label: i18n.t('segment') }, { label: i18n.t('from_to') }, { label: i18n.t('sending'), align: 'r' }, { label: i18n.t('receiving'), align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('status') }],
-              detLines.map(l => [l.id, `${l.from} → ${l.to}`, mwh(l.send), mwh(l.recv), UI.lossPct(l.pct), UI.status(l.status)])) : '');
+              detLines.map(l => [l.id, `${l.from} → ${l.to}`, mwh(l.send), mwh(l.recv), UI.lossPct(l.pct), st(l.status)])) : '');
     }
     const isOct = m === '2026-10' && !UI.isYtd();
 
     const consRows = gs.map(r => ({ cls: r.agg ? 'row-agg' : '', cells: [r.agg ? i18n.t('other_gs', { n: r.n }) : `<strong>${r.code}</strong>`, zoneName(r.zone),
-      mwh(r.eIn), mwh(r.loss), UI.lossPct(r.pct, { warn: 1, crit: 2 }), UI.status(r.status)] }));
+      mwh(r.eIn), mwh(r.loss), UI.lossPct(r.pct, { warn: 1, crit: 2 }), st(r.status)] }));
     const zoneRows = zones.map(z => [zoneName(z.zone), z.n, mwh(z.send), mwh(z.loss), UI.lossPct(z.pct), `${z.max.id} · ${UI.num(z.max.pct, 2)}%`]);
-    const letterRows = isOct
+    const trSum = gs.reduce((t, r) => t + (r.tr || 0), 0);
+    const letterRows = doc
+      ? [[i18n.t('line_loss') + ' (L1)', UI.pct(b.l1.kwh / b.aTrn * 100), UI.num(b.l1.kwh)], [L('Loss ក្នុង GS (L2)', 'Loss inside GS (L2)'), UI.pct(b.l2.kwh / b.aTrn * 100), UI.num(b.l2.kwh)],
+        [L('ក្នុងនោះ ត្រង់ស្វូ', 'of which transformers'), UI.pct(trSum / b.aTrn * 100), UI.num(trSum)]]
+      : isOct
       ? DataService.TRN_OCT_PARTS.map(p => [i18n.L(p.km, p.en), p.pct.toFixed(2) + '%', UI.num(p.kwh)])
       : [[i18n.t('line_loss'), UI.pct(b.l1.kwh / b.aTrn * 100), UI.num(b.l1.kwh)], [L('Loss ក្នុង GS', 'Loss inside GS'), UI.pct(b.l2.kwh / b.aTrn * 100), UI.num(b.l2.kwh)]];
 
@@ -945,7 +1125,7 @@ const TransmissionScreen = (() => {
         UI.card({ title: i18n.t('rep_consolidated') + ' · ' + TrnPeriod.label(m), sub: L('MWh · តម្លៃអវិជ្ជមាន ឬបាត់ បង្ហាញស្ថានភាព', 'MWh · negative or missing values show their status'), right: UI.sampleBadge(),
           body: UI.table([{ label: i18n.t('gs') }, { label: i18n.t('zone') }, { label: i18n.t('energy_in'), align: 'r' }, { label: 'Loss', align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('status') }], consRows,
             { foot: [i18n.t('total'), '', mwh(b.B), mwh(b.l2.kwh), UI.pct(b.l2.pct), ''] }), cls: 'mb-md' }) +
-        UI.card({ title: i18n.t('rep_detailed') + ' · ' + _repGs, right: `<select class="filter-select" id="rp-gs">${TrnData.GS.map(g => `<option ${g.code === _repGs ? 'selected' : ''}>${g.code}</option>`).join('')}</select>`,
+        UI.card({ title: i18n.t('rep_detailed') + ' · ' + _repGs, right: `<select class="filter-select" id="rp-gs">${gsCodes.map(c => `<option ${c === _repGs ? 'selected' : ''}>${c}</option>`).join('')}</select>`,
           body: `<div id="rp-detail">${detailBody()}</div>` }) +
         `</div>`,
       bind($c) {
@@ -957,7 +1137,7 @@ const TransmissionScreen = (() => {
         $c.querySelector('#rp-pdf').onclick = () => window.print();
         $c.querySelector('#rp-csv').onclick = () => ExportService.csv('ELMS_transmission_report_' + (UI.isYtd() ? 'YTD_' : '') + m,
           ['GS', 'Zone', 'Energy in kWh', 'Transformer loss kWh', 'MV loss kWh', '22kV import loss kWh', 'GS loss %', 'Data status'],
-          gs.map(r => [r.agg ? 'Other GS (' + r.n + ')' : r.code, r.zone ? TrnData.ZONES[r.zone].en : '', Math.round(r.eIn), Math.round(r.tr), Math.round(r.mv), Math.round(r.imp), r.pct.toFixed(3), r.status]));
+          gs.map(r => [r.agg ? 'Other GS (' + r.n + ')' : r.code, r.zone ? TrnData.ZONES[r.zone].en : '', Math.round(r.eIn), Math.round(r.tr), r.mv == null ? '' : Math.round(r.mv), r.imp == null ? '' : Math.round(r.imp), r.pct == null ? '' : r.pct.toFixed(3), r.status]));
       },
     };
   }

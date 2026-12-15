@@ -58,6 +58,8 @@ const DashboardScreen = (() => {
   function mount() {
     /* a Transmission Department user lands on the Transmission dashboard (national grid, line and GS loss) */
     if (typeof Access !== 'undefined' && !Access.isAdmin() && (Access.role() || {}).dept === 'trn') return _trn();
+    /* the Distribution Department and the Loss Management Office land on the distribution dashboard (LBP 09-2026, DP plan) */
+    if (typeof Access !== 'undefined' && !Access.isAdmin() && ['role_dst', 'role_loss'].includes((Access.role() || {}).role)) return _dst();
     const m = DataService.getMonth();
     const g = _gen(m);
     const alerts = DataService.alerts(m).filter(a => a.dept === 'gen' && Access.alertVisible(a));
@@ -89,6 +91,15 @@ const DashboardScreen = (() => {
     const $c = document.getElementById('content');
     const body = TrnDashboard.page();
     $c.innerHTML = UI.pageHeader({ title: UI.titleFor('/dashboard'), ytd: true, sub: L('នាយកដ្ឋានបញ្ជូន · ថាមពលចូល Loss ខ្សែ និង Loss ក្នុង GS', 'Transmission Department · energy in, line loss and loss inside the GS') }) + body.html;
+    UI.bindPage($c, { onExport: body.onExport });
+    body.bind($c);
+    _animate($c);
+  }
+
+  function _dst() {
+    const $c = document.getElementById('content');
+    const body = DstDashboard.page();
+    $c.innerHTML = UI.pageHeader({ title: UI.titleFor('/dashboard'), sub: L('នាយកដ្ឋានអាជីវកម្មចែកចាយ · Loss ចែកចាយតាមអង្គភាព ធៀបផែនការ · LBP 09-2026', 'Distribution Department · distribution loss by unit against plan · LBP 09-2026') }) + body.html;
     UI.bindPage($c, { onExport: body.onExport });
     body.bind($c);
     _animate($c);
@@ -206,7 +217,7 @@ const DashboardScreen = (() => {
       ${arrow(i18n.t('nm_l2'), lossTxt(b.l2.pct, b.l2.kwh), UI.status(b.l2.status), i18n.t('role_trn'))}
       <div class="flow-split">
         ${node('node_cd', UI.mwh(b.CD) + ' MWh', L('ស្រង់លេខថ្ងៃទី ២៧', 'read on day 27'), 'flow-dst flow-small')}
-        ${node('node_e', UI.mwh(b.E) + ' MWh', L('ប្រគល់ទៅចែកចាយ', 'handed to Distribution'), 'flow-dst')}
+        ${node('node_e', UI.mwh(b.E) + ' MWh', L('ផ្គត់ផ្គង់ទៅចែកចាយ', 'handed to Distribution'), 'flow-dst')}
       </div>
       ${arrow(i18n.t('dash_kpi_dst'), lossTxt(b.dst.pct, b.dst.kwh), UI.status(b.dst.status), i18n.t('role_dst'))}
       ${node('node_cust', dstMissing ? UI.noData() : UI.mwh(b.dst.sold) + ' MWh', L('ថាមពលប្រើប្រាស់ Upload ចូល OMMD', 'consumption uploaded to OMMD'), 'flow-dst')}
@@ -244,5 +255,5 @@ const DashboardScreen = (() => {
 
 
 
-  return { mount, unmount() { GenGrid.stop(); TrnGrid.stop(); }, levelsTable: _levelsTable, flowHTML: _flowHTML };
+  return { mount, unmount() { GenGrid.stop(); TrnGrid.stop(); if (typeof DstGrid !== 'undefined') DstGrid.stop(); }, levelsTable: _levelsTable, flowHTML: _flowHTML };
 })();
