@@ -392,7 +392,7 @@ const TrnSiteWork = (() => {
       const t = e.target.closest('button, a[role=button]'); if (!t) return;
       const d = t.dataset, find = key => rows.find(o => o.key === key);
       const addRow = (row, focus) => { rows.push(row); dirty = true; redraw(`[data-k="${row.key}"][data-f="${focus}"]`); };
-      const noFree = () => { if (freeFor('').length) return false;
+      const noFree = () => { if (freeFor('').length || poolFor().length) return false;
         Toast.show(L('គ្មាននាឡិកាស្ទង់ទំនេរ។ សូមបង្កើតនៅទំព័រ «នាឡិកាស្ទង់»។', 'No meters available. Create one on the Meters page.'), 'info'); return true; };
       if (d.backup) {
         if (noFree()) return;
