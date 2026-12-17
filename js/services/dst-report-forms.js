@@ -25,6 +25,22 @@ const DstForms = (() => {
   const pctText = p => kh(p.toFixed(2)) + '%';
   const svgText = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const blank = (cs = 1) => C('', { cs });
+  const searchLabels = [
+    'ឆ្នាំ', 'Year', 'អង្គភាព', 'Unit', 'ថាមពលចែកចាយសរុប', 'Total Power Dispatch',
+    'ថាមពលលក់', 'Sales Volume', 'ថាមពលបាត់បង់', 'Distribution Loss',
+    'ថាមពលបាត់បង់បង្គរ', 'Accumulated Distribution Loss', 'ផែនការ', 'Budget',
+    'បរិយាយ', 'Description', 'អតិថិជន', 'Customer', 'កាប៊ីន', 'Cabin',
+    'មូលហេតុ', 'Cause', 'ស្ថានភាព', 'Status', 'EDC Check', 'Bill', 'Losses',
+  ];
+  const rowValues = rows => rows.flatMap(row => (Array.isArray(row) ? row : row.cells || []).flatMap(cell => {
+    const value = cell.v;
+    if (typeof value !== 'number') return [value];
+    return [value, value.toLocaleString('en-US'), ...(cell.fmt === 'pct' ? [(value * 100).toFixed(2), (value * 100).toFixed(2) + '%'] : [])];
+  }));
+  const yearMatch = (query, year) => query === String(year) || query === kh(year);
+  const matchesSearch = (query, values) => !query || SearchKit.hay(
+    [...searchLabels, ...KM_MONTHS, ...EN_MONTHS, ...values].filter(v => v !== null && v !== undefined && v !== '').join(' ')
+  ).includes(query);
 
   /* ── chart of percentages over categories (months or units): bars and/or lines, values as fractions ── */
   function pctChart(widths, title, cats, series, o = {}) {
@@ -89,7 +105,8 @@ const DstForms = (() => {
     return { d, s, loss: d - s, pct: (d - s) / d * 100 };
   }
   const difference = 'តាម LBP ទំព័រ ២–៣ សរុបចែកចាយ និងលក់ ៩ ខែ លើសផលបូកប្រចាំខែ ១ kWh ដូចគ្នា។ ថាមពលបាត់បង់មិនប្រែប្រួល។';
-  function lbp(m, { provinces = false } = {}) {
+  function lbp(m, { provinces = false, q = '' } = {}) {
+    const query = SearchKit.norm(q);
     const mc = DstLbp.clamp(m), y = +mc.slice(0, 4), n = +mc.slice(5, 7);
     const has = !!DstLbp.upTo('edc', y, n) && DstLbp.month('edc', y, n - 1);
     const first = Math.max(0, n - 3);   /* the 3 months shown one by one: first..n-1 (0-based) */
@@ -107,29 +124,36 @@ const DstForms = (() => {
       return [...parts.map(p => N(p && p.d, 'int', o)), ...parts.map(p => N(p && p.s, 'int', o)), ...parts.map(p => P(p && p.pct, o)), N(pl && pl.s, 'int', o), P(pl && pl.pct, o)];
     };
     const body = [];
-    let split = 0;
+    let split = 0, matchedGroups = 0;
     const groups = DstLbp.UNITS.filter(u => !u.parent && !['edc', 'p15'].includes(u.id) && (!provinces || u.id !== 'pp'));
     if (has) groups.forEach((u, index) => {
       if (u.id === 'ks') split = body.length;
       const children = DstLbp.branches(u.id);
       const number = C(kh(index + 1), { al: 'c', rs: children.length + 1 });
       const values = cellsOf(u.id, { b: !!children.length });
+      const rows = [];
       if (!children.length) {
-        body.push([number, C(u.km), ...values]);
-        return;
+        rows.push([number, C(u.km), ...values]);
+      } else {
+        const plan = values.splice(-2).map(c => ({ ...c, rs: children.length + 1 }));
+        children.forEach((child, j) => {
+          rows.push([...(j ? [] : [number]), C('- ' + child.km), ...cellsOf(child.id).slice(0, -2), ...(j ? [] : plan)]);
+        });
+        rows.push({ total: true, cells: [C(u.km, { b: true }), ...values] });
       }
-      const plan = values.splice(-2).map(c => ({ ...c, rs: children.length + 1 }));
-      children.forEach((child, j) => {
-        body.push([...(j ? [] : [number]), C('- ' + child.km), ...cellsOf(child.id).slice(0, -2), ...(j ? [] : plan)]);
-      });
-      body.push({ total: true, cells: [C(u.km, { b: true }), ...values] });
+      if (matchesSearch(query, [u.km, u.en, u.ab, ...children.flatMap(child => [child.km, child.en, child.ab]), ...rowValues(rows)])) {
+        body.push(...rows);
+        matchedGroups++;
+      }
     });
     const totalId = provinces ? 'p15' : 'edc';
-    if (has) body.push({ total: true, cells: [C(DstLbp.unit(totalId).km, { cs: 2, b: true }), ...cellsOf(totalId, { b: true })] });
+    const totalRow = { total: true, cells: [C(DstLbp.unit(totalId).km, { cs: 2, b: true }), ...cellsOf(totalId, { b: true })] };
+    const totalMatches = matchesSearch(query, rowValues([totalRow]));
+    if (has && (!query || totalMatches)) body.push(totalRow);
     const cols = [5, 24, ...Array(10).fill(14), ...Array(5).fill(8), 14, 8];
     const title = `តារាងបាត់បង់ថាមពលសរុបលើប្រព័ន្ធបណ្តាញចែកចាយអគ្គិសនី${provinces ? ' ១៥ ខេត្ត' : 'កម្ពុជា'} ខែ${KM_MONTHS[n - 1]} ឆ្នាំ${kh(y)}`;
     const base = { cols, landscape: true, motto: true, title, note: `ប្រភព៖ ${DstLbp.SOURCE} · ${UI.monthLabel(mc)}` };
-    if (provinces) return { ...base, key: 'lbp15', sheet: '15 Provinces', blocks: has ? [{ head, body }] : [] };
+    if (provinces) return { ...base, key: 'lbp15', sheet: '15 Provinces', blocks: has && (!query || matchedGroups || totalMatches) ? [{ head, body }] : [] };
     const units = [...groups, DstLbp.unit('edc')];
     const cum = u => DstLbp.upTo(u.id, y, n), pl = u => DstLbp.plan(u.id, y);
     const edc = DstLbp.upTo('edc', y, n), edcPlan = DstLbp.plan('edc', y);
@@ -149,7 +173,9 @@ const DstForms = (() => {
     return { ...base, key: 'lbp', sheet: 'LBP', split, org: true, orgLines: ORG, office: OFFICE,
       tab: LUNAR, unit: place(mc),
       title: 'សូមគោរពជូន\nលោកនាយកអគ្គិសនីចែកចាយ\nតាមរយៈ លោកនាយករងទទួលបន្ទុកអាជីវកម្មចែកចាយ\n' + title,
-      blocks: has ? [{ head, body }, { chart, head: [], body: [] }, { text: closing, head: [], body: [] }] : [],
+      blocks: has && (!query || matchedGroups || totalMatches)
+        ? query ? [{ head, body }] : [{ head, body }, { chart, head: [], body: [] }, { text: closing, head: [], body: [] }]
+        : [],
       note: base.note + (mc === '2026-09' ? ' · ' + difference : ''),
       sign: { left: ['បានឃើញ', LUNAR, place(mc), 'នាយកអគ្គិសនីចែកចាយ'], right: ['', LUNAR, place(mc), 'ការិ.គ្រប់គ្រងការបាត់បង់ថាមពលអគ្គិសនី ប្រធាន'] } };
   }
@@ -228,13 +254,22 @@ const DstForms = (() => {
       cumulative.splice(1, 1);
       if (u.parent) rows.slice(0, -1).forEach(r => r.splice(1, 1));
       rows[0].unshift(C(kh(yr), { rs: rows.length, al: 'c', b: true }));
-      blocks.push({ head: blocks.length ? [] : head, body: rows });
+      blocks.push({ year: yr, head: blocks.length ? [] : head, body: rows });
     });
     const e = history(cy), monthly = KM_MONTHS.map((_, i) => (e && cut(cy, i) && Number.isFinite(e.d[i]) && e.d[i] ? (e.d[i] - e.s[i]) / e.d[i] : null));
     const series = [{ labels: false, label: `Loss ${cy} (ប្រចាំខែ)`, color: '#1f5fa8', vals: monthly },
       { labels: false, label: `Accumulated ${cy}`, color: '#c0392b', vals: acc(cy) },
       ...(DstLbp.year(u.id, cy - 1) ? [{ label: `Accumulated ${cy - 1}`, color: '#7f8c8d', vals: acc(cy - 1), solid: false, labels: false }] : [])];
-    if (blocks.length) blocks.push({ chart: pctChart(cols, `ប្រវត្តិបាត់បង់ថាមពល ${u.km} ${kh(FIRST_YEAR)}-${kh(cy)}`, KM_MONTHS, series), head: [], body: [] });
+    const query = SearchKit.norm(f.q || '');
+    if (query) {
+      const selectedYear = blocks.find(block => yearMatch(query, block.year))?.year;
+      const visible = blocks.filter(block => selectedYear !== undefined
+        ? block.year === selectedYear
+        : matchesSearch(query, [u.km, u.en, u.ab, ...rowValues(block.body)]));
+      blocks.splice(0, blocks.length, ...visible);
+    } else if (blocks.length) {
+      blocks.push({ chart: pctChart(cols, `ប្រវត្តិបាត់បង់ថាមពល ${u.km} ${kh(FIRST_YEAR)}-${kh(cy)}`, KM_MONTHS, series), head: [], body: [] });
+    }
     const sourceNote = edition && ['mk_hq', 'kt'].includes(id)
       ? ' · តួលេខតាមទំព័រដើម មានភាពខុសគ្នាពីតារាងសរុបនៅទំព័រ ១–២។'
       : edition && id === 'edc' ? ' · ' + difference : '';
@@ -285,7 +320,7 @@ const DstForms = (() => {
       const sum = a => (a.some(Number.isFinite) ? a.reduce((t, v) => t + (Number.isFinite(v) ? v : 0), 0) : null);
       const S = sum(sale.filter((_, i) => both[i])), K = sum(check.filter((_, i) => both[i]));
       if (!sale.some(Number.isFinite) && !check.some(Number.isFinite)) return;
-      blocks.push({ caption: `ឆ្នាំ ${kh(yr)} · អតិថិជន ${kh((c.cust || {})[yr] ?? '-')} នាក់`, head, body: [
+      blocks.push({ year: yr, caption: `ឆ្នាំ ${kh(yr)} · អតិថិជន ${kh((c.cust || {})[yr] ?? '-')} នាក់`, head, body: [
         [C(kh(1), { al: 'c' }), C('Sales (Bill)'), C('kWh', { al: 'c' }), ...sale.map(v => N(v)), N(sum(sale))],
         [C(kh(2), { al: 'c' }), C('EDC Check'), C('kWh', { al: 'c' }), ...check.map(v => N(v)), N(sum(check))],
         [C(kh(3), { al: 'c' }), C('Different (EDC Check − Sales)'), C('kWh', { al: 'c' }), ...diff.map(v => N(v)), N(K !== null ? K - S : null)],
@@ -293,7 +328,16 @@ const DstForms = (() => {
       ] });
       series.push({ label: 'Losses ' + yr, color: COLORS[k % 3], vals: pct, solid: yr === years.at(-1) || undefined });
     });
-    if (blocks.length) blocks.unshift({ chart: pctChart(cols, `ការបាត់បង់កាប៊ីន ${code} ប្រចាំខែ`, KM_MONTHS, series, { headroom: true }), head: [], body: [] });
+    const query = SearchKit.norm(f.q || '');
+    if (query) {
+      const selectedYear = blocks.find(block => yearMatch(query, block.year))?.year;
+      const visible = blocks.filter(block => selectedYear !== undefined
+        ? block.year === selectedYear
+        : matchesSearch(query, [code, block.caption, ...rowValues(block.body)]));
+      blocks.splice(0, blocks.length, ...visible);
+    } else if (blocks.length) {
+      blocks.unshift({ chart: pctChart(cols, `ការបាត់បង់កាប៊ីន ${code} ប្រចាំខែ`, KM_MONTHS, series, { headroom: true }), head: [], body: [] });
+    }
     return { key: 'cabin', sheet: 'Cabin ' + code, tab: code, unit: 'Unit : kWh', org: true, orgLines: ORG, motto: false, landscape: true,
       title: `ការប្រៀបធៀបការបាត់បង់ក្នុងឆ្នាំ${years.map(kh).join(' ')} — កាប៊ីន ${code}\nការប្រើប្រាស់ទាំង១២ខែរបស់ Bill និង EDC Check`, cols, blocks,
       note: 'Losses % = (EDC Check − Sales) ÷ EDC Check · ខែដែលខ្វះតួលេខណាមួយ ទុកទទេ និងមិនបូកក្នុងសរុប Losses %',
@@ -303,8 +347,13 @@ const DstForms = (() => {
   /* ═══ 4. Letter 1442: cabins to inspect ═══ */
   const inspMonths = () => [...new Set(DstMaster.list('insp').map(x => x.month).filter(Boolean))].sort().reverse();
   function inspect(m, f = {}) {
-    const list = DstMaster.list('insp').filter(x => (!f.iunit || x.unit === f.iunit) && (!f.imonth || x.month === f.imonth)
-      && (!f.q || [x.cabin, x.cust, x.detail, x.other].some(t => String(t || '').toLowerCase().includes(f.q.toLowerCase()))));
+    const query = SearchKit.norm(f.q || '');
+    const list = DstMaster.list('insp').filter(x => {
+      if (f.iunit && x.unit !== f.iunit || f.imonth && x.month !== f.imonth) return false;
+      const cause = DstMaster.cause(x.cause);
+      return matchesSearch(query, [x.cabin, x.cust, x.unit, x.month, x.pct, x.kwh,
+        cause?.[2], cause?.[3], DstMaster.lab(DstMaster.INSP_STATUS, x.status), x.detail, x.result, x.other, x.src]);
+    });
     const months = [...new Set(list.map(x => x.month).filter(Boolean))].sort();
     const mon = mm => (mm ? `${KM_MONTHS[+mm.slice(5, 7) - 1]} ${kh(mm.slice(0, 4))}` : '');
     const span = months.length === 1 ? mon(months[0]) : months.length ? `${mon(months[0])} – ${mon(months.at(-1))}` : '';

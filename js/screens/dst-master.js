@@ -156,6 +156,7 @@ const DstMasterScreen = (() => {
   const acts = (kind, id, ok) => ok ? `<span style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-dm-edit="${kind}|${id}">${L('កែប្រែ', 'Edit')}</button>${kind === 'plan' ? '' : ` <button class="btn btn-ghost btn-sm" data-dm-del="${kind}|${id}">${L('លុប', 'Delete')}</button>`}</span>` : '';
 
   /* ── tables ── */
+  const noDoc = () => `<span class="muted-sm" title="${L('ប្លង់ DP មានតែភ្នំពេញ និងកណ្តាល · អង្គភាពនេះមិនទាន់មានឯកសារ', 'The DP plan covers Phnom Penh & Kandal only · no document for this unit yet')}">${L('មិនទាន់មានឯកសារ', 'No document yet')}</span>`;
   const chip = (t, tone) => `<span class="badge badge-${tone || 'neutral'}">${esc(t)}</span>`;
   function view(kind) {
     const searchable = text => text.toLowerCase().replace(/[‑–]/g, '-');
@@ -168,7 +169,7 @@ const DstMasterScreen = (() => {
       cols = ['លេខកូដ|Code', 'ឈ្មោះ|Name', 'ប្រភេទ|Type', 'អង្គភាពមេ|Parent', 'Feeder|Feeders', 'កាប៊ីន|Cabins', ''];
       const FD = M().list('feeder'), CB = M().list('cabin');
       rows = all.map(u => [`<strong>${esc(u.code)}</strong>`, esc(L(u.km, u.en || u.km)), M().lab(M().UNIT_TYPES, u.type),
-        u.parent ? un(u.parent) : dash(''), FD.filter(f => f.unit === u.code).length || dash(''), CB.filter(c => c.unit === u.code).length || dash(''), acts('unit', u.id, ed)]);
+        u.parent ? un(u.parent) : dash(''), FD.filter(f => f.unit === u.code).length || noDoc(), CB.filter(c => c.unit === u.code).length || noDoc(), acts('unit', u.id, ed)]);
     } else if (kind === 'feeder') {
       const all = M().list('feeder').filter(f => hit(f.code, f.gs, f.unit, f.note));
       cols = ['លេខកូដ|Code', 'GS|GS', 'អង្គភាព|Unit', 'ចរន្ត និងប្រភព|Rating and source', ''];
@@ -195,11 +196,37 @@ const DstMasterScreen = (() => {
   }
 
   const NOTE = {
-    unit: ['ភ្នំពេញ ១៥ ខេត្ត និង ១២ សាខា (LBP 09-2026)', 'Phnom Penh, 15 provinces and 12 branches (LBP 09-2026)'],
-    feeder: ['ប្លង់បណ្តាញជាតិ (DP) 18-11-2026 (ភ្នំពេញ និងកណ្តាល) · លេខកូដ GS និងចរន្ត តាមប្លង់', 'National network plan (DP) 18-11-2026 (Phnom Penh & Kandal) · code, GS and rating as on the plan'],
-    cabin: ['ប្លង់ DP 18-11-2026 (ភ្នំពេញ និងកណ្តាល) · លិខិត ១៤៤២ (កំពង់ចាម) · P548, K022', 'DP plan 18-11-2026 (Phnom Penh & Kandal) · letter 1442 (Kampong Cham) · P548, K022'],
+    unit: ['ភ្នំពេញ ១៥ ខេត្ត និង ១២ សាខា (LBP 09-2026) · ចំនួន Feeder និងកាប៊ីន មានតែភ្នំពេញ តាមប្លង់ DP', 'Phnom Penh, 15 provinces and 12 branches (LBP 09-2026) · feeder and cabin counts exist for Phnom Penh only, from the DP plan'],
+    feeder: ['ប្លង់បណ្តាញជាតិ (DP) 18-11-2026 (ភ្នំពេញ និងកណ្តាល) · លេខកូដ GS និងចរន្ត តាមប្លង់ · ខេត្តផ្សេង មិនទាន់មានឯកសារ', 'National network plan (DP) 18-11-2026 (Phnom Penh & Kandal) · code, GS and rating as on the plan'],
+    cabin: ['ប្លង់ DP 18-11-2026 (ភ្នំពេញ និងកណ្តាល) · លិខិត ១៤៤២ (កំពង់ចាម ១៤ កាប៊ីន · សីហា ២០២៦) · P548, K022 (Bill ធៀប EDC Check) · ខេត្តផ្សេង មិនទាន់មានឯកសារ', 'DP plan 18-11-2026 (Phnom Penh & Kandal) · letter 1442 (Kampong Cham) · P548, K022'],
     plan: ['LBP 09-2026 · Budget ថាមពលចែកចាយ ថាមពលលក់ និង Loss % (EDC ភ្នំពេញ និង ១៥ ខេត្ត) · Loss % ២០២៦ ដូចគ្នានឹង ការកំណត់ › ផែនការ', 'LBP 09-2026 · dispatch budget, sales budget and loss % (EDC, Phnom Penh & 15 provinces) · the 2026 loss % is the same as Setup › Plans'],
   };
+
+  /* what this tab is for, where each list comes from, how they link, who edits (documents only) */
+  function info() {
+    const src = [
+      ['LBP 09-2026', L('ការិយាល័យបាត់បង់ · 02-11-2026', 'Loss Office · 02-11-2026'), L('អង្គភាព · ផែនការឆ្នាំ', 'Units · yearly plans')],
+      [L('ប្លង់បណ្តាញជាតិ (DP)', 'National network plan (DP)'), 'DCC · 18-11-2026', L('Feeder · កាប៊ីន (ភ្នំពេញ និងកណ្តាល)', 'Feeders · cabins (Phnom Penh & Kandal)')],
+      [L('លិខិត ១៤៤២', 'Letter 1442'), L('08-09-2026 · កាប៊ីនខែសីហា ២០២៦', '08-09-2026 · cabins of Aug 2026'), L('កាប៊ីន ១៤ (កំពង់ចាម)', '14 cabins (Kampong Cham)')],
+      ['P548 · K022', L('ឧទាហរណ៍ Bill ធៀប EDC Check', 'Bill vs EDC Check examples'), L('កាប៊ីន', 'Cabins')],
+    ];
+    const step = (t, ok, note) => `<span class="dm-step ${ok ? 'ok' : 'todo'}" title="${esc(note)}">${esc(t)}</span>`;
+    const arrow = '<span class="dm-arrow">→</span>';
+    return UI.card({ title: L('អំពីផ្ទាំងនេះ', 'About this tab'), cls: 'mb-md dm-info',
+      sub: L('បញ្ជីយោងដែលទំព័រ Loss ចែកចាយប្រើ · ពីឯកសារផ្លូវការតែប៉ុណ្ណោះ', 'Reference lists used by the Distribution loss pages · from official documents only'),
+      body: `<div class="dm-info-grid">
+        <div><div class="dm-info-h">${L('ការភ្ជាប់ (កំណត់ហេតុ ១៩-១១-២០២៦)', 'Links (minutes 19-11-2026)')}</div>
+          <div class="dm-chain">${[step(L('អនុស្ថានីយ៍ (GS)', 'Substation (GS)'), true, L('ពីទិន្នន័យនាយកដ្ឋានបញ្ជូន', 'From Transmission data')),
+            step('Feeder 22 kV', true, L('ប្លង់ DP', 'DP plan')), step(L('កាប៊ីន', 'Cabin'), true, L('ប្លង់ DP · លិខិត ១៤៤២', 'DP plan · letter 1442')),
+            step(L('ត្រង់ស្វូ', 'Transformer'), false, L('Mapping ត្រង់ស្វូ មិនទាន់បញ្ជាក់', 'Transformer mapping not confirmed yet')),
+            step(L('អតិថិជន', 'Customer'), true, 'Oone Billing')].join(arrow)}</div>
+          <div class="muted-sm">${L('ពណ៌ប្រផេះ = មិនទាន់បញ្ជាក់ក្នុងឯកសារ · ការគណនា Loss ចែកចាយ ពីត្រង់ស្វូចុះមក', 'Grey = not confirmed in the documents yet · Distribution loss is counted from the transformer down')}</div></div>
+        <div><div class="dm-info-h">${L('ប្រភពទិន្នន័យ', 'Data sources')}</div>
+          <table class="dt-kv dm-src"><tbody>${src.map(([d, w, t]) => `<tr><th scope="row">${esc(d)}</th><td>${esc(w)}</td><td>${esc(t)}</td></tr>`).join('')}</tbody></table></div>
+        <div><div class="dm-info-h">${L('អ្នកកែប្រែ', 'Who edits')}</div>
+          <div class="muted-sm">${L('នាយកដ្ឋានអាជីវកម្មចែកចាយ និងអ្នកគ្រប់គ្រងប្រព័ន្ធ · ខេត្ត/សាខា និងការិយាល័យបាត់បង់ មើលប៉ុណ្ណោះ · មិនអាចលុបកំណត់ត្រាដែលកំពុងប្រើ', 'Distribution Department and admins · provinces/branches and the Loss Office view only · a record in use cannot be deleted')}</div></div>
+      </div>` });
+  }
 
   function master() {
     const ed = M().canEdit(), canAdd = _tab === 'plan' ? Access.canEditPlan('dst') : ed;
@@ -209,12 +236,13 @@ const DstMasterScreen = (() => {
     return {
       actions: canAdd ? `<button class="btn btn-primary btn-sm" id="dm-add">${UI.icon('plus')} ${L('បង្កើត', 'Create')} ${esc(L(...M().NAME[_tab]))}</button>` : '',
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: L('អង្គភាព', 'Units'), value: n('unit'), sub: L('ភ្នំពេញ ១៥ ខេត្ត និង ១២ សាខា · LBP 09-2026', 'Phnom Penh, 15 provinces & 12 branches · LBP 09-2026') })}
-          ${UI.kpi({ label: 'Feeder', value: n('feeder'), sub: L('ប្លង់ DP 18-11-2026 (ភ្នំពេញ និងកណ្តាល)', 'DP plan 18-11-2026 (Phnom Penh & Kandal)') })}
-          ${UI.kpi({ label: L('កាប៊ីន', 'Cabins'), value: n('cabin'), sub: L('ប្លង់ DP · លិខិត ១៤៤២ · P548, K022', 'DP plan · letter 1442 · P548, K022') })}
+          ${UI.kpi({ label: L('អង្គភាព', 'Units'), value: n('unit'), sub: L('ភ្នំពេញ ១៥ ខេត្ត និង ១២ សាខា', 'Phnom Penh, 15 provinces & 12 branches'), status: 'LBP 09-2026' })}
+          ${UI.kpi({ label: 'Feeder', value: n('feeder'), sub: L('ភ្នំពេញ និងកណ្តាលតែប៉ុណ្ណោះ', 'Phnom Penh & Kandal only'), status: L('ប្លង់ DP · DCC 18-11-2026', 'DP plan · DCC 18-11-2026') })}
+          ${UI.kpi({ label: L('កាប៊ីន', 'Cabins'), value: n('cabin'), sub: L('DP · លិខិត ១៤៤២ · P548, K022', 'DP · letter 1442 · P548, K022'), status: L('ប្លង់ DP · DCC 18-11-2026', 'DP plan · DCC 18-11-2026') })}
         </div>
+        ${info()}
         <div style="margin:0 0 var(--space-md);display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-          <input class="form-input" id="dm-q" placeholder="${L('ស្វែងរក…', 'Search…')}" value="${esc(_q)}" style="height:32px;width:180px">${filters}${v.pager}
+          <span hidden data-srch-server></span>${filters}${v.pager}
         </div>` +
         UI.card({ title: esc(L(...M().NAME[_tab])), sub: L(...NOTE[_tab]) + (ed || _tab === 'plan' ? '' : ' · ' + L('មើលប៉ុណ្ណោះ', 'Read only')),
           body: UI.table(v.head, v.rows, { empty: L('មិនទាន់មាន', 'None yet') }), cls: 'pin-list' }),
@@ -247,7 +275,7 @@ const DstMasterScreen = (() => {
           ${UI.kpi({ label: 'Non-Technical Loss', value: cnt(x => done(x) && cat(x.cause) === 'NTL'), sub: L('ក្រោយចុះពិនិត្យ · លួច កុងទ័រ Billing', 'after inspection · theft, meter, billing') })}
         </div>
         <div style="margin:0 0 var(--space-md);display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-          <input class="form-input" id="dm-q" placeholder="${L('ស្វែងរក…', 'Search…')}" value="${esc(_q)}" style="height:32px;width:180px">
+          <span hidden data-srch-server></span>
           ${own ? '' : `<select class="filter-select" id="dm-unit"><option value="">${L('អង្គភាពទាំងអស់', 'All units')}</option>${units.map(u => `<option value="${esc(u)}"${u === _unit ? ' selected' : ''}>${esc(M().unitName(u))}</option>`).join('')}</select>`}
           <select class="filter-select" id="dm-st"><option value="">${L('ស្ថានភាពទាំងអស់', 'All statuses')}</option>${M().INSP_STATUS.map(s => `<option value="${s[0]}"${s[0] === _st ? ' selected' : ''}>${L(s[1], s[2])}</option>`).join('')}</select>
         </div>` +
@@ -280,8 +308,9 @@ const DstMasterScreen = (() => {
       const pg = Sidebar.PAGES.find(p => p.route === path);
       _tab = (pg && pg.dstKind) || 'unit';
     }
+    if (typeof SearchKit !== 'undefined') { SearchKit.syncKey(path); const sq = SearchKit.query().trim(); if (sq !== _q) { _q = sq; cabinPage = 0; } }
     const body = path === '/dst/inspect' ? inspect() : master();
-    $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: path === '/dst/inspect' ? L('ការចុះពិនិត្យ និងលទ្ធផល TL / NTL · កាប៊ីនពីលិខិត ១៤៤២ (សីហា ២០២៦)', 'Inspections and their TL / NTL result · cabins of letter 1442 (Aug 2026)') : L('ទិន្នន័យមេចែកចាយតាមឯកសារផ្លូវការ (LBP 09-2026, DP, លិខិត ១៤៤២, P548/K022)', 'Document-backed Distribution master data (LBP 09-2026, DP, Letter 1442, P548/K022)'),
+    $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: path === '/dst/inspect' ? L('ការចុះពិនិត្យ និងលទ្ធផល TL / NTL · កាប៊ីនពីលិខិត ១៤៤២ (សីហា ២០២៦)', 'Inspections and their TL / NTL result · cabins of letter 1442 (Aug 2026)') : L('បញ្ជីយោងសម្រាប់ទំព័រ Loss៖ អង្គភាព Feeder កាប៊ីន និងផែនការឆ្នាំ · ពីឯកសារផ្លូវការតែប៉ុណ្ណោះ', 'Reference lists for the loss pages: units, feeders, cabins and yearly plans · official documents only'),
       month: false, actions: body.actions || '' }) + body.html;
     UI.bindPage($c);
     body.bind($c);

@@ -1,13 +1,13 @@
 'use strict';
 /* ═══════════════════════════════════════════════════════════
-   DstBillingScreen — Oone Billing Demo (Distribution Business Dept)
+   DstBillingScreen — Oone Billing (Distribution Business Dept)
    /dst/billing/sync            pull the demo data (one-way) and the sync history
    /dst/billing/customers       customers, IN and ID (detail in tabs)
    /dst/billing/cabins          cabins and gates, ELMS mapping, demo loss
    /dst/billing/meters          customer meters (not EDC CHECK meters)
    /dst/billing/consumption     12-month history and reading check
    /dst/billing/invoices        loss-relevant invoice fields
-   /dst/billing/reconciliation  data problems and the demo loss comparison
+   /dst/billing/reconciliation  data problems and the loss comparison
    Read only: nothing here creates, edits or deletes Billing data.
    Sync: Distribution Dept and administrators; the Loss Office views only.
    ═══════════════════════════════════════════════════════════ */
@@ -26,6 +26,7 @@ const DstBillingScreen = (() => {
   const _f = { cu: { month: '', cabin: '', gate: '', routeBook: '', type: '', status: '', q: '' }, cab: { month: '', q: '' },
     mt: { month: '', cabin: '', status: '', q: '' }, cn: { month: '' },
     inv: { month: '', cabin: '', status: '', q: '' }, rec: { status: '' } };
+  let _lastQ = '';
   let _cab = 'CAB-022', _cabTab = 'general', _cust = 'DEMO-C001', _busy = false;
 
   /* ── labels ── */
@@ -71,18 +72,19 @@ const DstBillingScreen = (() => {
     networkMappings: ['Mapping ទៅ ELMS', 'Mapping to ELMS', '/dst/billing/reconciliation'], demoCheckReadings: ['EDC CHECK (សិប្បនិម្មិត)', 'EDC CHECK (synthetic)', '/dst/billing/reconciliation'],
   };
   const srcTag = s => s === 'oone_demo_anonymized'
-    ? `<span class="dbl-src dbl-src-oone" title="oone_demo_anonymized">${L('Oone Demo (ដកលេខសម្គាល់)', 'Oone Demo (anonymized)')}</span>`
-    : `<span class="dbl-src dbl-src-syn" title="synthetic_demo">${L('ទិន្នន័យសិប្បនិម្មិត', 'Synthetic')}</span>`;
+    ? `<span class="dbl-src dbl-src-oone" title="Oone Billing">${L('Oone Billing (ដកលេខសម្គាល់)', 'Oone Billing (anonymized)')}</span>`
+    : `<span class="dbl-src dbl-src-syn" title="Synthetic">${L('ទិន្នន័យសិប្បនិម្មិត', 'Synthetic')}</span>`;
   const cabName = c => c ? `<strong>${esc(c.code)}</strong>` : chip(lab(ISSUE, 'no_cabin'), 'error');
   const typeLab = t => lab(TYPE, t);
 
   function badges() {
-    return `<span class="dbl-badges"><span class="dbl-badge dbl-badge-demo">${UI.icon('database')} Oone Billing · Demo</span>` +
+    return `<span class="dbl-badges"><span class="dbl-badge dbl-badge-demo">${UI.icon('database')} Oone Billing</span>` +
       `<span class="dbl-badge dbl-badge-ro">${UI.icon('lock')} ${L('សម្រាប់តែមើល', 'Read-only')}</span></span>`;
   }
   const kv = rows => `<table class="dt-kv"><tbody>${rows.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v === undefined || v === null || v === '' ? DASH : v}</td></tr>`).join('')}</tbody></table>`;
   const sel = (id, opts, cur, all) => `<select class="filter-select" id="${id}">${all ? `<option value="">${all}</option>` : ''}${opts.map(o => `<option value="${esc(o[0])}"${String(o[0]) === String(cur) ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>`;
-  const search = (id, v) => `<input class="form-input dbl-search" id="${id}" type="search" placeholder="${esc(L('ស្វែងរក…', 'Search…'))}" value="${esc(v)}">`;
+  /* one search only: the box in the page filter bar (SearchKit) filters every record, not just the page shown */
+  const search = () => '<span hidden data-srch-server></span>';
   const cols = list => list.map(c => { const [km, en, r] = c.split('|'); return { label: c ? L(km, en) : '', align: r ? 'r' : '' }; });
   const viewBtn = (attr, id) => `<button type="button" class="btn btn-ghost btn-sm" ${attr}="${esc(id)}">${L('មើល', 'View')}</button>`;
   const cabinOpts = () => (B().getCabins() || []).map(r => [r.cabin.id, esc(r.cabin.code) + ' · ' + esc(r.cabin.demoCode)]).concat([['none', lab(ISSUE, 'no_cabin')]]);
@@ -94,7 +96,7 @@ const DstBillingScreen = (() => {
       <div class="next-step-icon">${UI.icon('database', { size: 40 })}</div>
       <div class="next-step-title">${L('មិនទាន់មានទិន្នន័យ Billing', 'No Billing data yet')}</div>
       <div class="next-step-desc">${sync
-        ? L('ចុច «ទាញទិន្នន័យពី Billing» ដើម្បីទាញទិន្នន័យ Demo ពី Oone Billing មកមើល។ ទិន្នន័យរក្សាក្នុង Browser នេះតែប៉ុណ្ណោះ។', 'Press «Sync from Billing» to pull the Oone Billing demo data. The data stays in this browser only.')
+        ? L('ចុច «ទាញទិន្នន័យពី Billing» ដើម្បីទាញទិន្នន័យពី Oone Billing មកមើល។ ទិន្នន័យរក្សាក្នុង Browser នេះតែប៉ុណ្ណោះ។', 'Press «Sync from Billing» to pull the Oone Billing snapshot. The data stays in this browser only.')
         : L('ការិយាល័យបាត់បង់មើលបានតែប៉ុណ្ណោះ។ នាយកដ្ឋានអាជីវកម្មចែកចាយ ត្រូវទាញទិន្នន័យពី Billing ជាមុនសិន។', 'The Loss Office can view only. The Distribution Business Dept pulls the data from Billing first.')}</div>
       ${sync ? `<button type="button" class="btn btn-primary" data-go="/dst/billing/sync">${UI.icon('download')} ${L('ទៅទំព័រទាញទិន្នន័យ', 'Go to Sync data')}</button>` : ''}
     </div>` });
@@ -105,13 +107,15 @@ const DstBillingScreen = (() => {
     const s = B().getSnapshot(), has = B().hasData(), last = B().lastResult(), hist = B().getSyncHistory();
     const c = B().counts(), ok = canSync();
     const fs = (s && s.filters) || {};
-    const month = fs.month || B().MONTHS[B().MONTHS.length - 1];
+    /* the month to pull follows the page date presets, like the other tabs */
+    const pm = DataService.getMonth(), bm = B().months();
+    const month = bm.includes(pm) ? pm : (fs.month || B().MONTHS[B().MONTHS.length - 1]);
     const okHist = hist.find(h => h.status === 'success');
     const info = kv([
-      [L('ប្រភពទិន្នន័យ', 'Data source'), `Oone Billing <span class="dbl-dot"></span> Demo`],
+      [L('ប្រភពទិន្នន័យ', 'Data source'), `Oone Billing`],
       [L('ទាញចុងក្រោយ', 'Last sync'), okHist ? esc(new Date(okHist.at).toLocaleString('en-GB')) + ' · ' + esc(okHist.by) : L('មិនទាន់បានទាញ', 'Not synced yet')],
-      [L('សាខា', 'Branch'), 'PP-WP · ' + L('សាខាវត្តភ្នំ', 'Wat Phnom Branch') + ' · AREA-WP'],
-      [L('កន្លែងរក្សាទុក', 'Stored in'), L('Browser នេះតែប៉ុណ្ណោះ · មិនផ្ញើទៅ Neon ឬ Oone', 'This browser only · not sent to Neon or Oone') + ` <code class="dbl-code">${esc(B().KEY)}</code>`],
+      [L('សាខា', 'Branch'), 'PP-WP · PP-CAK · PP-OBK · PP-OD · PP-TPR'],
+      [L('កន្លែងរក្សាទុក', 'Stored in'), L('Browser នេះតែប៉ុណ្ណោះ · មិនផ្ញើទៅ Neon ឬ Oone', 'This browser only · not sent to Neon or Oone') + ``],
       [L('ទិសដៅ', 'Direction'), L('ទាញពី Billing មក ELMS តែមួយទិស · មិនកែប្រែ Oone', 'One way, Billing → ELMS · Oone is never changed')],
     ]);
     const form = ok ? `
@@ -124,14 +128,14 @@ const DstBillingScreen = (() => {
         <div class="dbl-checks">${Object.keys(DS).map(k => `<label class="dbl-check"><input type="checkbox" value="${k}"${!fs.datasets || fs.datasets.includes(k) ? ' checked' : ''}> ${L(DS[k][0], DS[k][1])}</label>`).join('')}</div>
         <div class="dbl-actions">
           <button type="button" class="btn btn-primary" id="dbl-sync">${UI.icon('download')} ${L('ទាញទិន្នន័យពី Billing', 'Sync from Billing')}</button>
-          ${has ? `<button type="button" class="btn btn-ghost" id="dbl-reset">${UI.icon('x')} ${L('Reset Demo', 'Reset Demo')}</button>` : ''}
+          ${has ? `<button type="button" class="btn btn-ghost" id="dbl-reset">${UI.icon('x')} ${L('សម្អាតទិន្នន័យក្នុង Browser', 'Clear local snapshot')}</button>` : ''}
         </div>
         <div class="dbl-progress" id="dbl-prog" hidden><div class="dbl-progress-track"><span></span></div><div class="dbl-progress-step"></div></div>
       </div>`
       : `<div class="dbl-note">${UI.icon('lock')} ${L('ការិយាល័យបាត់បង់មើលបានតែប៉ុណ្ណោះ · មិនអាចទាញ ឬ Reset ទិន្នន័យទេ។', 'The Loss Office views only · it cannot sync or reset the data.')}</div>`;
     const kpis = has ? `<div class="kpi-grid">
         ${UI.kpi({ label: L('អតិថិជន', 'Customers'), value: UI.num(c.mapped), sub: L(`+${c.customers - c.mapped} គ្មានកាប៊ីន · មិនរាប់ក្នុងកាប៊ីន`, `+${c.customers - c.mapped} without a cabin · not in any cabin`), icon: 'users', status: L('ក្នុងកាប៊ីន', 'in cabins'), go: '/dst/billing/customers' })}
-        ${UI.kpi({ label: L('កាប៊ីន', 'Cabins'), value: UI.num(c.cabins), sub: UI.num(c.gates) + ' ' + L('ទ្វារចរន្ត', 'gates'), icon: 'layers', status: 'PP-WP', go: '/dst/billing/cabins' })}
+        ${UI.kpi({ label: L('កាប៊ីន', 'Cabins'), value: UI.num(c.cabins), sub: UI.num(c.gates) + ' ' + L('ទ្វារចរន្ត', 'gates'), icon: 'layers', status: 'Oone Billing', go: '/dst/billing/cabins' })}
         ${UI.kpi({ label: L('នាឡិកាស្ទង់អតិថិជន', 'Customer meters'), value: UI.num(c.meters), sub: UI.num(c.readings) + ' ' + L('អំណាន', 'readings'), icon: 'gauge', status: L('រួមទាំងការប្តូរនាឡិកា', 'incl. meter changes'), go: '/dst/billing/meters' })}
         ${UI.kpi({ label: L('វិក្កយបត្រ', 'Invoices'), value: UI.num(c.invoices), sub: UI.num(c.consumption) + ' ' + L('កំណត់ត្រាប្រើប្រាស់', 'consumption records'), icon: 'file-text', status: UI.monthLabel(B().latestMonth()), go: '/dst/billing/invoices' })}
       </div>` : '';
@@ -156,16 +160,16 @@ const DstBillingScreen = (() => {
         if (run) run.onclick = () => doSync($c);
         const rs = $c.querySelector('#dbl-reset');
         if (rs) rs.onclick = () => Modal.confirm({
-          title: L('Reset Demo', 'Reset Demo'),
-          message: L('លុបតែ Snapshot របស់ Oone Billing Demo ក្នុង Browser នេះ។ ទិន្នន័យ ELMS ផ្សេងទៀតមិនប៉ះពាល់ទេ។', 'Removes only the Oone Billing Demo snapshot in this browser. Other ELMS data is not touched.'),
-          confirmText: L('Reset Demo', 'Reset Demo'), confirmClass: 'btn-danger',
-          onConfirm: () => { B().resetDemo(); Toast.show(L('បាន Reset Demo', 'Demo reset'), 'success'); Router.reload(); },
+          title: L('សម្អាតទិន្នន័យក្នុង Browser', 'Clear local snapshot'),
+          message: L('លុបតែ Snapshot របស់ Oone Billing ក្នុង Browser នេះ។ ទិន្នន័យ ELMS ផ្សេងទៀតមិនប៉ះពាល់ទេ។', 'Removes only the Oone Billing snapshot in this browser. Other ELMS data is not touched.'),
+          confirmText: L('សម្អាតទិន្នន័យក្នុង Browser', 'Clear local snapshot'), confirmClass: 'btn-danger',
+          onConfirm: () => { B().resetDemo(); Toast.show(L('បានសម្អាតទិន្នន័យក្នុង Browser', 'Local snapshot cleared'), 'success'); Router.reload(); },
         });
       },
     };
   }
   const STEP = {
-    read:  ['កំពុងអានទិន្នន័យពី Oone Billing Demo', 'Reading the Oone Billing demo data'],
+    read:  ['កំពុងអានទិន្នន័យពី Oone Billing', 'Reading the Oone Billing snapshot'],
     check: ['ពិនិត្យ Field ចាំបាច់ និងទិន្នន័យស្ទួន', 'Checking required fields and duplicates'],
     links: ['ផ្ទៀងផ្ទាត់ទំនាក់ទំនងរវាងទិន្នន័យ', 'Checking the links between records'],
     done:  ['រួចរាល់', 'Done'],
@@ -201,14 +205,13 @@ const DstBillingScreen = (() => {
     const total = all.reduce((s, r) => s + (r.cabin && r.kwh ? r.kwh : 0), 0);
     return {
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: L('អតិថិជនក្នុងកាប៊ីន', 'Customers in cabins'), value: UI.num(mapped), sub: L(`+${customerCount - mapped} គ្មានកាប៊ីន`, `+${customerCount - mapped} without a cabin`), icon: 'users', status: 'PP-WP' })}
+          ${UI.kpi({ label: L('អតិថិជនក្នុងកាប៊ីន', 'Customers in cabins'), value: UI.num(mapped), sub: L(`+${customerCount - mapped} គ្មានកាប៊ីន`, `+${customerCount - mapped} without a cabin`), icon: 'users', status: 'Oone Billing' })}
           ${UI.kpi({ label: L('ទីតាំងប្រើប្រាស់ (IN)', 'Installations (IN)'), value: UI.num(inst.length), sub: L('គណនី (ID) ', 'Accounts (ID) ') + UI.num(all.filter(r => r.account).length), icon: 'map-pin', status: L('ពី Billing', 'from Billing') })}
           ${UI.kpi({ label: L('ថាមពលបានចេញវិក្កយបត្រ', 'Billed energy'), value: all.some(r => r.cabin && r.kwh !== null) ? UI.num(total) + ' kWh' : '—', sub: L('អតិថិជនក្នុងកាប៊ីន', 'customers in cabins'), icon: 'zap', status: UI.monthLabel(m) })}
           ${UI.kpi({ label: L('ត្រូវពិនិត្យ', 'To review'), value: UI.num(all.filter(r => !r.cabin || !r.gate || !r.meter).length), sub: L('គ្មានកាប៊ីន ទ្វារ ឬនាឡិកា', 'no cabin, gate or meter'), icon: 'alert-triangle', tone: 'warn', go: '/dst/billing/reconciliation' })}
         </div>
         <div class="dbl-filters">
           ${sel('dbl-cu-month', monthOpts(), m)}
-          ${sel('dbl-cu-branch', [['PP-WP', 'PP-WP · ' + L('សាខាវត្តភ្នំ', 'Wat Phnom')]], 'PP-WP')}
           ${sel('dbl-cu-cabin', cabinOpts(), f.cabin, L('កាប៊ីនទាំងអស់', 'All cabins'))}
           ${sel('dbl-cu-gate', gates, f.gate, L('ទ្វារចរន្តទាំងអស់', 'All gates'))}
           ${sel('dbl-cu-rb', books, f.routeBook, L('ដុំស្រង់ទាំងអស់', 'All route books'))}
@@ -216,7 +219,7 @@ const DstBillingScreen = (() => {
           ${sel('dbl-cu-st', Object.keys(CST).map(k => [k, lab(CST, k)]), f.status, L('ស្ថានភាពទាំងអស់', 'All statuses'))}
           ${search('dbl-cu-q', f.q)}
         </div>` +
-        UI.card({ title: L('បញ្ជីអតិថិជន', 'Customers'), sub: L('កូដអតិថិជន IN ID និងលេខនាឡិកា · ឈ្មោះជាឈ្មោះគំរូ គ្មានព័ត៌មានផ្ទាល់ខ្លួន', 'Customer code, IN, ID and meter · demo names, no personal data') + ' · kWh ' + UI.monthLabel(m),
+        UI.card({ title: L('បញ្ជីអតិថិជន', 'Customers'), sub: L('កូដអតិថិជន IN ID និងលេខនាឡិកា · ឈ្មោះជាឈ្មោះជំនួស គ្មានព័ត៌មានផ្ទាល់ខ្លួន', 'Customer code, IN, ID and meter · anonymized names, no personal data') + ' · kWh ' + UI.monthLabel(m),
           body: UI.table(cols(['កូដអតិថិជន|Customer code', 'អតិថិជន|Customer', 'IN|IN', 'កាប៊ីន|Cabin', 'ទ្វារ|Gate', 'នាឡិកា|Meter', 'kWh|kWh|r', 'ស្ថានភាព|Status', '']),
             shown.map(r => ({ attrs: `data-record-details data-dbl-in="${esc(r.installation?.id)}" data-dbl-cust="${esc(r.customer.id)}" tabindex="0"`, cells: [`<strong>${esc(r.customer.id)}</strong>`, esc(L(r.customer.nameKm, r.customer.nameEn)),
               r.installation ? esc(r.installation.id) : DASH, cabName(r.cabin), r.gate ? esc(r.gate.no) : (r.cabin ? chip(lab(ISSUE, 'no_gate'), 'warning') : DASH),
@@ -284,9 +287,9 @@ const DstBillingScreen = (() => {
     const pane = (k, html, on) => `<div class="dbl-pane" data-pane="${k}"${on ? '' : ' hidden'}>${html}</div>`;
     const html = tabs([['gen', L('ព័ត៌មានទូទៅ', 'General')], ['in', L('ទីតាំងប្រើប្រាស់', 'Installation (IN)')], ['id', L('គណនីប្រើប្រាស់', 'Account (ID)')],
         ['cons', L('ប្រវត្តិប្រើប្រាស់', 'Consumption')], ['meter', L('នាឡិកាស្ទង់', 'Meters')], ['inv', L('វិក្កយបត្រ', 'Invoices')]], 'gen') +
-      pane('gen', kv([[L('កូដអតិថិជន', 'Customer code'), `<strong>${esc(c.id)}</strong>`], [L('ឈ្មោះគំរូ', 'Demo name'), esc(L(c.nameKm, c.nameEn))], [L('ប្រភេទអតិថិជន', 'Customer type'), typeLab(c.type)],
-        [L('សាខា', 'Branch'), 'PP-WP · ' + L('សាខាវត្តភ្នំ', 'Wat Phnom Branch')], [L('ស្ថានភាព', 'Status'), tag(CST, c.status)], [L('ប្រភព', 'Source'), srcTag(c.src)]]) +
-        `<div class="dbl-note">${UI.icon('lock')} ${L('Demo មិនមានលេខទូរស័ព្ទ អត្តសញ្ញាណប័ណ្ណ បំណុល ប្រាក់កក់ ឬអាសយដ្ឋានផ្ទះ។', 'The demo holds no phone, ID card, debt, deposit or home address.')}</div>`, true) +
+      pane('gen', kv([[L('កូដអតិថិជន', 'Customer code'), `<strong>${esc(c.id)}</strong>`], [L('ឈ្មោះជំនួស', 'Anonymized name'), esc(L(c.nameKm, c.nameEn))], [L('ប្រភេទអតិថិជន', 'Customer type'), typeLab(c.type)],
+        [L('សាខា', 'Branch'), esc(c.branchId)], [L('ស្ថានភាព', 'Status'), tag(CST, c.status)], [L('ប្រភព', 'Source'), srcTag(c.src)]]) +
+        `<div class="dbl-note">${UI.icon('lock')} ${L('ទិន្នន័យនេះមិនមានលេខទូរស័ព្ទ អត្តសញ្ញាណប័ណ្ណ បំណុល ប្រាក់កក់ ឬអាសយដ្ឋានផ្ទះ។', 'This snapshot holds no phone, ID card, debt, deposit or home address.')}</div>`, true) +
       pane('in', i ? kv([[L('លេខទីតាំងប្រើប្រាស់', 'Installation no.'), `<strong>${esc(i.id)}</strong>`], [L('កាប៊ីន', 'Cabin'), cabName(d.cabin)], [L('ទ្វារចរន្ត', 'Gate'), d.gate ? esc(d.gate.no) : chip(lab(ISSUE, 'no_gate'), 'warning')],
         [L('ដុំស្រង់', 'Route book'), esc(i.routeBook)], [L('លេខប្រអប់', 'Box no.'), esc(i.boxNo)], ['Feeder', `<span class="muted-sm">${L('មិនទាន់មាន Mapping ដែលបានបញ្ជាក់', 'No confirmed mapping yet')}</span>`],
         [L('ត្រង់ស្វូ', 'Transformer'), `<span class="muted-sm">${L('មិនទាន់មាន Mapping ដែលបានបញ្ជាក់', 'No confirmed mapping yet')}</span>`], [L('ថ្ងៃចាប់ផ្តើមប្រើ', 'Start'), dmy(i.start)], [L('ថ្ងៃបញ្ចប់', 'End'), dmy(i.end)]]) : DASH) +
@@ -313,14 +316,14 @@ const DstBillingScreen = (() => {
     const mapTag = mp => !mp || !mp.elmsCabinCode || mp.status !== 'verified' ? chip(lab(ISSUE, 'needs_review'), 'warning') + (mp && mp.candidate ? ` <span class="muted-sm">${L('មិនភ្ជាប់ ', 'not linked to ')}${esc(mp.candidate)}</span>` : '') : chip(esc(mp.elmsCabinCode), 'success');
     return {
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: L('កាប៊ីន', 'Cabins'), value: UI.num(all.length), sub: 'PP-WP · AREA-WP', icon: 'layers', status: L('ពី Billing', 'from Billing') })}
+          ${UI.kpi({ label: L('កាប៊ីន', 'Cabins'), value: UI.num(all.length), sub: 'Oone Billing', icon: 'layers', status: L('ពី Billing', 'from Billing') })}
           ${UI.kpi({ label: L('ទ្វារចរន្ត', 'Gates'), value: UI.num(all.reduce((s, r) => s + r.gates, 0)), sub: all.map(r => esc(r.cabin.code) + ': ' + r.gates).join(' · '), icon: 'feeder', status: L('គណនាពី Billing', 'counted from Billing') })}
           ${UI.kpi({ label: L('អតិថិជន', 'Customers'), value: UI.num(all.reduce((s, r) => s + r.customers, 0)), sub: L('តាម Mapping ក្នុង Billing', 'by the Billing mapping'), icon: 'users', status: UI.monthLabel(m) })}
           ${UI.kpi({ label: L('ភ្ជាប់ទៅ ELMS', 'Linked to ELMS'), value: all.filter(r => r.mapping && r.mapping.elmsCabinCode).length + ' / ' + all.length, sub: L('មិនភ្ជាប់ដោយស្វ័យប្រវត្តិ', 'never linked automatically'), icon: 'alert-triangle', tone: 'warn' })}
         </div>
         <div class="dbl-filters">${sel('dbl-cab-month', monthOpts(), m)}${search('dbl-cab-q', f.q)}</div>` +
         UI.card({ title: L('កាប៊ីនពី Billing', 'Cabins from Billing'), sub: L('កម្លាំង និងប្រភេទ ច្រើនតែទទេក្នុង Oone · ព័ត៌មានបច្ចេកទេសនៅ ទិន្នន័យមេចែកចាយ / GIS', 'Size and type are often blank in Oone · technical data stays in Distribution master data / GIS'),
-          body: UI.table(cols(['លេខកូដ|Code', 'Demo|Demo', 'សាខា|Branch', 'ទីតាំងកាប៊ីន|Cabin place', 'កម្លាំង|Size', 'ប្រភេទ|Type', 'ទ្វារចរន្ត|Gates|r', 'អតិថិជន|Customers|r', 'ថាមពលលក់ kWh|Sold kWh|r', 'Mapping ELMS|ELMS mapping', '']),
+          body: UI.table(cols(['លេខកូដ|Code', 'សាខា / កាប៊ីន|Branch / cabin', 'សាខា|Branch', 'ទីតាំងកាប៊ីន|Cabin place', 'កម្លាំង|Size', 'ប្រភេទ|Type', 'ទ្វារចរន្ត|Gates|r', 'អតិថិជន|Customers|r', 'ថាមពលលក់ kWh|Sold kWh|r', 'Mapping ELMS|ELMS mapping', '']),
             rows.map(r => ({ cls: r.cabin.id === _cab ? 'row-hl' : '', attrs: `data-record-details data-dbl-cab="${esc(r.cabin.id)}" tabindex="0"`, cells: [`<strong>${esc(r.cabin.code)}</strong>`, esc(r.cabin.demoCode), esc(r.cabin.branchId),
               esc(L(r.cabin.placeKm, r.cabin.placeEn)), r.cabin.kva ? UI.num(r.cabin.kva) : DASH, r.cabin.type ? esc(r.cabin.type) : DASH, UI.num(r.gates), UI.num(r.customers), n0(r.billed), mapTag(r.mapping), viewBtn('data-dbl-cab', r.cabin.id)] })),
             { empty: L('រកមិនឃើញកាប៊ីន', 'No cabin found') }), cls: 'mb-md' }) +
@@ -355,7 +358,7 @@ const DstBillingScreen = (() => {
       ['Loss kWh', r.loss === null ? DASH : UI.num(r.loss)],
       ['Loss %', r.pct === null ? DASH : `<strong>${UI.num(r.pct, 2)}%</strong>`],
       [L('ស្ថានភាព', 'Status'), flagChips(r)],
-    ]) + `<div class="dbl-note">${UI.icon('function')} Loss = EDC CHECK − Σ Billing kWh · Loss % = Loss ÷ EDC CHECK × 100 · ${L('Demo ដោយឡែក មិនបញ្ចូលក្នុង P548, K022 ឬ LBP', 'Separate demo, not in P548, K022 or LBP')}</div>`;
+    ]) + `<div class="dbl-note">${UI.icon('function')} Loss = EDC CHECK − Σ Billing kWh · Loss % = Loss ÷ EDC CHECK × 100 · ${L('ទិន្នន័យដោយឡែក មិនបញ្ចូលក្នុង P548, K022 ឬ LBP', 'Separate snapshot, not in P548, K022 or LBP')}</div>`;
   }
   const provisional = r => r.comparable || r.difference === null ? DASH :
     chip(UI.num(r.difference) + ' kWh · ' + UI.num(r.differencePct, 2) + '%', 'warning');
@@ -372,7 +375,7 @@ const DstBillingScreen = (() => {
       pane('general', kv([
         [L('លេខកូដកាប៊ីន', 'Cabin code'), `<strong>${esc(c.code)}</strong> · ${esc(c.demoCode)}`], [L('កម្លាំង', 'Size'), c.kva ? UI.num(c.kva) + ' kVA' : `${DASH} <span class="muted-sm">${L('ទទេក្នុង Billing', 'blank in Billing')}</span>`],
         [L('ប្រភេទ', 'Type'), c.type ? esc(c.type) : `${DASH} <span class="muted-sm">${L('ទទេក្នុង Billing', 'blank in Billing')}</span>`], [L('ទីតាំងកាប៊ីន', 'Cabin place'), esc(L(c.placeKm, c.placeEn))],
-        [L('សាខា', 'Branch'), 'PP-WP · ' + L('សាខាវត្តភ្នំ', 'Wat Phnom Branch')], [L('តំបន់', 'Area'), esc(c.area)], [L('ទីតាំង', 'Location'), esc(c.location)], [L('ចំណាំ', 'Remark'), esc(c.note)],
+        [L('សាខា', 'Branch'), esc(c.branchId)], [L('តំបន់', 'Area'), esc(c.area)], [L('ទីតាំង', 'Location'), esc(c.location)], [L('ចំណាំ', 'Remark'), esc(c.note)],
         [L('ចំនួនទ្វារចរន្ត', 'Gates'), UI.num(r.gates)], [L('ចំនួនអតិថិជន', 'Customers'), UI.num(r.customers)], [L('ថាមពលលក់សរុប', 'Energy sold'), n0(r.billed) + ' kWh · ' + UI.monthLabel(r.month)],
         ['Feeder', `<span class="muted-sm">${L('ELMS / GIS · មិនទាន់ភ្ជាប់', 'ELMS / GIS · not linked yet')}</span>`],
         [L('ត្រង់ស្វូ', 'Transformer'), mp.elmsTransformerCode ? esc(mp.elmsTransformerCode) : chip(lab(ISSUE, 'no_transformer'), 'neutral') + ` <span class="muted-sm">${L('ត្រូវផ្ទៀងផ្ទាត់ជាមួយ GIS', 'to be confirmed with GIS')}</span>`],
@@ -463,6 +466,21 @@ const DstBillingScreen = (() => {
     const all = B().getCustomers();
     const key = r => r.installation?.id || r.customer.id;
     const current = all.find(r => key(r) === _cust) || all[0];
+    /* no data pulled yet: same layout as with data, every figure empty */
+    if (!current) {
+      const none = L('គ្មានទិន្នន័យ', 'No data');
+      return { html: `<div class="kpi-grid">
+          ${UI.kpi({ label: L('មធ្យមប្រើប្រាស់ប្រចាំខែ', 'Monthly average'), value: '—', sub: '0 / 12 ' + L('ខែមានទិន្នន័យ', 'months with data'), icon: 'activity', status: L('ពី Billing', 'From Billing') })}
+          ${UI.kpi({ label: L('ខែចុងក្រោយ', 'Latest month'), value: '—', sub: none, icon: 'zap', status: UI.monthLabel(DataService.getMonth()) })}
+          ${UI.kpi({ label: L('ប្រែប្រួលធៀបខែមុន', 'Change from last month'), value: '—', sub: none, icon: 'trend-down', status: L('ធៀបខែមុន', 'vs previous month') })}
+          ${UI.kpi({ label: L('ផ្ទៀងផ្ទាត់អំណាន', 'Reading check'), value: '—', sub: L('ខែដែលអំណានត្រូវនឹង Billing', 'months where readings match billing'), icon: 'check-circle', status: L('ត្រូវគ្នា', 'match') })}
+        </div>` +
+        UI.card({ title: L('បញ្ជីអតិថិជន', 'Customers'), sub: L('ចុចជួរដើម្បីមើលប្រវត្តិ ១២ ខែ និងការផ្ទៀងផ្ទាត់អំណាន', 'Click a row to see the 12-month history and the reading check'), cls: 'mb-md pin-list',
+          body: UI.table(cols(['អតិថិជន|Customer', 'IN|IN', 'កាប៊ីន|Cabin', 'ខែចុងក្រោយ kWh|Latest kWh|r', 'មធ្យម kWh|Average kWh|r', 'ផ្ទៀងផ្ទាត់អំណាន|Reading check']), [], { empty: none }) }) +
+        UI.card({ title: L('ប្រវត្តិប្រើប្រាស់ ១២ ខែ', '12-month consumption'), sub: L('Billing kWh តាមខែវិក្កយបត្រ', 'Billed kWh by bill month'), cls: 'mb-md', body: `<div class="empty-cell">${none}</div>` }) +
+        UI.card({ title: L('ផ្ទៀងផ្ទាត់អំណាន', 'Reading check'), sub: L('ប្រើ Billing kWh ជាតម្លៃលក់ · ប្រើការគណនាពីអំណានសម្រាប់ផ្ទៀងផ្ទាត់', 'Billed kWh is the sale · the reading calculation is the check'),
+          body: `<div class="dbl-formula">Consumption = (Current Reading − Previous Reading) × MF</div><div class="empty-cell">${none}</div>` }) };
+    }
     _cust = key(current);
     const s = B().getConsumption({ customerId: current.customer.id, installationId: current.installation?.id });
     const cf = _f.cn, cm = cf.month && cf.month !== 'all' ? cf.month : '';
@@ -483,8 +501,17 @@ const DstBillingScreen = (() => {
           ${UI.kpi({ label: L('មធ្យមប្រើប្រាស់ប្រចាំខែ', 'Monthly average'), value: avg === null ? '—' : UI.num(avg) + ' kWh', sub: vals.length + ' / 12 ' + L('ខែមានទិន្នន័យ', 'months with data'), icon: 'activity', status: s.months[0].slice(0, 4) })}
           ${UI.kpi({ label: L('ខែចុងក្រោយ', 'Latest month'), value: Number.isFinite(last?.kwhBilled) ? UI.num(last.kwhBilled) + ' kWh' : '—', sub: last ? dmy(last.from) + ' → ' + dmy(last.to) : '', icon: 'zap', status: last ? UI.monthLabel(last.month) : '' })}
           ${UI.kpi({ label: L('ប្រែប្រួលធៀបខែមុន', 'Change from last month'), value: delta === null ? '—' : (delta > 0 ? '+' : '') + UI.num(delta, 1) + '%', sub: Number.isFinite(prev?.kwhBilled) ? UI.num(prev.kwhBilled) + ' kWh · ' + UI.monthLabel(prev.month) : '', icon: 'trend-down', ring: null, status: L('ធៀបខែមុន', 'vs previous month') })}
-          ${UI.kpi({ label: L('ផ្ទៀងផ្ទាត់អំណាន', 'Reading check'), value: recs.filter(r => Number.isFinite(r.kwhBilled) && r.kwhCalc === r.kwhBilled).length + ' / ' + recs.length, sub: L('(អំណានថ្មី − អំណានចាស់) × មេគុណ', '(current − previous) × MF'), icon: 'check-circle', status: L('ត្រូវគ្នា', 'match') })}
+          ${UI.kpi({ label: L('ផ្ទៀងផ្ទាត់អំណាន', 'Reading check'), value: recs.filter(r => Number.isFinite(r.kwhBilled) && r.kwhCalc === r.kwhBilled).length + ' / ' + recs.length + ' ' + L('ខែ', 'mo'), sub: L('ខែដែលអំណានត្រូវនឹង Billing', 'months where readings match billing'), icon: 'check-circle', status: L('ត្រូវគ្នា', 'match') })}
         </div>` +
+        /* every customer as a list, like the other tabs; a row shows that customer's history below */
+        UI.card({ title: L('បញ្ជីអតិថិជន', 'Customers'), sub: L('ចុចជួរដើម្បីមើលប្រវត្តិ ១២ ខែ និងការផ្ទៀងផ្ទាត់អំណាន', 'Click a row to see the 12-month history and the reading check') + (cm ? ' · ' + UI.monthLabel(cm) : ''), cls: 'mb-md pin-list',
+          body: UI.table(cols(['អតិថិជន|Customer', 'IN|IN', 'កាប៊ីន|Cabin', 'ខែចុងក្រោយ kWh|Latest kWh|r', 'មធ្យម kWh|Average kWh|r', 'ផ្ទៀងផ្ទាត់អំណាន|Reading check']),
+            all.map(r => { const k = key(r), c = B().getConsumption({ customerId: r.customer.id, installationId: r.installation?.id });
+              const rr = cm ? c.records.filter(x => x.month === cm) : c.records, lr = rr[rr.length - 1], v = c.series.filter(x => x !== null);
+              const ok = rr.filter(x => Number.isFinite(x.kwhBilled) && x.kwhCalc === x.kwhBilled).length;
+              return { cls: k === _cust ? 'row-hl' : '', attrs: `data-dbl-pick="${esc(k)}" tabindex="0" role="button" style="cursor:pointer"`, cells: [`<strong>${esc(r.customer.id)}</strong>`, esc(r.installation?.id || '—'),
+                r.cabin ? esc(r.cabin.code) : lab(ISSUE, 'no_cabin'), lr && Number.isFinite(lr.kwhBilled) ? UI.num(lr.kwhBilled) : DASH, v.length ? UI.num(v.reduce((a, b) => a + b, 0) / v.length) : DASH,
+                rr.length ? chip(ok + ' / ' + rr.length, ok === rr.length ? 'success' : 'warning') : DASH] }; }), { empty: L('គ្មានទិន្នន័យ', 'No data') }) }) +
         UI.card({ title: L('ប្រវត្តិប្រើប្រាស់ ១២ ខែ', '12-month consumption') + ' · ' + esc(_cust), sub: L('Billing kWh តាមខែវិក្កយបត្រ · ខែគ្មានទិន្នន័យបង្ហាញ «—»', 'Billed kWh by bill month · a month without data shows «—»'),
           body: '<div id="dbl-cn-chart" class="dbl-chart"></div>', cls: 'mb-md' }) +
         UI.card({ title: L('ផ្ទៀងផ្ទាត់អំណាន', 'Reading check'), sub: L('ប្រើ Billing kWh ជាតម្លៃលក់ · ប្រើការគណនាពីអំណានសម្រាប់ផ្ទៀងផ្ទាត់', 'Billed kWh is the sale · the reading calculation is the check'),
@@ -492,6 +519,7 @@ const DstBillingScreen = (() => {
       bind($c) {
         $c.querySelector('#dbl-cn-month').onchange = e => { cf.month = e.target.value === 'all' ? '' : e.target.value; Router.reload(); };
         $c.querySelector('#dbl-cn-cust').onchange = e => { _cust = e.target.value; Router.reload(); };
+        $c.querySelectorAll('[data-dbl-pick]').forEach(tr => { const go = () => { _cust = tr.dataset.dblPick; Router.reload(); }; tr.onclick = go; tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
         bindOpen($c, 'data-dbl-cust', openCustomer);
         Chart.bar($c.querySelector('#dbl-cn-chart'), [{ label: 'kWh', data: s.series, color: 'var(--c-primary)' }], s.months.map(m => UI.monthLabel(m, true)), { unit: 'kWh', pointLabels: s.months.map(m => UI.monthLabel(m)) });
       },
@@ -528,7 +556,7 @@ const DstBillingScreen = (() => {
     };
   }
 
-  /* ═══ 7. Reconciliation and the demo loss comparison ════ */
+  /* ═══ 7. Reconciliation and the loss comparison ════ */
   function issueText(x) {
     const d = x.detail || {};
     switch (x.status) {
@@ -547,6 +575,7 @@ const DstBillingScreen = (() => {
   }
   const KIND = { installation: ['ទីតាំងប្រើប្រាស់', 'Installation'], consumption: ['ប្រើប្រាស់', 'Consumption'], cabin: ['កាប៊ីន', 'Cabin'], sync: ['Sync', 'Sync'] };
   function pgRecon() {
+    const rulesLabel = L('លក្ខខណ្ឌគណនា Loss', 'Loss calculation rules');
     const f = _f.rec, months = B().months().filter(m => m <= B().lossMonth());
     const month = months.includes(f.month) ? f.month : B().lossMonth();
     const all = B().getMappingIssues(month), loss = B().compareLoss({ month });
@@ -557,31 +586,40 @@ const DstBillingScreen = (() => {
       r.check === null ? DASH : UI.num(r.check), n0(r.billed), provisional(r), r.loss === null ? DASH : UI.num(r.loss), r.pct === null ? DASH : `<strong>${UI.num(r.pct, 2)}%</strong>`, flagChips(r)] }));
     return {
       html: `<label class="dbl-actions">${L('ខែវិក្កយបត្រ','Billing month')} ${sel('dbl-rec-month',months.map(m=>[m,UI.monthLabel(m)]),month)}</label>` +
-        UI.card({ title: L('ប្រៀបធៀប Loss (Demo)', 'Loss comparison (demo)') + ' · ' + UI.monthLabel(month),
-          sub: L('ទិន្នន័យសិប្បនិម្មិតដោយឡែក · មិនបញ្ចូលក្នុង P548, K022, LBP, Dashboard ឬការជូនដំណឹង', 'Separate synthetic data · not in P548, K022, LBP, the Dashboard or alerts'),
-          body: `<div class="dbl-formula">Loss (kWh) = EDC CHECK − Σ Customer Billed kWh <span class="muted-sm">·</span> Loss (%) = Loss ÷ EDC CHECK × 100</div>` +
-            UI.table(cols(['កាប៊ីន Demo|Demo cabin', 'កាប៊ីន Billing|Billing cabin', 'អតិថិជន|Customers|r', 'EDC CHECK kWh|EDC CHECK kWh|r', 'Billing kWh|Billing kWh|r', 'គម្លាតបឋម|Provisional difference|r', 'Loss kWh|Loss kWh|r', 'Loss %|Loss %|r', 'ស្ថានភាព|Status']), lossRows) +
-            `<a class="btn btn-ghost" href="#/dst/loss/overview">${L('មើលគំរូ Loss តាមកម្រិត','Explore synthetic loss by level')} →</a><ul class="dbl-rules">
+        UI.card({ title: L('ប្រៀបធៀប Loss', 'Loss comparison') + ' · ' + UI.monthLabel(month),
+          sub: L('ទិន្នន័យមិនពេញលេញ · មិនបញ្ចូលក្នុង P548, K022, LBP, Dashboard ឬការជូនដំណឹង', 'Partial coverage · not in P548, K022, LBP, the Dashboard or alerts'),
+          body: `<div class="dbl-formula">Loss (kWh) = EDC CHECK − Σ Customer Billed kWh <span class="muted-sm">·</span> Loss (%) = Loss ÷ EDC CHECK × 100
+            <button type="button" class="kb-help-btn" aria-controls="dbl-loss-rules" aria-expanded="false" aria-label="${esc(rulesLabel)}" title="${esc(rulesLabel)}"><strong aria-hidden="true">i</strong></button>
+            <ul class="dbl-rules" id="dbl-loss-rules" hidden>
               <li>${L('គ្មាន EDC CHECK ឬ EDC CHECK ស្មើ 0 · មិនគណនា Loss % (បង្ហាញ «—» មិនមែន 0)', 'No EDC CHECK, or EDC CHECK = 0 · no loss % (shows «—», never 0)')}</li>
               <li>${L('បញ្ជាក់ Loss តែពេលវគ្គស្រង់ដូចគ្នា ទិន្នន័យគ្រប់ និងទីតាំងវាស់បានផ្ទៀងផ្ទាត់។ គម្លាតបឋមមិនចូលក្នុងសរុប។', 'Loss requires matching dates, complete sales and verified metering boundaries. Provisional differences are excluded from totals.')}</li>
               <li>${L('មិនរាប់វិក្កយបត្រជំនួស ឬលុប · Loss អវិជ្ជមានរក្សាទុកសម្រាប់ត្រួតពិនិត្យ', 'Replaced or void bills are left out · negative loss is kept for review')}</li>
-            </ul>`, cls: 'mb-md' }) +
-        `<div class="dbl-chips" role="group" aria-label="${esc(L('ច្រោះតាមស្ថានភាព', 'Filter by status'))}">
-          <button type="button" class="dbl-chip${!f.status ? ' active' : ''}" data-dbl-st="">${L('ទាំងអស់', 'All')} <span>${all.length}</span></button>
-          ${order.map(k => `<button type="button" class="dbl-chip dbl-chip-${ISSUE[k][2]}${f.status === k ? ' active' : ''}" data-dbl-st="${k}"${cnt(k) ? '' : ' disabled'}>${lab(ISSUE, k)} <span>${cnt(k)}</span></button>`).join('')}
-        </div>` +
+            </ul>
+          </div>` +
+            UI.table(cols(['កាប៊ីន សាខា / កាប៊ីន|Branch / cabin cabin', 'កាប៊ីន Billing|Billing cabin', 'អតិថិជន|Customers|r', 'EDC CHECK kWh|EDC CHECK kWh|r', 'Billing kWh|Billing kWh|r', 'គម្លាតបឋម|Provisional difference|r', 'Loss kWh|Loss kWh|r', 'Loss %|Loss %|r', 'ស្ថានភាព|Status']), lossRows), cls: 'mb-md' }) +
+        /* status filter: one select that moves up into the filter bar (was a row of chips) */
+        `<div class="dbl-filters"><select class="filter-select" id="dbl-rec-st" aria-label="${esc(L('ស្ថានភាព', 'Status'))}">
+          <option value=""${!f.status ? ' selected' : ''}>${L('ស្ថានភាពទាំងអស់', 'All statuses')} · ${all.length}</option>
+          ${order.filter(k => cnt(k) || f.status === k).map(k => `<option value="${k}"${f.status === k ? ' selected' : ''}>${lab(ISSUE, k)} · ${cnt(k)}</option>`).join('')}
+        </select></div>` +
         UI.card({ title: L('ស្ថានភាពទិន្នន័យក្រោយ Sync', 'Data status after sync'), sub: L('ចុចជួរដើម្បីមើលលម្អិត និងប្រភពទិន្នន័យ · មិនមានប៊ូតុងកែ Billing', 'Click a row for details and the source · no edit buttons for Billing'),
           body: UI.table(cols(['ស្ថានភាព|Status', 'ប្រភេទ|Record', 'លេខសម្គាល់|ID', 'ទាក់ទង|Related', 'លម្អិត|Details', 'ប្រភព|Source']),
             shown.map(x => [tag(ISSUE, x.status), L(...(KIND[x.kind] || [x.kind, x.kind])), `<strong>${esc(x.id)}</strong>`, esc(x.ref), issueText(x), srcTag(x.src)]),
             { empty: L('គ្មានបញ្ហា', 'No problem') }) + ElmsPager.foot('dbl-rec', shown.length, rows.length), cls: 'pin-list' }),
       bind($c) {
+        const rules = $c.querySelector('#dbl-loss-rules');
+        const info = $c.querySelector('[aria-controls="dbl-loss-rules"]');
+        info.onclick = () => {
+          rules.hidden = !rules.hidden;
+          info.setAttribute('aria-expanded', String(!rules.hidden));
+        };
         $c.querySelector('#dbl-rec-month').onchange = e => {
           f.month = e.target.value;
           f.status = '';
           ElmsPager.reset('dbl-rec');
           Router.reload();
         };
-        $c.querySelectorAll('[data-dbl-st]').forEach(b => b.onclick = () => { f.status = b.dataset.dblSt; ElmsPager.reset('dbl-rec'); Router.reload(); });
+        const rs = $c.querySelector('#dbl-rec-st'); if (rs) rs.onchange = () => { f.status = rs.value; ElmsPager.reset('dbl-rec'); Router.reload(); };
         bindOpen($c, 'data-dbl-loss', (id, el) => {
           const r = loss.find(x => x.cabin.id === id);
           UI.detailModal({ id: esc(r.cabin.demoCode), badge: srcTag('synthetic_demo'), sub: L('កាប៊ីន Billing ', 'Billing cabin ') + esc(r.cabin.code), sections: [{ title: L('ប្រៀបធៀប Loss', 'Loss comparison'), html: lossBlock(r) }], trigger: el });
@@ -598,7 +636,7 @@ const DstBillingScreen = (() => {
     '/dst/billing/meters': [pgMeters, ['នាឡិកាស្ទង់អតិថិជន និងប្រវត្តិប្តូរនាឡិកា', 'Customer meters and meter changes']],
     '/dst/billing/consumption': [pgConsumption, ['ប្រវត្តិប្រើប្រាស់ ១២ ខែ និងការផ្ទៀងផ្ទាត់អំណាន', '12-month consumption and the reading check']],
     '/dst/billing/invoices': [pgInvoices, ['ព័ត៌មានវិក្កយបត្រសម្រាប់គណនា Loss', 'Invoice fields used for loss']],
-    '/dst/billing/reconciliation': [pgRecon, ['ស្ថានភាព Mapping និងការប្រៀបធៀប Loss (Demo)', 'Mapping status and the demo loss comparison']],
+    '/dst/billing/reconciliation': [pgRecon, ['ស្ថានភាព Mapping និងការប្រៀបធៀប Loss', 'Mapping status and the loss comparison']],
   };
   /* each tab pulls only its own data from Billing; the first pull (no data yet) takes everything */
   const PULL = {
@@ -634,8 +672,38 @@ const DstBillingScreen = (() => {
   function mount(params, path) {
     const $c = document.getElementById('content');
     const [page, sub] = PAGES[path] || PAGES['/dst/billing/sync'];
-    const body = page === pgSync || B().hasData() ? page() : { html: empty() };
-    $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: L(...sub), month: false, actions: badges() + pullBtn(path) }) + `<div class="dbl-page">${body.html}</div>`;
+    if (typeof SearchKit !== 'undefined') { SearchKit.syncKey(path); const sq = SearchKit.query().trim();
+      if (sq !== _lastQ) { _lastQ = sq; ['dbl-cu', 'dbl-mt', 'dbl-inv'].forEach(k => ElmsPager.reset(k)); }
+      Object.values(_f).forEach(o => { if ('q' in o) o.q = sq; }); }
+    /* the month comes from the page date presets (ខែចុងក្រោយ · ខែមុន · ពីដើមឆ្នាំ · ជ្រើសខែ), like the other tabs */
+    const isSync = page === pgSync;
+    if (!isSync) { const pm = DataService.getMonth(); ['cu', 'cab', 'mt', 'cn', 'inv', 'rec'].forEach(k => { if (_f[k].month !== pm) { _f[k].month = pm; ElmsPager.reset('dbl-' + k); } }); }
+    /* no data yet: the page still shows its tables, empty, instead of a separate notice */
+    let body;
+    try { body = page(); } catch (e) { body = { html: UI.card({ body: `<div class="empty-cell">${L('គ្មានទិន្នន័យ', 'No data')}</div>` }) }; }
+    $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: L(...sub), month: true }) + `<div class="dbl-page">${body.html}</div>`;
+    /* the page month select is replaced by the date presets in the filter bar (the pull form keeps its own) */
+    $c.querySelectorAll('.dbl-page select[id$="-month"]').forEach(sm => {
+      const box = sm.parentElement;
+      sm.hidden = true; sm.dataset.ss = 'off';   /* not turned into the styled dropdown either */
+      if (box && box.tagName === 'LABEL') box.style.display = 'none';
+      else if (box && ![...box.querySelectorAll('select, input, button')].some(x => !x.hidden)) box.style.display = 'none';
+    });
+    /* the page filters move up into the filter bar too, like the other tabs */
+    const fc = $c.querySelector('.filter-bar .filter-controls');
+    if (fc && !isSync) $c.querySelectorAll('.dbl-page .dbl-filters select, .dbl-page label.dbl-inline select').forEach(sm => {
+      if (sm.hidden || sm.closest('.card')) return;
+      const box = sm.parentElement;
+      if (box.tagName === 'LABEL') sm.setAttribute('aria-label', box.textContent.trim());
+      fc.appendChild(sm);
+      if (box.tagName === 'LABEL') box.style.display = 'none';
+    });
+    /* a button left in a moved filter row (e.g. «ព័ត៌មានអតិថិជន») goes up with it; the empty row is hidden */
+    if (fc && !isSync) $c.querySelectorAll('.dbl-page .dbl-filters').forEach(row => {
+      if (row.closest('.card')) return;
+      row.querySelectorAll(':scope > button').forEach(b => fc.appendChild(b));
+      if (![...row.querySelectorAll('select, input, button')].some(x => !x.hidden)) row.style.display = 'none';
+    });
     UI.bindPage($c, { moduleTop: false });
     bindGo($c);
     if (body.bind) body.bind($c);

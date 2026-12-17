@@ -139,9 +139,10 @@ const SearchKit = (() => {
     if (!root || !root.querySelector('[data-srch-auto]')) return;
     const q = norm(_q);
     const all = items(root);
+    const server = !!root.querySelector('[data-srch-server]');
     let n = 0;
     all.forEach(el => {
-      const ok = !q || hayOf(el).includes(q);
+      const ok = server || !q || hayOf(el).includes(q);
       if (ok) n++;
       if (el.classList.contains('srch-hide') === ok) el.classList.toggle('srch-hide', !ok);
     });
@@ -185,6 +186,7 @@ const SearchKit = (() => {
     bindBox(root, root.querySelector('[data-srch-auto]'), q => {
       const pageWasCut = !!root.querySelector('[data-showall]');
       setQuery(q);
+      if (root.querySelector('[data-srch-server]')) { reloadKeepFocus(); return; }
       if (q && pageWasCut) { reloadKeepFocus(); return; }   /* show every row of a paged list */
       apply(root);
     });

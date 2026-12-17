@@ -146,9 +146,9 @@ const Sidebar = (() => {
   i18n.add({ nv_dlv: { km: 'វិភាគ Loss តាមកម្រិត', en: 'Loss by level' } });
   const lossPages = [
     ['overview', 'ទិដ្ឋភាពទូទៅការបាត់បង់', 'Loss overview'],
-    ['mv', 'ខាងលើត្រង់ស្វូ · Pilot', 'MV network · Pilot'],
+    ['mv', 'ការបាត់បង់ខាងលើត្រង់ស្វូ', 'MV network'],
     ['transformer', 'ការបាត់បង់ក្នុងត្រង់ស្វូ', 'Transformer loss'],
-    ['lv', 'ខាងក្រោមត្រង់ស្វូ', 'LV network']
+    ['lv', 'ការបាត់បង់ខាងក្រោមត្រង់ស្វូ', 'LV network']
   ].map(([key, km, en]) => {
     const label = 'dlv_' + key;
     i18n.add({ [label]: { km, en } });

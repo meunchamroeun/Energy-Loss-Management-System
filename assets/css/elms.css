@@ -1882,3 +1882,22 @@ html[data-motion="off"] .g2-flow { stroke-dasharray: none; opacity: .5; }
 .tg-find-msg { position: absolute; top: calc(100% + 4px); right: 0; z-index: 5; white-space: nowrap; font-size: .75rem; padding: 3px 8px; border-radius: 6px;
   background: var(--c-surface); border: 1px solid var(--c-border); color: var(--c-text-2); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
 .tg-find-msg.bad { color: var(--c-error, #DC2626); border-color: currentColor; }
+/* Distribution · Loss by level (Oone demo): the level shown now is outlined among the KPI cards */
+.dlv .kpi-card[data-dlv-kpi] { transition: border-color .15s, box-shadow .15s; }
+.dlv .kpi-card[data-dlv-kpi]:hover, .dlv .kpi-card[data-dlv-kpi]:focus-visible { border-color: var(--c-primary); box-shadow: 0 0 0 1px var(--c-primary) inset; }
+.dlv .card .dlv-flow { margin: 0 16px 12px; }
+.dlv .card .note-line { margin: 0 16px 14px; }
+.dlv-chart-wrap { padding: 4px 16px 16px; }
+.dlv .kpi-card .kpi-card-delta { white-space: normal; }
+.dlv .dlv-click { cursor: pointer; }
+.dlv .dlv-flow > div.dlv-click:hover, .dlv .dlv-col.dlv-click:hover, .dlv tr.dlv-click:hover { background: var(--c-surface-2, rgba(0,0,0,.04)); }
+.dlv .dlv-click:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
+.dm-info-grid { display: grid; grid-template-columns: 1.3fr 1.4fr 1fr; gap: 18px; }
+@media (max-width: 1100px) { .dm-info-grid { grid-template-columns: 1fr; } }
+.dm-info-h { font-weight: 600; font-size: 13px; margin-bottom: 8px; }
+.dm-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.dm-step { padding: 3px 10px; border-radius: 999px; font-size: 12.5px; border: 1px solid var(--c-border); }
+.dm-step.ok { background: color-mix(in srgb, var(--c-primary) 10%, transparent); border-color: color-mix(in srgb, var(--c-primary) 35%, transparent); }
+.dm-step.todo { color: var(--c-text-muted, #888); border-style: dashed; }
+.dm-arrow { color: var(--c-text-muted, #888); }
+.dm-src td { font-size: 12.5px; }
