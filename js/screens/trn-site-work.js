@@ -15,7 +15,7 @@ const TrnSiteWork = (() => {
     return `<option value="${esc(val)}"${String(val) === String(v ?? '') ? ' selected' : ''}>${esc(lab)}</option>`; }).join('');
   const isGsType = t => ['gs', 'gs_cust', 'mobile'].includes(t);
   const BLANK = { bay: '', group: '', kind: '', to: '', kv: '', tcon: false, ct: '', ctType: '', ctCls: '', ctYear: '', vt: '', vtType: '', vtCls: '', vtYear: '',
-    relay: '', mm2: '', mva: '', energized: '', corrected: '', bus: '', note: '' };
+    relay: '', mm2: '', mva: '', energized: '', corrected: '', bus: '', note: '', line: '' };
 
   /* host: the element in the site form; siteId: '' for a new site; opts.site(): the site form's values now */
   function editor(host, siteId, opts) {
@@ -152,7 +152,7 @@ const TrnSiteWork = (() => {
       used = new Set(rows.flatMap(r => r.m.map(z => z.mid)).filter(Boolean));
       rows.forEach(r => extraMeters(r).forEach(m => { if (!r.release?.has(m.id)) used.add(m.id); }));
       if (!rows.length) return `<div class="muted-sm" style="padding:10px;border:1px dashed var(--c-border,#ccc);border-radius:8px">${L('មិនទាន់មានទ្វារចរន្ត និងនាឡិកាស្ទង់', 'No feeder or meter yet')}</div>`;
-      const head = [L('នាឡិកាស្ទង់', 'Meter') + REQ, L('ទ្វារចរន្ត', 'Feeder') + REQ, L('ប្រភេទ', 'Type') + REQ, 'Main / Backup' + REQ, 'kV' + REQ, L('បរិយាយ', 'Description'),
+      const head = [L('នាឡិកាស្ទង់', 'Meter') + REQ, L('ខ្សែបណ្តាញ', 'Line'), L('ទ្វារចរន្ត', 'Feeder') + REQ, L('ប្រភេទ', 'Type') + REQ, 'Main / Backup' + REQ, 'kV' + REQ, L('បរិយាយ', 'Description'),
         'CT' + REQ, 'VT' + REQ, L('ថ្ងៃចាប់ផ្តើមប្រើ', 'Start-of-use date'), L('លេខកូដស្រង់អំណាន', 'Reading code'),
         L('លេខអំណានចាប់ផ្តើម', 'Start reading'), L('មេគុណ', 'Multiplier'), ''];
       const voltage = TrnSite.KV.map(v => [v, v + ' kV']);
@@ -193,6 +193,8 @@ const TrnSiteWork = (() => {
         };
         const meterRow = (z, i) => {
           const m = meters.get(z.mid);
+          /* «ខ្សែបណ្តាញ» as in the plant form: typed on the Main line, the Backup line follows it */
+          const lineCell = i === 0 ? inp('line', 'tw-c-line', L('ខ្សែបណ្តាញ', 'Line'), 'Line 1') : ro(x.line, 'tw-c-line');
           const feeder = i === 0
             ? bayField() + sel('kind', 'tw-c-kind', L('ប្រភេទទ្វារចរន្ត', 'Feeder type'), TrnSite.KINDS, x.kind)
             : ro(x.bay, 'tw-c-bay') + ro(x.kind ? TrnSite.name(TrnSite.KINDS, x.kind) : '', 'tw-c-kind');
@@ -201,7 +203,7 @@ const TrnSiteWork = (() => {
             : ro(x.kv && x.kv + ' kV', 'tw-c-kv') + ro(x.to, 'tw-c-to') + ro(x.ct, 'tw-c-ratio') + ro(x.vt, 'tw-c-ratio');
           const rm = i ? L('ដក Backup ចេញ', 'Remove the Backup') : r.m[1].mid || r.showBackup ? L('ដក Main ចេញ · Backup ក្លាយជា Main', 'Remove the Main · the Backup becomes Main') : L('ដកទ្វារចរន្តនេះចេញ', 'Remove this feeder');
           return `<tr class="fr-first">${sel('m' + i + ':mid', 'fr-meter', L('នាឡិកាស្ទង់ ', 'Meter ') + z.role, freeFor(z.mid).map(o => [o.id, [o.serial || '—', o.brand].filter(Boolean).join(' · ')]), z.mid)}
-            ${feeder}<td><div class="form-input is-ro tw-c-role">${z.role}</div></td>${point}
+            ${lineCell}${feeder}<td><div class="form-input is-ro tw-c-role">${z.role}</div></td>${point}
             ${startFields(m, i)}
             <td class="r">${m ? '×' + esc(m.mult) : '—'}</td>
             <td class="fr-del"><button type="button" class="btn btn-ghost btn-sm" data-slot-rm="${r.key}|${i}" title="${rm}" aria-label="${rm}">✕</button></td></tr>`;
@@ -352,11 +354,11 @@ const TrnSiteWork = (() => {
         r.x[f] = el.type === 'checkbox' ? el.checked : el.value;
         if (f === 'kind' && !r.id && !r.selectBay) r.x.to = TrnSite.toAuto(r.x.kind, r.x.to);
         if (f === 'kind' || f === 'kv') autoGroup(r);
-        if (['bay', 'to', 'ct', 'vt'].includes(f)) {
+        if (['bay', 'to', 'ct', 'vt', 'line'].includes(f)) {
           const card = el.closest('.fr-group');
           card.querySelector('.fr-gname').textContent = nameOf(r);
           /* the Backup line follows the feeder of the Main line */
-          const cls = { bay: '.tw-c-bay', to: '.tw-c-to' }[f], follow = cls ? card.querySelector('.is-ro' + cls) : card.querySelectorAll('.is-ro.tw-c-ratio')[f === 'ct' ? 0 : 1];
+          const cls = { bay: '.tw-c-bay', to: '.tw-c-to', line: '.tw-c-line' }[f], follow = cls ? card.querySelector('.is-ro' + cls) : card.querySelectorAll('.is-ro.tw-c-ratio')[f === 'ct' ? 0 : 1];
           if (follow) { follow.textContent = r.x[f] || '—'; follow.title = r.x[f]; }
         }
       }

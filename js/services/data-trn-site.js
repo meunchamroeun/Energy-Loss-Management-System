@@ -285,7 +285,7 @@ const TrnSite = (() => {
     if (x.bus && s && list(s.buses).length && !list(s.buses).includes(String(x.bus).trim())) invalid('bus', L('Bus Bar នេះមិនមានក្នុងទីតាំង', 'This busbar is not listed at the site'));
     return e;
   }
-  const BAY_F = ['siteId', 'bay', 'group', 'kind', 'to', 'kv', 'tcon', 'ct', 'ctType', 'ctCls', 'ctYear', 'vt', 'vtType', 'vtCls', 'vtYear', 'relay', 'mm2', 'mva', 'energized', 'corrected', 'bus', 'note'];
+  const BAY_F = ['siteId', 'bay', 'group', 'kind', 'to', 'kv', 'tcon', 'ct', 'ctType', 'ctCls', 'ctYear', 'vt', 'vtType', 'vtCls', 'vtYear', 'relay', 'mm2', 'mva', 'energized', 'corrected', 'bus', 'note', 'line'];
   function saveBay(id, x, checked) {
     const prior = id ? bay(id) : null;
     if (id && !prior) return { errors: [L('រកមិនឃើញទ្វារចរន្ត', 'Feeder not found')] };

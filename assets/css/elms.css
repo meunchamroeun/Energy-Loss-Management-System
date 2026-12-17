@@ -1789,6 +1789,7 @@ html[data-motion="off"] .g2-flow { stroke-dasharray: none; opacity: .5; }
 #sm-work .tw-readings { display: grid; grid-auto-rows: 40px; align-items: center; gap: 6px; }
 #sm-work .tw-readings code { justify-self: start; }
 #sm-work .tw-c-to { width: 200px; min-width: 200px; }
+#sm-work .tw-c-line { width: 140px; min-width: 140px; }
 #sm-work .tw-c-ratio { width: 130px; min-width: 130px; }
 #sm-work .tw-c-role { width: 115px; min-width: 115px; }
 #pm-map .fr-reg th { text-transform: none; }
