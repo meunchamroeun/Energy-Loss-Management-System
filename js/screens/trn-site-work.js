@@ -145,6 +145,9 @@ const TrnSiteWork = (() => {
     };
 
     let used;
+    /* free meters of the shared list made in Generation (no plant, not in the Transmission list yet): taken in when chosen */
+    const poolFor = () => (typeof TrnMeter.pool === 'function' ? TrnMeter.pool() : [])
+      .map(o => ['x:' + o.id, [o.serial, o.brand].filter(Boolean).join(' · ') + ' · ' + L('បញ្ជីរួម (ផលិតកម្ម)', 'shared list (Generation)')]);
     const freeFor = mid => [...meters.values()].filter(o => o.id === mid || (!o.bayId || mineIds.has(o.bayId)) && !used.has(o.id));
     const nameOf = r => [r.x.group ? TrnSite.name(TrnSite.GROUPS, r.x.group) : L('មិនទាន់ជ្រើសប្រភេទ', 'Type not chosen'), String(r.x.bay || '').trim(), String(r.x.to || '').trim()].filter(Boolean).join(' · ');
     const REQ = ' <span class="req">*</span>';
@@ -202,7 +205,7 @@ const TrnSiteWork = (() => {
             ? sel('kv', 'tw-c-kv', 'kV', voltage, x.kv) + description + inp('ct', 'tw-c-ratio', 'CT Ratio', '1200/1') + inp('vt', 'tw-c-ratio', 'VT Ratio', '115/0.11')
             : ro(x.kv && x.kv + ' kV', 'tw-c-kv') + ro(x.to, 'tw-c-to') + ro(x.ct, 'tw-c-ratio') + ro(x.vt, 'tw-c-ratio');
           const rm = i ? L('ដក Backup ចេញ', 'Remove the Backup') : r.m[1].mid || r.showBackup ? L('ដក Main ចេញ · Backup ក្លាយជា Main', 'Remove the Main · the Backup becomes Main') : L('ដកទ្វារចរន្តនេះចេញ', 'Remove this feeder');
-          return `<tr class="fr-first">${sel('m' + i + ':mid', 'fr-meter', L('នាឡិកាស្ទង់ ', 'Meter ') + z.role, freeFor(z.mid).map(o => [o.id, [o.serial || '—', o.brand].filter(Boolean).join(' · ')]), z.mid)}
+          return `<tr class="fr-first">${sel('m' + i + ':mid', 'fr-meter', L('នាឡិកាស្ទង់ ', 'Meter ') + z.role, freeFor(z.mid).map(o => [o.id, [o.serial || '—', o.brand].filter(Boolean).join(' · ')]).concat(poolFor()), z.mid)}
             ${lineCell}${feeder}<td><div class="form-input is-ro tw-c-role">${z.role}</div></td>${point}
             ${startFields(m, i)}
             <td class="r">${m ? '×' + esc(m.mult) : '—'}</td>
@@ -334,7 +337,15 @@ const TrnSiteWork = (() => {
       el.closest('.tw-field')?.querySelector('.err-txt')?.remove();
       const mm = /^m(\d):(\w+)$/.exec(f);
       if (mm) {
-        if (mm[2] === 'mid') chooseMeter(r, +mm[1], el.value);
+        if (mm[2] === 'mid') {
+          let mid = el.value;
+          if (mid.startsWith('x:')) {
+            mid = TrnMeter.adopt(GenMeter.find(mid.slice(2))) || '';
+            if (!mid) { Toast.show(L('យកនាឡិកាស្ទង់ពីបញ្ជីរួមមិនបាន', 'Could not take the meter from the shared list'), 'error'); el.value = ''; }
+            else meters.set(mid, TrnMeter.find(mid));
+          }
+          chooseMeter(r, +mm[1], mid);
+        }
         else {
           const meter = meters.get(r.m[+mm[1]].mid), regs = startOf(meter);
           if (mm[2] === 'install') {
