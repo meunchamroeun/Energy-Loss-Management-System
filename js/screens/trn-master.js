@@ -101,7 +101,22 @@ const TrnMaster = (() => {
     }
     return byBay;
   }
-  const meterCell = (meters, role) => meters.filter(m => m.role === role).map(m => `<code>${esc(m.serial)}</code>`).join(' ') || '<span class="muted-sm">—</span>';
+  const meterCell = (meters, role) => meters.filter(m => m.role === role).map(m => `<button type="button" class="record-title-link" data-tm-detail="${esc(m.id)}" aria-haspopup="dialog"><code>${esc(m.serial)}</code></button>`).join(' ') || '<span class="muted-sm">—</span>';
+  /* meter detail: opened from the meter list and from the meter cells of the site and line lists */
+  function _tmDetail(id, dt) {
+    const m = TrnMeter.list().find(x => x.id === id), b = m && TrnSite.bay(m.bayId);
+            if (m && GenerationScreen.isAdminView()) { GenerationScreen.meterDetail(m, true, dt); return; }
+            if (m) UI.detailModal({ id: esc(m.serial || '—'), sub: esc([m.brand, m.model].filter(Boolean).join(' · ')), trigger: dt, fields: [
+              [L('ទីតាំង', 'Site'), m.siteId ? TrnSite.siteLabel(m.siteId) : L('មិនទាន់ភ្ជាប់', 'Not mapped')],
+              [L('ទ្វារចរន្ត', 'Feeder'), b ? b.bay + (b.to ? ' · ' + b.to : '') : '—'],
+              ['Main / Backup', m.role || '—'],
+              ['CT / VT', b ? (b.ct || '—') + ' · ' + (b.vt || '—') : '—'],
+              [L('មេគុណ', 'Multiplier'), m.mult ?? '—'],
+              [L('លេខកូដស្រង់អំណាន', 'Reading codes'), (m.regs || []).join(', ') || '—'],
+              [L('ចំណាំ', 'Note'), m.note || '—'],
+            ] });
+  }
+  const bindTmDetail = root => root.addEventListener('click', e => { const dt = e.target.closest('[data-tm-detail]'); if (dt) { e.stopPropagation(); _tmDetail(dt.dataset.tmDetail, dt); } });
 
   /* ═══ /trn/sites ═══════════════════════════════════════ */
   function sites() {
@@ -125,6 +140,7 @@ const TrnMaster = (() => {
       actions: `<button class="btn btn-primary btn-sm" id="ts-add" data-need="enter:trn">${UI.icon('plus')} ${L('បង្កើតទីតាំង', 'Create site')}</button>`,
       bind($c) { UI.pinList($c);
         const $t = $c.querySelector('#ts-table');
+        bindTmDetail($t);
         const draw = () => {
           _sq = $c.querySelector('#tsf-q').value.trim(); _st = $c.querySelector('#tsf-type').value;
           const q = _sq.toLowerCase();
@@ -303,8 +319,8 @@ const TrnMaster = (() => {
       step(L('ទីតាំង', 'Site')) +
       row(2, fg(L('ប្រភេទទីតាំង', 'Site type'), sel('sm-type', TrnSite.TYPES, s.type), true), fg(L('កូដ (GS_Code)', 'Code (GS_Code)'), inp('sm-code', s.code, ' maxlength="24" placeholder="GS37"'), true)) +
       row(2, fg(L('ឈ្មោះ', 'Name'), inp('sm-name', s.name, ' placeholder="GS Stung Treng"'), true), fg(L('កូដខ្លី', 'Short code'), inp('sm-short', s.short, ' maxlength="10" placeholder="STR"'))) +
-      /* address: the same field as the plant form (province › district › commune › village, from the location picker) */
-      row(1, GenerationScreen.addressField(!id)) +
+      /* address: the same field as the plant form (province › district › commune › village, from the location picker); required when creating and editing alike */
+      row(1, GenerationScreen.addressField(true)) +
       `<div id="sm-ext">` + step(L('Solar / BESS ក្រៅ GS', 'Solar / BESS outside a GS')) +
       row(2, fg(L('ក្រុមហ៊ុនម្ចាស់', 'Owner company'), inp('sm-owner', s.owner, ' placeholder="SchneiTec …"'), true), fg(L('ភ្ជាប់ទៅ GS', 'Connected to GS'), sel('sm-link', others, s.gsLink))) +
       row(2, fg(L('កម្លាំង MW', 'Capacity MW'), inp('sm-mw', s.mw, ' inputmode="decimal"'), true), fg(L('ថាមពលផ្ទុក MWh (BESS)', 'Storage MWh (BESS)'), inp('sm-mwh', s.mwh, ' inputmode="decimal"'))) + `</div>` +
@@ -319,14 +335,14 @@ const TrnMaster = (() => {
     if (work) $('#sm-type').addEventListener('change', () => work.redraw());
     const sync = () => { const t = $('#sm-type').value; $('#sm-ext').style.display = ['solar', 'bess'].includes(t) ? '' : 'none'; };
     $('#sm-type').addEventListener('change', sync); sync();
-    const getLoc = GenerationScreen.bindAddress(bd, { prov: s.province, location: s.location }, !id);
+    const getLoc = GenerationScreen.bindAddress(bd, { prov: s.province, location: s.location }, true);
     $('[data-ok]').onclick = () => {
       const t = $('#sm-type').value, ext = ['solar', 'bess'].includes(t);
       const x = { type: t, code: $('#sm-code').value, name: $('#sm-name').value, short: $('#sm-short').value,
         province: getLoc().prov, location: getLoc().location, data: 'manual', owner: ext ? $('#sm-owner').value : '', gsLink: ext ? $('#sm-link').value : '', mw: ext ? $('#sm-mw').value.trim() : '', mwh: ext ? $('#sm-mwh').value.trim() : '',
         status: $('#sm-status').value, cod: $('#sm-cod').value, note: $('#sm-note').value };
       if (!Access.can('enter', 'trn')) return;
-      const pre = !id && !x.province ? [L('សូមជ្រើសអាសយដ្ឋាន (រាជធានី / ខេត្ត)', 'Select the address (capital / province)')] : [];
+      const pre = !x.province ? [L('សូមជ្រើសអាសយដ្ឋាន (រាជធានី / ខេត្ត)', 'Select the address (capital / province)')] : [];
       /* site and feeders are checked together; nothing is written until both pass */
       const wErr = work ? work.check(x) : [];
       const r = pre.length || wErr.length ? { errors: pre.concat(TrnSite.checkSite(x, id), wErr) } : saveChanges(() => {
@@ -337,7 +353,7 @@ const TrnMaster = (() => {
       });
       if (r.errors.length) {
         fail(bd, r.errors.map(esc));
-        if (!id && !x.province) $('#pm-address').classList.add('is-invalid');
+        if (!x.province) $('#pm-address').classList.add('is-invalid');
         return;
       }
       _site = r.id; bd.remove(); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload();
@@ -473,9 +489,9 @@ const TrnMaster = (() => {
     const columns = [
       { label: L('ខ្សែ', 'Line') }, { label: 'kV', align: 'r' },
       { label: L('ខ្សែចេញពី GS', 'Sending end') },
-      ...(showMeters ? [{ label: L('Main ពី GS', 'Sending Main') }] : []),
+      ...(showMeters ? [{ label: L('នាឡិកាស្ទង់ Main ខ្សែចេញ', 'Main meter · sending') }] : []),
       { label: L('ខ្សែចូល GS', 'Receiving end') },
-      { label: showMeters ? L('Main ទៅ GS', 'Receiving Main') : L('ស្ថានភាព', 'Status') },
+      { label: showMeters ? L('នាឡិកាស្ទង់ Main ខ្សែចូល', 'Main meter · receiving') : L('ស្ថានភាព', 'Status') },
       { label: L('ថាមពលផ្ញើ (kWh)', 'Sending (kWh)'), align: 'r' }, { label: L('ថាមពលទទួល (kWh)', 'Receiving (kWh)'), align: 'r' },
       { label: 'Loss (kWh)', align: 'r' }, { label: `<span title="${L('(ថាមពលផ្ញើ − ថាមពលទទួល) ÷ ថាមពលផ្ញើ', '(sending − receiving) ÷ sending')}">Loss %</span>`, align: 'r' }, { label: '', align: 'r' },
     ];
@@ -504,6 +520,7 @@ const TrnMaster = (() => {
       actions: `<button class="btn btn-primary btn-sm" id="tl-add" data-need="enter:trn">${UI.icon('plus')} ${L('បង្កើតខ្សែបញ្ជូន', 'Create line')}</button>`,
       bind($c) { UI.pinList($c);
         const $t = $c.querySelector('#tl-table');
+        bindTmDetail($t);
         const draw = () => {
           _lq = $c.querySelector('#tl-q').value.trim(); const q = _lq.toLowerCase();
           const list = pLines().filter(l => !q || [l.no, (TrnSite.site(l.from.siteId) || {}).code].concat(l.to.map(t => (TrnSite.site(t.siteId) || {}).code)).join(' ').toLowerCase().includes(q));
@@ -570,12 +587,10 @@ const TrnMaster = (() => {
       (!id ? '' : mapped
         ? row(2, fg(L('ខ្សែចេញពី GS', 'Sending end'), `<div class="form-input is-ro">${endTxt(l.from)}</div>`), fg(L('ខ្សែចូល GS', 'Receiving end'), `<div class="form-input is-ro">${l.to.map(endTxt).join(' + ')}</div>`))
         : `<div style="margin-bottom:6px"><span class="badge badge-warning">${L('មិនទាន់ភ្ជាប់', 'Not mapped')}</span></div>`) +
-      (mapped ? `<div style="margin-top:6px"><a class="link" data-lm-site="${esc(l.from.siteId)}" data-need="enter:trn">${L('កែនៅទីតាំង ', 'Edit in site ') + esc((TrnSite.site(l.from.siteId) || {}).code || '')}</a></div>` : '') +
       `<div style="margin-top:12px">${row(1, fg(L('ចំណាំ', 'Note'), inp('lm-note', l.note)))}</div>`);
     const $ = q => bd.querySelector(q);
     const syncB = () => { $('#lm-border-g').style.display = $('#lm-border').checked ? '' : 'none'; };
     /* line ends are mapped in the site form only: the link opens it */
-    const ls = $('[data-lm-site]'); if (ls) ls.onclick = e => { e.preventDefault(); bd.remove(); if (ls.dataset.lmSite) _siteModal(ls.dataset.lmSite); else Router.go('/trn/sites'); };
     $('#lm-border').addEventListener('change', syncB); syncB();
     $('[data-ok]').onclick = () => {
       const x = Object.assign({}, l, { no: $('#lm-no').value, kv: $('#lm-kv').value, km: $('#lm-km').value.trim(), rating: $('#lm-rating').value.trim(), conductor: $('#lm-cond').value, since: $('#lm-since').value, until: $('#lm-until').value,
@@ -643,17 +658,7 @@ const TrnMaster = (() => {
         $c.querySelector('#tm-add').onclick = () => GenerationScreen.meterModal(null, { store: TrnMeter, onDone: () => Router.reload() });
         $t.addEventListener('click', e => {
           const dt = e.target.closest('[data-tm-detail]');
-          if (dt) { const m = TrnMeter.list().find(x => x.id === dt.dataset.tmDetail), b = m && TrnSite.bay(m.bayId);
-            if (m && GenerationScreen.isAdminView()) { GenerationScreen.meterDetail(m, true, dt); return; }
-            if (m) UI.detailModal({ id: esc(m.serial || '—'), sub: esc([m.brand, m.model].filter(Boolean).join(' · ')), trigger: dt, fields: [
-              [L('ទីតាំង', 'Site'), m.siteId ? TrnSite.siteLabel(m.siteId) : L('មិនទាន់ភ្ជាប់', 'Not mapped')],
-              [L('ទ្វារចរន្ត', 'Feeder'), b ? b.bay + (b.to ? ' · ' + b.to : '') : '—'],
-              ['Main / Backup', m.role || '—'],
-              ['CT / VT', b ? (b.ct || '—') + ' · ' + (b.vt || '—') : '—'],
-              [L('មេគុណ', 'Multiplier'), m.mult ?? '—'],
-              [L('លេខកូដស្រង់អំណាន', 'Reading codes'), (m.regs || []).join(', ') || '—'],
-              [L('ចំណាំ', 'Note'), m.note || '—'],
-            ] }); }
+          if (dt) _tmDetail(dt.dataset.tmDetail, dt);
           const ed = e.target.closest('[data-tm-edit]'), del = e.target.closest('[data-tm-del]'), mp = e.target.closest('[data-tm-map]'), si = e.target.closest('[data-tm-site]');
           if (ed) GenerationScreen.meterModal(ed.dataset.tmEdit, { store: TrnMeter, onDone: () => Router.reload() });
           if (si) { _site = si.dataset.tmSite; Router.go('/trn/sites'); }

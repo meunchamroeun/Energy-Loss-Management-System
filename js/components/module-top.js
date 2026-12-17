@@ -75,11 +75,11 @@ const ModuleTop = (() => {
   const card = (title, sub, body, right = '') => `<div class="card">
       <div class="card-header"><div><div class="card-title">${title}</div>${sub ? `<div class="card-subtitle">${sub}</div>` : ''}</div>${right}</div>
       <div style="padding:4px 0;">${body}</div></div>`;
-  const attCard = (items, n, { scroll = false } = {}) => {
+  const attCard = (items, n, { scroll = false, sub = '' } = {}) => {
     const title = i18n.t('att_title');
     const scrollAttrs = scroll && items.length ? ` class="meter-attention-list" role="region" aria-label="${UI.esc(title)}" tabindex="0"` : '';
     return `<div class="card"${scroll ? '' : ' style="flex:1;"'}>
-      <div class="card-header"><div class="card-title">${UI.icon('alert-triangle')} ${title}</div><span class="badge ${n ? 'badge-error' : 'badge-success'}">${n}</span></div>
+      <div class="card-header"><div><div class="card-title">${UI.icon('alert-triangle')} ${title}</div>${sub ? `<div class="card-subtitle">${sub}</div>` : ''}</div><span class="badge ${n ? 'badge-error' : 'badge-success'}" data-att-n="${n}">${n}</span></div>
       <div${scrollAttrs}>${UI.attention(items)}</div></div>`;
   };
   const row = (left, right) => `<div class="fl-main-grid elms-main-row" style="margin-bottom:var(--space-md);">${left}<div style="display:flex;flex-direction:column;gap:var(--space-md);min-width:0;">${right}</div></div>`;
@@ -212,7 +212,25 @@ const ModuleTop = (() => {
     { id: 'kv', options: opts('mt_all_kv', [['230', '230 kV'], ['115', '115 kV']]) },
   ];
   const trnAtt = m => {
-    const out = TrnPeriod.alerts(m).map((a, i) => ({ key: 'al' + i, id: UI.esc(a.where), val: a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', sub: (UI.isYtd() ? UI.monthLabel(a.month) + ' · ' : '') + i18n.L(a.type_km, a.type_en), meta: a.kwh === null ? '' : `<span>${UI.num(a.kwh)} kWh</span>`, sev: a.type_en === 'Negative loss' ? 'error' : 'warning' }));
+    /* loss alerts first (negative, then highest %); missing readings are one line that opens the meter-data page */
+    const all = TrnPeriod.alerts(m).map((a, i) => Object.assign({ i }, a));
+    const miss = all.filter(a => a.type_en === 'Missing reading'), loss = all.filter(a => a.type_en !== 'Missing reading')
+      .sort((a, b) => (b.type_en === 'Negative loss') - (a.type_en === 'Negative loss') || (b.pct ?? -1e9) - (a.pct ?? -1e9));
+    /* each alert says what it measures: a line (sent → received) or the transformers inside one GS (in → out) */
+    const kindTag = a => a.kind === 'line' ? L('ខ្សែបញ្ជូន', 'Line') : a.kind === 'tr' ? L('ត្រង់ស្វូក្នុង GS', 'Transformers in the GS') : '';
+    const why = a => a.kwh !== null && a.kwh < 0
+      ? (a.kind === 'tr' ? L('ថាមពលចេញ > ថាមពលចូល · ពិនិត្យនាឡិកាស្ទង់', 'energy out > energy in · check the meters') : L('ថាមពលទទួល > ថាមពលផ្ញើ · ពិនិត្យនាឡិកាស្ទង់', 'received > sent · check the meters'))
+      : (a.lim != null ? L('លើសកម្រិត ', 'over the limit of ') + UI.num(a.lim, a.lim % 1 ? 1 : 0) + '%' : i18n.L(a.type_km, a.type_en));
+    const flow = a => a.ein == null ? '' : a.kind === 'line'
+      ? `<span>${L('ផ្ញើ', 'Sent')} ${UI.mwh(a.ein, 1)} MWh → ${L('ទទួល', 'received')} ${UI.mwh(a.eout, 1)} MWh</span>`
+      : `<span>${L('ចូល', 'In')} ${UI.mwh(a.ein, 1)} MWh → ${L('ចេញ', 'out')} ${UI.mwh(a.eout, 1)} MWh</span>`;
+    const out = loss.map(a => ({ key: 'al' + a.i, plain: true, id: UI.esc(a.where),
+      val: a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%',
+      meta: flow(a) + (a.kwh === null ? '' : `<span>Loss ${UI.num(a.kwh)} kWh</span>`),
+      sev: a.type_en === 'Negative loss' || (a.pct !== null && a.pct >= 3) ? 'error' : 'warning' }));
+    if (miss.length) { const mo = [...new Set(miss.map(a => a.month))].sort().pop();
+      out.push({ key: 'miss', plain: true, id: L('អំណាននាឡិកាស្ទង់មិនទាន់បញ្ចូល', 'Meter readings not entered'), val: UI.num(miss.length),
+        sub: L('អំណាន (register) · ', 'readings (registers) · ') + UI.monthLabel(mo), meta: `<span>${L('បើកទិន្នន័យនាឡិកាស្ទង់ →', 'Open meter data →')}</span>`, sev: 'neutral' }); }
     TrnData.readings(m).filter(r => !r.complete).forEach(r => out.push({ key: 'gs:' + r.code, id: r.code, val: `${r.manualIn}/${r.offline}`, sub: L('អំណាន Offline មិនទាន់គ្រប់', 'Offline readings not complete'), sev: 'warning' }));
     return out;
   };
@@ -231,10 +249,28 @@ const ModuleTop = (() => {
   const zoneLbl = z => { const o = z && TrnData.ZONES[z]; return o ? i18n.L(o.km, o.en) : ''; };
   const kWh = v => v === null || v === undefined ? '—' : UI.num(v);
   const trnDetail = (key, m) => {
+    if (key === 'miss') { Router.go('/meter/manual'); return; }
     if (key.indexOf('al') === 0) {
       const a = TrnPeriod.alerts(m)[+key.slice(2)];
-      if (a) UI.detailModal({ id: UI.esc(a.where), badge: `<span class="badge badge-warning">${i18n.L(a.type_km, a.type_en)}</span>`, sub: UI.monthLabel(a.month),
-        kpis: [{ label: '%', value: a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%' }, { label: 'kWh', value: a.kwh === null ? UI.noData() : UI.num(a.kwh) }] });
+      if (!a) return;
+      const neg = a.kwh !== null && a.kwh < 0, isLine = a.kind === 'line';
+      const what = isLine ? L('ខ្សែបញ្ជូន · Line Loss', 'Transmission line · line loss') : a.kind === 'tr' ? L('ត្រង់ស្វូក្នុង GS · Loss ត្រង់ស្វូ', 'Transformers in the GS · transformer loss') : i18n.L(a.type_km, a.type_en);
+      const rule = isLine ? L('(ថាមពលផ្ញើ − ថាមពលទទួល) ÷ ថាមពលផ្ញើ', '(sent − received) ÷ sent') : L('(ថាមពលចូលត្រង់ស្វូ − ថាមពលចេញ) ÷ ថាមពលចូល', '(transformer in − out) ÷ in');
+      const kv = (label, v) => [label, v == null ? '—' : UI.num(v) + ' kWh'];
+      UI.detailModal({ id: UI.esc(a.where), badge: `<span class="badge badge-${neg || (a.pct !== null && a.pct >= 3) ? 'error' : 'warning'}">${i18n.L(a.type_km, a.type_en)}</span>`,
+        sub: what + ' · ' + UI.monthLabel(a.month),
+        kpis: [{ label: 'Loss %', value: a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', color: neg ? '#3B82F6' : '#EF4444' },
+          { label: 'Loss kWh', value: a.kwh === null ? UI.noData() : UI.num(a.kwh), color: neg ? '#3B82F6' : '#EF4444' }],
+        fields: [
+          [L('វាស់អ្វី', 'What it measures'), what],
+          [L('រូបមន្ត', 'Formula'), rule],
+          [L('កម្រិតការជូនដំណឹង', 'Alert limit'), a.lim == null ? '—' : UI.num(a.lim, a.lim % 1 ? 1 : 0) + '% ' + L('(ការកំណត់ › កម្រិតការជូនដំណឹង)', '(Setup › alert thresholds)')],
+          kv(isLine ? L('ថាមពលផ្ញើ', 'Sent') : L('ថាមពលចូលត្រង់ស្វូ', 'Transformer in'), a.ein),
+          kv(isLine ? L('ថាមពលទទួល', 'Received') : L('ថាមពលចេញត្រង់ស្វូ', 'Transformer out'), a.eout),
+          [L('ខែទិន្នន័យ', 'Data month'), UI.monthLabel(a.month) + ' · ' + L('ពីឯកសារនាយកដ្ឋានបញ្ជូន', 'from the Transmission workbooks')],
+        ],
+        insight: neg ? { level: 'warning', text: isLine ? L('ថាមពលទទួលធំជាងថាមពលផ្ញើ · ពិនិត្យនាឡិកាស្ទង់ទាំងពីរចុង (មេគុណ CT/VT ឬ អំណាន)', 'Received is more than sent · check the meters at both ends (CT/VT multiplier or reading)') : L('ថាមពលចេញធំជាងថាមពលចូល · ពិនិត្យនាឡិកាស្ទង់ត្រង់ស្វូ', 'Energy out is more than energy in · check the transformer meters') }
+          : { level: 'info', text: isLine ? L('Loss នេះជារបស់ខ្សែ មិនមែន Loss សរុបរបស់ GS ទេ', 'This loss belongs to the line, not to the total loss of a GS') : L('Loss នេះជារបស់ត្រង់ស្វូ មិនមែន Loss សរុបរបស់ GS ទេ', 'This loss belongs to the transformers, not to the total loss of the GS') } });
       return;
     }
     if (key.indexOf('gs:') === 0) {
@@ -266,7 +302,7 @@ const ModuleTop = (() => {
         .sort((a, b) => (b.pct === null ? -1 : b.pct) - (a.pct === null ? -1 : a.pct)).slice(0, 10);
       const rows = segs.map(s => ({ key: s.key || s.id, id: s.doc ? s.name : 'Line ' + s.id, sub: s.doc ? `Line ${s.id} · ${s.kv} kV` : `${s.from} → ${s.to} · ${s.kv} kV`, val: pctTxt(s.pct), bar: s.pct === null ? 0 : s.pct / 5 * 100, color: col(s.pct, 2, 3), right: s.loss === null ? '' : UI.num(s.loss / 1e3) + ' MWh' }));
       const att = trnAtt(m);
-      return row(card(`${UI.icon('activity')} ${i18n.t('mt_lines')}`, i18n.t('mt_lines_sub'), UI.rankRows(rows)), attCard(att, att.length));
+      return row(card(`${UI.icon('activity')} ${i18n.t('mt_lines')}`, i18n.t('mt_lines_sub'), UI.rankRows(rows)), attCard(att, att.length, { sub: L('Line Loss ខ្សែបញ្ជូន និង Loss ត្រង់ស្វូក្នុង GS ដែលលើសកម្រិត', 'Line loss and transformer loss over the limit') }));
     },
     detail: trnDetail,
   };
@@ -277,10 +313,10 @@ const ModuleTop = (() => {
     kpis: trnKpis,
     main: m => {
       const gs = TrnPeriod.gsLoss(m).filter(g => !g.agg && (f('stations', 'zone') === 'all' || g.zone === f('stations', 'zone'))).sort((a, b) => b.pct - a.pct);
-      const rows = gs.map(g => ({ group: g.zone, key: 'gs:' + g.code, id: g.code, sub: g.kv, val: pctTxt(g.pct), bar: g.pct / 1.5 * 100, color: col(g.pct, 0.5, 1), right: UI.mwh(g.eIn, 1) + ' MWh' }));
+      const rows = gs.map(g => ({ group: g.zone, key: 'gs:' + g.code, id: g.code, sub: [g.kv, L('Loss ក្នុង GS', 'Loss inside the GS')].filter(Boolean).join(' · '), val: pctTxt(g.pct), bar: g.pct / 1.5 * 100, color: col(g.pct, 0.5, 1), right: UI.mwh(g.eIn, 1) + ' MWh' }));
       const zones = Object.entries(TrnData.ZONES).map(([key, zone]) => [key, { id: UI.esc(L(zone.km, zone.en)) }]);
       const att = trnAtt(m);
-      return row(card(`${UI.icon('activity')} ${i18n.t('mt_gs_rank')}`, i18n.t('mt_gs_rank_sub'), groupedRankRows(rows, zones, substationsLabel())), attCard(att, att.length));
+      return row(card(`${UI.icon('activity')} ${i18n.t('mt_gs_rank')}`, i18n.t('mt_gs_rank_sub'), groupedRankRows(rows, zones, substationsLabel())), attCard(att, att.length, { sub: L('Line Loss ខ្សែបញ្ជូន និង Loss ត្រង់ស្វូក្នុង GS ដែលលើសកម្រិត', 'Line loss and transformer loss over the limit') }));
     },
     detail: trnDetail,
   };

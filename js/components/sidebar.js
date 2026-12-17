@@ -174,7 +174,8 @@ const Sidebar = (() => {
     /* «ការផ្លាស់ប្តូរបណ្តាញ» hidden: not in the Transmission documents, demo data only — back when the Transmission Dept confirms (2026-12-15)
     { route: '/trn/changes',       label: 'pg_trn_change',    menu: 'trn', seg: 'sg_trn_change', sub: 'gsg_month' }, */
     { route: '/trn/cutoff',        label: 'pg_trn_cutoff',    menu: 'trn', seg: 'sg_trn_cutoff', sub: 'gsg_month' },
-    { route: '/trn/sld',           label: 'pg_trn_sld',       menu: 'trn', seg: 'sg_trn_sld', sub: 'gsg_month' },
+    /* «ប្លង់ខ្សែតែមួយ» hidden at the user's request (2026-12-17); code kept, old links open the cut-off page
+    { route: '/trn/sld',           label: 'pg_trn_sld',       menu: 'trn', seg: 'sg_trn_sld', sub: 'gsg_month' }, */
     { route: '/trn/substations',   label: 'pg_trn_gs',        menu: 'trn' },
     { route: '/trn/report',        label: 'pg_trn_report',    menu: 'trn', seg: 'sg_rep_loss', sub: 'rsg_loss' },
     /* the monthly loss report: one page per printed part, nested under its name (parent) — rights: Access.reportViews() includes 'trn' */
@@ -245,7 +246,7 @@ const Sidebar = (() => {
     ]},
     { group: 'grp_loss', items: [
       { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/annual-plan', '/gen/main-backup', '/gen/energy-out', '/gen/generated', '/gen/imports'], seg: true, expand: true },
-      { id: 'trn',    label: 'nv_trn',    icon: 'substation',  route: '/trn/dashboard', routes: ['/trn/dashboard', '/trn/sites', '/trn/lines', '/trn/loss', '/trn/sources', '/trn/cutoff', '/trn/sld'], seg: true, expand: true },
+      { id: 'trn',    label: 'nv_trn',    icon: 'substation',  route: '/trn/dashboard', routes: ['/trn/dashboard', '/trn/sites', '/trn/lines', '/trn/loss', '/trn/sources', '/trn/cutoff'], seg: true, expand: true },
       { id: 'trn-feeders', label: 'pg_trn_bays', icon: 'feeder', route: '/trn/feeders', routes: ['/trn/feeders'] },
       { id: 'feeder', label: 'nv_feeder', icon: 'feeder',      route: '/dst/feeders', routes: ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period'], seg: true },
       { id: 'dlv', label: 'nv_dlv', icon: 'trend', route: lossPages[0].route, routes: lossPages.map(p => p.route), expand: true },

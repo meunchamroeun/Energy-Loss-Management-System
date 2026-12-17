@@ -199,7 +199,7 @@ const TrnGrid = (() => {
         <div class="card-subtitle">${gs} ${L('អនុស្ថានីយ', 'substations')} · ${g.edges.length} ${L('ខ្សែបញ្ជូន', 'lines')} · ${withD} ${L('ខ្សែមានអំណាន', 'lines with readings')} · ${inE} ${L('អនុស្ថានីយបានចុះក្នុង ELMS', 'substations registered in ELMS')} · ${g.dLabel || TrnPeriod.label(m)}
           ${g.stale ? `<span class="badge badge-warning" style="margin-left:6px">${L(TrnPeriod.label(m) + ' មិនទាន់មានអំណាន', 'No readings yet for ' + TrnPeriod.label(m))}</span>` : ''}</div></div>
         <div class="gg-tools">
-          <input class="form-input" id="tg-q" placeholder="${L('រក GS…', 'Find GS…')}" style="height:32px;width:130px">
+          <span class="tg-find"><input class="form-input" id="tg-q" placeholder="${L('រក GS…', 'Find GS…')}" style="height:32px;width:130px" aria-describedby="tg-q-msg"><span class="tg-find-msg" id="tg-q-msg" role="status" aria-live="polite" hidden></span></span>
           <button type="button" class="gg-btn" data-gg-zoom="in" title="${L('ពង្រីក', 'Zoom in')}">+</button>
           <button type="button" class="gg-btn" data-gg-zoom="out" title="${L('បង្រួម', 'Zoom out')}">−</button>
           <button type="button" class="gg-btn gg-btn-w" data-gg-zoom="fit" title="${L('មើលទាំងមូល', 'Fit')}">${L('ទាំងមូល', 'Fit')}</button>
@@ -268,10 +268,12 @@ const TrnGrid = (() => {
     $root.querySelector('#tg-q').addEventListener('input', e => {
       const q = e.target.value.trim().toLowerCase();
       svgEl.querySelectorAll('.tg-node').forEach(x => x.classList.remove('sel'));
-      if (!q) return;
+      const msg = $root.querySelector('#tg-q-msg'), say = (t, bad) => { msg.textContent = t; msg.hidden = !t; msg.classList.toggle('bad', !!bad); e.target.classList.toggle('is-invalid', !!bad); };
+      if (!q) { say(''); fit(); return; }   /* cleared: back to the whole map */
       const keys = x => [x.code, x.ab, x.name].map(v => String(v || '').toLowerCase());
       const n = g.nodes.find(x => keys(x).includes(q)) || g.nodes.find(x => keys(x).join(' ').includes(q));
-      if (!n) return;
+      if (!n) { say(L('រកមិនឃើញ «', 'No GS matches «') + e.target.value.trim() + L('» លើផែនទី', '» on the map'), true); return; }
+      say((n.ab ? n.ab + ' · ' : '') + (n.name && n.name !== n.code ? n.name : n.code));
       svgEl.querySelector(`.tg-node[data-tg-gs="${CSS.escape(n.code)}"]`)?.classList.add('sel');
       const r = stage.getBoundingClientRect(); s = Math.max(s, 1.8); tx = r.width / 2 - n.x * s; ty = r.height / 2 - n.y * s; apply();
     });
@@ -330,7 +332,7 @@ const TrnGrid = (() => {
         rowsG.map(r => { const ms = x.meters.filter(z => r.bays.some(b => b.id === z.bayId)); return `<tr><td>${esc(r.name)}</td><td class="ta-r num">${r.bays.length}</td><td class="ta-r num">${ms.filter(z => z.role === 'Main').length}</td><td class="ta-r num">${ms.filter(z => z.role === 'Backup').length}</td></tr>`; }), '') +
         `<div style="margin-top:10px"><a class="link" data-go-site="${esc(x.s.id)}">${L('បើកទីតាំង ទ្វារចរន្ត និងនាឡិកាស្ទង់ →', 'Open site, feeders and meters →')}</a></div>` });
     }
-    if (!n.imp && typeof TrnGsSheets !== 'undefined' && TrnGsSheets.GS.some(q => q.code === n.code) && Access.canRoute('/trn/sld'))
+    if (!n.imp && typeof TrnGsSheets !== 'undefined' && TrnGsSheets.GS.some(q => q.code === n.code) && !!Sidebar.findItem('/trn/sld'))
       sections.push({ title: '', html: `<a class="link" data-go-sld="${esc(n.code)}">${L('មើលប្លង់ GS', 'Open the GS diagram')} →</a>` });
     UI.detailModal({
       id: esc((n.ab ? n.ab + ' · ' : '') + (n.imp ? n.name : n.code)),

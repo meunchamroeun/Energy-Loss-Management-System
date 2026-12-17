@@ -115,10 +115,10 @@ const TrnSiteWork = (() => {
         const bayOpts = sid => TrnSite.baysOf(sid).filter(b => (/^line/.test(b.group) || isLine(b.kind)) && !lineUsedElsewhere(b.id, ln.id)
             && (!cur || !b.kv || +b.kv === +cur.kv))
           .map(b => [b.id, [b.bay, b.to, b.kv && b.kv + ' kV'].filter(Boolean).join(' · ')]);
-        if (!r.more && !r.lineOpen) return '';
+        if (!r.more && !r.lineOpen || !ln.id && !r.more) return '';
         const choices = lineChoices(r, ln), cur = ln.id && TrnSite.line(ln.id);
-        const pick = lSel('id', L('ខ្សែបញ្ជូន', 'Transmission line'), choices, ln.id) +
-          (!choices.length ? `<small class="muted-sm">${L('មិនមានខ្សែទំនេរ' + (x.kv ? ' ' + x.kv + ' kV' : '') + ' · បង្កើតក្នុងទំព័រ «ខ្សែបញ្ជូន» សិន', 'No free line' + (x.kv ? ' at ' + x.kv + ' kV' : '') + ' · create it on the Lines page first')}</small>` : '');
+        /* the line itself is chosen in the row («ខ្សែបណ្តាញ»); here only its far end */
+        const pick = (!choices.length ? `<small class="muted-sm">${L('មិនមានខ្សែទំនេរ' + (x.kv ? ' ' + x.kv + ' kV' : '') + ' · បង្កើតក្នុងទំព័រ «ខ្សែបញ្ជូន» សិន', 'No free line' + (x.kv ? ' at ' + x.kv + ' kV' : '') + ' · create it on the Lines page first')}</small>` : '');
         const info = cur ? `<div class="muted-sm">${[cur.km !== '' && cur.km != null ? cur.km + ' km' : '', cur.conductor, cur.since ? L('ចាប់ពី ', 'from ') + cur.since : '', cur.border ? L('ខ្សែព្រំដែន ', 'border line ') + (cur.partner || '') : ''].filter(Boolean).map(esc).join(' · ')}</div>` : '';
         const ends = !ln.id ? '' : ln.far.map((t, i) => {
           const bo = t.siteId ? bayOpts(t.siteId) : [];
@@ -130,8 +130,8 @@ const TrnSiteWork = (() => {
           ]);
         }).join('') + `<div class="tw-actions"><button type="button" class="btn btn-ghost btn-sm" data-ln-add="${r.key}">${UI.icon('plus')} ${L('បន្ថែមចុង (T‑Con)', 'Add an end (T‑Con)')}</button></div>`;
         return heading(L('ខ្សែបញ្ជូន', 'Transmission line') + (cur ? ` <span class="badge badge-success">Line ${esc(cur.no)}</span>` : '')) +
-          grid([pick]) + info + ends +
-          `<div class="muted-sm">${L('ខ្សែបង្កើតក្នុងទំព័រ «ខ្សែបញ្ជូន» · នៅទីនេះជ្រើសខ្សែ និងទ្វារចរន្តចុងម្ខាងទៀត ដូចលេខ CB ក្នុងតារាង Line Loss', 'Lines are created on the Lines page · here choose the line and the far-end feeder, like the CB numbers in the Line Loss report')}</div>`;
+          (pick ? grid([pick]) : '') + info + ends +
+          `<div class="muted-sm">${L('ខ្សែបង្កើតក្នុងទំព័រ «ខ្សែបញ្ជូន» ហើយជ្រើសក្នុងប្រអប់ «ខ្សែបញ្ជូន» នៃជួរ · នៅទីនេះជ្រើសទ្វារចរន្តចុងម្ខាងទៀត ដូចលេខ CB ក្នុងតារាង Line Loss', 'Lines are created on the Lines page and chosen in the row\'s «Transmission line» box · here choose the far-end feeder, like the CB numbers in the Line Loss report')}</div>`;
       })() : '';
       const extras = extraMeters(r);
       const legacy = extras.length ? `<div class="tw-legacy">
@@ -154,10 +154,11 @@ const TrnSiteWork = (() => {
     function drawBays() {
       used = new Set(rows.flatMap(r => r.m.map(z => z.mid)).filter(Boolean));
       rows.forEach(r => extraMeters(r).forEach(m => { if (!r.release?.has(m.id)) used.add(m.id); }));
-      if (!rows.length) return `<div class="muted-sm" style="padding:10px;border:1px dashed var(--c-border,#ccc);border-radius:8px">${L('មិនទាន់មានទ្វារចរន្ត និងនាឡិកាស្ទង់', 'No feeder or meter yet')}</div>`;
-      const head = [L('នាឡិកាស្ទង់', 'Meter') + REQ, L('ខ្សែបណ្តាញ', 'Line'), L('ទ្វារចរន្ត', 'Feeder') + REQ, L('ប្រភេទ', 'Type') + REQ, 'Main / Backup' + REQ, 'kV' + REQ, L('បរិយាយ', 'Description'),
+      const head = [L('នាឡិកាស្ទង់', 'Meter') + REQ, L('ទ្វារចរន្ត', 'Feeder') + REQ, L('ខ្សែបណ្តាញ', 'Line'), L('ប្រភេទ', 'Type') + REQ, L('ខ្សែបញ្ជូន', 'Transmission line'), 'Main / Backup' + REQ, 'kV' + REQ, L('បរិយាយ', 'Description'),
         'CT' + REQ, 'VT' + REQ, L('ថ្ងៃចាប់ផ្តើមប្រើ', 'Start-of-use date'), L('លេខកូដស្រង់អំណាន', 'Reading code'),
         L('លេខអំណានចាប់ផ្តើម', 'Start reading'), L('មេគុណ', 'Multiplier'), ''];
+      /* no feeder yet: the table header shows once one is added («ភ្ជាប់នាឡិកាស្ទង់ដែលមាន») */
+      if (!rows.length) return `<div class="muted-sm" style="padding:10px;border:1px dashed var(--c-border,#ccc);border-radius:8px">${L('មិនទាន់មានទ្វារចរន្ត និងនាឡិកាស្ទង់', 'No feeder or meter yet')}</div>`;
       const voltage = TrnSite.KV.map(v => [v, v + ' kV']);
       const available = rows.some(r => r.selectBay) ? freeBays() : [];
       const groups = rows.map(r => {
@@ -180,36 +181,49 @@ const TrnSiteWork = (() => {
         const description = r.id || r.selectBay
           ? ro(x.to, 'tw-c-to')
           : inp('to', 'tw-c-to', L('បរិយាយ', 'Description'), 'To GS10');
+        /* one table line per reading code, as in the plant form: the first line edits the meter and feeder, each next line shows them read-only */
         const startFields = (m, i) => {
-          if (!m?.regs?.length) return `<td colspan="3" class="muted-sm">${m ? '—' : L('ជ្រើសនាឡិកាស្ទង់សិន', 'Choose the meter first')}</td>`;
+          if (!m?.regs?.length) return [`<td colspan="3" class="muted-sm">${m ? '—' : L('ជ្រើសនាឡិកាស្ទង់សិន', 'Choose the meter first')}</td>`];
           const regs = startOf(m), install = regs[m.regs[0]].install;
           const label = [m.serial, ROLES[i]].join(' ');
           const date = attrs('m' + i + ':install', 'fr-date', label + ' ' + L('ថ្ងៃចាប់ផ្តើមប្រើ', 'Start-of-use date'));
-          const readings = m.regs.map((code, j) => {
+          /* per code: [code cell, start reading cell]; the date is on the first line and spans the others */
+          return m.regs.map((code, j) => {
             const field = attrs('m' + i + ':first' + j, 'fr-num', label + ' ' + code + ' ' + L('លេខអំណានចាប់ផ្តើម', 'Start reading'));
             const value = GenMeter.padRead(regs[code].first, m.digits, m.dec);
-            return `<input ${field} inputmode="decimal" value="${esc(value)}">`;
+            return (j === 0 ? `<td><input ${date} type="date" max="${today()}" value="${esc(install)}"></td>` : `<td><input class="form-input fr-date" type="date" disabled value="${esc(install)}"></td>`) +
+              `<td class="fr-code"><code>${esc(code)}</code></td><td><input ${field} inputmode="decimal" value="${esc(value)}"></td>`;
           });
-          return `<td><input ${date} type="date" max="${today()}" value="${esc(install)}"></td>
-            <td class="fr-code"><div class="tw-readings">${m.regs.map(c => `<code>${esc(c)}</code>`).join('')}</div></td>
-            <td><div class="tw-readings">${readings.join('')}</div></td>`;
         };
         const meterRow = (z, i) => {
           const m = meters.get(z.mid);
           /* «ខ្សែបណ្តាញ» as in the plant form: typed on the Main line, the Backup line follows it */
+          /* a line feeder picks its transmission line (created on the Lines page) here, in the row: the site form is the one place to map it */
+          const lnCur = isLine(x.kind) ? lineOf(r) : null, lnTxt = lnCur && lnCur.id ? 'Line ' + ((TrnSite.line(lnCur.id) || {}).no || '—') : '';
+          /* «ខ្សែបណ្តាញ» stays a typed name; «ខ្សែបញ្ជូន» is its own column, a choice for a line feeder (in / out) only */
           const lineCell = i === 0 ? inp('line', 'tw-c-line', L('ខ្សែបណ្តាញ', 'Line'), 'Line 1') : ro(x.line, 'tw-c-line');
-          const feeder = i === 0
-            ? bayField() + sel('kind', 'tw-c-kind', L('ប្រភេទទ្វារចរន្ត', 'Feeder type'), TrnSite.KINDS, x.kind)
-            : ro(x.bay, 'tw-c-bay') + ro(x.kind ? TrnSite.name(TrnSite.KINDS, x.kind) : '', 'tw-c-kind');
+          /* «ខ្សែបញ្ជូន» right after the feeder type: it depends on it */
+          const tlCell = (i > 0 ? ro(lnTxt, 'tw-c-tl')
+              /* not a line feeder (or no type yet): say why there is nothing to choose */
+              : !lnCur ? `<td><select class="form-input tw-c-tl" disabled title="${esc(L('ជ្រើសប្រភេទ ខ្សែចូល (From) ឬ ខ្សែចេញ (To) សិន', 'Choose the type Line in (From) or Line out (To) first'))}"><option>${esc(L('ជ្រើសប្រភេទ ខ្សែចូល/ចេញ សិន', 'Type Line in/out first'))}</option></select></td>`
+              : (ch => ch.length ? sel('ln:id', 'tw-c-tl', L('ខ្សែបញ្ជូន', 'Transmission line'), ch, lnCur.id)
+                : `<td><select class="form-input tw-c-tl" disabled title="${esc(L('គ្មានខ្សែ ' + (x.kv ? x.kv + ' kV ' : '') + 'ដែលមិនទាន់ភ្ជាប់ · បង្កើតក្នុងទំព័រ «ខ្សែបញ្ជូន» សិន', 'No unmapped ' + (x.kv ? x.kv + ' kV ' : '') + 'line · create it on the Lines page first'))}"><option>${esc(L('គ្មានខ្សែទំនេរ', 'No free line'))}</option></select></td>`)(lineChoices(r, lnCur)));
+          /* feeder number right after the meter; the type before «ខ្សែបញ្ជូន» */
+          const bayCell = i === 0 ? bayField() : ro(x.bay, 'tw-c-bay');
+          const kindCell = i === 0 ? sel('kind', 'tw-c-kind', L('ប្រភេទទ្វារចរន្ត', 'Feeder type'), TrnSite.KINDS, x.kind) : ro(x.kind ? TrnSite.name(TrnSite.KINDS, x.kind) : '', 'tw-c-kind');
           const point = i === 0
             ? sel('kv', 'tw-c-kv', 'kV', voltage, x.kv) + description + inp('ct', 'tw-c-ratio', 'CT Ratio', '1200/1') + inp('vt', 'tw-c-ratio', 'VT Ratio', '115/0.11')
             : ro(x.kv && x.kv + ' kV', 'tw-c-kv') + ro(x.to, 'tw-c-to') + ro(x.ct, 'tw-c-ratio') + ro(x.vt, 'tw-c-ratio');
           const rm = i ? L('ដក Backup ចេញ', 'Remove the Backup') : r.m[1].mid || r.showBackup ? L('ដក Main ចេញ · Backup ក្លាយជា Main', 'Remove the Main · the Backup becomes Main') : L('ដកទ្វារចរន្តនេះចេញ', 'Remove this feeder');
-          return `<tr class="fr-first">${sel('m' + i + ':mid', 'fr-meter', L('នាឡិកាស្ទង់ ', 'Meter ') + z.role, freeFor(z.mid).map(o => [o.id, [o.serial || '—', o.brand].filter(Boolean).join(' · ')]).concat(poolFor()), z.mid)}
-            ${lineCell}${feeder}<td><div class="form-input is-ro tw-c-role">${z.role}</div></td>${point}
-            ${startFields(m, i)}
-            <td class="r">${m ? '×' + esc(m.mult) : '—'}</td>
-            <td class="fr-del"><button type="button" class="btn btn-ghost btn-sm" data-slot-rm="${r.key}|${i}" title="${rm}" aria-label="${rm}">✕</button></td></tr>`;
+          const codes = startFields(m, i);
+          const lead = (`${sel('m' + i + ':mid', 'fr-meter', L('នាឡិកាស្ទង់ ', 'Meter ') + z.role, freeFor(z.mid).map(o => [o.id, [o.serial || '—', o.brand].filter(Boolean).join(' · ')]).concat(poolFor()), z.mid)}
+            ${bayCell}${lineCell}${kindCell}${tlCell}<td><div class="form-input is-ro tw-c-role">${z.role}</div></td>${point}`);
+          const copy = ro(m ? [m.serial || '—', m.brand].filter(Boolean).join(' · ') : '', 'fr-meter') + ro(x.bay, 'tw-c-bay') + ro(x.line, 'tw-c-line') +
+            ro(x.kind ? TrnSite.name(TrnSite.KINDS, x.kind) : '', 'tw-c-kind') + ro(lnTxt, 'tw-c-tl') + `<td><div class="form-input is-ro tw-c-role">${z.role}</div></td>` +
+            ro(x.kv && x.kv + ' kV', 'tw-c-kv') + ro(x.to, 'tw-c-to') + ro(x.ct, 'tw-c-ratio') + ro(x.vt, 'tw-c-ratio');
+          const mult = `<td class="r">${m ? '×' + esc(m.mult) : '—'}</td>`;
+          const del = `<td class="fr-del"><button type="button" class="btn btn-ghost btn-sm" data-slot-rm="${r.key}|${i}" title="${rm}" aria-label="${rm}">✕</button></td>`;
+          return codes.map((c, j) => `<tr class="${j ? 'fr-next' : 'fr-first'}">${j ? copy : lead}${c}${mult}${j ? '<td></td>' : del}</tr>`).join('');
         };
         const tag = (ok, t) => `<span class="badge ${ok ? 'badge-success' : 'badge-neutral'}">${t}</span>`;
         const showB = r.m[1].mid || r.m[1].data || r.showBackup;
@@ -219,7 +233,7 @@ const TrnSiteWork = (() => {
         return `<tbody class="fr-group" data-row="${r.key}"><tr class="fr-ghead"><td colspan="${head.length}"><span class="fr-gname">${esc(nameOf(r))}</span>
             ${tag(!!r.m[0].mid, 'Main ' + (r.m[0].mid ? '✓' : '—'))} ${tag(!!r.m[1].mid, 'Backup ' + (r.m[1].mid ? '✓' : '—'))}${ln ? ' ' + tag(!!ln.id, L('ខ្សែ ', 'Line ') + (ln.id ? esc((TrnSite.line(ln.id) || {}).no || '—') : '—')) : ''}
             ${showB ? '' : link(`data-backup="${r.key}"`, UI.icon('plus', { cls: 'ic-inline' }) + ' ' + L('បន្ថែម Backup', 'Add Backup'))}
-            ${ln && !r.more ? link(`data-line="${r.key}" aria-expanded="${!!r.lineOpen}"`, r.lineOpen ? L('លាក់ខ្សែបញ្ជូន', 'Hide the line') : L('ភ្ជាប់ខ្សែបញ្ជូន', 'Map the line')) : ''}</td></tr>
+            ${ln && ln.id && !r.more ? link(`data-line="${r.key}" aria-expanded="${!!r.lineOpen}"`, r.lineOpen ? L('លាក់ចុងខ្សែម្ខាងទៀត', 'Hide the far end') : L('ចុងខ្សែម្ខាងទៀត', 'Far end')) : ''}</td></tr>
           ${meterRow(r.m[0], 0)}${showB ? meterRow(r.m[1], 1) : ''}
           ${more ? `<tr class="tw-more"><td colspan="${head.length}"><div class="tw-panel">${more}</div></td></tr>` : ''}</tbody>`;
       }).join(`<tbody class="fr-gap"><tr><td colspan="${head.length}"></td></tr></tbody>`);
@@ -228,15 +242,11 @@ const TrnSiteWork = (() => {
 
     function drawLinks() {
       const st = siteNow();
-      const fxCard = isGsType(st.type) && typeof TrnFormula !== 'undefined' ? `<div class="gm-step">${L('រូបមន្តតាមកម្រិត', 'Formula by level')}</div>
-        <div class="tw-grid">${TrnFormula.LEVELS.map(lv => {
-          const list = TrnFormula.lib().filter(f => f.level === lv.id);
-          return `<div class="form-group"><label class="form-label">${esc(TrnFormula.levelName(lv.id))}</label><select class="form-input" data-fx="${lv.id}">${list.map(f => `<option value="${esc(f.id)}"${f.id === fx[lv.id] ? ' selected' : ''}>${esc(f.id + ' · ' + f.name)}${f.def ? ' (' + L('លំនាំដើម', 'default') + ')' : ''}</option>`).join('')}</select></div>`; }).join('')}</div>` : '';
       /* rows kept as the document gave them: what the checks would say (shown, not blocking) */
       const pend = Object.assign({}, st, { id: siteId || '__new' });
       const issues = rows.filter(r => r.id && !r.changed).flatMap(r => TrnSite.checkBay(Object.assign({}, r.x, { siteId: pend.id }), r.id, pend).map(t => L('ទ្វារ ', 'Bay ') + (r.x.bay || '?') + ' · ' + t))
         .concat(rows.filter(r => r.id && !r.changed && r.x.kind !== 'spare' && !r.m[0].mid).map(r => L('ទ្វារ ', 'Bay ') + (r.x.bay || '?') + ' · ' + L('គ្មាននាឡិកាស្ទង់ Main', 'no Main meter')));
-      return fxCard + (issues.length ? `<details data-issues${issuesOpen ? ' open' : ''}><summary class="muted-sm">${L('ចំណុចត្រូវពិនិត្យក្នុងទិន្នន័យឯកសារ', 'To check in the document data')} (${issues.length}) · ${L('មិនរារាំងការរក្សាទុក', 'does not block saving')}</summary>
+      return (issues.length ? `<details data-issues${issuesOpen ? ' open' : ''}><summary class="muted-sm">${L('ចំណុចត្រូវពិនិត្យក្នុងទិន្នន័យឯកសារ', 'To check in the document data')} (${issues.length}) · ${L('មិនរារាំងការរក្សាទុក', 'does not block saving')}</summary>
           <div class="muted-sm" style="line-height:1.7">${issues.map(t => UI.icon('alert-triangle', { cls: 'ic-inline' }) + ' ' + esc(t)).join('<br>')}</div></details>` : '');
     }
     let issuesOpen = false;
@@ -323,6 +333,7 @@ const TrnSiteWork = (() => {
         else if (lm[3] === 'id') {
           /* back to the line it held: its ends again; another line: a new far end to choose */
           ln.id = el.value;
+          r.lineOpen = !!ln.id;
           const held = ln.orig && ln.id === ln.orig && TrnSite.line(ln.orig);
           ln.far = held ? farOf(held, r.id) : [];
           if (!ln.far.length) ln.far.push({ siteId: '', bayId: '' });

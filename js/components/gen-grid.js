@@ -193,7 +193,6 @@ const GenGrid = (() => {
           <button type="button" class="gg-btn gg-btn-w" data-gg-zoom="fit" title="${L('មើលទាំងមូល', 'Fit')}">${L('ទាំងមូល', 'Fit')}</button>
           <button type="button" class="gg-btn gg-btn-w" data-gg-full title="${L('ពេញអេក្រង់', 'Full screen')}">⤢</button>
         </div></div>
-      ${processHtml(m)}
       <div class="gg-bar">
         <div class="gg-chips">${types.map(k => `<button type="button" class="gg-chip on" data-gg-type="${k}"><i style="background:${TYPE[k].c}"></i>${L(TYPE[k].km, TYPE[k].en)}</button>`).join('')}
           <span class="gg-sep"></span>

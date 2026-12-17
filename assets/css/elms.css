@@ -1786,15 +1786,13 @@ html[data-motion="off"] .g2-flow { stroke-dasharray: none; opacity: .5; }
 #sm-work .fr-reg .ss-box:has(.tw-c-kind), #sm-work .tw-c-kind { width: 170px; min-width: 170px; }
 #sm-work .fr-reg .ss-box:has(.tw-c-kv), #sm-work .tw-c-kv { width: 110px; min-width: 110px; }
 #sm-work .fr-reg .ss-box:has(.tw-c-bay), #sm-work .tw-c-bay { width: 120px; min-width: 120px; }
-#sm-work .tw-readings { display: grid; grid-auto-rows: 40px; align-items: center; gap: 6px; }
-#sm-work .tw-readings code { justify-self: start; }
 #sm-work .tw-c-to { width: 200px; min-width: 200px; }
 #sm-work .tw-c-line { width: 140px; min-width: 140px; }
+#sm-work .fr-reg .ss-box:has(.tw-c-tl), #sm-work .tw-c-tl { width: 170px; min-width: 170px; }
 #sm-work .tw-c-ratio { width: 130px; min-width: 130px; }
 #sm-work .tw-c-role { width: 115px; min-width: 115px; }
 #pm-map .fr-reg th { text-transform: none; }
 #sm-work .fr-reg .is-ro { display: block; padding-block: 0; line-height: 38px; }
-#sm-work .fr-reg tr.fr-first .fr-del { position: sticky; right: 0; z-index: 1; }
 #sm-work .fr-reg td.r { text-align: right; }
 #sm-work .fr-reg .fr-addb { margin-left: 10px; cursor: pointer; }
 #sm-work .fr-reg .tw-more td { white-space: normal; padding: 0; }
@@ -1870,3 +1868,17 @@ html[data-motion="off"] .g2-flow { stroke-dasharray: none; opacity: .5; }
 .dbl-modal .fl-modal-section-title:empty { display: none; }
 .dbl-detail .card-right .btn .ic { width: 14px; height: 14px; }
 .dbl-empty .next-step-desc { max-width: 520px; line-height: 1.7; }
+
+/* attention list: long names in the body font, the % badge never squeezed */
+.fl-crit-header { gap: 10px; }
+.fl-crit-header .fl-crit-id { min-width: 0; overflow-wrap: anywhere; }
+.fl-crit-header .badge { flex-shrink: 0; white-space: nowrap; }
+.fl-crit-id.is-text { font-family: inherit; font-size: 0.8125rem; font-weight: 600; line-height: 1.45; }
+.fl-crit-meta { flex-wrap: wrap; row-gap: 2px; }
+.fl-crit-meta > span { white-space: nowrap; }
+
+/* transmission map: find a GS, with a message under the box */
+.tg-find { position: relative; display: inline-flex; }
+.tg-find-msg { position: absolute; top: calc(100% + 4px); right: 0; z-index: 5; white-space: nowrap; font-size: .75rem; padding: 3px 8px; border-radius: 6px;
+  background: var(--c-surface); border: 1px solid var(--c-border); color: var(--c-text-2); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.tg-find-msg.bad { color: var(--c-error, #DC2626); border-color: currentColor; }

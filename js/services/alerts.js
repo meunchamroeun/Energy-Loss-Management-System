@@ -93,12 +93,11 @@ const AlertService = (() => {
       const last = DataService.MONTHS.filter(x => x < m && TrnData.alerts(x).length).pop();
       if (last) { const existing = new Set(out.map(alert => alert.key)); out.push(...archivedExamples(last).filter(alert => alert.dept === 'trn' && !existing.has(alert.key))); }
     }
-    const saved = Storage.get(KEY) || {};
+    /* alerts are shown only (2026-12-17): no acknowledge / in progress / close steps, so every alert stays open and no saved step is read */
     out.forEach(a => {
-      const s = isNotice(a) ? {} : saved[a.key] || a.legacy || {};
-      a.state = s.st || 'new';
-      a.ackReason = s.reason || '';
-      a.finding = s.cause ? { cause: s.cause, action: s.action, date: s.date } : null;
+      a.state = 'new';
+      a.ackReason = '';
+      a.finding = null;
       a.sev = sev(a);
     });
     const energyRank = alert => alert.unit === 'kVarh' || alert.kwh === null ? -1 : Math.abs(alert.kwh);
@@ -141,6 +140,7 @@ const AlertService = (() => {
   }
   /* the next step this user may take on an alert, or null */
   function nextStep(a) {
+    return null;   /* alerts are shown only: no step to take */
     if (a.example || isNotice(a)) return null;
     const f = FLOW[a.dept], i = f.indexOf(a.state), nx = f[i + 1];
     if (!nx) return null;
@@ -149,7 +149,7 @@ const AlertService = (() => {
   }
 
   function list(m) { return collect(m).filter(visible); }
-  function openCount(m) { return list(m).filter(a => a.state !== 'closed').length; }
+  function openCount(m) { return list(m).length; }
   function isClosed(key) { const s = (Storage.get(KEY) || {})[key]; return !!(s && s.st === 'closed'); }
 
   /* ── Move an alert one step, with the audit log ── */

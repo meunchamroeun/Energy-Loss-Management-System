@@ -101,9 +101,11 @@ const TrnData = (() => {
     const out = [];
     /* lines with under 1 GWh sent are left out: a few kWh read as a large % */
     docLines(m).filter(r => r.pct != null && r.send >= 1e6 && Math.abs(r.pct) >= lim('trn_line')).forEach(r => out.push({ dept: 'trn', where: r.name + ' · ' + r.kv + ' kV',
-      type_km: r.loss < 0 ? 'Loss អវិជ្ជមាន' : 'Line Loss លើសកម្រិត', type_en: r.loss < 0 ? 'Negative loss' : 'Line loss', pct: r.pct, kwh: r.loss, month: m, src: 'study' }));
+      type_km: r.loss < 0 ? 'Loss អវិជ្ជមាន' : 'Line Loss លើសកម្រិត', type_en: r.loss < 0 ? 'Negative loss' : 'Line loss', pct: r.pct, kwh: r.loss, month: m, src: 'study',
+      kind: 'line', lim: lim('trn_line'), ein: r.send, eout: r.recv }));
     docGsLoss(m).filter(r => r.pct != null && Math.abs(r.pct) >= lim('trn_tr')).forEach(r => out.push({ dept: 'trn', where: r.code + ' · ' + i18n.L('ត្រង់ស្វូ', 'Transformer'),
-      type_km: r.loss < 0 ? 'Loss អវិជ្ជមាន' : 'Loss ត្រង់ស្វូលើសកម្រិត', type_en: r.loss < 0 ? 'Negative loss' : 'Transformer loss', pct: r.pct, kwh: r.loss, month: m, src: 'study' }));
+      type_km: r.loss < 0 ? 'Loss អវិជ្ជមាន' : 'Loss ត្រង់ស្វូលើសកម្រិត', type_en: r.loss < 0 ? 'Negative loss' : 'Transformer loss', pct: r.pct, kwh: r.loss, month: m, src: 'study',
+      kind: 'tr', lim: lim('trn_tr'), ein: r.eIn, eout: r.eOut }));
     return out;
   }
 
@@ -348,15 +350,18 @@ const TrnData = (() => {
   function alerts(m) {
     if (isDoc(m)) {
       const out = docAlerts(m);
-      SetupData.manualRows(m).filter(r => r.dept === 'trn' && r.waiting).forEach(r =>
+      /* like Generation: missing readings are raised only once readings are being entered for the month (the documents carry none) */
+      const tr = SetupData.manualRows(m).filter(r => r.dept === 'trn');
+      if (tr.some(r => !r.waiting)) tr.filter(r => r.waiting).forEach(r =>
         out.push({ dept: 'trn', where: r.node + ' · ' + r.point, type_km: 'អំណានបាត់', type_en: 'Missing reading', pct: null, kwh: null, month: m, src: 'sample' }));
       return out;
     }
     const out = [];
     const gx = gsLoss(m).find(r => r.code === 'GS05');
     if (gx.bus230 !== null && gx.bus230 < 0) out.push({ dept: 'trn', where: 'GS05 · Busbar 230 kV', type_km: 'Loss អវិជ្ជមាន', type_en: 'Negative loss', pct: gx.bus230 / gx.eIn * 100, kwh: Math.abs(gx.bus230), month: m, src: 'sample' });
-    /* offline GS meters whose month-end 24:00 reading is still waiting in Meter data › Manual */
-    SetupData.manualRows(m).filter(r => r.dept === 'trn' && r.waiting).forEach(r =>
+    /* offline GS meters whose month-end 24:00 reading is still waiting in Meter data › Manual (once readings are being entered, like Generation) */
+    const tr = SetupData.manualRows(m).filter(r => r.dept === 'trn');
+    if (tr.some(r => !r.waiting)) tr.filter(r => r.waiting).forEach(r =>
       out.push({ dept: 'trn', where: r.node + ' · ' + r.point, type_km: 'អំណានបាត់', type_en: 'Missing reading', pct: null, kwh: null, month: m, src: 'sample' }));
     return out;
   }

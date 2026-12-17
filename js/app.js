@@ -42,10 +42,11 @@
   ['/gen/energy-out', '/gen/generated', '/gen/imports'].forEach(r => Router.register(r, samplePeriod(GenerationScreen)));
 
   /* Transmission menu: master data (sites, lines, meters) does not depend on the month */
-  ['/trn/sites', '/trn/feeders', '/trn/lines', '/trn/meters', '/trn/sld'].forEach(r => Router.register(r, TransmissionScreen));
+  ['/trn/sites', '/trn/feeders', '/trn/lines', '/trn/meters'].forEach(r => Router.register(r, TransmissionScreen));
   Router.registerAlias('/trn/bays', '/trn/feeders');
   ['/trn/dashboard', '/trn/substations', '/trn/loss', '/trn/sources', '/trn/cutoff']
     .forEach(r => Router.register(r, samplePeriod(TransmissionScreen)));
+  Router.registerAlias('/trn/sld', '/trn/cutoff');      /* «ប្លង់ខ្សែតែមួយ» hidden (2026-12-17); old links open the cut-off page */
   Router.registerAlias('/trn/changes', '/trn/loss');   /* «ការផ្លាស់ប្តូរបណ្តាញ» hidden (not in the Transmission documents); old links open Loss */
 
   /* Loss Reports: Generation | Transmission | Distribution | All levels */

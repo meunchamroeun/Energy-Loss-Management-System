@@ -85,9 +85,6 @@ const Access = (() => {
     /* Distribution: its documents give the LBP letter, the cabin-loss report of EDC-ICT and the inspection letters;
        the pilot feeder pages, the network tree, HES readings and the Billing upload have no data from them (minutes 19-11-2026) */
     if (r.role === 'role_dst' && ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period', '/network/hierarchy', '/meter/hes', '/meter/manual', '/meter/upload', '/meter/status', '/bill/upload', '/bill/links'].includes(path)) return false;
-    /* Generation: its 324 meters are read by hand (minutes 16-11-2026: no network at the plants, no HES);
-       the HES, meter-status and customer-consumption upload pages carry Distribution pilot data, not its own */
-    if (r.role === 'role_gen' && ['/meter/hes', '/meter/upload', '/meter/status'].includes(path)) return false;
     const g = Sidebar.groupOf(path);
     if (!g || !r.menus.includes(g)) return false;
     if (r.pages && g === 'dst' && !r.pages.includes(path)) return false;

@@ -26,7 +26,7 @@ i18n.add({
   al_find_need:  { en: 'Enter the cause, the action and the date', km: 'សូមបញ្ចូលមូលហេតុ វិធានការ និងថ្ងៃ' },
   al_limits:     { en: 'Limits',                km: 'កម្រិត' },
   al_none:       { en: 'No alerts for this filter', km: 'គ្មានការជូនដំណឹងសម្រាប់ការត្រងនេះ' },
-  al_none_sub:   { en: 'Change the department, the status or the month', km: 'ប្តូរនាយកដ្ឋាន ស្ថានភាព ឬខែ' },
+  al_none_sub:   { en: 'Change the department, the severity or the month', km: 'ប្តូរនាយកដ្ឋាន ភាពធ្ងន់ធ្ងរ ឬខែ' },
   al_own_prov:   { en: 'Your province: {{p}} · only the Distribution alerts of this province are shown', km: 'ខេត្តរបស់អ្នក៖ {{p}} · បង្ហាញតែការជូនដំណឹងចែកចាយនៃខេត្តនេះ' },
   al_read_only:  { en: 'Read only: the department in charge acknowledges and closes', km: 'មើលប៉ុណ្ណោះ៖ នាយកដ្ឋានទទួលបន្ទុកជាអ្នកទទួលស្គាល់ និងបិទ' },
 });
@@ -38,7 +38,7 @@ const AlertsScreen = (() => {
   const SEV_ICON = { critical: 'alert-triangle', warning: 'alert-triangle', info: 'clock' };
   const ST_BADGE = { new: 'badge-warning', ack: 'badge-info', sent: 'badge-info', inspected: 'badge-info', closed: 'badge-success' };
   const stBadge = s => `<span class="badge ${ST_BADGE[s]}">${i18n.t('al_st_' + s)}</span>`;
-  const alertBadge = a => AlertService.isNotice(a) ? `<span class="badge badge-warning">${i18n.t('mb_state_open')}</span>` : stBadge(a.state);
+  const alertBadge = a => AlertService.isNotice(a) ? `<span class="badge badge-warning">${i18n.t('mb_state_open')}</span>` : '';   /* shown only: no status badge */
   /* page where the alert is handled: sidebar item, plus the view when it is not the item's first page */
   const pageName = r => {
     const it = Sidebar.navItemFor(r);
@@ -58,8 +58,6 @@ const AlertsScreen = (() => {
     if (a.limit != null) fields.push([i18n.t('al_limits'), UI.num(a.limit, 2) + '%']);
     if (a.reason) fields.push([i18n.t('reason'), i18n.t(a.reason)]);
     if (a.example) fields.push([i18n.t('source'), i18n.t('al_example')]);
-    if (a.ackReason) fields.push([i18n.t('al_reason_q'), a.ackReason]);
-    if (a.finding) fields.push([i18n.t('al_cause'), a.finding.cause], [i18n.t('al_action'), a.finding.action], [i18n.t('al_date'), a.finding.date]);
     UI.detailModal({ id: UI.esc(placeOf(a)), sub: UI.esc(UI.monthLabel(a.month)), badge: alertBadge(a), fields, trigger });
   }
 
@@ -69,22 +67,15 @@ const AlertsScreen = (() => {
   }
 
   function card(a) {
-    const nx = AlertService.nextStep(a);
     const vals = [a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', a.kwh === null ? '' : UI.num(a.kwh) + ' ' + (a.unit || 'kWh')].filter(Boolean).join(' · ');
-    const notes = [];
-    if (a.ackReason) notes.push(`<strong>${i18n.t('al_st_ack')}:</strong> ${UI.esc(a.ackReason)}`);
-    if (a.finding) notes.push(`<strong>${i18n.t('al_st_inspected')}:</strong> ${UI.esc(a.finding.cause)} · ${UI.esc(a.finding.action)} · ${UI.esc(a.finding.date)}`);
-    return `<div class="alr-card alr-card--${a.sev}${a.state === 'closed' ? ' alr-card--closed' : ''}" data-key="${UI.esc(a.key)}">
+    return `<div class="alr-card alr-card--${a.sev}" data-key="${UI.esc(a.key)}">
       <div class="alr-card-icon">${UI.icon(SEV_ICON[a.sev])}</div>
       <div class="alr-card-body">
         <div class="alr-card-head"><button type="button" class="alr-card-title record-title-link">${UI.esc(placeOf(a))} · ${vals}</button>
-          <div class="alr-card-meta">${a.state === 'new' ? '<span class="alr-pulse-dot"></span>' : ''}<span class="alr-time">${UI.monthLabel(a.month)}</span></div></div>
+          <div class="alr-card-meta"><span class="alr-time">${UI.monthLabel(a.month)}</span></div></div>
         <div class="alr-card-desc">${i18n.t(a.type)}${a.reason ? ' · ' + i18n.t(a.reason) : ''}</div>
-        ${AlertService.isNotice(a) ? '' : flowLine(a)}
-        ${notes.length ? `<div class="alr-card-notes">${notes.join('<br>')}</div>` : ''}
         <div class="alr-card-foot">${UI.deptChip(a.dept)}${a.province ? `<span class="alr-zone-chip">${i18n.t('pv_' + a.province)}</span>` : ''}${alertBadge(a)}${a.example ? `<span class="badge badge-neutral">${i18n.t('al_example')}</span>` : ''}
           <span class="alr-foot-gap"></span>
-          ${nx ? `<button class="btn btn-primary btn-sm" data-step="${nx}">${i18n.t('al_do_' + nx)}</button>` : ''}
           <button class="alr-view-btn" data-go="${a.link}">${pageName(a.link)} ${UI.icon('arrow-right')}</button></div>
       </div></div>`;
   }
@@ -99,14 +90,15 @@ const AlertsScreen = (() => {
     if (D.length === 1) _dept = D[0];
     const all = AlertService.list(m);
     const inDept = all.filter(a => _dept === 'all' || a.dept === _dept);
-    const shown = inDept.filter(a => _st === 'all' || AlertService.group(a.state) === _st);
-    const cnt = g => inDept.filter(a => AlertService.group(a.state) === g).length;
+    /* shown only: the boxes and pills filter by severity, not by a status */
+    const shown = inDept.filter(a => _st === 'all' || a.sev === _st);
+    const cnt = g => inDept.filter(a => a.sev === g).length;
 
     const tile = (cls, ic, v, l, f) => `<div class="alr-kpi-card ${cls ? 'alr-kpi-card--' + cls : ''}${_st === f ? ' alr-kpi-card--on' : ''}" data-st="${f}" role="button" tabindex="0">
       <div class="alr-kpi-icon alr-kpi-icon--${cls || 'total'}">${UI.icon(ic)}</div><div class="alr-kpi-body"><div class="alr-kpi-val">${v}</div><div class="alr-kpi-label">${l}</div></div></div>`;
     const tabs = (D.length > 1 ? ['all'].concat(D) : D).map(d => `<button class="alr-tab${_dept === d ? ' alr-tab--active' : ''}" data-dept="${d}">${d === 'all' ? i18n.t('all') : UI.deptLabel(d)}
         <span class="alr-tab-badge">${d === 'all' ? all.length : all.filter(a => a.dept === d).length}</span></button>`).join('');
-    const stPills = [['all', 'al_all_st'], ['new', 'al_st_new'], ['prog', 'al_prog'], ['closed', 'al_st_closed']]
+    const stPills = [['all', 'all'], ['critical', 'al_sev_critical'], ['warning', 'al_sev_warning'], ['info', 'al_sev_info']]
       .map(([k, l]) => `<button class="view-btn${_st === k ? ' active' : ''}" data-st="${k}">${i18n.t(l)}</button>`).join('');
 
     const SEC = ['critical', 'warning', 'info'];
@@ -127,12 +119,12 @@ const AlertsScreen = (() => {
     $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: AlertService.depts().length === 1 ? L(`ការជូនដំណឹងរបស់${UI.deptLabel(AlertService.depts()[0])} តាមកម្រិតក្នុង ការកំណត់ › កម្រិតជូនដំណឹង តម្រៀបតាម kWh`, `Alerts of the ${UI.deptLabel(AlertService.depts()[0])} by the limits in Configuration › Thresholds, ranked by kWh`) : i18n.t('al_sub') }) +
       `<div class="alr-kpi-row">
         ${tile('', 'bell', inDept.length, i18n.t('al_total'), 'all')}
-        ${tile('warning', 'alert-triangle', cnt('new'), i18n.t('al_st_new'), 'new')}
-        ${tile('info', 'clock', cnt('prog'), i18n.t('al_prog'), 'prog')}
-        ${tile('ok', 'check-circle', cnt('closed'), i18n.t('al_st_closed'), 'closed')}
+        ${tile('warning', 'alert-triangle', cnt('critical'), i18n.t('al_sev_critical'), 'critical')}
+        ${tile('info', 'alert-triangle', cnt('warning'), i18n.t('al_sev_warning'), 'warning')}
+        ${tile('', 'clock', cnt('info'), i18n.t('al_sev_info'), 'info')}
       </div>
       <div class="note-line" style="margin:-4px 0 12px;">${limits ? i18n.t('al_limits') + ': ' + limits : ''}
-        ${own ? '<br>' + i18n.t('al_own_prov', { p: '<strong>' + i18n.t('pv_' + own) + '</strong>' }) : ''}${!anyStep && workflow.length ? '<br>' + i18n.t('al_read_only') : ''}</div>
+        ${own ? '<br>' + i18n.t('al_own_prov', { p: '<strong>' + i18n.t('pv_' + own) + '</strong>' }) : ''}</div>
       <div class="alr-toolbar card">
         <div class="alr-tabs">${tabs}</div>
         <div class="view-switcher">${stPills}</div>

@@ -141,7 +141,6 @@ const SetupData = (() => {
   const AUDIT_BASE = [
     ['2026-11-18 09:12', 'Sophea · EDC‑ICT', 'au_upload', 'Phnom Penh · 2026-10', 'au_d_rows', 'dst'],
     ['2026-11-17 16:40', 'Dara', 'au_manual', 'GS39 · Transformer 4', 'au_d_reading', 'trn'],
-    ['2026-11-17 10:05', 'Vanna', 'au_ack', 'HPLSS2 · M2/B2', 'au_d_ack', 'gen'],
     ['2026-11-12 14:22', 'System', 'au_recalc', ['2026-10 · Loss បញ្ជូន', '2026-10 · Transmission loss'], 'au_d_recalc', 'trn'],
     ['2026-10-14 11:02', 'Dara', 'au_meter', 'GS10 · Feeder 5', 'au_d_replace', 'trn'],
     ['2026-09-02 10:10', 'Sophea · EDC‑ICT', 'au_thresh', 'dst_cab', 'au_d_thresh', 'dst'],
@@ -261,7 +260,7 @@ const SetupData = (() => {
         if (meter.regStart?.[reg]?.install > monthEnd(m)) continue;
         const unit = GenConf.reg(reg)?.unit || 'kWh';
         rows.push({ key: TrnMeter.readingKey(meter.id, reg), dept: 'trn', node: site.code, code: site.code,
-          name: meter.serial, role: meter.role, pair: 'trn|feeder|' + bay.id + '|' + reg,
+          name: meter.serial, role: meter.role, bayName: bay.bay, pair: 'trn|feeder|' + bay.id + '|' + reg,
           point: [meter.serial, bay.bay, reg + ' (' + unit + ')', meter.role].join(' · '), kv: bay.kv + ' kV', tm: meter, reg, unit });
       }
     });
@@ -270,16 +269,30 @@ const SetupData = (() => {
     /* read once, not per row: points() goes through every plant meter (slow with the 324 meters of the document) */
     const pts = rows.some(r => !r.gm && !r.tm) ? points() : [];
     const savedPrev = Storage.get('manual_' + prevM) || {}, savedPrev2 = Storage.get('manual_' + previousMonth(prevM)) || {};
+    /* Transmission: month-end readings of the workbooks (data-trn-readings.js); a reading entered in ELMS comes first */
+    const TR = typeof TrnReadings !== 'undefined' ? TrnReadings : null;
+    const docOf = (mm, ser, reg) => TR && TR.R[mm] && TR.R[mm][ser] ? TR.R[mm][ser][reg] || null : null;
+    const docLast = (ser, reg) => { if (!TR) return null; for (let i = TR.MONTHS.length - 1; i >= 0; i--) { const mm = TR.MONTHS[i]; if (mm < m) { const d = docOf(mm, ser, reg); if (d) return { v: d[0], date: monthEnd(mm) }; } } return null; };
+    const DOC_BY = i18n.L('ឯកសារនាយកដ្ឋានបញ្ជូន', 'Transmission workbook');
     return rows.map(r => {
       const meter = r.gm || r.tm;
       if (meter) {
+        const doc = r.tm ? docOf(m, meter.serial, r.reg) : null;
+        if (doc && !saved[r.key]) {
+          const prevAt = savedPrev[r.key];
+          const prior = prevAt ? +prevAt.value : doc[1];
+          return Object.assign(r, { prev: prior, prevDate: prevAt ? prevAt.date : monthEnd(prevM), cur: doc[0], curDate: monthEnd(m), by: DOC_BY, reader: DOC_BY, at: '', src: 'doc', file: '',
+            mult: doc[2] || +meter.mult || 1, multCfg: +meter.mult || 1, digits: parseInt(meter.digits, 10) || 0, dec: parseInt(meter.dec, 10) || 0, step: 0, expect: null,
+            kwh: doc[3] != null ? doc[3] : prior != null ? (doc[0] - prior) * (doc[2] || 1) : null, saved: true, waiting: false });
+        }
         const st = r.gm ? GenMeter.regStart(meter)[r.reg] || {} :
           meter.regStart?.[r.reg]?.install?.slice(0, 7) === m ? meter.regStart[r.reg] : {};
         const ps = r.tm && st.install ? null : savedPrev[r.key], pps = savedPrev2[r.key], s0 = saved[r.key];
-        const prior = ps ? +ps.value : st.first === '' || st.first == null ? null : +st.first;
+        const dl = r.tm && !ps ? docLast(meter.serial, r.reg) : null;
+        const prior = ps ? +ps.value : dl ? dl.v : st.first === '' || st.first == null ? null : +st.first;
         const configured = +meter.mult || 1, mult = s0?.mult || configured;
         const lastStep = ps && pps ? +ps.value - +pps.value : 0;
-        return Object.assign(r, { prev: prior, prevDate: ps ? ps.date : (st.install ? st.install + ' · ' + i18n.L('អំណានចាប់ផ្តើម', 'start reading') : '—'),
+        return Object.assign(r, { prev: prior, prevDate: ps ? ps.date : dl ? dl.date + ' · ' + DOC_BY : (st.install ? st.install + ' · ' + i18n.L('អំណានចាប់ផ្តើម', 'start reading') : '—'),
           cur: s0 ? s0.value : null, curDate: s0 ? s0.date : null, by: s0 ? s0.by : '', reader: s0 ? (s0.reader || s0.by) : '', at: s0 ? s0.at : '', src: s0 ? (s0.src || 'hand') : '', file: s0 ? s0.file || '' : '',
           mult, multCfg: configured, digits: parseInt(meter.digits, 10) || 0, dec: parseInt(meter.dec, 10) || 0, step: lastStep > 0 ? lastStep : 0, expect: null,
           kwh: s0 && prior != null ? (s0.value - prior) * mult : null, saved: !!s0, waiting: !s0 });

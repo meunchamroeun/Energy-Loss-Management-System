@@ -144,7 +144,7 @@ const KnowledgeScreen = (() => {
       const offline = DataService.PLANTS.filter(x => x.offline).map(x => x.code).join(', ');
       return tip(L('នាយកដ្ឋានផលិតកម្មមិនគណនា Loss ទេ។ ថាមពលចេញ A ប្រគល់ទៅកម្រិត ១ ដោយស្វ័យប្រវត្តិ ពេលទិន្នន័យគ្រប់។', 'The Generation Dept does not calculate loss. Energy out A goes to level 1 by itself once the data is in.')) +
         h3(i18n.t('sg_gen_plants')) + p(L(`រោងចក្រ និងនាឡិកាស្ទង់ ${n0(T.meters)}៖ គូ Main និង Backup មេគុណ (CT × VT) និង Rollover ពេល Register ត្រឡប់ទៅ 0។`, `Plants and their ${n0(T.meters)} meters: Main and Backup pairs, the multiplier (CT × VT) and rollover when a register returns to 0.`)) +
-        h3(i18n.t('sg_gen_mb')) + p(L(`Main និង Backup ត្រូវវាស់ដូចគ្នា។ ពេលខុសគ្នាលើស ${mb.pct}% ប្រព័ន្ធលើកការជូនដំណឹង។ ចុច «ទទួលស្គាល់» ហើយវាយមូលហេតុ។`, `Main and Backup must measure the same. When they differ by more than ${mb.pct}% an alert is raised. Click “Acknowledge” and type the reason.`)) +
+        h3(i18n.t('sg_gen_mb')) + p(L(`Main និង Backup ត្រូវវាស់ដូចគ្នា។ ពេលខុសគ្នាលើស ${mb.pct}% ប្រព័ន្ធលើកការជូនដំណឹង។ ពិនិត្យមូលហេតុនៅទំព័រ Main/Backup។`, `Main and Backup must measure the same. When they differ by more than ${mb.pct}% an alert is raised. Check the cause on the Main/Backup page.`)) +
         h3(i18n.t('sg_gen_test')) + p(L('ថាមពលពេលតេស្ត និងមុនថ្ងៃ COD ត្រូវដកចេញពីថាមពលចេញ A។', 'Energy during tests and before the COD date is taken out of energy out A.')) +
         h3(i18n.t('sg_gen_out')) + p(L('ថាមពលចេញតាមរូបមន្តរោងចក្រ (Export − Import − Auxiliary − Wheeling)។ «ពិនិត្យនៅ GS» ធៀបថាមពលចេញ និងថាមពលទទួលនៅចំណុចភ្ជាប់ GS។ ថ្ងៃអំណានរោងចក្របង្ហាញក្បែរថ្ងៃដាច់ខែ។', 'Energy out by the plant formula (Export − Import − Auxiliary − Wheeling). "Check at GS" compares energy out with the energy received at the GS connection point. Each plant\'s reading date shows next to the month-end cut-off.')) +
         h3(L('រោងចក្រគ្មានបណ្តាញ', 'Plants with no network')) + p(L(`រោងចក្រដែលនាឡិកាស្ទង់មិនភ្ជាប់ HES (${offline}) បញ្ចូលអំណាននៅ ទិន្នន័យនាឡិកាស្ទង់ › បញ្ចូលដោយដៃ។`, `Plants whose meters are not on HES (${offline}) are entered in Meter Data › Manual.`))
@@ -256,15 +256,13 @@ const KnowledgeScreen = (() => {
         </div>` +
         h3(L('កម្រិតជូនដំណឹង (ការកំណត់ › កម្រិតជូនដំណឹង)', 'Alert thresholds (Configuration › Thresholds)')) +
         table([i18n.t('department'), L('ការជូនដំណឹង', 'Alert'), L('កម្រិត', 'Limit'), L('ផ្ញើទៅ', 'Sent to'), L('ចាប់ពី', 'Since')], rows) +
-        h3(L('ដំណើរការនៃការជូនដំណឹង', 'Alert status flow')) +
+        h3(L('ការជូនដំណឹង (មើលប៉ុណ្ណោះ)', 'Alerts (shown only)')) +
         steps([
-          `<strong>${i18n.t('al_st_new')}</strong> — ${L('ELMS លើកការជូនដំណឹង ពេលតម្លៃលើសកម្រិតខាងលើ។', 'ELMS raises the alert when a value passes the limit above.')}`,
-          `<strong>${i18n.t('al_st_ack')}</strong> — ${L('នាយកដ្ឋានទទួលបន្ទុក ទទួលស្គាល់ ជាមួយមូលហេតុ។', 'The department in charge acknowledges it, with a reason.')}`,
-          `<strong>${i18n.t('al_st_sent')}</strong> — ${L('ចែកចាយប៉ុណ្ណោះ៖ ផ្ញើទៅខេត្តដែលកាប៊ីនស្ថិតនៅ។', 'Distribution only: sent to the province of the cabin.')}`,
-          `<strong>${i18n.t('al_st_inspected')}</strong> — ${L('ខេត្តកត់លទ្ធផល៖ មូលហេតុដែលរកឃើញ វិធានការដែលបានធ្វើ និងថ្ងៃ។', 'The province records the finding: cause found, action taken and date.')}`,
-          `<strong>${i18n.t('al_st_closed')}</strong> — ${L('នាយកដ្ឋានទទួលបន្ទុក បិទការជូនដំណឹង។', 'The department in charge closes the alert.')}`,
+          `<strong>${i18n.t('al_sev_critical')}</strong> — ${L('តម្លៃលើសកម្រិត ២ ដង ឬច្រើនជាងនេះ។', 'The value is twice the limit or more.')}`,
+          `<strong>${i18n.t('al_sev_warning')}</strong> — ${L('តម្លៃលើសកម្រិតខាងលើ។', 'The value passes the limit above.')}`,
+          `<strong>${i18n.t('al_sev_info')}</strong> — ${L('គ្មានទិន្នន័យសម្រាប់គណនា។', 'No data to calculate.')}`,
         ]) +
-        p(L('ផលិតកម្ម និងបញ្ជូន៖ ថ្មី → បានទទួលស្គាល់ → បានបិទ។ គ្រប់ជំហានកត់ក្នុង Audit log។ ប្រអប់រាប់ «ថ្មី» «កំពុងដោះស្រាយ» និង «បានបិទ» នៅលើទំព័រ ការជូនដំណឹង។', 'Generation and Transmission: New → Acknowledged → Closed. Every step is written to the audit log. The Alerts page counts New, In progress and Closed.')) +
+        p(L('ការជូនដំណឹងបង្ហាញប៉ុណ្ណោះ៖ គ្មានជំហាន ទទួលស្គាល់ ឬ បិទ ទេ។ ការជូនដំណឹងបាត់ទៅវិញ ពេលតម្លៃត្រឡប់ក្រោមកម្រិត។ ចុចការជូនដំណឹង ដើម្បីបើកព័ត៌មានលម្អិត ឬទំព័រដែលពាក់ព័ន្ធ។', 'Alerts are shown only: there is no acknowledge or close step. An alert goes away when the value is back under the limit. Click an alert to open its details or the page it comes from.')) +
         h3(L('ពណ៌ Loss', 'Loss colours')) +
         `<div class="kb-color-guide">
           ${sw('kb-green', '', L('បៃតង', 'Green'), L('ក្រោមកម្រិតព្រមាន។', 'Below the warning level.'))}
@@ -332,7 +330,7 @@ const KnowledgeScreen = (() => {
         [L('ហេតុអ្វីផលិតកម្មមិនគណនា Loss?', 'Why does Generation not calculate loss?'), L('ផលិតកម្មប្រគល់ថាមពលចេញ A។ Loss ចាប់ផ្តើមពី A ទៅ B (កម្រិត ១)។', 'Generation hands over energy out A. Loss starts from A to B (level 1).')],
         [L('ហេតុអ្វីមានថ្ងៃអំណានពីរ?', 'Why are there two reading dates?'), L('ថ្ងៃទី ២៧ សម្រាប់ Billing អតិថិជនធំ និងចុងខែ ២៤:០០ សម្រាប់ Loss · ពី Load profile ដដែល។', 'Day 27 for billing large customers, and month end 24:00 for loss · from the same load profile.')],
         [L('ពេលនាឡិកាស្ទង់ Offline កើតអ្វី?', 'What happens when a meter is offline?'), L(`បុគ្គលិកបញ្ចូលអំណាននៅ ទិន្នន័យនាឡិកាស្ទង់ › បញ្ចូលដោយដៃ ឬនាំចូល Handheld។ បើគ្មានអំណានលើស ${th.find(t => t.key === 'gen_miss').days} ថ្ងៃ ការជូនដំណឹងត្រូវផ្ញើ។`, `Staff enter the reading in Meter Data › Manual or import a Handheld file. If there is no reading after ${th.find(t => t.key === 'gen_miss').days} days, an alert is sent.`)],
-        [L('ការជូនដំណឹងមួយដំណើរការយ៉ាងដូចម្តេច?', 'How does an alert move from New to Closed?'), L('ថ្មី → បានទទួលស្គាល់ (មានមូលហេតុ) → បានផ្ញើទៅខេត្ត (ចែកចាយប៉ុណ្ណោះ) → បានចុះពិនិត្យ (ខេត្តកត់មូលហេតុ វិធានការ និងថ្ងៃ) → បានបិទ។ នាយកដ្ឋានទទួលបន្ទុក ទទួលស្គាល់ និងបិទ · ខេត្តកត់តែការចុះពិនិត្យនៃខេត្តខ្លួន។ គ្រប់ជំហាននៅក្នុង Audit log។', 'New → Acknowledged (with a reason) → Sent to province (Distribution only) → Inspected (the province records the cause, the action and the date) → Closed. The department in charge acknowledges and closes; a province records only the inspection of its own province. Every step is in the audit log.')],
+        [L('ការជូនដំណឹងដំណើរការយ៉ាងដូចម្តេច?', 'How do alerts work?'), L('ការជូនដំណឹងបង្ហាញប៉ុណ្ណោះ៖ ELMS បង្ហាញវា ពេលតម្លៃលើសកម្រិតក្នុង ការកំណត់ › កម្រិតជូនដំណឹង ហើយវាបាត់ទៅវិញ ពេលតម្លៃត្រឡប់ក្រោមកម្រិត។ គ្មានជំហាន ទទួលស្គាល់ ឬ បិទ ទេ។', 'Alerts are shown only: ELMS shows one when a value passes the limit in Configuration › Thresholds, and it goes away when the value is back under the limit. There is no acknowledge or close step.')],
         [L('ប្តូរកម្រិតជូនដំណឹង ឬរូបមន្តយ៉ាងដូចម្តេច?', 'How do I change an alert threshold or a formula?'), L('ការកំណត់ › កម្រិតជូនដំណឹង ឬ › រូបមន្ត។ តួនាទីរបស់អ្នកត្រូវមានសិទ្ធិ ហើយការកែប្រែត្រូវមានមូលហេតុ។', 'Configuration › Thresholds or › Formulas. Your role needs the right, and each change needs a reason.')],
         [L('ហេតុអ្វី GS ទទួលតិចជាងរោងចក្របញ្ជូន?', 'Why does the GS receive less than the plant sends?'), L('Loss ខ្សែរវាងរោងចក្រ និង GS និងភាពត្រឹមត្រូវនាឡិកាស្ទង់។ «ពិនិត្យនៅ GS» ក្នុង ថាមពលចេញ បង្ហាញភាពខុសគ្នា ធៀបកម្រិត 0.4%។', 'Line loss between the plant and the GS, and meter accuracy. "Check at GS" in Energy out shows the difference against the 0.4% limit.')],
       ];
@@ -380,7 +378,7 @@ const KnowledgeScreen = (() => {
         steps([
           `<strong>${L('ទិន្នន័យនាឡិកាស្ទង់ចូល', 'Meter data comes in')}</strong> — ${L(`នាឡិកាស្ទង់ភ្ជាប់ HES បញ្ជូនទិន្នន័យដោយស្វ័យប្រវត្តិ។ នាឡិកាស្ទង់ Offline បញ្ចូលអំណាននៅចុងខែ ម៉ោង ២៤:០០។ បើគ្មានអំណានលើស ${miss.days} ថ្ងៃ ប្រព័ន្ធលើកការជូនដំណឹង។`, `Meters on HES send their data automatically. Offline meters are read at month end, 24:00. With no reading after ${miss.days} days an alert is raised.`)} ${go('/meter/manual')}`,
           `<strong>${L('ពិនិត្យថាមពលបញ្ចេញសុទ្ធ', 'Review net energy dispatched')}</strong> — ${L('ធៀបថាមពលប្រចាំខែរបស់រោងចក្រនីមួយៗជាមួយខែមុន និងផែនការ។', 'Compare each plant’s monthly dispatch with the previous month and the plan.')} ${go('/gen/report')}`,
-          `<strong>${L('ពិនិត្យ Main/Backup', 'Check Main/Backup')}</strong> — ${L(`ខុសគ្នាលើស ${mb.pct}% លើកការជូនដំណឹង។ ពិនិត្យ ហើយចុច «ទទួលស្គាល់» ជាមួយមូលហេតុ។`, `A difference above ${mb.pct}% raises an alert. Check it and click “Acknowledge” with a reason.`)} ${go('/gen/main-backup')}`,
+          `<strong>${L('ពិនិត្យ Main/Backup', 'Check Main/Backup')}</strong> — ${L(`ខុសគ្នាលើស ${mb.pct}% លើកការជូនដំណឹង។ ពិនិត្យមូលហេតុ។`, `A difference above ${mb.pct}% raises an alert. Check the cause.`)} ${go('/gen/main-backup')}`,
           `<strong>${L('ពិនិត្យស្ថានភាពតាមថ្ងៃ', 'Check status by date')}</strong> — ${L('រោងចក្រកំពុងដំណើរការសាកល្បង ឬមុនថ្ងៃ COD៖ ថាមពលនៃថ្ងៃទាំងនោះត្រូវដកចេញពីថាមពលចេញ។', 'A plant in testing or before its COD: the energy of those days is taken out of energy out.')} ${go('/gen/test-cod')}`,
           `<strong>${L('ពិនិត្យថាមពលចេញ', 'Check energy out')}</strong> — ${L('ថាមពលចេញតាមរូបមន្តរោងចក្រ និង «ពិនិត្យនៅ GS» ធៀបថាមពលទទួលនៅចំណុចភ្ជាប់ GS (កម្រិត 0.4%)។', 'Energy out by the plant formula, and "Check at GS" against the energy received at the GS connection point (0.4% limit).')} ${go('/gen/energy-out')}`,
         ]) +
@@ -403,7 +401,7 @@ const KnowledgeScreen = (() => {
           L('របាយការណ៍នេះសម្រាប់មើល និងនាំចេញតែប៉ុណ្ណោះ។', 'This report is read-only. You can search, filter and export it.')) +
         pcard('/gen/main-backup', i18n.t('pg_gen_mb'),
           L('Main និង Backup នៃចំណុចវាស់នីមួយៗ ភាពខុសគ្នា kWh និង % ជាមួយពណ៌ស្ថានភាព។', 'Main and Backup of each metering point, the difference in kWh and %, with a status colour.'),
-          L(`ពិនិត្យជួរលើស ${mb.pct}%៖ រកមូលហេតុ (មេគុណ Register វិលខួប ឬនាឡិកាស្ទង់ខូច) ទទួលស្គាល់ ហើយបិទការជូនដំណឹង។`, `Check rows above ${mb.pct}%: find the cause (multiplier, register rollover or a faulty meter), acknowledge and close the alert.`)) +
+          L(`ពិនិត្យជួរលើស ${mb.pct}%៖ រកមូលហេតុ (មេគុណ Register វិលខួប ឬនាឡិកាស្ទង់ខូច) ហើយកែទិន្នន័យ។`, `Check rows above ${mb.pct}%: find the cause (multiplier, register rollover or a faulty meter), and correct the data.`)) +
         pcard('/gen/plants', i18n.t('pg_gen_test'),
           L('ប្រវត្តិស្ថានភាពរោងចក្រ៖ ដំណើរការសាកល្បង → ដំណើរការពាណិជ្ជកម្ម (COD) → ផ្អាក → ឈប់ប្រើ ជាមួយថ្ងៃចាប់ផ្តើម។', 'Plant status history: testing → commercial operation (COD) → suspended → retired, with start dates.'),
           L('បន្ថែមស្ថានភាពថ្មី និងថ្ងៃ។ ELMS ប្រើស្ថានភាពដែលមានប្រសិទ្ធភាពនៅថ្ងៃនីមួយៗ ដើម្បីដកថាមពលតេស្ត និងបង្ហាញថាមពលមុន COD ដាច់ដោយឡែក។', 'Add a new status and date. ELMS uses the status in force on each day to take out test energy and to show energy before COD separately.')) +
@@ -447,9 +445,8 @@ const KnowledgeScreen = (() => {
           [i18n.t(miss.alert), L(`${miss.days} ថ្ងៃ`, `${miss.days} days`), i18n.t(miss.to), miss.since],
         ]) +
         steps([
-          `<strong>${i18n.t('al_st_new')}</strong> — ${L('ELMS លើកការជូនដំណឹង ពេលតម្លៃលើសកម្រិត។', 'ELMS raises the alert when a value passes the limit.')}`,
-          `<strong>${i18n.t('al_st_ack')}</strong> — ${L('នាយកដ្ឋានផលិតកម្មទទួលស្គាល់ ជាមួយមូលហេតុ។', 'The Generation Dept acknowledges it, with a reason.')}`,
-          `<strong>${i18n.t('al_st_closed')}</strong> — ${L('ក្រោយដោះស្រាយ នាយកដ្ឋានផលិតកម្មបិទការជូនដំណឹង។ គ្រប់ជំហានកត់ក្នុង Audit log។', 'Once cleared, the Generation Dept closes the alert. Every step is written to the audit log.')}`,
+          `<strong>${i18n.t('al_sev_warning')}</strong> — ${L('ELMS បង្ហាញការជូនដំណឹង ពេលតម្លៃលើសកម្រិត។', 'ELMS shows the alert when a value passes the limit.')}`,
+          `<strong>${L('ពិនិត្យ', 'Check')}</strong> — ${L('នាយកដ្ឋានផលិតកម្មពិនិត្យមូលហេតុ ហើយកែទិន្នន័យ។ ការជូនដំណឹងបាត់ទៅវិញ ពេលតម្លៃត្រឡប់ក្រោមកម្រិត។', 'The Generation Dept checks the cause and corrects the data. The alert goes away when the value is back under the limit.')}`,
         ]) +
         tip(L('«ពិនិត្យនៅ GS» លើស 0.4% បង្ហាញជាពណ៌លឿងក្នុង ថាមពលចេញ។', '"Check at GS" above 0.4% shows in amber in Energy out.')) +
         h3(L('ស្ថានភាពទិន្នន័យ', 'Data status')) +
@@ -515,7 +512,7 @@ const KnowledgeScreen = (() => {
     g_faq() {
       const mb = thr('gen_mb'), miss = thr('gen_miss');
       const Q = [
-        [L('Main និង Backup ខុសគ្នាច្រើន ត្រូវធ្វើអ្វី?', 'Main and Backup differ a lot. What do I do?'), L(`ពិនិត្យមេគុណ (CT × VT) Register វិលខួប និងថ្ងៃអំណាន រួចចុច «ទទួលស្គាល់» ហើយវាយមូលហេតុ។ កម្រិតបច្ចុប្បន្ន ${mb.pct}%${mb.kwh !== undefined ? ' និង ' + n0(mb.kwh) + ' kWh' : ''}។`, `Check the multiplier (CT × VT), register rollover and reading date, then click “Acknowledge” and type the reason. The current limit is ${mb.pct}%${mb.kwh !== undefined ? ' and ' + n0(mb.kwh) + ' kWh' : ''}.`)],
+        [L('Main និង Backup ខុសគ្នាច្រើន ត្រូវធ្វើអ្វី?', 'Main and Backup differ a lot. What do I do?'), L(`ពិនិត្យមេគុណ (CT × VT) Register វិលខួប និងថ្ងៃអំណាន រួចកែទិន្នន័យដែលខុស។ កម្រិតបច្ចុប្បន្ន ${mb.pct}%${mb.kwh !== undefined ? ' និង ' + n0(mb.kwh) + ' kWh' : ''}។`, `Check the multiplier (CT × VT), register rollover and reading date, then correct the wrong data. The current limit is ${mb.pct}%${mb.kwh !== undefined ? ' and ' + n0(mb.kwh) + ' kWh' : ''}.`)],
         [L('រោងចក្រថ្មីកំពុងតេស្ត ត្រូវបញ្ចូលយ៉ាងដូចម្តេច?', 'A new plant is testing. How do I enter it?'), L('បង្កើតរោងចក្រ ហើយក្នុង ស្ថានភាពតាមថ្ងៃ កំណត់ «តេស្ត» និងថ្ងៃ COD។ ថាមពលតេស្តដកចេញ ហើយថាមពលមុន COD បង្ហាញដាច់ដោយឡែកដោយស្វ័យប្រវត្តិ។', 'Create the plant, then in Status by date set "Testing" and the COD date. Test energy is taken out and energy before COD is shown separately automatically.')],
         [L('នាឡិកាស្ទង់មិនភ្ជាប់ HES ត្រូវធ្វើអ្វី?', 'A meter is not on HES. What do I do?'), L(`បញ្ចូលអំណាននៅ ទិន្នន័យនាឡិកាស្ទង់ › បញ្ចូលដោយដៃ នៅចុងខែ ២៤:០០ ឬនាំចូលឯកសារ Handheld។ បើគ្មានអំណានលើស ${miss.days} ថ្ងៃ ការជូនដំណឹងត្រូវបញ្ជូន។`, `Enter the reading in Meter Data › Manual at month end 24:00, or import a Handheld file. With no reading after ${miss.days} days an alert is sent.`)],
         [L('ប្តូររូបមន្តរោងចក្រ ប៉ះពាល់ខែមុនទេ?', 'Does changing a plant formula change past months?'), L('ទេ។ ការកែប្រែរក្សាទុកជាកំណែថ្មី មានថ្ងៃចាប់ផ្តើម។ ខែមុនៗនៅប្រើកំណែចាស់។', 'No. A change is saved as a new version with a start date. Earlier months keep the old version.')],

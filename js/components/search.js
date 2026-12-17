@@ -146,6 +146,10 @@ const SearchKit = (() => {
       if (el.classList.contains('srch-hide') === ok) el.classList.toggle('srch-hide', !ok);
     });
     filterDisclosures(root, q);
+    /* attention cards: the count follows the search (shown / all) */
+    root.querySelectorAll('[data-att-n]').forEach(b => { const card = b.closest('.card'), all = +b.dataset.attN;
+      const shown = card ? card.querySelectorAll('.fl-crit-item:not(.srch-hide)').length : all;
+      const txt = q && shown !== all ? shown + ' / ' + all : String(all); if (b.textContent !== txt) b.textContent = txt; });
     /* alert sections with no card left */
     root.querySelectorAll('.alr-section').forEach(sec => {
       const any = [...sec.querySelectorAll('.alr-card')].some(c => !c.classList.contains('srch-hide') && c.style.display !== 'none');

@@ -141,9 +141,9 @@ const TopBar = (() => {
       <div class="tb-alert" data-go-alerts>
         ${UI.deptChip(a.dept)}
         <div class="tb-alert-body"><div class="tb-alert-where">${UI.esc((a.province ? i18n.t('pv_' + a.province) + ' · ' : '') + a.where)}</div>
-          <div class="tb-alert-type">${i18n.t(a.type)}${a.example ? ' · ' + i18n.t('al_example') : ''} · ${i18n.t('al_st_' + a.state)} · ${UI.monthLabel(a.month)}</div></div>
+          <div class="tb-alert-type">${i18n.t(a.type)}${a.example ? ' · ' + i18n.t('al_example') : ''} · ${UI.monthLabel(a.month)}</div></div>
         <div class="tb-alert-kwh">${a.kwh === null ? UI.noData() : UI.num(a.kwh) + ' ' + (a.unit || 'kWh')}</div>
-      </div>`).join('') : `<div class="tb-alert"><span class="muted-sm">${i18n.L('គ្មានការជូនដំណឹងនៅបើក', 'No open alerts')}</span></div>`) +
+      </div>`).join('') : `<div class="tb-alert"><span class="muted-sm">${i18n.L('គ្មានការជូនដំណឹង', 'No alerts')}</span></div>`) +
       (Access.canRoute('/dst/alerts') ? `<button type="button" class="tb-pop-all" data-go-alerts>${i18n.t('nv_alerts')} ${UI.icon('arrow-right')}</button>` : '');
     document.body.appendChild(div);
     div.querySelectorAll('[data-go-alerts]').forEach(el => el.onclick = () => { if (!Access.canRoute('/dst/alerts')) return; _close('tb-bell-pop'); Router.go('/dst/alerts'); });

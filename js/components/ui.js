@@ -351,7 +351,7 @@ const UI = (() => {
   function attention(items, empty) {
     if (!items.length) return `<div style="padding:14px 0;text-align:center;color:var(--c-success);font-size:0.8125rem;">${icon('check')} ${empty || i18n.t('att_none')}</div>`;
     return items.map(a => `<div class="fl-crit-item" ${a.key ? `data-detail="${esc(a.key)}"` : ''}>
-        <div class="fl-crit-header"><span class="fl-crit-id">${a.id}</span><span class="badge badge-${a.sev || 'warning'}">${a.val}</span></div>
+        <div class="fl-crit-header"><span class="fl-crit-id${a.plain ? ' is-text' : ''}">${a.id}</span><span class="badge badge-${a.sev || 'warning'}">${a.val}</span></div>
         <div class="fl-crit-sub">${a.sub || ''}</div>
         ${a.meta ? `<div class="fl-crit-meta">${a.meta}</div>` : ''}
       </div>`).join('');

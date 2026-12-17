@@ -97,7 +97,7 @@ const MeterScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
   let _dept = 'all', _wait = '', _mv = 'l12', _deptSet = false, _manualMonth = '';
   /* the Transmission Dept sees its own meters only: no Generation, no Distribution (EDC CHECK) */
-  const OWN = () => { if (typeof Access === 'undefined' || Access.isAdmin()) return null; const r = Access.role(); return r && r.role === 'role_trn' ? 'trn' : r && r.role === 'role_gen' ? 'gen' : null; };
+  const OWN = () => { if (typeof Access === 'undefined' || Access.isAdmin()) return null; const r = Access.role(); return r && r.role === 'role_trn' ? 'trn' : null; };
   const mine = x => !OWN() || x.dept === OWN();
   /* one department only: its column says the same thing on every row, so it is left out */
   const noDept = (cols, rows) => !OWN() ? [cols, rows] : [cols.slice(1), rows.map(r => Array.isArray(r) ? r.slice(1) : Object.assign({}, r, { cells: r.cells.slice(1) }))];
@@ -259,7 +259,7 @@ const MeterScreen = (() => {
       { label: i18n.t('ck_how') }, { label: fileLabel() },
     ], saved.map(x => [
       UI.esc(x.reg || 'kWh'), UI.esc(x.reader || '—'), UI.esc([x.by, x.at].filter(Boolean).join(' · ') || '—'),
-      x.src === 'import' ? i18n.t('mn_src_import') : i18n.t('ck_hand'), UI.esc(x.file || '—'),
+      x.src === 'import' ? i18n.t('mn_src_import') : x.src === 'doc' ? UI.esc(x.by) : i18n.t('ck_hand'), UI.esc(x.file || '—'),
     ])) });
     detailModal(r.name, m, [
       [i18n.t('department'), UI.deptLabel(r.dept)], [locationLabel(), r.node], [i18n.t('mp_point'), r.point],
@@ -269,16 +269,21 @@ const MeterScreen = (() => {
   const _nowLocal = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
   /* reading date: today by default (date only) */
   const _today = () => _nowLocal().slice(0, 10);
-  const srcLine = r => r.waiting ? '' : `<div class="sub-date">${r.src === 'import' ? i18n.t('mn_src_import') + ' · ' : ''}${i18n.t('mn_entered_by', { who: UI.esc(r.by || '—'), at: r.at || '—' })}</div>`;
+  const srcLine = r => r.waiting ? '' : r.src === 'doc' ? `<div class="sub-date">${UI.esc(r.by)}</div>` : `<div class="sub-date">${r.src === 'import' ? i18n.t('mn_src_import') + ' · ' : ''}${i18n.t('mn_entered_by', { who: UI.esc(r.by || '—'), at: r.at || '—' })}</div>`;
 
+  /* the meter behind a reading row (Generation or Transmission): all its reading codes are one row and one form step */
+  const mtr = r => r.gm || r.tm || null;
+  const sameM = (a, b) => !!mtr(a) && !!mtr(b) && (a.gm ? 'g' : 't') + mtr(a).id === (b.gm ? 'g' : 't') + mtr(b).id;
   function _manualL12() {
     /* the Transmission Dept picks the month on the page bar (latest, previous, year, choose) like its other pages */
     const m = OWN() ? DataService.getMonth() : _manualMonth || DataService.getMonth();
     const raw = SetupData.manualRows(m);
     const tf = id => OWN() && typeof ModuleTop !== 'undefined' ? ModuleTop.getFilter('meter', id) : 'all';
     /* a Generation meter is one row (its reading codes are entered together in the form): location = serial · line · Main/Backup; readings and energy are not shown here */
-    const all = raw.filter(r => mine(r) && (!r.gm || raw.find(y => y.gm && y.gm.id === r.gm.id) === r)).map(r => r.gm ? Object.assign({}, r, {
-      point: [r.name, r.gm.line, r.gm.point ? GenMeter.pointName(r.gm.point, '') : '', r.role].filter(Boolean).join(' · '), waiting: raw.some(y => y.gm && y.gm.id === r.gm.id && y.waiting), hideVals: true }) : r);
+    /* a Transmission meter is one row too, like Generation: location = serial · feeder · Main/Backup */
+    const all = raw.filter(r => mine(r) && (!mtr(r) || raw.find(y => sameM(y, r)) === r)).map(r => mtr(r) ? Object.assign({}, r, {
+      point: (r.gm ? [r.name, r.gm.line, r.gm.point ? GenMeter.pointName(r.gm.point, '') : '', r.role] : [r.name, r.bayName, r.role]).filter(Boolean).join(' · '),
+      waiting: raw.some(y => sameM(y, r) && y.waiting), hideVals: true }) : r);
     /* a user who enters readings for one department only (e.g. Generation) starts on that department */
     if (!_deptSet) { const ed = entryDepts(); if (ed.length === 1) _dept = ed[0]; _deptSet = true; }
     const list = all.filter(r => (_dept === 'all' || r.dept === _dept) && _waitOk(r) &&
@@ -291,7 +296,7 @@ const MeterScreen = (() => {
       r.hideVals ? '' : r.cur === null ? UI.noData() : `${rd(r, r.cur)}<div class="sub-date">${r.curDate}</div>`, `<span class="nw">×${UI.num(r.mult)}</span>`, r.hideVals ? '' : r.kwh === null ? UI.noData() : UI.num(r.kwh),
       UI.status(r.waiting ? 'missing' : 'manual') + srcLine(r),
       `<button class="btn ${r.waiting ? 'btn-primary' : 'btn-ghost'} btn-sm nw" data-mn="${UI.esc(r.key)}" data-need="enter:${r.dept}">${r.waiting ? i18n.t('mn_enter') : i18n.t('mn_fix')}</button>`], 2,
-      trigger => readingDetail(m, r, r.gm ? raw.filter(x => x.gm?.id === r.gm.id) : [r], trigger), r.waiting ? 'row-hl' : ''));
+      trigger => readingDetail(m, r, mtr(r) ? raw.filter(x => sameM(x, r)) : [r], trigger), r.waiting ? 'row-hl' : ''));
     const tools = ED.length ? `<div class="mn-tools"><button class="btn btn-primary btn-sm" id="mn-new">${UI.icon('plus')} ${i18n.t('mn_new')}</button>
         <button class="btn btn-ghost btn-sm" id="mn-imp">${UI.icon('upload')} ${i18n.t('mn_import')}</button></div>` : '';
     return {
@@ -304,7 +309,9 @@ const MeterScreen = (() => {
         (OWN() ? '' : `<div class="filter-bar"><div class="filter-controls">${mvSeg()}${deptSel(_dept)}
           ${UI.monthYearPicker({ id: 'mn-month', value: m })}
           <label class="chk-inline"><input type="checkbox" id="mn-wait" ${_wait === 'wait' ? 'checked' : ''}> ${i18n.t('mn_waiting')}</label></div></div>`) +
-        UI.card({ title: i18n.t('pg_meter_manual') + ' · ' + UI.monthLabel(m), sub: i18n.t('mn_rule'), right: (OWN() ? mvSeg() : '') + tools,
+        /* one department (Transmission): the GS / calendar switch in a bar of its own (Generation style), same place on both views */
+        (OWN() ? `<div class="filter-bar"><div class="filter-controls">${mvSeg()}${deptSel(_dept)}</div></div>` : '') +
+        UI.card({ title: i18n.t('pg_meter_manual') + ' · ' + UI.monthLabel(m), sub: i18n.t('mn_rule'), right: tools,
           body: UI.table(...noDept([{ label: i18n.t('department') }, { label: L('ទីតាំង', 'Location') }, { label: i18n.t('mp_point') }, { label: i18n.t('mn_prev'), align: 'r', drop: noVals }, { label: i18n.t('mn_cur'), align: 'r', drop: noVals },
             { label: i18n.t('mp_mult'), align: 'r' }, { label: i18n.t('mn_energy'), align: 'r', drop: noVals }, { label: i18n.t('status') }, { label: '' }].filter(c => !c.drop),
             noVals ? rows.map(x => ({ cls: x.cls, attrs: x.attrs, cells: x.cells.filter((_, i) => ![3, 4, 6].includes(i)) })) : rows)) + ElmsPager.foot('mn', shown.length, list.length) }),
@@ -341,10 +348,10 @@ const MeterScreen = (() => {
     const nodes = d => [...new Set(all.filter(x => x.dept === d).map(x => x.node))];
     const optsNode = d => nodes(d).map(n => { const w = all.filter(x => x.dept === d && x.node === n && x.waiting).length; return `<option value="${UI.esc(n)}">${UI.esc(n)}${w ? ' · ' + i18n.t('st_missing') + ' ' + w : ''}</option>`; }).join('');
     /* a Generation meter has one line per reading code (kWh, kVar): the form enters them all at once, one meter per step */
-    const grp = x => x.gm ? all.filter(y => y.gm && y.gm.id === x.gm.id) : [x];
-    const isRep = x => !x.gm || grp(x)[0].key === x.key;
+    const grp = x => mtr(x) ? all.filter(y => sameM(y, x)) : [x];
+    const isRep = x => !mtr(x) || grp(x)[0].key === x.key;
     const gWait = x => grp(x).some(y => y.waiting);
-    const gLabel = x => x.gm ? UI.esc(x.name + ' · ' + GenMeter.pointName(GenMeter.ptKey(x.gm)) + ' · ' + x.role + ' · ' + grp(x).map(y => y.reg).join(', ')) : UI.esc(x.point);
+    const gLabel = x => mtr(x) ? UI.esc([x.name, x.gm ? GenMeter.pointName(GenMeter.ptKey(x.gm)) : x.bayName, x.role, grp(x).map(y => y.reg).join(', ')].filter(Boolean).join(' · ')) : UI.esc(x.point);
     const optsMeter = (d, n) => all.filter(x => x.dept === d && x.node === n && isRep(x)).map(x => `<option value="${x.key}">${gLabel(x)}${gWait(x) ? ' · ' + i18n.t('st_missing') : ''}</option>`).join('');
     bd.innerHTML = `<div class="modal mn-modal">
       <div class="modal-header"><div class="modal-title">${i18n.t('mn_new')} · ${UI.monthLabel(m)} <span id="mf-dept-chip"></span></div><span class="badge badge-neutral" id="mf-pos"></span></div>
@@ -489,7 +496,7 @@ const MeterScreen = (() => {
       $('mf-node').innerHTML = optsNode(r.dept); $('mf-node').value = r.node; sync('mf-node');
       $('mf-key').innerHTML = optsMeter(r.dept, r.node);
       $('mf-saved').hidden = false;
-      $('mf-saved').innerHTML = `✓ ${L('បានរក្សាទុក', 'Saved')} ${done.length} · ${UI.esc(r.node)} ${UI.esc(r.gm ? r.name : r.point)} = ${todo.map(t => (todo.length > 1 ? t.y.reg + ' ' : '') + UI.num(t.v, 2)).join(' · ')}`;
+      $('mf-saved').innerHTML = `✓ ${L('បានរក្សាទុក', 'Saved')} ${done.length} · ${UI.esc(r.node)} ${UI.esc(mtr(r) ? r.name : r.point)} = ${todo.map(t => (todo.length > 1 ? t.y.reg + ' ' : '') + UI.num(t.v, 2)).join(' · ')}`;
       return true;
     }
     setDept(r.dept);
@@ -540,7 +547,6 @@ const MeterScreen = (() => {
     const lp = Array.from({ length: 4 }, (_, i) => [loc, mt, '1.8.0', day + ' ' + String((i + 1) * 15 / 60 | 0).padStart(2, '0') + ':' + String((i + 1) * 15 % 60).padStart(2, '0'), (1250.25 + i * 0.42).toFixed(2), '15'].join(','));
     const card = (title, desc, name, head, lines) => `<div class="imp-tpl">
         <div class="imp-tpl-h">${UI.icon('file-text', { cls: 'imp-tpl-ic' })}<div><strong>${title}</strong><div class="muted-sm">${desc}</div></div></div>
-        <div class="imp-cols">${head.map(h => `<code>${h}</code>`).join('')}</div>
         <a class="btn btn-ghost btn-sm imp-dl" href="${url(head, lines)}" download="${name}">${UI.icon('download')} ${L('ទាញយក', 'Download')} <span class="muted-sm">${name}</span></a></div>`;
     return `<div class="imp-tpls">
       ${card(L('អំណានចុងខែ', 'Month-end readings'), L('មួយជួរ សម្រាប់អំណានមួយ នៅ ២៤:០០', 'One row per reading at 24:00'), 'readings-template.csv',
@@ -669,6 +675,7 @@ const MeterScreen = (() => {
           ${UI.kpi({ icon: 'alert-triangle', label: i18n.t('rc_missed'), value: count('missed'), sub: L('មិនទាន់បញ្ចូល · ហួសរយៈពេល', 'not entered · reading days passed'), tone: count('missed') ? 'warn' : '' })}
           ${UI.kpi({ icon: 'database', label: i18n.t('rc_due'), value: UI.monthLabel(C.due), sub: C.dueAt + ' · ' + locs.length + ' ' + L('ទីតាំង', 'locations') })}
         </div>` +
+        /* one department (Transmission): the GS / calendar switch stays at the card's top right, as on the GS view */
         `<div class="filter-bar"><div class="filter-controls">${mvSeg()}${deptSel(_dept)}</div></div>` +
         UI.card({ title: i18n.t('mv_cal'), sub: i18n.t('rc_sub'),
           body: UI.table(...noDept(head, rows)) + `<div class="note-line" style="padding:10px 16px;">${['entered', 'late', 'missed', 'due'].map(st => `<span class="badge ${ST[st]}">${i18n.t('rc_' + st)}</span> ${i18n.t('rc_' + st + '_d')}`).join(' &nbsp; ')}</div>` }),

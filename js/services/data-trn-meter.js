@@ -188,7 +188,7 @@ const TrnMeter = (() => {
     const meters = list().filter(m => bays.get(m.bayId)?.siteId === m.siteId && bays.has(m.bayId));
     const main = new Set(meters.filter(m => m.role === 'Main').map(m => m.bayId));
     /* every Main meter mapped to a live feeder (document or site form); readings start empty, nothing is generated */
-    return meters.filter(m => m.data === 'manual' && m.role === 'Main' && main.has(m.bayId)).map(meter => {
+    return meters.filter(m => m.data === 'manual' && main.has(m.bayId)).map(meter => {
       const bay = bays.get(meter.bayId);
       return { meter, bay, site: sites.get(bay.siteId) };
     });
