@@ -134,7 +134,6 @@ const Storage = (() => {
       });
       if (changed && !busy() && typeof Router !== 'undefined' && Router.reload) {
         Router.reload();
-        if (typeof Toast !== 'undefined') Toast.show(document.documentElement.lang === 'en' ? 'Updated with the latest data' : 'បានធ្វើបច្ចុប្បន្នភាពទិន្នន័យថ្មី', 'info');
       }
     }).catch(() => {});
   }
