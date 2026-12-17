@@ -256,6 +256,8 @@ const ModuleTop = (() => {
   const trn = {
     id: 'trn',
     routes: ['/trn/loss', '/trn/sources', '/trn/cutoff', '/trn/sld'],
+    /* «ថាមពលចូលតាមប្រភព» is about where energy comes from: the line-loss ranking stays on the Loss page */
+    noMain: ['/trn/sources'],
     filters: trnFilters,
     kpis: trnKpis,
     main: m => {
