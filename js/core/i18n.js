@@ -135,7 +135,7 @@ const i18n = (() => {
     st_manual:          { en: 'Manual entry',                        km: 'បញ្ចូលដោយដៃ' },
     st_missing:         { en: 'No data',                             km: 'មិនមានទិន្នន័យ' },
     st_partial:         { en: 'Partial',                             km: 'មិនពេញ' },
-    st_doc:             { en: 'From the workbook',                   km: 'ពីឯកសារ' },
+    st_doc:             { en: 'From source document',                 km: 'ពីឯកសារប្រភព' },
     no_data:            { en: 'No data',                             km: 'គ្មានទិន្នន័យ' },
     no_data_hint:       { en: 'A blank is never shown as 0%.',       km: 'តម្លៃទទេមិនបង្ហាញជា 0% ទេ។' },
 

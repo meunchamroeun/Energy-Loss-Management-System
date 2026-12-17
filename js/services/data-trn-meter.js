@@ -55,7 +55,9 @@ const TrnMeter = (() => {
     const e = [], s = String(x.serial || '').trim();
     if (!s) e.push(L('ត្រូវបញ្ចូលលេខសេរី', 'Serial number is required'));
     else if (!/^[0-9A-Z]{4,20}$/i.test(s)) e.push(L('លេខសេរីជាលេខ ឬអក្សរឡាតាំង 4–20 ខ្ទង់', 'The serial is 4–20 digits or Latin letters'));
-    else { const o = bySerial(s); if (o && o.id !== id) e.push(L('លេខសេរីនេះមានក្នុងបញ្ជីរួចហើយ', 'This serial is already in the list')); }
+    else { const o = bySerial(s); if (o && o.id !== id) e.push(L('លេខសេរីនេះមានក្នុងបញ្ជីរួចហើយ', 'This serial is already in the list'));
+      /* one meter list shared with the Generation Dept: a new serial may not already be there (pick it from the free meters instead) */
+      else if (inGen(s) && !(id && find(id)?.serial === s)) e.push(L('លេខសេរីនេះមានក្នុងបញ្ជីនាឡិកាស្ទង់រួមរួចហើយ៖ ជ្រើសវាពីនាឡិកាស្ទង់ទំនេរ', 'This serial is already in the shared meter list: pick it from the free meters')); }
     if (!BRANDS.includes(x.brand)) e.push(L('ត្រូវជ្រើសម៉ាក', 'Choose the brand'));
     if (!TYPES.includes(x.type)) e.push(L('ត្រូវជ្រើសប្រភេទឧបករណ៍', 'Choose the device type'));
     const n = String(x.mult ?? '').replace(/,/g, '').trim();
@@ -85,6 +87,19 @@ const TrnMeter = (() => {
     if (!save(list().concat(m))) return { errors: [L('រក្សាទុកនាឡិកាស្ទង់មិនបាន', 'Could not save meter')] };
     DataService.logAudit(L('បង្កើតនាឡិកាស្ទង់បញ្ជូន', 'Create transmission meter'), m.serial, m.brand + ' · ' + m.type);
     return { errors: [], id: m.id };
+  }
+  /* shared meter list: Generation meters not mapped to any plant and not in the Transmission list yet = free for a feeder */
+  const pool = () => typeof GenMeter === 'undefined' ? [] : GenMeter.list().filter(m => m.serial && !m.plantId && !bySerial(m.serial));
+  function adopt(src) {
+    if (!src || !src.serial) return null;
+    const had = bySerial(src.serial); if (had) return had.id;
+    const m = Object.assign({ id: 'TM' + Date.now().toString(36) + Math.floor(Math.random() * 1e3), siteId: '', bayId: '', role: '', data: 'manual' },
+      { serial: src.serial, src: src.src || 'ELMS', brand: src.brand, model: src.model || '', type: src.type, mult: src.mult || 1, digits: src.digits, dec: src.dec,
+        regs: (src.regs || []).slice(), regNotes: Object.assign({}, src.regNotes || {}), seal: src.seal || '' });
+    EXTRA.forEach(f => { m[f.k] = src[f.k] || ''; });
+    if (!save(list().concat(m))) return null;
+    DataService.logAudit(L('យកនាឡិកាស្ទង់ពីបញ្ជីរួម', 'Take a meter from the shared list'), m.serial, L('ពីនាយកដ្ឋានផលិតកម្ម', 'from Generation'));
+    return m.id;
   }
   function edit(id, x) {
     const e = check(x, id); if (e.length) return { errors: e };
@@ -185,5 +200,5 @@ const TrnMeter = (() => {
     return n;
   }
   const label = m => m ? [m.serial, m.brand, m.role].filter(Boolean).join(' · ') : '—';
-  return { TYPES, BRANDS, EXTRA, ROLES, SERIAL_LETTERS, MAX_DEC, list, find, bySerial, byBay, bySite, inGen, rollover, check, add, edit, remove, validStart, checkMap, assign, resite, readingKey, manualMeters, label };
+  return { TYPES, BRANDS, EXTRA, ROLES, SERIAL_LETTERS, MAX_DEC, list, find, bySerial, byBay, bySite, inGen, pool, adopt, rollover, check, add, edit, remove, validStart, checkMap, assign, resite, readingKey, manualMeters, label };
 })();

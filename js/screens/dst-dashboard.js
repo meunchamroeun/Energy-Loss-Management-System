@@ -50,7 +50,7 @@ const DstDashboard = (() => {
     return [
       card(0, { key: 'edc', go: '/dst/province', label: L(`Loss ចែកចាយ EDC មករា–${UI.monthLabel(p.mc, true)}`, `EDC distribution loss, Jan–${UI.monthLabel(p.mc, true)}`), color: '#4F46E5', value: e && +e.pct.toFixed(2), dec: 2, unit: '%',
         tone: e && ep && e.pct > ep.pct ? 'bad' : '', sub: `${L('ផែនការ', 'Plan')} ${pctTxt(ep && ep.pct)} · ${e ? UI.num(e.loss / 1e6, 1) : '—'} GWh`, spark: _spark(accSeries('edc', p.y, p.n)), bar: e && ep ? e.pct / ep.pct * 100 : undefined }),
-      card(1, { key: 'month', go: '/report/dst-trend', label: L('Loss EDC ខែ', 'EDC loss in ') + UI.monthLabel(p.mc, true), color: '#0EA5E9', value: mo && +mo.pct.toFixed(2), dec: 2, unit: '%',
+      card(1, { key: 'month', go: '/report/dst-edc', label: L('Loss EDC ខែ', 'EDC loss in ') + UI.monthLabel(p.mc, true), color: '#0EA5E9', value: mo && +mo.pct.toFixed(2), dec: 2, unit: '%',
         sub: delta || (mo ? `${UI.num(mo.d / 1e6, 1)} GWh ${L('ចែកចាយ', 'dispatched')}` : ''), spark: _spark(monSeries('edc', p.y, p.n)) }),
       card(2, { key: 'pp', go: '/dst/province', label: L('ក្រុងភ្នំពេញ (បង្គរ)', 'Phnom Penh (to date)'), color: '#2563EB', value: pp && +pp.pct.toFixed(2), dec: 2, unit: '%',
         sub: `${L('ផែនការ', 'Plan')} ${pctTxt(ppPlan && ppPlan.pct)} · ${pp ? UI.num(pp.d / 1e6, 0) : '—'} GWh`, spark: _spark(accSeries('pp', p.y, p.n)) }),
@@ -133,7 +133,7 @@ const DstDashboard = (() => {
         (DataService.getMonth() > DstLbp.LAST ? `<div class="gfr-note">${L(`LBP មានតួលេខដល់ ${UI.monthLabel(DstLbp.LAST)} · ផ្ទាំងនេះបង្ហាញ ${UI.monthLabel(DstLbp.LAST)} · បញ្ចូលខែថ្មីនៅ «បញ្ចូល LBP ប្រចាំខែ»`, `LBP has figures up to ${UI.monthLabel(DstLbp.LAST)} · this dashboard shows ${UI.monthLabel(DstLbp.LAST)} · enter a new month in «Monthly LBP input»`)}</div>` : '') +
         `<div class="dashboard-grid db-reveal" style="margin-bottom:var(--space-md);">
           ${UI.card({ title: UI.icon('activity') + ' ' + L('Loss ចែកចាយ EDC ឆ្នាំ ' + yk, 'EDC distribution loss, ' + p.y), sub: L('ប្រចាំខែ · បង្គរ · បង្គរឆ្នាំមុន · ខ្សែបៃតង = ផែនការ', 'Monthly · accumulated · last year accumulated · green line = plan'), cls: 'col-span-2',
-            right: Access.canRoute('/report/dst-trend') ? `<a class="btn btn-ghost btn-sm" href="#/report/dst-trend">${UI.icon('file-text')} ${L('ទម្រង់', 'Form')}</a>` : '', body: '<div id="dd-trend"></div>' })}
+            right: Access.canRoute('/report/dst-edc') ? `<a class="btn btn-ghost btn-sm" href="#/report/dst-edc">${UI.icon('file-text')} ${L('ទម្រង់', 'Form')}</a>` : '', body: '<div id="dd-trend"></div>' })}
           ${UI.card({ title: UI.icon('alert-triangle') + ' ' + L('ត្រូវយកចិត្តទុកដាក់', 'Needs attention'), sub: p.label, body: _rail(p) })}
         </div>` +
         `<div class="dashboard-grid-2 db-reveal" style="margin-bottom:var(--space-md);">

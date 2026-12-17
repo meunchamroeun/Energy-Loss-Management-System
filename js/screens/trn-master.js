@@ -111,7 +111,7 @@ const TrnMaster = (() => {
     const mapped = ms.filter(m => m.bayId).length;
     const kpis = `<div class="kpi-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
       ${kpi({ icon: 'map', label: L('ទីតាំង', 'Sites'), value: all.length, sub: `GS ${cnt('gs') + cnt('gs_cust') + cnt('mobile')} · Solar ${cnt('solar')} · BESS ${cnt('bess')}` })}
-      ${kpi({ icon: 'network', label: L('ទ្វារចរន្ត', 'Feeders'), value: bays.length, go: '/trn/feeders', sub: L('ខ្សែ ', 'lines ') + bays.filter(b => /^line/.test(b.group)).length + ' · ' + L('ត្រង់ស្វូ ', 'transformers ') + bays.filter(b => b.group === 'tr').length + ' · Feeder ' + bays.filter(b => b.group === 'mv').length + ' · ' + L('មិនទាន់ភ្ជាប់ ', 'not linked ') + bays.filter(b => !b.siteId).length })}
+      ${kpi({ icon: 'network', label: L('ទ្វារចរន្ត', 'Feeders'), value: bays.length, go: '/trn/feeders', sub: L('ទ្វារចរន្តខ្សែ ', 'line feeders ') + bays.filter(b => /^line/.test(b.group)).length + ' · ' + L('ត្រង់ស្វូ ', 'transformers ') + bays.filter(b => b.group === 'tr').length + ' · Feeder ' + bays.filter(b => b.group === 'mv').length + ' · ' + L('មិនទាន់ភ្ជាប់ ', 'not linked ') + bays.filter(b => !b.siteId).length })}
       ${kpi({ icon: 'gauge', label: L('នាឡិកាស្ទង់ភ្ជាប់ទ្វារចរន្ត', 'Meters on a feeder'), value: mapped + ' / ' + ms.length, go: '/trn/meters', ring: ms.length ? mapped / ms.length * 100 : 0, sub: 'Main ' + ms.filter(m => m.bayId && m.role === 'Main').length + ' · Backup ' + ms.filter(m => m.bayId && m.role === 'Backup').length })}
       ${kpi({ icon: 'substation', label: L('ខ្សែបញ្ជូន', 'Lines'), value: pLines().length, go: '/trn/lines', sub: L('GS ផ្ញើ → GS ទទួល', 'sending → receiving end') })}
     </div>`;
@@ -399,11 +399,13 @@ const TrnMaster = (() => {
       `<p class="muted-sm">${esc(TrnSite.siteLabel(b.siteId))}</p><div id="bm-meters"></div>`);
     const $ = q => bd.querySelector(q);
     const free = () => TrnMeter.list().filter(m => !m.bayId || m.bayId === id);
+    /* free meters of the shared list not in the Transmission list yet (Generation meters): taken in when chosen */
+    const poolOpts = () => { const p = TrnMeter.pool(); return p.length ? `<optgroup label="${L('នាឡិកាស្ទង់ទំនេរ · បញ្ជីរួម', 'Free meters · shared list')}">${p.map(m => `<option value="x:${esc(m.id)}">${esc(m.serial + ' · ' + m.brand)}</option>`).join('')}</optgroup>` : ''; };
     const drawM = () => {
       const ms = free();
       $('#bm-meters').innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>${L('នាឡិកាស្ទង់', 'Meter')} *</th><th>Main / Backup *</th><th>${L('ទិន្នន័យ', 'Data')} *</th><th>${L('មេគុណ', 'Multiplier')}</th><th></th></tr></thead><tbody>` +
         (rows.length ? rows.map((r, i) => { const m = TrnMeter.find(r.meterId);
-          return `<tr><td><select class="form-input" data-r="${i}" data-f="meterId">${opt(ms.filter(x => x.id === r.meterId || !rows.some(y => y.meterId === x.id)).map(x => [x.id, TrnMeter.label(Object.assign({}, x, { role: '' })) + (x.model ? ' · ' + x.model : '')]), r.meterId)}</select></td>
+          return `<tr><td><select class="form-input" data-r="${i}" data-f="meterId">${opt(ms.filter(x => x.id === r.meterId || !rows.some(y => y.meterId === x.id)).map(x => [x.id, TrnMeter.label(Object.assign({}, x, { role: '' })) + (x.model ? ' · ' + x.model : '')]), r.meterId)}${poolOpts()}</select></td>
             <td><select class="form-input" data-r="${i}" data-f="role">${opt(TrnMeter.ROLES, r.role)}</select></td>
             <td><select class="form-input" data-r="${i}" data-f="data">${opt([['manual', L('ដោយដៃ', 'Manual')]], r.data)}</select></td>
             <td class="num">${m ? esc(m.mult) : ''}</td><td><button type="button" class="btn btn-ghost btn-sm" data-rm="${i}" aria-label="${L('ដកនាឡិកាចេញ', 'Remove meter')}">${UI.icon('x', { cls: 'ic-inline' })}</button></td></tr>`; }).join('')
@@ -412,7 +414,7 @@ const TrnMaster = (() => {
           <button type="button" class="btn btn-ghost btn-sm" data-add${rows.length >= 2 ? ' disabled' : ''}>${UI.icon('plus')} ${L('ជ្រើសនាឡិកាស្ទង់', 'Select a meter')}</button>
           <button type="button" class="btn btn-ghost btn-sm" data-new${rows.length >= 2 ? ' disabled' : ''}>${UI.icon('plus')} ${L('បង្កើតនាឡិកាស្ទង់ថ្មី', 'Create a new meter')}</button>
         </div>`;
-      bd.querySelectorAll('#bm-meters [data-f]').forEach(el => el.onchange = () => { const r = rows[+el.dataset.r]; r[el.dataset.f] = el.value; if (el.dataset.f === 'meterId') { drawM(); } });
+      bd.querySelectorAll('#bm-meters [data-f]').forEach(el => el.onchange = () => { const r = rows[+el.dataset.r]; r[el.dataset.f] = el.value.startsWith('x:') ? (TrnMeter.adopt(GenMeter.find(el.value.slice(2))) || '') : el.value; if (el.dataset.f === 'meterId') { drawM(); } });
       bd.querySelectorAll('#bm-meters [data-rm]').forEach(el => el.onclick = () => { rows.splice(+el.dataset.rm, 1); drawM(); });
       $('[data-add]').onclick = () => { rows.push({ meterId: '', role: '', data: 'manual' }); drawM(); };
       $('[data-new]').onclick = () => GenerationScreen.meterModal(null, { store: TrnMeter, onDone: mid => { if (rows.length < 2) rows.push({ meterId: mid, role: '', data: 'manual' }); drawM(); } });

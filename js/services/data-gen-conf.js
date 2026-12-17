@@ -29,7 +29,9 @@ const GenConf = (() => {
   ];
   /* Oone tariff: header + detail grouped by effective period; each row = energy up to (blank = no limit), rate, note */
   const P = (from, rate, acct) => [{ from, to: '', rows: [{ upto: '', rate, acct: acct || '', note: '' }] }];
-  const TAR_SEED = [
+  /* the rates below were study examples, not from the documents: the list now starts empty and these are kept only
+     to drop an unchanged copy saved by an earlier version */
+  const OLD_TAR = [
     { code: 'IPP-HYD', name: 'IPP វារីអគ្គិសនី', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.075, 'PUR-HYD') },
     { code: 'IPP-SOL', name: 'IPP ពន្លឺព្រះអាទិត្យ', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.0388, 'PUR-SOL') },
     { code: 'IPP-COAL', name: 'IPP ធ្យូងថ្ម', use: 'ipp', company: 'EDC អគ្គិសនីកម្ពុជា', currency: 'USD', unit: 'kWh', calc: 'flat', show: { from: '2026-01-01', to: '' }, note: '', periods: P('2026-01-01', 0.082, 'PUR-COAL') },
@@ -83,7 +85,11 @@ const GenConf = (() => {
   }
 
   /* ── Tariffs ── */
-  const tariffs = () => get(TK, TAR_SEED).map(t => t.unit === 'kVarh' ? Object.assign({}, t, { unit: 'kVar' }) : t);
+  const TAR_SEED = [];
+  const _same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const _dropOld = () => { const v = Storage.get(TK); if (!Array.isArray(v)) return;
+    const k = v.filter(t => !OLD_TAR.some(o => _same(o, t))); if (k.length !== v.length) Storage.set(TK, k); };
+  const tariffs = () => (_dropOld(), get(TK, TAR_SEED)).map(t => t.unit === 'kVarh' ? Object.assign({}, t, { unit: 'kVar' }) : t);
   const tariff = code => tariffs().find(t => t.code === code) || null;
   const period = (t, d) => { d = d || today(); return (t.periods || []).filter(p => p.from <= d && (!p.to || p.to >= d)).sort((a, b) => b.from.localeCompare(a.from))[0] || null; };
   /* first rate of the period in force (the only one for a fixed rate) */

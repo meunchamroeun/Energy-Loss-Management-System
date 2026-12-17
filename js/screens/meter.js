@@ -97,7 +97,7 @@ const MeterScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
   let _dept = 'all', _wait = '', _mv = 'l12', _deptSet = false, _manualMonth = '';
   /* the Transmission Dept sees its own meters only: no Generation, no Distribution (EDC CHECK) */
-  const OWN = () => { if (typeof Access === 'undefined' || Access.isAdmin()) return null; const r = Access.role(); return r && r.role === 'role_trn' ? 'trn' : null; };
+  const OWN = () => { if (typeof Access === 'undefined' || Access.isAdmin()) return null; const r = Access.role(); return r && r.role === 'role_trn' ? 'trn' : r && r.role === 'role_gen' ? 'gen' : null; };
   const mine = x => !OWN() || x.dept === OWN();
   /* one department only: its column says the same thing on every row, so it is left out */
   const noDept = (cols, rows) => !OWN() ? [cols, rows] : [cols.slice(1), rows.map(r => Array.isArray(r) ? r.slice(1) : Object.assign({}, r, { cells: r.cells.slice(1) }))];
@@ -114,7 +114,7 @@ const MeterScreen = (() => {
     const body = page();
     $c.innerHTML = UI.pageHeader({
       title: UI.titleFor(path),
-      sub: OWN() ? L('អំណាននាឡិកាស្ទង់បញ្ជូន ស្រង់ម៉ោង ២៤:០០ ថ្ងៃចុងខែ ហើយបញ្ចូលដោយដៃ។', 'Transmission meter readings, taken at 24:00 on the last day of the month and entered by hand.') : i18n.t('md_sub'), tabs: Sidebar.groupItems('meter'), active: path, actions: body.actions || '',
+      sub: OWN() === 'gen' ? L('អំណាននាឡិកាស្ទង់រោងចក្រ ស្រង់ម៉ោង ២៤:០០ ថ្ងៃចុងខែ ហើយបញ្ចូលដោយដៃ។', 'Plant meter readings, taken at 24:00 on the last day of the month and entered by hand.') : OWN() ? L('អំណាននាឡិកាស្ទង់បញ្ជូន ស្រង់ម៉ោង ២៤:០០ ថ្ងៃចុងខែ ហើយបញ្ចូលដោយដៃ។', 'Transmission meter readings, taken at 24:00 on the last day of the month and entered by hand.') : i18n.t('md_sub'), tabs: Sidebar.groupItems('meter'), active: path, actions: body.actions || '',
       month: path !== '/meter/manual' || _mv !== 'l12' || !!OWN(),
     }) + body.html;
     UI.bindPage($c);

@@ -34,10 +34,18 @@ const Access = (() => {
   }
 
   /* View */
+  const DST_BILL = ['role_dst', 'role_loss'];
+  /* Oone Billing Demo sync: the Distribution Dept and administrators; the Loss Office views only */
+  function canSyncDstBilling() {
+    if (isAdmin()) return true;
+    const r = role();
+    return !!(r && r.view && r.role === 'role_dst');
+  }
   function canMenu(menu) {
     if (isAdmin()) return true;
     const r = role();
     if (!r || !r.view) return false;
+    if (menu === 'dst_bill') return DST_BILL.includes(r.role);   /* Oone Billing Demo */
     if (menu === 'setup' && r.thresh && (SetupData.RIGHTS.thresh[r.role] || []).length) return true;
     if (menu === 'setup' && (r.setupPages || []).length) return true;
     return r.menus.includes(menu);
@@ -49,13 +57,15 @@ const Access = (() => {
     const r = role();
     if (!r || !r.view) return false;
     if (path === '/dashboard') return r.menus.includes('bal');
+    /* Oone Billing Demo (read only): the Distribution Dept and its Loss Office; every other role is denied, sidebar and URL */
+    if (path.startsWith('/dst/billing/') || path.startsWith('/dst/loss/')) return DST_BILL.includes(r.role) && !!Sidebar.findItem(path);
     if (path === '/dst/alerts') return AlertService.depts().length > 0;
     /* site inspections: the Distribution Dept, the Loss Management Office and the provinces (their own unit only, see DstMaster.canInspect) */
     if (path === '/dst/inspect' && ['role_dst', 'role_prov', 'role_loss', 'role_mgmt'].includes(r.role)) return true;   /* each role sees its own department's alerts */
     if (path === '/trn/report') return reportViews().length > 0;
     if (['/report/gen-monthly', '/report/gen-dispatch', '/report/gen-fuel', '/report/gen-meters', '/report/gen-register'].includes(path)) return reportViews().includes('gen');
     if (['/report/trn-monthly', '/report/trn-cover', '/report/trn-graph', '/report/trn-compare', '/report/trn-border', '/report/trn-aux', '/report/trn-concept', '/report/trn-src', '/report/trn-gs', '/report/trn-lines', '/report/trn-busbar', '/report/trn-system', '/report/trn-readings', '/report/trn-meters', '/report/trn-register'].includes(path)) return reportViews().includes('trn');
-    if (['/report/dst-lbp', '/report/dst-trend', '/report/dst-cabin', '/report/dst-inspect'].includes(path)) return reportViews().includes('dst');
+    if (['/report/dst-lbp', '/report/dst-edc', '/report/dst-pp', '/report/dst-p15', '/report/dst-trend', '/report/dst-cabin', '/report/dst-inspect'].includes(path)) return reportViews().includes('dst');
     if (path === '/setup/formulas') return formulaViews().length > 0;
     /* Registers and tariff tables: the Generation Dept (edits); administrators */
     if (path === '/setup/registers' || path === '/setup/tariffs') return r.role === 'role_gen' || (path === '/setup/registers' && r.role === 'role_trn');   /* Transmission meters use the same register codes (view) */
@@ -71,10 +81,13 @@ const Access = (() => {
     if (path === '/setup') return ['/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/registers', '/setup/tariffs', '/setup/thresholds', '/setup/users', '/setup/audit'].some(canRoute);
     /* Transmission: no Billing upload, no all-department balance pages (its own dashboard stays);
        its readings are entered by hand, so no HES pages either */
-    if (r.role === 'role_trn' && ['/meter/upload', '/meter/hes', '/bal/levels', '/bal/tl-ntl'].includes(path)) return false;
+    if (r.role === 'role_trn' && ['/meter/upload', '/meter/hes', '/meter/status', '/bal/levels', '/bal/tl-ntl'].includes(path)) return false;
     /* Distribution: its documents give the LBP letter, the cabin-loss report of EDC-ICT and the inspection letters;
        the pilot feeder pages, the network tree, HES readings and the Billing upload have no data from them (minutes 19-11-2026) */
     if (r.role === 'role_dst' && ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period', '/network/hierarchy', '/meter/hes', '/meter/manual', '/meter/upload', '/meter/status', '/bill/upload', '/bill/links'].includes(path)) return false;
+    /* Generation: its 324 meters are read by hand (minutes 16-11-2026: no network at the plants, no HES);
+       the HES, meter-status and customer-consumption upload pages carry Distribution pilot data, not its own */
+    if (r.role === 'role_gen' && ['/meter/hes', '/meter/upload', '/meter/status'].includes(path)) return false;
     const g = Sidebar.groupOf(path);
     if (!g || !r.menus.includes(g)) return false;
     if (r.pages && g === 'dst' && !r.pages.includes(path)) return false;
@@ -185,5 +198,5 @@ const Access = (() => {
     unmount() {},
   };
 
-  return { me, isAdmin, role, canMenu, canRoute, can, province, provinceInfo, alertVisible, home, withUser, reportViews, formulaViews, canEditFormula, canEditPlan, apply, DeniedScreen };
+  return { me, isAdmin, role, canMenu, canRoute, canSyncDstBilling, can, province, provinceInfo, alertVisible, home, withUser, reportViews, formulaViews, canEditFormula, canEditPlan, apply, DeniedScreen };
 })();

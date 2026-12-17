@@ -63,6 +63,10 @@ def near(w, pool, r):
 # a name next to a cabin / switchgear code is a customer label → blank it
 redact = [w for w in words if w['k'] == 'name' and near(w, codes, 14)]
 print(f'{len(words)} words · {len(redact)} customer-name words blanked')
+# the plan's title block (OPERATING DIAGRAM … PHNOM PENH AND KANDAL PROVINCE / FOR USE IN DCC, with its two frames), in points:
+# ELMS shows its own card title, so the block is painted white and its words leave the search
+HEADER = [(3046, 163.5, 3655, 206)]
+inhdr = lambda w: any(x0 <= (w['x0'] + w['x1']) / 2 <= x1 and y0 <= (w['y0'] + w['y1']) / 2 <= y1 for x0, y0, x1, y1 in HEADER)
 
 # ── 2. tiles ──
 def fill(img, box):
@@ -85,6 +89,9 @@ for z in ([] if '--text-only' in sys.argv else range(LEVELS)):
         for w in redact:
             box = (w['x0'] * k, w['y0'] * k - row * TILE, w['x1'] * k, w['y1'] * k - row * TILE)
             if box[3] >= 0 and box[1] <= h: fill(img, box)
+        for x0, y0, x1, y1 in HEADER:
+            a, b = int(y0 * k) - row * TILE, int(y1 * k + 1) - row * TILE
+            if b >= 0 and a <= h: img.paste((255, 255, 255), (int(x0 * k), max(0, a), int(x1 * k + 1), min(h, b)))
         for col in range(n):
             t = img.crop((col * TILE, 0, min(full, col * TILE + TILE), h))
             lo, hi = t.convert('L').getextrema()
@@ -95,7 +102,7 @@ for z in ([] if '--text-only' in sys.argv else range(LEVELS)):
 print(f'{count} tiles written')
 
 # ── 3. text layer ──
-gone = {id(w) for w in redact}
+gone = {id(w) for w in redact} | {id(w) for w in words if inhdr(w)}
 lbs_brand = [w for w in words if w['k'] == 'brand']
 amps = [w for w in words if w['k'] == 'amp']
 # a make written on the plan belongs to the switchgear of the nearest post / cabin code (within 8 pt)

@@ -11,7 +11,8 @@ const DstGrid = (() => {
   const L = (km, en) => i18n.L(km, en);
   const esc = s => UI.esc(String(s ?? ''));
   const D = () => DstGridDoc;
-  const PERIOD = 120, STEPS = 8, DUR = 2.4;   /* dash period on the plan, phase steps of the data, seconds per period */
+  const PERIOD = 120, STEPS = 8, DUR = 2.4;
+  const DETAIL = 1.2;   /* zoom from which the DP plan shows faintly under the ELMS lines */   /* dash period on the plan, phase steps of the data, seconds per period */
   const HUES = [212, 0, 142, 32, 272, 188, 330, 88, 48, 250, 160, 12, 300, 120, 200, 60, 350, 230, 100, 20, 280, 170, 40, 310, 140, 260, 80];
   const color = i => (i < 0 ? '#94A3B8' : `hsl(${HUES[i % HUES.length]} 72% ${i % 2 ? 40 : 46}%)`);
   const CLS = [
@@ -67,9 +68,10 @@ const DstGrid = (() => {
     const d = D(), DP = DstLbp.DP, pp = DstLbp.upTo('pp', 2026, DstLbp.months(2026)), mc = DstLbp.LAST;
     const chip = (k, c, t, on = true) => `<button type="button" class="gg-chip${on ? ' on' : ''}" data-dg-layer="${k}"><i style="background:${c}"></i>${t}</button>`;
     const plan = typeof DstDpText !== 'undefined';
-    return `<div class="card gg-card dg-card mb-md db-reveal${plan ? ' dg-plan' : ''}">
+    /* opens as the live ELMS map; the DP plan shows faintly under it when zoomed in, or in full with «ប្លង់ DP ពិត» */
+    return `<div class="card gg-card dg-card mb-md db-reveal">
       <div class="card-header"><div><div class="card-title">${UI.icon('network')} ${L('លំហូរថាមពល · បណ្តាញចែកចាយ 22 kV ភ្នំពេញ និងកណ្តាល', 'Energy flow · 22 kV distribution network, Phnom Penh and Kandal')}</div>
-        <div class="card-subtitle">${L(`${d.gs.length} GS លើផែនទី (${DP.gs.length} ក្នុងប្លង់ · ${(DP.src || []).map(g => g.replace('GS ', '')).join(', ')} ជាប្រភពចូលពីក្រៅ)`, `${d.gs.length} GS on the map (${DP.gs.length} on the plan · ${(DP.src || []).map(g => g.replace('GS ', '')).join(', ')} are sources from outside)`)} · ${UI.num(d.lbs.length)} LBS · ${UI.num(d.cab.length)} ${L('កូដប៉ុស្តិ៍/កាប៊ីន', 'post / cabin codes')} · ${L('ប្លង់ DP ធ្វើបច្ចុប្បន្នភាព', 'DP plan updated')} ${DP.updated.split('-').reverse().join('/')} · ${esc(DP.by)}
+        <div class="card-subtitle">${L(`${d.gs.length} GS លើផែនទី (${DP.gs.length} ក្នុងប្លង់ · ${(DP.src || []).map(g => g.replace('GS ', '')).join(', ')} ជាប្រភពចូលពីក្រៅ)`, `${d.gs.length} GS on the map (${DP.gs.length} on the plan · ${(DP.src || []).map(g => g.replace('GS ', '')).join(', ')} are sources from outside)`)} · ${UI.num(d.lbs.length)} LBS · ${UI.num(d.cab.length)} ${L('កូដប៉ុស្តិ៍/កាប៊ីនលើប្លង់', 'post / cabin codes on the plan')} · ${L('ប្លង់ DP ធ្វើបច្ចុប្បន្នភាព', 'DP plan updated')} ${DP.updated.split('-').reverse().join('/')} · ${esc(DP.by)}
           ${pp ? ` · ${L('អង្គភាពភ្នំពេញ (LBP) មករា–', 'Phnom Penh unit (LBP) Jan–')}${UI.monthLabel(mc, true)}: ${UI.num(pp.d / 1e6, 0)} GWh · Loss ${UI.num(pp.pct, 2)}%` : ''}</div></div>
         <div class="gg-tools">
           <input class="form-input" id="dg-q" placeholder="${L('រក GS កាប៊ីន LBS…', 'Find GS, cabin, LBS…')}" style="height:32px;width:150px">
@@ -80,7 +82,7 @@ const DstGrid = (() => {
         </div></div>
       <div class="gg-bar">
         <div class="gg-chips">
-          ${plan ? `<button type="button" class="gg-chip on" data-dg-plan><i style="background:#4D7C0F"></i>${L('ប្លង់ DP ពិត', 'Real DP plan')}</button>` : ''}
+          ${plan ? `<button type="button" class="gg-chip" data-dg-plan><i style="background:#4D7C0F"></i>${L('ប្លង់ DP ពិត', 'Real DP plan')}</button>` : ''}
           ${chip('flow', '#CBD5E1', L('ទិសចរន្ត (បង្ហាញ មិនមែនបន្ទុក)', 'Flow direction (illustration, not load)'))}
           ${chip('cab', '#2563EB', L('ប៉ុស្តិ៍ / កាប៊ីន', 'Posts / cabins'), false)}
           ${chip('lbs', '#DC2626', 'LBS')}
@@ -111,7 +113,7 @@ const DstGrid = (() => {
        a coarse level stays beneath while the sharp one loads */
     const TM = typeof DstDpText !== 'undefined' ? DstDpText.meta : null, tilesG = svgEl.querySelector('.dg-tiles'), shown = new Map();
     const drawTiles = () => {
-      if (!TM || !card.classList.contains('dg-plan')) { tilesG.innerHTML = ''; shown.clear(); return; }
+      if (!TM || !(card.classList.contains('dg-plan') || card.classList.contains('dg-detail'))) { tilesG.innerHTML = ''; shown.clear(); return; }
       const r = stage.getBoundingClientRect(), want = [];
       const z = Math.max(0, Math.min(TM.levels - 1, Math.ceil(Math.log2(s * (window.devicePixelRatio || 1) / 0.125))));
       const add = lv => { const k = 0.125 * 2 ** lv, span = TM.tile / k, n = Math.ceil(TM.size * k / TM.tile), m = TM.tiles[lv];
@@ -123,7 +125,7 @@ const DstGrid = (() => {
       shown.forEach((el, key) => { if (!keys.has(key)) { el.remove(); shown.delete(key); } });
       want.forEach(t => { if (shown.has(t.key)) return;
         const el = document.createElementNS('http://www.w3.org/2000/svg', 'image');
-        el.setAttribute('href', 'assets/dp-tiles/' + t.key + '.webp'); el.setAttribute('preserveAspectRatio', 'none');
+        el.setAttribute('href', 'assets/dp-tiles/' + t.key + '.webp?v=2');   /* bump when tools/gen_dp_tiles.py rewrites the tiles */ el.setAttribute('preserveAspectRatio', 'none');
         [['x', t.x], ['y', t.y], ['width', t.w + 0.4], ['height', t.h + 0.4]].forEach(([a, v]) => el.setAttribute(a, v));
         if (t.key.startsWith('2/') && z > 2) tilesG.prepend(el); else tilesG.append(el);
         shown.set(t.key, el); });
@@ -134,6 +136,7 @@ const DstGrid = (() => {
       const k = Math.min(1 / s, 14);
       svgEl.querySelectorAll('.dg-n').forEach(n => n.setAttribute('transform', `scale(${(k / 1.1).toFixed(3)})`));
       card.classList.toggle('dg-near', s > 0.45);
+      card.classList.toggle('dg-detail', s >= DETAIL);   /* close enough to read the plan's codes */
       if (!_raf) _raf = requestAnimationFrame(() => { _raf = 0; drawTiles(); });
     };
     /* fill the width, like the Transmission map; a taller plan starts at its top and pans down */
@@ -194,7 +197,7 @@ const DstGrid = (() => {
     const grid = new Map(), CELL = 40;
     (typeof DstDpText !== 'undefined' ? DstDpText.items : []).forEach(x => { const k = Math.floor(x[2] / CELL) + ':' + Math.floor(x[3] / CELL); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(x); });
     const labelAt = (px, py) => {
-      if (s < 0.9 || !card.classList.contains('dg-plan')) return null;
+      if (s < 0.9 || !(card.classList.contains('dg-plan') || card.classList.contains('dg-detail'))) return null;
       const cx = Math.floor(px / CELL), cy = Math.floor(py / CELL), pad = 1;
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const x of grid.get((cx + i) + ':' + (cy + j)) || [])
         if (px >= x[2] - pad && px <= x[2] + x[4] + pad && py >= x[3] - pad && py <= x[3] + x[5] + pad) return x;

@@ -125,10 +125,13 @@ const DashboardScreen = (() => {
       const d = now - before;
       return `<span class="db-delta ${Math.abs(d) < 1e-9 ? '' : d >= 0 ? 'good' : 'bad'}">${d >= 0 ? '▲' : '▼'} ${UI.num(Math.abs(d), 1)} MWh</span> <span class="db-delta-of">${L('ធៀបខែមុន', 'vs last month')}</span>`;
     };
-    const meters = GenMeter.list();
-    const hes = meters.filter(x => x.data && x.data !== 'manual').length;
+    /* same counts as the «ថាមពលផលិត» and «ថាមពលនាំចូល» pages: rows of Tab 2 with a figure («-» = none) */
+    const ge = g.out === null ? [] : DataService.genEnergy(g.m);
+    const pl = ge.filter(r => r.type !== 't_import'), withVal = pl.filter(r => r.status === 'doc').length;
+    const imp = ge.filter(r => r.type === 't_import');
+    const impMwh = imp.length ? imp.reduce((a, r) => a + (r.phys || 0), 0) / 1e3 : null;
     const vsPlan = pct(g.out, g.plan), vsYear = pct(g.ytd, g.annual);
-    const GO = { out: '/gen/energy-out', plan: '/gen/annual-plan', ytd: '/report/gen-monthly', data: '/gen/report', hes: '/gen/meters' };
+    const GO = { out: '/gen/energy-out', plan: '/gen/annual-plan', ytd: '/report/gen-monthly', data: '/gen/generated', imp: '/gen/imports' };
     const card = (i, o) => `<div class="db-kpi${o.tone ? ' ' + o.tone : ''}" style="--i:${i}"${GO[o.key] ? ` data-kpi-go="${GO[o.key]}"` : ''}>
       <div class="db-kpi-top"><span class="db-kpi-dot" style="background:${o.color}"></span><span class="db-kpi-label" title="${UI.esc(o.label)}">${o.label}</span></div>
       <div class="db-kpi-val"><span class="num" data-to="${o.value === null ? '' : o.value}" data-dec="${o.dec}" data-key="${o.key}">${o.value === null ? '—' : UI.num(o.value, o.dec)}</span><span class="db-kpi-unit">${o.unit}</span></div>
@@ -141,10 +144,10 @@ const DashboardScreen = (() => {
         sub: g.plan ? `${L('ផែនការ', 'Plan')} ${UI.num(g.plan, 0)} MWh` : L('មិនទាន់មានផែនការ', 'No plan yet'), bar: vsPlan === null ? 0 : vsPlan }),
       card(2, { key: 'ytd', label: L('សរុបពីដើមឆ្នាំ', 'Year to date'), color: '#0D9488', value: g.ytd, dec: 0, unit: 'MWh',
         sub: g.annual ? `${UI.num(vsYear, 1)}% ${L('នៃផែនការឆ្នាំ', 'of the annual plan')}` : L('មិនទាន់មានផែនការ', 'No plan yet'), bar: vsYear === null ? 0 : vsYear }),
-      card(3, { key: 'data', label: L('រោងចក្រមានទិន្នន័យ', 'Plants reported'), color: '#7C3AED', value: g.planned ? g.reported / g.planned * 100 : null, dec: 0, unit: '%',
-        sub: `${g.reported} / ${g.planned} ${L('រោងចក្រ', 'plants')}`, bar: g.planned ? g.reported / g.planned * 100 : 0 }),
-      card(4, { key: 'hes', label: L('នាឡិកាស្ទង់ភ្ជាប់ HES', 'Plant meters on HES'), color: '#64748B', value: meters.length ? hes / meters.length * 100 : null, dec: 0, unit: '%',
-        sub: `${hes} / ${meters.length} ${L('នាឡិកាស្ទង់', 'meters')}`, bar: meters.length ? hes / meters.length * 100 : 0 }),
+      card(3, { key: 'data', label: L('រោងចក្រមានទិន្នន័យ', 'Plants reported'), color: '#7C3AED', value: pl.length ? withVal / pl.length * 100 : null, dec: 0, unit: '%',
+        sub: pl.length ? `${withVal} / ${pl.length} ${L('រោងចក្រ', 'plants')} · «-» ${pl.length - withVal}` : '', bar: pl.length ? withVal / pl.length * 100 : 0 }),
+      card(4, { key: 'imp', label: L('ថាមពលនាំចូល', 'Imports'), color: '#64748B', value: impMwh, dec: 1, unit: 'MWh',
+        sub: imp.length ? `${imp.length} ${L('ប្រភព', 'sources')} · ${L('វៀតណាម ឡាវ ថៃ', 'Vietnam, Laos, Thailand')}` : '' }),
     ].join('');
   }
 

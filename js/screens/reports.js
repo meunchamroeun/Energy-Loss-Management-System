@@ -83,7 +83,7 @@ const ReportsScreen = (() => {
           ${UI.kpi({ icon: 'zap', label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net dispatch'), value: energy(rows), sub: UI.monthLabel(m) })}
           ${UI.kpi({ icon: 'activity', label: 'EDC', value: energy(rows.filter(r => r.owner === 'EDC')) })}
           ${UI.kpi({ icon: 'split', label: 'IPPs', value: energy(rows.filter(r => r.owner === 'IPPs')) })}
-          ${UI.kpi({ icon: ho.ready ? 'check-circle' : 'clock', label: L('ស្ថានភាពទិន្នន័យប្រចាំខែ', 'Monthly data status'), value: ho.ready ? L('រួចរាល់', 'Done') : L('រង់ចាំទិន្នន័យ', 'Waiting for data'), sub: L('ស្វ័យប្រវត្តិ ពេលទិន្នន័យគ្រប់', 'automatic, once the data is in'), tone: ho.ready ? 'ok' : 'warn' })}
+          ${UI.kpi({ icon: 'check-circle', label: L('ប្រភពមានទិន្នន័យ', 'Sources with data'), value: plants.filter(r => r.phys != null).length + ' / ' + plants.length, sub: L('«-» ក្នុងរបាយការណ៍', '«-» in the report') + ': ' + plants.filter(r => r.phys == null).length })}
         </div>` +
         row(rankCard(UI.icon('zap') + ' ' + i18n.t('rp_gen_rank'), 'MWh · ' + UI.monthLabel(m) + ' · ' + L('១០ ខ្ពស់បំផុត', 'top 10'), rank), att(items)) +
         UI.card({ title: i18n.t('rp_gen_title') + ' · ' + UI.monthLabel(m), sub: L('ថាមពលបញ្ចេញសុទ្ធតាមរោងចក្រ', 'Net dispatch by plant'),
@@ -218,8 +218,12 @@ i18n.add({
   rp_trn_meters_sub:   { en: 'Meters by site and brand, Main and Backup', km: 'ចំនួននាឡិកាស្ទង់តាមទីតាំង និងម៉ាក Main និង Backup' },
   rp_trn_register_sub: { en: 'Each bay and its meters: CT, VT, meter ID, brand and class, as in «All GS METER»', km: 'ទ្វារចរន្ត និងនាឡិកាស្ទង់នីមួយៗ៖ CT VT អត្តលេខ ម៉ាក និងកម្រិតលម្អៀង តាម «All GS METER»' },
   /* Distribution Department and Loss Management Office forms (DstForms) */
-  pg_rep_dst_lbp:      { en: 'Distribution loss by unit (LBP)', km: 'បាត់បង់ថាមពលតាមអង្គភាព (LBP)' },
-  pg_rep_dst_trend:    { en: 'Loss history 2024–2026', km: 'ប្រវត្តិបាត់បង់ ២០២៤–២០២៦' },
+  rp_lbp_group: { en: 'LBP reports', km: 'របាយការណ៍ LBP' },
+  pg_rep_dst_lbp: { en: 'Monthly summary', km: 'របាយការណ៍សរុបប្រចាំខែ' },
+  pg_rep_dst_edc: { en: 'EDC loss history', km: 'ប្រវត្តិបាត់បង់ EDC' },
+  pg_rep_dst_pp: { en: 'Phnom Penh loss history', km: 'ប្រវត្តិបាត់បង់ភ្នំពេញ' },
+  pg_rep_dst_p15: { en: '15 provinces summary', km: 'របាយការណ៍សរុប ១៥ ខេត្ត' },
+  pg_rep_dst_trend: { en: 'Province and branch history', km: 'ប្រវត្តិតាមខេត្ត និងសាខា' },
   pg_rep_dst_cabin:    { en: 'Cabin: Bill vs EDC Check', km: 'កាប៊ីន៖ Bill ធៀប EDC Check' },
   pg_rep_dst_inspect:  { en: 'Cabins to inspect (letter)', km: 'លិខិតស្នើពិនិត្យកាប៊ីន' },
   rp_dst_lbp_sub:      { en: 'Monthly letter of the Loss Management Office: dispatch, sales and loss % by unit against the yearly plan', km: 'លិខិតប្រចាំខែរបស់ការិយាល័យគ្រប់គ្រងការបាត់បង់៖ ថាមពលចែកចាយ លក់ និង % បាត់បង់តាមអង្គភាព ធៀបផែនការឆ្នាំ' },
@@ -253,6 +257,9 @@ const GenReportSheetsScreen = (() => {
     '/report/trn-register': { label: 'pg_rep_trn_register', sub: 'rp_trn_register_sub', file: 'ELMS_GS_Meter_Details', filters: ['stype', 'tbrand'], trn: true },
     /* Distribution Department and Loss Management Office forms (DstForms), from LBP 09-2026, P548/K022 and letter 1442 */
     '/report/dst-lbp':     { label: 'pg_rep_dst_lbp',     sub: 'rp_dst_lbp_sub',     file: 'ELMS_Distribution_Loss', filters: [], dst: true, search: false },
+    '/report/dst-edc': { label: 'pg_rep_dst_edc', sub: 'rp_dst_trend_sub', file: 'ELMS_LBP_EDC', filters: [], dst: true, search: false },
+    '/report/dst-pp': { label: 'pg_rep_dst_pp', sub: 'rp_dst_trend_sub', file: 'ELMS_LBP_PP', filters: [], dst: true, search: false },
+    '/report/dst-p15': { label: 'pg_rep_dst_p15', sub: 'rp_dst_lbp_sub', file: 'ELMS_LBP_P15', filters: [], dst: true, search: false },
     '/report/dst-trend':   { label: 'pg_rep_dst_trend',   sub: 'rp_dst_trend_sub',   file: 'ELMS_Distribution_Loss_History', filters: ['dunit'], dst: true, search: false },
     '/report/dst-cabin':   { label: 'pg_rep_dst_cabin',   sub: 'rp_dst_cabin_sub',   file: 'ELMS_Cabin_Bill_vs_Check', filters: ['cabin'], dst: true, search: false },
     '/report/dst-inspect': { label: 'pg_rep_dst_inspect', sub: 'rp_dst_inspect_sub', file: 'ELMS_Cabin_Inspection', filters: ['iunit', 'imonth'], dst: true },
@@ -264,6 +271,9 @@ const GenReportSheetsScreen = (() => {
     if (path === '/report/trn-meters') return [TrnForms.meterSummary(m, f)];
     if (path === '/report/trn-register') return [TrnForms.meterRegister(m, f)];
     if (path === '/report/dst-lbp') return [DstForms.lbp(m, f)];
+    if (path === '/report/dst-edc') return [DstForms.trend(m, { dunit: 'edc' })];
+    if (path === '/report/dst-pp') return [DstForms.trend(m, { dunit: 'pp' })];
+    if (path === '/report/dst-p15') return [DstForms.lbp(m, { provinces: true })];
     if (path === '/report/dst-trend') return [DstForms.trend(m, f)];
     if (path === '/report/dst-cabin') return [DstForms.cabin(m, f)];
     if (path === '/report/dst-inspect') return [DstForms.inspect(m, f)];
@@ -317,13 +327,18 @@ const GenReportSheetsScreen = (() => {
     // Share search and filters across all three monthly sheets.
     if (sheet) path = '/report/gen-monthly';
     const page = PAGES[path] || PAGES['/report/gen-monthly'];
-    const f = _f[path] || (_f[path] = { q: '', src: '', type: '', brand: '', gs: '', voltage: '', stype: '', tbrand: '', site: '', dunit: 'edc', cabin: '', iunit: '', imonth: '' });
+    const f = _f[path] || (_f[path] = { q: '', src: '', type: '', brand: '', gs: '', voltage: '', stype: '', tbrand: '', site: '', dunit: 'p15', cabin: '', iunit: '', imonth: '' });
     if (path === '/report/dst-cabin' && !f.cabin) f.cabin = DstForms.CABINS()[0] || '';
     if (path === '/report/trn-readings' && !f.site) f.site = (TrnForms.readingSites()[0] || {}).id || '';
     const m = DataService.getMonth();
     const $c = document.getElementById('content');
     const monthly = path === '/report/gen-monthly';
-    const file = page.file + '_' + (page.trn && UI.isYtd() ? 'YTD_' : '') + m;
+    const lbp = page.dst && !['/report/dst-cabin', '/report/dst-inspect'].includes(path);
+    const period = lbp ? DstLbp.clamp(m) : m;
+    const sourceLink = lbp && period === DstLbp.DOC_LAST
+      ? `<a class="btn btn-ghost btn-sm" id="lbp-original" href="Doc/Study Requirements/នាយកដ្ឋានអាជីវកម្មចែកចាយ/ការិយាល័យបាត់បង់/LBP 09-2026.pdf" target="_blank" rel="noopener">${L('PDF ដើម', 'Original PDF')} · 09-2026</a>`
+      : '';
+    const file = page.file + '_' + (page.trn && UI.isYtd() ? 'YTD_' : '') + period;
     const current = () => {
       const key = page.part || sheet;
       /* a search or filter keeps only some rows: the totals are then the total of the rows shown, and the form says so (screen and export) */
@@ -358,7 +373,8 @@ const GenReportSheetsScreen = (() => {
       : L('បញ្ជីប្រើការភ្ជាប់រោងចក្របច្ចុប្បន្ន និងថ្ងៃចាប់ផ្តើមប្រើក្នុង ELMS។ នាឡិកាស្ទង់ដែលគ្មានថ្ងៃចាប់ផ្តើមប្រើ បង្ហាញគ្រប់ខែ។',
           'Uses current plant assignments and start-of-use dates in ELMS. Meters without a start date appear in every month.');
     /* every Transmission page keeps all the period buttons; the yearly parts already run January to the month */
-    $c.innerHTML = UI.pageHeader({ title: monthly ? i18n.t('rp_gf_' + sheet) : i18n.t(page.label), sub: monthly ? i18n.t(page.label) : page.part ? i18n.t('pg_rep_trn_monthly') : i18n.t(page.sub), ytd: !page.dst && (page.trn || !monthly) })
+    $c.innerHTML = UI.pageHeader({ title: monthly ? i18n.t('rp_gf_' + sheet) : i18n.t(page.label), sub: monthly ? i18n.t(page.label) : page.part ? i18n.t('pg_rep_trn_monthly') : i18n.t(page.sub), ytd: !page.dst && (page.trn || !monthly),
+      actions: lbp ? `${sourceLink}<button type="button" id="lbp-pdf-all" class="btn btn-primary btn-sm">${UI.icon('download')} ${L('ទាញយក PDF ទាំងអស់', 'Export all PDF')} · ${UI.monthLabel(period)}</button>` : '' })
       + (note ? `<div class="gfr-note">${note}</div>` : "") + `<div class="gfr-viewport" id="gfr-view"></div>`;
 
     /* search and filters, on the left of the filter bar */
@@ -421,6 +437,12 @@ const GenReportSheetsScreen = (() => {
       });
     }
     $c.querySelectorAll('[data-gfr-f]').forEach(sel => sel.addEventListener('change', () => { f[sel.dataset.gfrF] = sel.value; draw(); }));
+    $c.querySelector('#lbp-pdf-all')?.addEventListener('click', () => {
+      if (!Access.canRoute(route)) return;
+      const pages = DstForms.packet(period);
+      if (!pages.length) return Toast.show(i18n.t('no_data'), 'info');
+      GenForms.pdf(pages, 'ELMS_LBP_' + period);
+    });
     /* export what is shown: the filtered sheets */
     const exportForm = kind => {
       if (!['csv', 'xls', 'pdf'].includes(kind)) return false;
@@ -430,7 +452,7 @@ const GenReportSheetsScreen = (() => {
       if (!list.length) { Toast.show(i18n.t('no_data'), 'info'); return true; }
       if (kind === 'csv') GenForms.csvFile(shown, file + (monthly || page.part ? '_' + shown.sheet.replace(/[\s.]+/g, '') : ''));
       else if (kind === 'xls') GenForms.workbook(list, file);
-      else GenForms.pdf(list, file);
+      else GenForms.pdf(path === '/report/dst-lbp' ? DstForms.summaryPages(shown) : list, file);
       return true;
     };
     UI.bindPage($c, { onExport: exportForm });

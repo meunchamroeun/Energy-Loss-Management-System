@@ -39,7 +39,7 @@
   /* Generation menu */
   ['/gen/plants', '/gen/annual-plan', '/gen/meters', '/gen/report', '/gen/main-backup', '/gen/test-cod']
     .forEach(r => Router.register(r, GenerationScreen));
-  Router.register('/gen/energy-out', samplePeriod(GenerationScreen));
+  ['/gen/energy-out', '/gen/generated', '/gen/imports'].forEach(r => Router.register(r, samplePeriod(GenerationScreen)));
 
   /* Transmission menu: master data (sites, lines, meters) does not depend on the month */
   ['/trn/sites', '/trn/feeders', '/trn/lines', '/trn/meters', '/trn/sld'].forEach(r => Router.register(r, TransmissionScreen));
@@ -57,18 +57,22 @@
   ['/report/trn-monthly', '/report/trn-cover', '/report/trn-graph', '/report/trn-compare', '/report/trn-border', '/report/trn-aux', '/report/trn-concept', '/report/trn-src', '/report/trn-gs', '/report/trn-lines', '/report/trn-busbar', '/report/trn-system', '/report/trn-readings'].forEach(r => Router.register(r, GenReportSheetsScreen));
   Router.register('/report/trn-meters', GenReportSheetsScreen);
   Router.register('/report/trn-register', GenReportSheetsScreen);
-  ['/report/dst-lbp', '/report/dst-trend', '/report/dst-cabin', '/report/dst-inspect'].forEach(p => Router.register(p, GenReportSheetsScreen));
+  ['/report/dst-lbp', '/report/dst-edc', '/report/dst-pp', '/report/dst-p15', '/report/dst-trend', '/report/dst-cabin', '/report/dst-inspect'].forEach(p => Router.register(p, GenReportSheetsScreen));
 
   /* Distribution menu */
   ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period', '/dst/cabin', '/dst/province']
     .forEach(r => Router.register(r, samplePeriod(DistributionScreen)));
 
   /* Distribution master data and site inspections (DstMaster): not tied to the month */
-  ['/dst/master', '/dst/inspect'].forEach(r => Router.register(r, DstMasterScreen));
+  Sidebar.navItemFor('/dst/master').routes.forEach(r => Router.register(r, DstMasterScreen));
+  Router.register('/dst/inspect', DstMasterScreen);
+  Sidebar.navItemFor('/dst/loss/overview').routes.forEach(r => Router.register(r, DstLossScreen));
 
   /* Monitoring › Alerts: the alerts of all three departments (route kept) */
   Router.register('/dst/alerts', AlertsScreen);
   Router.register('/dst/lbp-entry', DstLbpEntryScreen);   /* Loss Office: monthly LBP input */
+  /* Oone Billing Demo (read only, not tied to the month): Distribution Dept and Loss Office */
+  Sidebar.NAV.find(g => g.group === 'grp_dst_bill').items.forEach(it => Router.register(it.route, DstBillingScreen));
 
   /* Energy balance menu (the Dashboard is its first page) */
   ['/bal/levels', '/bal/tl-ntl']

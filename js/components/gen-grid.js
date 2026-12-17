@@ -69,140 +69,164 @@ const GenGrid = (() => {
     ] },
   ];
 
-  /* ── layout ── */
-  const ROW_H = 330, X0 = 70, GAP = 46, PW = 104, MAXW = 1480;   /* a region wider than MAXW continues on a new row */
-  function layout(m) {
-    const rows = [];
-    let y = 20, width = 0;
-    REGIONS.forEach(r => {
-      /* split the region's substations into rows of at most MAXW */
-      const lines = [[]];
-      let w = X0 + 40;
-      r.st.forEach(s => {
-        const bw = Math.max(150, s.plants.length * PW);
-        if (lines[lines.length - 1].length && w + bw > MAXW) { lines.push([]); w = X0 + 40; }
-        lines[lines.length - 1].push(s); w += bw + GAP;
-      });
-      lines.forEach((part, li) => {
-      let x = X0 + 40;
-      const st = part.map(s => {
-        const n = s.plants.length, bw = Math.max(150, n * PW);
-        const plants = s.plants.map((pl, i) => {
-          const mwh = pl.ids.reduce((a, id) => { const row = GenReport.find(id); const v = row ? GenReport.value(row, m) : null; return v === null || v === undefined ? a : (a || 0) + v; }, null);
-          return Object.assign({}, pl, { x: x + (bw - n * PW) / 2 + PW / 2 + i * PW, mwh: mwh === null ? null : mwh / 1e3 });
-        });
-        const box = { s, x, bw, cx: x + bw / 2, plants, mwh: plants.reduce((a, q) => a + Math.max(0, q.mwh || 0), 0) };
-        x += bw + GAP;
-        return box;
-      });
-      width = Math.max(width, x);
-      rows.push({ r, cont: li > 0, y, trunk: y + 52, bus: y + 140, plant: y + 238, end: x - GAP + 10, st });
-      y += ROW_H;
-      });
-    });
-    return { rows, W: width + 30, H: y };
+  /* ── model: the national grid of the Transmission map (TrnGridDoc), with each plant under its GS ── */
+  const S = 1.6;   /* «ប្លង់បណ្តាញជាតិ(GS).pdf» is A3 in points: drawn 1.6 times larger, as on the Transmission map */
+  const IMP = '#A855F7';
+  /* the report month shown: the chosen month, or the last month of the monthly report before it (Sep 2026) */
+  const docMonth = m => { const ms = (typeof GenReport !== 'undefined' && GenReport.MONTHS) || []; return ms.includes(m) ? m : ms.filter(x => x <= m).pop() || m; };
+  function model(m) {
+    const dm = docMonth(m);
+    const D = typeof TrnGridDoc !== 'undefined' ? TrnGridDoc : { NODES: [], EDGES: [], W: 1190, H: 842 };
+    const nodes = D.NODES.map(([code, ab, name, x, y, imp]) => ({ code, ab, name, x: x * S, y: y * S, imp: !!imp, kv: 0, deg: 0 }));
+    const by = Object.fromEntries(nodes.map(n => [n.code, n]));
+    const nodeOf = gs => by[gs] || nodes.find(n => n.ab === gs);
+    const edges = D.EDGES.filter(([a, c]) => by[a] && by[c]).map(([a, c, kv]) => { by[a].deg++; by[c].deg++; by[a].kv = Math.max(by[a].kv, kv); by[c].kv = Math.max(by[c].kv, kv); return { a, c, kv }; });
+    const val = id => { const row = GenReport.find(id); const v = row ? GenReport.value(row, dm) : null; return v === null || v === undefined ? null : v; };
+    const boxes = [], offMap = [];
+    REGIONS.forEach(r => r.st.forEach(s => {
+      const n = nodeOf(s.gs);
+      const plants = s.plants.map(pl => { const v = pl.ids.reduce((a, id) => { const x = val(id); return x === null ? a : (a || 0) + x; }, null); return Object.assign({}, pl, { mwh: v === null ? null : v / 1e3 }); });
+      const box = { s, n, plants, mwh: plants.reduce((a, q) => a + Math.max(0, q.mwh || 0), 0) };
+      (n ? boxes : offMap).push(box);
+      if (n) { n.kv = n.kv || s.kv; n.box = box; }
+    }));
+    nodes.forEach(n => { if (n.imp) n.kv = n.kv || 115; });
+    return { dm, nodes, edges, by, boxes, offMap, W: D.W * S, H: D.H * S };
+  }
+
+  /* ── the generation process, figures of the monthly report only ── */
+  function process(m) {
+    const dm = docMonth(m);
+    const ge = DataService.genEnergy(dm).filter(r => !r.agg);
+    const isImp = r => r.type === 't_import';
+    const sum = list => list.reduce((a, r) => a + (r.phys || 0), 0) / 1e3;
+    const edc = GenReport.rows().filter(r => r.src === 'EDC');
+    const F = edc.map(p => { try { return GenForms.figures(p, dm); } catch (e) { return null; } }).filter(Boolean);
+    const grossYtd = F.some(f => f.grossYtd != null) ? F.reduce((a, f) => a + (+f.grossYtd || 0), 0) / 1e3 : null;
+    const ran = F.filter(f => +f.hours > 0).length;
+    const meters = typeof GenMeter !== 'undefined' ? GenMeter.list() : [];
+    const withVal = ge.filter(r => r.phys != null).length;
+    return { dm, steps: [
+      { k: 'src', t: L('ប្រភព', 'Sources'), v: String(ge.length), u: L('ប្រភព', 'sources'),
+        sub: `EDC ${ge.filter(r => r.owner === 'EDC').length} · IPPs ${ge.filter(r => r.owner !== 'EDC' && !isImp(r)).length} · ${L('នាំចូល', 'Imports')} ${ge.filter(isImp).length}` },
+      { k: 'gross', t: L('ផលិតសរុប (EDC)', 'Gross generation (EDC)'), v: grossYtd === null ? '-' : fmt(grossYtd), u: grossYtd === null ? '' : 'MWh',
+        sub: L(`ពីដើមឆ្នាំ · Tab 1 · ដំណើរការខែនេះ ${ran} រោងចក្រ`, `year to date · Tab 1 · ${ran} plants ran this month`) },
+      { k: 'meter', t: L('នាឡិកាស្ទង់ Main / Backup', 'Meters Main / Backup'), v: UI.num(meters.length), u: L('គ្រឿង', 'meters'),
+        sub: `Main ${meters.filter(x => x.role === 'Main').length} · Backup ${meters.filter(x => x.role === 'Backup').length}${(n => n ? ' · ' + L('មិនទាន់កំណត់ ', 'not set ') + n : '')(meters.filter(x => x.role !== 'Main' && x.role !== 'Backup').length)} · ${L('បញ្ចូលដោយដៃ', 'read by hand')}` },
+      { k: 'net', t: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net dispatch'), v: fmt(sum(ge)), u: 'MWh', sub: L(`Tab 2 · មានតួលេខ ${withVal} / ${ge.length}`, `Tab 2 · ${withVal} / ${ge.length} with a figure`), main: true },
+      { k: 'grid', t: L('ប្រគល់នៅ GS', 'Delivered at the GS'), v: fmt(sum(ge.filter(r => !isImp(r)))), u: 'MWh',
+        sub: L(`រោងចក្រក្នុងស្រុក · នាំចូល ${fmt(sum(ge.filter(isImp)))} MWh`, `domestic plants · imports ${fmt(sum(ge.filter(isImp)))} MWh`) },
+    ] };
+  }
+  function processHtml(m) {
+    const P = process(m);
+    return `<div class="gp-strip" role="list">${P.steps.map((x, i) => `${i ? `<span class="gp-arrow" aria-hidden="true">→</span>` : ''}<div class="gp-step${x.main ? ' main' : ''}${x.none ? ' none' : ''}" role="listitem">
+      <div class="gp-t"><span class="gp-n">${i + 1}</span>${x.t}</div><div class="gp-v">${x.v}${x.u ? ` <small>${x.u}</small>` : ''}</div><div class="gp-s">${x.sub}</div></div>`).join('')}</div>`;
   }
 
   /* ── drawing ── */
-  const esc = s => UI.esc(String(s));
-  const fmt = v => v === null ? '—' : UI.num(v, v >= 100 ? 0 : 1);
-  function breaker(x, y, kv) { return `<rect class="gg-cb" x="${x - 5}" y="${y - 5}" width="10" height="10" style="stroke:${KV[kv]}"/>`; }
-  function symbol(pl, y) {
-    const c = TYPE[pl.type].c;
-    if (pl.type === 'Import') return `<path class="gg-sym" d="M${pl.x - 17} ${y - 14} L${pl.x + 17} ${y - 14} L${pl.x} ${y + 16} Z" style="fill:${c}22;stroke:${c}"/><text class="gg-sym-t" x="${pl.x}" y="${y - 1}" style="fill:${c}">IN</text>`;
-    if (pl.type === 'BESS') return `<rect class="gg-sym" x="${pl.x - 16}" y="${y - 11}" width="32" height="22" rx="3" style="fill:${c}22;stroke:${c}"/><rect x="${pl.x + 16}" y="${y - 4}" width="3" height="8" style="fill:${c}"/><path d="M${pl.x - 9} ${y} h18 M${pl.x - 4} ${y - 5} v10" style="stroke:${c}" class="gg-bess"/>`;
-    if (pl.type === 'Solar') return `<circle class="gg-sym" cx="${pl.x}" cy="${y}" r="17" style="fill:${c}22;stroke:${c}"/><g style="stroke:${c}" class="gg-sun"><circle cx="${pl.x}" cy="${y}" r="5" fill="none"/>${[0, 45, 90, 135, 180, 225, 270, 315].map(a => { const r = a * Math.PI / 180; return `<line x1="${(pl.x + Math.cos(r) * 8).toFixed(1)}" y1="${(y + Math.sin(r) * 8).toFixed(1)}" x2="${(pl.x + Math.cos(r) * 11).toFixed(1)}" y2="${(y + Math.sin(r) * 11).toFixed(1)}"/>`; }).join('')}</g>`;
-    return `<circle class="gg-sym" cx="${pl.x}" cy="${y}" r="17" style="fill:${c}22;stroke:${c}"/><path class="gg-tilde" d="M${pl.x - 9} ${y} q4.5 -8 9 0 t9 0" style="stroke:${c}"/>`;
-  }
-  function svg(m) {
-    const { rows, W, H } = layout(m);
-    const all = rows.flatMap(r => r.st.flatMap(b => b.plants));
+  const esc = s => UI.esc(String(s ?? ''));
+  const fmt = v => v == null ? '—' : UI.num(v, v >= 100 ? 0 : 1);
+  const STATUS = { has: '#10B981', none: '#94A3B8' };
+  function svg(m, mode) {
+    const g = model(m);
+    const all = g.boxes.flatMap(b => b.plants);
     const max = Math.max(1, ...all.map(q => q.mwh || 0));
-    const width = v => (v ? 1.6 + 3.4 * Math.sqrt(v / max) : 1.4);
-    const dur = v => (2.6 - 1.8 * Math.sqrt(v / max)).toFixed(2) + 's';
-    const flow = (d, v, kv, extra = '') => v > 0 ? `<path class="gg-flow" d="${d}" style="stroke-width:${Math.max(1.6, width(v) - .4)};animation-duration:${dur(v)}" ${extra}/>` : '';
-    let out = '';
-    /* national grid: left vertical trunk joining the rows */
-    const top = rows[0].trunk, bottom = rows[rows.length - 1].trunk;
-    out += `<g class="gg-national"><line x1="${X0}" y1="${top}" x2="${X0}" y2="${bottom}" class="gg-trunk-v"/>
-      <text class="gg-nat-label" transform="translate(${X0 - 22} ${(top + bottom) / 2}) rotate(-90)">${esc(L('បណ្តាញបញ្ជូនជាតិ', 'National grid'))}</text></g>`;
-    rows.forEach(row => {
-      const rowMwh = row.st.reduce((a, b) => a + b.mwh, 0);
-      out += `<g class="gg-row" data-region="${row.r.id}">
-        <rect class="gg-band" x="${X0 + 14}" y="${row.y}" width="${W - X0 - 24}" height="${ROW_H - 22}" rx="14"/>
-        <text class="gg-region" x="${X0 + 34}" y="${row.y + 26}">${esc(L(row.r.km, row.r.en))}${row.cont ? esc(L(' (ត)', ' (cont.)')) : ''}</text>
-        <text class="gg-region-v" x="${W - 30}" y="${row.y + 26}" text-anchor="end">${fmt(rowMwh)} MWh</text>
-        <line class="gg-trunk" x1="${X0}" y1="${row.trunk}" x2="${row.end}" y2="${row.trunk}"/>
-        ${flow(`M${row.end} ${row.trunk} L${X0} ${row.trunk}`, rowMwh, 230, 'data-trunk="1"')}`;
-      row.st.forEach(b => {
-        const kv = b.s.kv;
-        const riser = `M${b.cx} ${row.bus} L${b.cx} ${row.trunk}`;
-        out += `<g class="gg-st" data-gs="${esc(b.s.gs)}">
-          <path class="gg-riser" d="${riser}" style="stroke:${KV[kv]}"/>${flow(riser, b.mwh, kv)}
-          ${breaker(b.cx, (row.bus + row.trunk) / 2, kv)}
-          <circle class="gg-tr" cx="${b.cx}" cy="${row.trunk + 22}" r="7" style="stroke:${KV[kv]}"/><circle class="gg-tr" cx="${b.cx}" cy="${row.trunk + 31}" r="7" style="stroke:${KV[kv]}"/>
-          <g class="gg-bus-hit" data-gg-gs="${esc(b.s.gs)}" tabindex="0" role="button" aria-label="${esc(b.s.name)}">
-            <rect class="gg-bus" x="${b.x}" y="${row.bus - 3.5}" width="${b.bw}" height="7" rx="2" style="fill:${KV[kv]}"/>
-            <rect class="gg-hit" x="${b.x}" y="${row.bus - 30}" width="${b.bw}" height="36"/>
-            <text class="gg-gs" x="${b.x + 2}" y="${row.bus - 12}">${esc(b.s.name)}<tspan class="gg-gs-code" dx="6">${esc(b.s.gs !== b.s.name ? b.s.gs : '')}</tspan><tspan class="gg-gs-kv" dx="6">${kv} kV</tspan></text>
-          </g>`;
-        b.plants.forEach((pl, i) => {
-          const d = `M${pl.x} ${row.plant - 18} L${pl.x} ${row.bus}`;
-          const off = pl.mwh === null || pl.mwh <= 0;
-          out += `<g class="gg-plant${off ? ' off' : ''}" data-gg-plant="${esc(b.s.gs)}|${i}" data-type="${pl.type}" tabindex="0" role="button" aria-label="${esc(pl.name)}">
-            <path class="gg-line" d="${d}" style="stroke:${KV[pl.kv]};stroke-width:${width(pl.mwh || 0)}"/>${off ? '' : flow(d, pl.mwh, pl.kv)}
-            <rect class="gg-hit" x="${pl.x - PW / 2 + 4}" y="${row.bus + 6}" width="${PW - 8}" height="${row.plant - row.bus + 66}"/>
-            ${breaker(pl.x, (row.plant - 18 + row.bus) / 2, pl.kv)}
-            ${symbol(pl, row.plant)}
-            <text class="gg-name" x="${pl.x}" y="${row.plant + 34}">${esc(pl.name.length > 18 ? pl.name.slice(0, 17) + '…' : pl.name)}</text>
-            <text class="gg-mw" x="${pl.x}" y="${row.plant + 48}">${pl.mw ? UI.num(pl.mw, pl.mw % 1 ? 1 : 0) + ' MW' : TYPE[pl.type].en}</text>
-            <text class="gg-val" x="${pl.x}" y="${row.plant + 63}">${off ? (pl.mwh === null ? L('គ្មានទិន្នន័យ', 'No data') : '0 MWh') : fmt(pl.mwh) + ' MWh'}</text>
-          </g>`;
-        });
-        out += '</g>';
+    const rad = v => 5 + 9 * Math.sqrt(Math.max(0, v || 0) / max);
+    const wid = v => 1 + 3.2 * Math.sqrt(Math.max(0, v || 0) / max);
+    const dur = v => (2.8 - 1.8 * Math.sqrt(Math.min(1, (v || 0) / max))).toFixed(2) + 's';
+    /* the national grid as a quiet grey background, so the delivery GS read as one network:
+       no kV colours, no figures, not clickable; the GS without a plant are small grey points */
+    let out = '<g class="gp-grid" aria-hidden="true">';
+    g.edges.forEach(e => { const a = g.by[e.a], c = g.by[e.c]; out += `<path class="gp-edge" d="M${a.x} ${a.y} L${c.x} ${a.y} L${c.x} ${c.y}"/>`; });
+    g.nodes.filter(n => !n.box).forEach(n => { out += `<circle class="gp-node" cx="${n.x}" cy="${n.y}" r="2.6"/><text class="gp-node-lab" x="${n.x}" y="${n.y - 6}">${esc(n.imp ? n.name.split(' (')[0] : (n.ab || n.code))}</text>`; });
+    out += '</g>';
+    /* plants: a fan under their GS, each with its own line and flow up into the busbar */
+    g.boxes.forEach(b => {
+      const n = b.n, k = b.plants.length, step = 30, y0 = n.y + 44;
+      b.plants.forEach((pl, i) => {
+        const px = n.x + (i - (k - 1) / 2) * step, py = y0 + (k > 4 && i % 2 ? 26 : 0);
+        pl.px = px; pl.py = py;
+        const has = pl.mwh !== null, c = mode === 'data' ? (has ? STATUS.has : STATUS.none) : TYPE[pl.type].c, r = rad(pl.mwh);
+        const d = `M${px} ${py - r} L${px} ${n.y + 18} L${n.x} ${n.y + 18} L${n.x} ${n.y + 3}`;
+        out += `<g class="gg-plant${has && pl.mwh > 0 ? '' : ' off'}" data-gg-plant="${esc(b.s.gs)}|${i}" data-type="${pl.type}" data-srch-item="${esc(pl.name + ' ' + b.s.name + ' ' + b.s.gs)}" tabindex="0" role="button" aria-label="${esc(pl.name)}">
+          <path class="gg-line" d="${d}" style="stroke:${c};stroke-width:${wid(pl.mwh).toFixed(2)}"/>
+          ${pl.mwh > 0 ? `<path class="gg-flow" d="${d}" style="stroke-width:${Math.max(1.2, wid(pl.mwh) - .4).toFixed(2)};animation-duration:${dur(pl.mwh)}"/>` : ''}
+          ${pl.type === 'Import' ? `<path class="gg-sym" d="M${px - r - 3} ${py - r} L${px + r + 3} ${py - r} L${px} ${py + r + 2} Z" style="fill:${c}22;stroke:${c}"/>`
+            : pl.type === 'BESS' ? `<rect class="gg-sym" x="${px - r - 2}" y="${py - r + 2}" width="${2 * r + 4}" height="${2 * r - 4}" rx="2" style="fill:${c}22;stroke:${c}"/>`
+            : `<circle class="gg-sym" cx="${px}" cy="${py}" r="${r.toFixed(1)}" style="fill:${c}22;stroke:${c}"/><path class="gg-tilde" d="M${px - r * .55} ${py} q${r * .27} ${-r * .5} ${r * .55} 0 t${r * .55} 0" style="stroke:${c}"/>`}
+          <text class="gp-name" x="${px}" y="${py + r + 10}">${esc(pl.name.length > 14 ? pl.name.slice(0, 13) + '…' : pl.name)}</text>
+          <text class="gp-val" x="${px}" y="${py + r + 20}">${has ? fmt(pl.mwh) + ' MWh' : '-'}</text>
+          <rect class="gg-hit" x="${px - 14}" y="${py - 16}" width="28" height="32"/></g>`;
       });
-      out += '</g>';
     });
-    return { html: `<svg class="gg-svg" width="100%" height="100%"><g class="gg-view">${out}</g></svg>`, W, H, rows };
+    /* GS busbars and border points, as on the Transmission map */
+    g.nodes.filter(n => n.box).forEach(n => {
+      const gen = !!n.box, c = n.imp ? IMP : KV[n.kv] || '#94A3B8', w = 26 + Math.min(26, n.deg * 3.5);
+      const lab = n.imp ? n.name.split(' (')[0] : (n.ab || n.code);
+      out += `<g class="${gen ? 'gg-bus-hit' : 'gp-gs-ctx'}"${gen ? ` data-gg-gs="${esc(n.box.s.gs)}" data-srch-item="${esc(n.code + ' ' + n.name + ' ' + (n.ab || ''))}" tabindex="0" role="button" aria-label="${esc(n.name)}"` : ''}>` +
+        (n.imp ? `<path class="gg-sym" d="M${n.x - 13} ${n.y - 10} L${n.x + 13} ${n.y - 10} L${n.x} ${n.y + 13} Z" style="fill:${IMP}22;stroke:${IMP}"/>`
+          : `<rect class="gg-bus" x="${n.x - w / 2}" y="${n.y - 3}" width="${w}" height="6" rx="2" style="fill:${c}"/>`) +
+        (gen ? `<rect class="gg-hit" x="${n.x - 30}" y="${n.y - 24}" width="60" height="32"/>` : '') +
+        `<text class="gg-gs${gen ? '' : ' gp-ctx'}" x="${n.x}" y="${n.y - (n.imp ? 14 : 9)}" text-anchor="middle">${esc(lab)}</text></g>`;
+    });
+    return { html: `<svg class="gg-svg" width="100%" height="100%"><g class="gg-view">${out}</g></svg>`, g, W: g.W, H: g.H };
   }
 
-  /* ── card ── */
+  /* ── card: the interface of the Transmission map ── */
+  let _mode = 'type';
+  function legend(mode) {
+    return mode === 'data'
+      ? `<span><i style="background:${STATUS.has}"></i>${L('មានតួលេខក្នុងរបាយការណ៍', 'Figure in the report')}</span><span><i style="background:${STATUS.none}"></i>${L('«-» ក្នុងរបាយការណ៍', '«-» in the report')}</span><span><i class="gg-lg-flow"></i>${L('លំហូរ (ក្រាស់ = ថាមពលច្រើន)', 'Flow (thicker = more energy)')}</span>`
+      : `<span><i class="gg-lg-flow"></i>${L('លំហូរ (ក្រាស់ = ថាមពលច្រើន)', 'Flow (thicker = more energy)')}</span>`;
+  }
   function html(m) {
-    const types = Object.keys(TYPE);
+    const types = Object.keys(TYPE), g = model(m), dm = g.dm;
+    const nPl = g.boxes.reduce((a, b) => a + b.plants.length, 0);
     return `<div class="card gg-card mb-md db-reveal">
-      <div class="card-header"><div><div class="card-title">${UI.icon('zap')} ${L('លំហូរថាមពល · រោងចក្រ → អនុស្ថានីយ៍', 'Energy flow · plants → substations')}</div>
-        <div class="card-subtitle">${L('នាយកដ្ឋានផលិតកម្ម · ថាមពលបញ្ចេញ', 'Generation Department · net dispatch')} ${UI.monthLabel(m)}</div></div>
+      <div class="card-header"><div><div class="card-title">${UI.icon('zap')} ${L('ដំណើរការផលិតថាមពល · រោងចក្រ → ចំណុចប្រគល់ GS', 'Generation process · plants → GS delivery points')}</div>
+        <div class="card-subtitle">${L(`${nPl} រោងចក្រ និងប្រភពនាំចូល · ${g.boxes.length} GS ទទួល`, `${nPl} plants and import points · ${g.boxes.length} receiving GS`)} · ${UI.monthLabel(dm)}${dm !== m ? ` <span class="badge badge-neutral">${L('ខែចុងក្រោយក្នុងរបាយការណ៍', 'last month in the report')}</span>` : ''}</div></div>
         <div class="gg-tools">
+          <input class="form-input gg-q" id="gg-q" type="search" placeholder="${L('រករោងចក្រ ឬ GS…', 'Find a plant or GS…')}" aria-label="${L('រករោងចក្រ ឬ GS', 'Find a plant or GS')}">
           <button type="button" class="gg-btn" data-gg-zoom="in" title="${L('ពង្រីក', 'Zoom in')}">+</button>
           <button type="button" class="gg-btn" data-gg-zoom="out" title="${L('បង្រួម', 'Zoom out')}">−</button>
           <button type="button" class="gg-btn gg-btn-w" data-gg-zoom="fit" title="${L('មើលទាំងមូល', 'Fit')}">${L('ទាំងមូល', 'Fit')}</button>
           <button type="button" class="gg-btn gg-btn-w" data-gg-full title="${L('ពេញអេក្រង់', 'Full screen')}">⤢</button>
         </div></div>
+      ${processHtml(m)}
       <div class="gg-bar">
-        <div class="gg-chips">${types.map(k => `<button type="button" class="gg-chip on" data-gg-type="${k}"><i style="background:${TYPE[k].c}"></i>${L(TYPE[k].km, TYPE[k].en)}</button>`).join('')}</div>
-        <div class="gg-legend">${Object.entries(KV).map(([k, c]) => `<span><i style="background:${c}"></i>${k} kV</span>`).join('')}<span><i class="gg-lg-flow"></i>${L('លំហូរ (ក្រាស់ = ថាមពលច្រើន)', 'Flow (thicker = more energy)')}</span></div>
+        <div class="gg-chips">${types.map(k => `<button type="button" class="gg-chip on" data-gg-type="${k}"><i style="background:${TYPE[k].c}"></i>${L(TYPE[k].km, TYPE[k].en)}</button>`).join('')}
+          <span class="gg-sep"></span>
+          <button type="button" class="gg-chip${_mode === 'type' ? ' on' : ''}" data-gg-mode="type">${L('ពណ៌តាមប្រភេទ', 'Colour by type')}</button>
+          <button type="button" class="gg-chip${_mode === 'data' ? ' on' : ''}" data-gg-mode="data">${L('ពណ៌តាមទិន្នន័យ', 'Colour by data')}</button></div>
+        <div class="gg-legend" id="gg-legend">${legend(_mode)}</div>
       </div>
-      <div class="gg-stage" id="gg-stage">${svg(m).html}<div class="gg-tip" hidden></div>
-        <div class="gg-hint">${L('រំកិលកង់កណ្តុរ ដើម្បីពង្រីក/បង្រួម · អូសដើម្បីផ្លាស់ទី · ចុចលើខ្សែ ឬរោងចក្រ ដើម្បីមើលលម្អិត', 'Scroll to zoom · drag to move · click a line or plant for details')}</div></div>
-      <div class="gg-note">${L('ទីតាំងភ្ជាប់ដែលមានសញ្ញា «ប៉ាន់ស្មាន» ត្រូវបញ្ជាក់ជាមួយនាយកដ្ឋានបញ្ជូន។', 'Connection points marked «approximate» are to be confirmed with the Transmission Department.')}</div>
+      <div class="gg-stage" id="gg-stage">${svg(m, _mode).html}<div class="gg-tip" hidden></div>
+        <div class="gg-hint">${L('រំកិលកង់កណ្តុរ ដើម្បីពង្រីក/បង្រួម · អូសដើម្បីផ្លាស់ទី · ចុចលើរោងចក្រ ឬ GS ដើម្បីមើលលម្អិត', 'Scroll to zoom · drag to move · click a plant or GS for details')}</div></div>
+      <div class="gg-note">${L('ថាមពលតាមរបាយការណ៍ផលិតកម្មប្រចាំខែ (Tab 1, Tab 2) · នាឡិកាស្ទង់តាមបញ្ជីនាឡិកាស្ទង់ផលិតកម្ម · ខ្សែពណ៌ប្រផេះ = បណ្តាញជាតិ (ផ្ទៃខាងក្រោយ មិនមែនទិន្នន័យផលិតកម្ម)', 'Energy from the monthly generation report (Tab 1, Tab 2) · meters from the generation meter list · grey lines = the national grid (background, not generation data)')}${g.offMap.length ? ' · ' + L('មិនមានលើប្លង់៖ ', 'not on the plan: ') + esc(g.offMap.map(b => b.s.name).join(', ')) : ''}</div>
     </div>`;
   }
 
-  /* ── behaviour: zoom, pan, filter, tooltip, details ── */
+  /* ── behaviour: zoom, pan, filter, colour mode, search, tooltip, details ── */
   let _cleanup = null;
   function start($root, m) {
     stop();
     const stage = $root.querySelector('#gg-stage');
     if (!stage) return;
-    const svgEl = stage.querySelector('svg'), view = svgEl.querySelector('.gg-view'), tip = stage.querySelector('.gg-tip');
-    const { W, H, rows } = svg(m);
+    let svgEl = stage.querySelector('svg'), view = svgEl.querySelector('.gg-view');
+    const tip = stage.querySelector('.gg-tip');
+    let cur = svg(m, _mode), g = cur.g;
     let s = 1, tx = 0, ty = 0;
-    const apply = () => view.setAttribute('transform', `translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${s.toFixed(4)})`);
-    const fit = () => { const r = stage.getBoundingClientRect(); s = Math.min(r.width / W, r.height / H) * 0.98; tx = (r.width - W * s) / 2; ty = (r.height - H * s) / 2; apply(); };
-    const zoomAt = (k, cx, cy) => { const ns = Math.max(0.25, Math.min(4, s * k)); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; apply(); };
-    /* open fitted to the width, from the top: readable at once; «ទាំងមូល» shows everything */
-    const fitWidth = () => { const r = stage.getBoundingClientRect(); s = Math.min(1.1, r.width / W * 0.92); tx = (r.width - W * s) / 2; ty = 14; apply(); };
-    fitWidth();
+    const apply = () => { view.setAttribute('transform', `translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${s.toFixed(4)})`); svgEl.classList.toggle('gp-zoomed', s >= 1.3); };
+    /* full width, from the top, as the Transmission map */
+    const fit = () => {
+      const r = stage.getBoundingClientRect();
+      let bb = { x: 0, y: 0, width: cur.W, height: cur.H };
+      try { const b = view.getBBox(); if (b.width) bb = b; } catch (e) { /* not rendered yet */ }
+      s = Math.min(r.width / bb.width, r.height / bb.height) || 1; tx = (r.width - bb.width * s) / 2 - bb.x * s; ty = (r.height - bb.height * s) / 2 - bb.y * s; apply();
+    };
+    const zoomAt = (k, cx, cy) => { const ns = Math.max(0.3, Math.min(6, s * k)); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; apply(); };
+    fit();
     const onWheel = e => { e.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); };
     stage.addEventListener('wheel', onWheel, { passive: false });
     let drag = null, moved = false;
@@ -222,46 +246,65 @@ const GenGrid = (() => {
       if (b.dataset.ggZoom === 'fit') fit(); else zoomAt(b.dataset.ggZoom === 'in' ? 1.3 : 1 / 1.3, r.width / 2, r.height / 2);
     }));
     const card = stage.closest('.gg-card');
-    $root.querySelector('[data-gg-full]')?.addEventListener('click', () => {
-      if (document.fullscreenElement) document.exitFullscreen(); else card.requestFullscreen?.();
-    });
+    $root.querySelector('[data-gg-full]')?.addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else card.requestFullscreen?.(); });
     const onFs = () => setTimeout(fit, 60);
     document.addEventListener('fullscreenchange', onFs);
-    const onResize = () => fitWidth();
+    const onResize = () => fit();
     window.addEventListener('resize', onResize);
 
-    /* type chips: dim the others */
+    /* type chips dim the other types; colour mode redraws */
     const off = new Set();
+    const dimAll = () => svgEl.querySelectorAll('.gg-plant').forEach(x => x.classList.toggle('dim', off.has(x.dataset.type)));
     $root.querySelectorAll('[data-gg-type]').forEach(c => c.addEventListener('click', () => {
-      const k = c.dataset.ggType;
-      off.has(k) ? off.delete(k) : off.add(k);
-      c.classList.toggle('on', !off.has(k));
-      svgEl.querySelectorAll('.gg-plant').forEach(g => g.classList.toggle('dim', off.has(g.dataset.type)));
+      const k = c.dataset.ggType; off.has(k) ? off.delete(k) : off.add(k); c.classList.toggle('on', !off.has(k)); dimAll();
     }));
-
-    const find = key => { const [gs, i] = key.split('|'); for (const r of rows) for (const b of r.st) if (b.s.gs === gs) return { b, pl: b.plants[+i] }; return {}; };
-    /* tooltip */
-    svgEl.addEventListener('pointermove', e => {
-      if (drag && moved) { tip.hidden = true; return; }
-      const g = e.target.closest('[data-gg-plant], [data-gg-gs]');
-      if (!g) { tip.hidden = true; return; }
-      let t;
-      if (g.dataset.ggPlant) { const { b, pl } = find(g.dataset.ggPlant); t = `<b>${esc(pl.name)}</b> → ${esc(b.s.name)} · ${pl.kv} kV<br>${pl.mwh === null ? L('គ្មានទិន្នន័យ', 'No data') : fmt(pl.mwh) + ' MWh'}`; }
-      else { const b = rows.flatMap(r => r.st).find(x => x.s.gs === g.dataset.ggGs); t = `<b>${esc(b.s.name)}</b> · ${b.s.kv} kV<br>${b.plants.length} ${L('ខ្សែចូល', 'lines in')} · ${fmt(b.mwh)} MWh`; }
-      const r = stage.getBoundingClientRect();
-      tip.innerHTML = t; tip.hidden = false;
-      tip.style.left = Math.min(r.width - 240, e.clientX - r.left + 14) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px';
-    });
-    svgEl.addEventListener('pointerleave', () => { tip.hidden = true; });
-    /* click: details */
-    const open = g => {
+    $root.querySelectorAll('[data-gg-mode]').forEach(c => c.addEventListener('click', () => {
+      _mode = c.dataset.ggMode;
+      $root.querySelectorAll('[data-gg-mode]').forEach(x => x.classList.toggle('on', x === c));
+      const lg = $root.querySelector('#gg-legend'); if (lg) lg.innerHTML = legend(_mode);
+      cur = svg(m, _mode); g = cur.g;
+      const keep = view.getAttribute('transform');
+      svgEl.outerHTML = cur.html; svgEl = stage.querySelector('svg'); view = svgEl.querySelector('.gg-view'); view.setAttribute('transform', keep || '');
+      apply(); dimAll(); bindSvg();
+    }));
+    /* search: highlight the plant or GS and bring it to the centre */
+    const q = $root.querySelector('#gg-q');
+    if (q) q.addEventListener('input', () => {
+      const t = q.value.trim().toLowerCase();
       svgEl.querySelectorAll('.sel').forEach(x => x.classList.remove('sel'));
-      g.classList.add('sel');
-      if (g.dataset.ggPlant) { const { b, pl } = find(g.dataset.ggPlant); plantDetail(b, pl, m); }
-      else stationDetail(rows.flatMap(r => r.st).find(x => x.s.gs === g.dataset.ggGs), m);
-    };
-    svgEl.addEventListener('click', e => { if (moved) return; const g = e.target.closest('[data-gg-plant], [data-gg-gs]'); if (g) open(g); });
-    svgEl.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const g = e.target.closest('[data-gg-plant], [data-gg-gs]'); if (g) { e.preventDefault(); open(g); } });
+      if (!t) return;
+      const hit = [...svgEl.querySelectorAll('[data-srch-item]')].find(x => x.dataset.srchItem.toLowerCase().includes(t));
+      if (!hit) return;
+      hit.classList.add('sel');
+      const bb = hit.getBBox(), r = stage.getBoundingClientRect();
+      s = Math.max(s, 2.2); tx = r.width / 2 - (bb.x + bb.width / 2) * s; ty = r.height / 2 - (bb.y + bb.height / 2) * s; apply();
+    });
+
+    const find = key => { const [gs, i] = key.split('|'); const b = g.boxes.find(x => x.s.gs === gs); return b ? { b, pl: b.plants[+i] } : {}; };
+    const station = gs => { const b = g.boxes.find(x => x.s.gs === gs); return b ? Object.assign({}, b, { s: b.s }) : null; };
+    function bindSvg() {
+      svgEl.addEventListener('pointermove', e => {
+        if (drag && moved) { tip.hidden = true; return; }
+        const el = e.target.closest('[data-gg-plant], [data-gg-gs]');
+        if (!el) { tip.hidden = true; return; }
+        let t;
+        if (el.dataset.ggPlant) { const { b, pl } = find(el.dataset.ggPlant); t = `<b>${esc(pl.name)}</b> → ${esc(b.s.name)} · ${pl.kv} kV<br>${esc(L(TYPE[pl.type].km, TYPE[pl.type].en))}${pl.mw ? ' · ' + UI.num(pl.mw, pl.mw % 1 ? 1 : 0) + ' MW' : ''}<br>${pl.mwh === null ? L('«-» ក្នុងរបាយការណ៍', '«-» in the report') : fmt(pl.mwh) + ' MWh'}`; }
+        else { const b = station(el.dataset.ggGs); t = `<b>${esc(b.s.name)}</b>${b.s.gs !== b.s.name ? ' · ' + esc(b.s.gs) : ''} · ${b.s.kv} kV<br>${b.plants.length} ${L('រោងចក្រ', 'plants')} · ${fmt(b.mwh)} MWh`; }
+        const r = stage.getBoundingClientRect();
+        tip.innerHTML = t; tip.hidden = false;
+        tip.style.left = Math.min(r.width - 240, e.clientX - r.left + 14) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px';
+      });
+      svgEl.addEventListener('pointerleave', () => { tip.hidden = true; });
+      const open = el => {
+        svgEl.querySelectorAll('.sel').forEach(x => x.classList.remove('sel'));
+        el.classList.add('sel');
+        if (el.dataset.ggPlant) { const { b, pl } = find(el.dataset.ggPlant); plantDetail(b, pl, g.dm); }
+        else stationDetail(station(el.dataset.ggGs), g.dm);
+      };
+      svgEl.addEventListener('click', e => { if (moved) return; const el = e.target.closest('[data-gg-plant], [data-gg-gs]'); if (el) open(el); });
+      svgEl.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const el = e.target.closest('[data-gg-plant], [data-gg-gs]'); if (el) { e.preventDefault(); open(el); } });
+    }
+    bindSvg();
 
     _cleanup = () => {
       window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp);
@@ -271,7 +314,6 @@ const GenGrid = (() => {
   function stop() { if (_cleanup) { _cleanup(); _cleanup = null; } }
 
   /* ── details ── */
-  const srcBadge = pl => pl.src === 'sld' ? `<span class="badge badge-success">${L('ពីប្លង់ SLD', 'From the SLD')}</span>` : `<span class="badge badge-warning">${L('ប៉ាន់ស្មាន', 'Approximate')}</span>`;
   function plantDetail(b, pl, m) {
     const rowsR = pl.ids.map(id => GenReport.find(id)).filter(Boolean);
     const months = DataService.yearMonths(m).filter(x => x <= m);
@@ -286,10 +328,9 @@ const GenGrid = (() => {
       meters.map(x => `<tr><td>${esc(x.line || '—')}</td><td>${esc(x.role || '—')}</td><td class="num">${esc(x.serial)}</td><td>${esc([x.brand, x.model].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table>` : '';
     /* energy-out formula of the plant (System Configuration › Formulas), e.g. LS.II from the Minutes of Meeting EDC–HPLSS2 */
     const fx = typeof GenFormula !== 'undefined' ? rowsR.map(r => GenFormula.current(r.id)).find(Boolean) : null;
-    const line = pl.line;
     UI.detailModal({
       id: esc(pl.name) + ' → ' + esc(b.s.name),
-      badge: `<span class="badge" style="background:${TYPE[pl.type].c}22;color:${TYPE[pl.type].c}">${esc(L(TYPE[pl.type].km, TYPE[pl.type].en))}</span> ${srcBadge(pl)}`,
+      badge: `<span class="badge" style="background:${TYPE[pl.type].c}22;color:${TYPE[pl.type].c}">${esc(L(TYPE[pl.type].km, TYPE[pl.type].en))}</span>`,
       sub: esc(`${b.s.name}${b.s.gs !== b.s.name ? ' (' + b.s.gs + ')' : ''} · ${pl.kv} kV · ${UI.monthLabel(m)}`),
       kpis: [
         { label: L('ថាមពលបញ្ចេញខែនេះ', 'Dispatch this month'), value: pl.mwh === null ? L('គ្មានទិន្នន័យ', 'No data') : fmt(pl.mwh) + ' MWh' },
@@ -300,9 +341,6 @@ const GenGrid = (() => {
       fields: [
         [L('ភ្ជាប់ទៅអនុស្ថានីយ៍', 'Connected to'), `${b.s.name}${b.s.gs !== b.s.name ? ' · ' + b.s.gs : ''}`],
         [L('តង់ស្យុងខ្សែ', 'Line voltage'), pl.kv + ' kV'],
-        [L('ខ្សែចម្លង', 'Conductor'), line ? line.cond : L('មិនទាន់មានក្នុង ELMS', 'Not in ELMS yet')],
-        [L('ប្រវែងខ្សែ', 'Line length'), line && line.km ? UI.num(line.km, 2) + ' km' : '—'],
-        [L('សមត្ថភាពខ្សែ', 'Line rating'), line ? line.rating : '—'],
         [L('ទំហំរោងចក្រ', 'Plant size'), pl.mw ? UI.num(pl.mw, pl.mw % 1 ? 1 : 0) + ' MW' + (pl.units ? ' · ' + pl.units : '') : (pl.units || '—')],
         [L('នាឡិកាស្ទង់ (Main / Backup)', 'Meters (Main / Backup)'), mt],
         ...(fx ? [[L('រូបមន្តថាមពលចេញ', 'Energy-out formula'), esc(L('ថាមពលចេញ', 'Energy out') + ' = ' + GenFormula.expr(fx.terms)) + (fx.ref && fx.ref !== '—' ? ' · ' + esc(fx.ref) : '')]] : []),

@@ -72,10 +72,14 @@ const GenerationScreen = (() => {
 
   function mount(params, path) {
     if (path === '/gen/test-cod') { setTimeout(() => { history.replaceState(null, '', '#/gen/plants'); Router.go('/gen/plants'); }); return; }   /* old link: this tab is now part of Plants */
+    if (['/gen/energy-out', '/gen/generated', '/gen/imports'].includes(path) && !Storage.get('month')) {
+      const latest = [...GenReport.MONTHS].reverse().find(m => GenReport.rows().some(p => GenReport.value(p, m) !== null));
+      if (latest) DataService.setMonth(latest);
+    }
     const $c = document.getElementById('content');
     const page = {
       '/gen/plants': _plants, '/gen/annual-plan': _annualPlan, '/gen/meters': _meters, '/gen/report': _report, '/gen/main-backup': _mainBackup,
-      '/gen/energy-out': _energyOut,
+      '/gen/energy-out': _energyOut, '/gen/generated': _generated, '/gen/imports': _imports,
     }[path] || _plants;
     const body = page();
     $c.innerHTML = UI.pageHeader({
@@ -355,8 +359,8 @@ const GenerationScreen = (() => {
     const kpis = `<div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
       ${UI.kpi({ icon: 'gauge', label: L('នាឡិកាស្ទង់ក្នុង ELMS', 'Meters in ELMS'), value: all.length, sub: L('ចុចដើម្បីមើលទាំងអស់', 'click to see all'), filter: '' })}
       ${UI.kpi({ icon: 'network', label: _isAdm() ? L('ភ្ជាប់រួច', 'Mapped') : L('ភ្ជាប់នឹងរោងចក្រ', 'Mapped to a plant'), value: mapped + ' / ' + all.length, filter: all.length - mapped ? 'unmapped' : '', sub: all.length - mapped ? L('មិនទាន់ភ្ជាប់ ', 'not mapped ') + (all.length - mapped) : L('ភ្ជាប់ទាំងអស់', 'all mapped'), tone: all.length - mapped ? 'warn' : 'ok', ring: all.length ? mapped / all.length * 100 : 0 })}
-      ${UI.kpi({ icon: 'wrench', label: L('ភ្ជាប់ HES', 'On HES'), value: (all.length - manual) + ' / ' + all.length,
-        sub: L('បញ្ចូលដោយដៃ ', 'read by hand ') + manual + ' · ' + L('ចុចដើម្បីមើល', 'click to see'), ringColor: '#10B981', filter: 'manual' })}
+      ${UI.kpi({ icon: 'wrench', label: L('អំណានបញ្ចូលដោយដៃ', 'Read by hand'), value: manual + ' / ' + all.length,
+        sub: (all.length - manual ? 'HES ' + (all.length - manual) + ' · ' : '') + L('ចុចដើម្បីមើល', 'click to see'), ringColor: '#10B981', filter: 'manual' })}
     </div>`;
     const sel = (id, list) => `<select class="form-input gm-f" id="${id}">${list.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
     const filters = `<div class="gm-filters">
@@ -971,6 +975,9 @@ const GenerationScreen = (() => {
     bd.querySelector('#pm-cod').addEventListener('change', stNow); bd.querySelector('#pm-cod').addEventListener('input', stNow); stNow();
     bd.querySelector('#pm-own').onchange = () => render();
     const free = () => GenMeter.list().filter(m => !m.plantId || m.plantId === id || rows.some(x => x.meterId === m.id));
+    /* free meters of the shared list not in the Generation list yet (Transmission meters): taken in when chosen */
+    const _pool = () => GenMeter.pool();
+    const _poolOpts = () => { const p = _pool(); return p.length ? `<optgroup label="${L('នាឡិកាស្ទង់ទំនេរ · បញ្ជីរួម', 'Free meters · shared list')}">${p.map(m => `<option value="x:${UI.esc(m.id)}">${UI.esc(m.serial + ' · ' + m.brand)}</option>`).join('')}</optgroup>` : ''; };
     /* start reading shown with the meter's digits, 0 by default (8 digits, 2 decimals: 00000000.00) */
     const padRead = GenMeter.padRead;
     /* how data comes in is not chosen here: it comes from the meter (entered by hand by default) */
@@ -999,7 +1006,7 @@ const GenerationScreen = (() => {
         const ptOpts = v => `<option value="">—</option>${GenMeter.POINTS.map(p => `<option value="${p.id}"${p.id === v ? ' selected' : ''}>${L(p.km, p.en)}</option>`).join('')}`;
         /* the first line edits the meter; each next line shows the same meter, line, type, role and data read-only */
         const lead = (j, c) => {
-          if (j === 0) return `<td><select class="form-input fr-meter" data-r="${i}" data-f="meterId"><option value="">—</option>${meters.filter(m => m.id === x.meterId || !rows.some(y => y.meterId === m.id)).map(m => `<option value="${m.id}"${m.id === x.meterId ? ' selected' : ''}>${UI.esc(GenMeter.label(m))}</option>`).join('')}</select></td>
+          if (j === 0) return `<td><select class="form-input fr-meter" data-r="${i}" data-f="meterId"><option value="">—</option>${meters.filter(m => m.id === x.meterId || !rows.some(y => y.meterId === m.id)).map(m => `<option value="${m.id}"${m.id === x.meterId ? ' selected' : ''}>${UI.esc(GenMeter.label(m))}</option>`).join('')}${_poolOpts()}</select></td>
             ${isLead(x) ? `<td><input class="form-input fr-line" maxlength="40" data-r="${i}" data-f="line" value="${UI.esc(x.line || '')}" title="${L('ឈ្មោះខ្សែ ទុកទទេបានពេលមានខ្សែតែមួយ', 'Line name; may stay blank when there is one line')}"></td>
             <td><select class="form-input fr-line" data-r="${i}" data-f="point">${ptOpts(x.point)}</select></td>` : `<td><div class="form-input is-ro fr-line">${UI.esc(x.line || '') || '—'}</div></td>
             <td><div class="form-input is-ro fr-line">${(p0 => p0 ? UI.esc(L(p0.km, p0.en)) : '—')(GenMeter.POINTS.find(p => p.id === x.point))}</div></td>`}
@@ -1041,10 +1048,11 @@ const GenerationScreen = (() => {
       }).join(`<tbody class="fr-gap"><tr><td colspan="${head.length}"></td></tr></tbody>`);
       $map.innerHTML = `<div class="table-wrap"><table class="data-table fr-reg"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>${tbodies}</table></div>`;
       $map.querySelectorAll('[data-r]').forEach(el => el.onchange = () => { const x = rows[+el.dataset.r]; x[el.dataset.f] = el.value;
-        if (el.dataset.f === 'meterId') { const m = GenMeter.find(el.value); x.data = _dataOf(m); x.regs = m ? GenMeter.regStart(m) : {}; }
+        if (el.dataset.f === 'meterId' && el.value.startsWith('x:')) { x.meterId = GenMeter.adopt(TrnMeter.find(el.value.slice(2))) || ''; el.value = x.meterId; }
+        if (el.dataset.f === 'meterId') { const m = GenMeter.find(x.meterId); x.data = _dataOf(m); x.regs = m ? GenMeter.regStart(m) : {}; }
         if (['meterId', 'line', 'point'].includes(el.dataset.f)) render(); });
       $map.querySelectorAll('[data-add-b]').forEach(el => el.onclick = () => {
-        if (!free().some(m => !rows.some(x => x.meterId === m.id))) { Toast.show(L('គ្មាននាឡិកាស្ទង់ទំនេរ៖ សូមបង្កើតនាឡិកាស្ទង់ថ្មី', 'No free meter: create a new meter'), 'info'); return; }
+        if (!free().some(m => !rows.some(x => x.meterId === m.id)) && !_pool().length) { Toast.show(L('គ្មាននាឡិកាស្ទង់ទំនេរ៖ សូមបង្កើតនាឡិកាស្ទង់ថ្មី', 'No free meter: create a new meter'), 'info'); return; }
         rows.push({ gid: el.dataset.addB, meterId: '', point: '', line: '', role: 'Backup', data: '', regs: {} }); render(); });
       /* start reading: cannot be typed longer than the meter's reading digits and decimals */
       $map.querySelectorAll('.fr-num[data-dig]').forEach(el => el.addEventListener('blur', () => { el.value = padRead(el.value, el.dataset.dig, el.dataset.dec); }));
@@ -1072,7 +1080,7 @@ const GenerationScreen = (() => {
     render();
     bd.querySelector('[data-map-add]').onclick = () => {
       const left = free().filter(m => !rows.some(x => x.meterId === m.id));
-      if (!left.length) { Toast.show(L('គ្មាននាឡិកាស្ទង់ទំនេរ៖ សូមបង្កើតនាឡិកាស្ទង់ថ្មី', 'No free meter: create a new meter'), 'info'); return; }
+      if (!left.length && !_pool().length) { Toast.show(L('គ្មាននាឡិកាស្ទង់ទំនេរ៖ សូមបង្កើតនាឡិកាស្ទង់ថ្មី', 'No free meter: create a new meter'), 'info'); return; }
       rows.push({ gid: _cardFor(), meterId: '', point: '', line: '', role: '', data: '', regs: {} }); render();
     };
     bd.querySelector('[data-map-new]').onclick = () => _gmModal(null, { onDone: mid => { rows.push({ gid: _cardFor(), meterId: mid, point: '', line: '', role: '', data: (GenMeter.find(mid) || {}).data || '', regs: GenMeter.regStart(GenMeter.find(mid) || {}) }); render(); } });
@@ -1336,15 +1344,18 @@ const GenerationScreen = (() => {
     const foot = src => { const l = rr.filter(r => !src || r.src === src);
       return { cls: 'row-agg', cells: [`<strong>${src ? 'Total ' + src : 'Grand Total'}</strong>`, '', '', hasPlan ? UI.kwh(l.reduce((t, r) => t + r.plan, 0)) : '—'].concat(ms.map(x => UI.kwh(total(l, [x])))).concat([`<strong>${UI.kwh(total(l, ms))}</strong>`]) }; };
     const tot = src => total(rr.filter(r => !src || r.src === src), [m]);
+    /* IPPs without the imports (Vietnam, Laos, Thailand), as on the «ថាមពលផលិត» and «ថាមពលនាំចូល» pages */
+    const isImp = r => /Import|Laos/.test(r.type);
+    const totT = imp => total(rr.filter(r => r.src === 'IPPs' && isImp(r) === imp), [m]);
     const ytdAll = total(rr, ms.filter(month => month <= m)), planAll = hasPlan ? rr.reduce((t, r) => t + r.plan, 0) : null;
     const year = L(UI.khDigits(m.slice(0, 4)), m.slice(0, 4));
     const missing = rr.filter(r => r.type !== 'BESS' && GenReport.value(r, m) === null).length;
     return {
       html: `<div class="kpi-grid">
-          ${UI.kpi({ icon: 'zap', label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net energy dispatched') + ' · ' + UI.monthLabel(m), value: energy(tot(null)), sub: 'EDC ' + energy(tot('EDC')) + ' · IPPs ' + energy(tot('IPPs')) })}
+          ${UI.kpi({ icon: 'zap', label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net energy dispatched') + ' · ' + UI.monthLabel(m), value: energy(tot(null)), sub: 'EDC ' + energy(tot('EDC')) + ' · IPPs ' + energy(totT(false)) + ' · ' + L('នាំចូល', 'Imports') + ' ' + energy(totT(true)) })}
           ${UI.kpi({ icon: 'activity', label: L('សរុបពីដើមឆ្នាំ', 'Year to date'), value: energy(ytdAll), sub: hasPlan ? annualPlanLabel() + ' · ' + energy(planAll) : '', ring: planAll && ytdAll !== null && m.startsWith(annualPlanYear + '-') ? ytdAll / planAll * 100 : null, tone: 'ok' })}
           ${UI.kpi({ icon: 'clipboard', label: L('មិនទាន់មានតម្លៃ', 'No value yet'), value: missing, sub: UI.monthLabel(m) + ' · ' + L('រោងចក្រ', 'plants'), tone: missing ? 'warn' : 'ok' })}
-          ${(() => { const ready = DataService.hasSampleMonth(m) && _handover(m).ready; return UI.kpi({ icon: ready ? 'check-circle' : 'clock', label: L('ស្ថានភាពទិន្នន័យប្រចាំខែ', 'Monthly data status'), value: ready ? L('រួចរាល់', 'Done') : L('រង់ចាំទិន្នន័យ', 'Waiting for data'), sub: L('ស្វ័យប្រវត្តិ ពេលទិន្នន័យគ្រប់', 'automatic, once the data is in'), tone: ready ? 'ok' : 'warn' }); })()}
+          ${_withData(DataService.genEnergy(m).filter(r => !r.agg), m)}
         </div>` +
         UI.card({ title: L('ថាមពលបញ្ចេញសុទ្ធក្នុងប្រព័ន្ធបញ្ជូនជាតិ', 'Net energy dispatched into the national grid') + ' · ' + year + ' (kWh)',
           
@@ -1814,7 +1825,10 @@ const GenerationScreen = (() => {
     return { ready: !waiting && !missing, waiting, missing };
   }
   function _energyOut() {
-    const m = DataService.getMonth();
+    const pick = DataService.getMonth();
+    /* the report goes to September 2026: a later month shows the last month in the document */
+    const lastDoc = [...GenReport.MONTHS].reverse().find(x => GenReport.rows().some(p => GenReport.value(p, x) !== null));
+    const m = lastDoc && pick > lastDoc ? lastDoc : pick;
     const rows = DataService.genEnergy(m);
     const ho = _handover(m);
     const openMB = DataService.mainBackup(m).filter(r => r.state === 'mb_state_open').length;
@@ -1866,6 +1880,120 @@ const GenerationScreen = (() => {
         $c.querySelector('#eo-csv').onclick = () => ExportService.csv('ELMS_energy_out_A_' + m, [
           'Plant', 'Type', 'Voltage', 'Net dispatch kWh', 'Test kWh', 'Pre-COD kWh', 'Billable kWh', 'Hand-over', 'Data status', 'Source',
         ], rows.map(r => [r.name, r.kind, r.kv, r.phys ?? '', r.test ?? '', r.preCod ?? '', r.billable ?? '', route(r), r.status, r.src]));
+      },
+    };
+  }
+
+  /* ── «ថាមពលផលិត» and «ថាមពលនាំចូល»: the Tab 2 figures of «ថាមពលចេញ», split into plants and imports ── */
+  function _docMonth() {
+    const pick = DataService.getMonth();
+    /* the monthly report goes to September 2026: a later month shows the last month in the report */
+    const last = [...GenReport.MONTHS].reverse().find(x => GenReport.rows().some(p => GenReport.value(p, x) !== null));
+    return last && pick > last ? last : pick;
+  }
+  const _sumKwh = list => { const v = list.map(r => r.phys).filter(Number.isFinite); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+  const _mwh = v => v == null ? UI.noData() : UI.mwh(v) + ' <small>MWh</small>';
+  /* filters of the two pages, kept while ELMS is open; the table, totals, cards and chart follow them */
+  const _splitF = { plant: { owner: '', kind: '', data: '' }, import: { country: '', data: '' } };
+  const _dataOk = (F, r) => !F.data || (F.data === 'has') === (r.phys != null);
+  function _fSelect(F, key, label, options) {
+    return `<select id="sf-${key}" class="filter-select" aria-label="${label}"><option value="">${label}</option>` +
+      options.map(([v, t]) => `<option value="${UI.esc(v)}"${F[key] === v ? ' selected' : ''}>${UI.esc(t)}</option>`).join('') + '</select>';
+  }
+  const _dataSel = F => _fSelect(F, 'data', L('គ្រប់ស្ថានភាពទិន្នន័យ', 'All data states'), [['has', L('មានទិន្នន័យ', 'With data')], ['none', L('«-» ក្នុងរបាយការណ៍', '«-» in the report')]]);
+  /* put the selects beside the page search and reload the page when one changes */
+  function _bindSplitFilters($c, F, html) {
+    const controls = $c.querySelector('.filter-bar .filter-controls');
+    if (!controls) return;
+    controls.insertAdjacentHTML('beforeend', html + (Object.values(F).some(Boolean) ? `<button type="button" class="btn btn-ghost btn-sm" id="sf-clear">${L('សម្អាតតម្រង', 'Clear filters')}</button>` : ''));
+    Object.keys(F).forEach(k => { const el = controls.querySelector('#sf-' + k); if (el) el.onchange = () => { F[k] = el.value; Router.reload(); }; });
+    const clear = controls.querySelector('#sf-clear');
+    if (clear) clear.onclick = () => { Object.keys(F).forEach(k => { F[k] = ''; }); Router.reload(); };
+  }
+  function _split(view, keep = () => true) {
+    const m = _docMonth();
+    const take = list => list.filter(r => !r.agg && (view === 'import' ? r.type === 't_import' : r.type !== 't_import') && keep(r));
+    const rows = take(DataService.genEnergy(m));
+    const ms = DataService.yearMonths(m).filter(x => x <= m);
+    return { m, rows, ms, hist: ms.map(x => take(DataService.genEnergy(x))) };
+  }
+  const _netCell = r => r.phys == null ? UI.noData() : `<span class="${r.phys < 0 ? 'err-txt' : ''}">${UI.kwh(r.phys)}</span>`;
+  const _withData = (rows, m) => UI.kpi({ label: L('ប្រភពមានទិន្នន័យ', 'Sources with data'), value: rows.filter(r => r.phys != null).length + ' / ' + rows.length,
+    sub: L('«-» ក្នុងរបាយការណ៍', '«-» in the report') + ': ' + rows.filter(r => r.phys == null).length, status: UI.monthLabel(m) });
+
+  function _generated() {
+    const F = _splitF.plant;
+    const all = _split('plant').rows;
+    const kinds = [...new Set(all.filter(r => !F.owner || r.owner === F.owner).map(r => r.kind).filter(Boolean))].sort();
+    if (F.kind && !kinds.includes(F.kind)) F.kind = '';
+    const { m, rows, ms, hist } = _split('plant', r => (!F.owner || r.owner === F.owner) && (!F.kind || r.kind === F.kind) && _dataOk(F, r));
+    const fHtml = _fSelect(F, 'owner', L('EDC និង IPPs', 'EDC and IPPs'), [['EDC', 'EDC'], ['IPPs', 'IPPs']]) + _fSelect(F, 'kind', L('គ្រប់ប្រភេទ', 'All types'), kinds.map(k => [k, k])) + _dataSel(F);
+    const ml = UI.monthLabel(m);
+    const edc = (F.owner === 'IPPs' || (F.kind && F.kind !== 'Fuel') ? [] : GenReport.rows().filter(p => p.src === 'EDC')).map(p => ({ p, f: GenForms.figures(p, m) })).filter(x => x.f.grossYtd != null || x.f.imp != null);
+    const n = v => v == null ? UI.noData() : UI.kwh(v);
+    const hrs = v => v == null ? UI.noData() : Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0');
+    const tot = k => edc.reduce((t, x) => t + (+x.f[k] || 0), 0);
+    return {
+      actions: `<button class="btn btn-ghost btn-sm" id="gg-csv">${i18n.t('export_csv')}</button>`,
+      html: `<div class="kpi-grid">
+          ${UI.kpi({ label: L('ថាមពលផលិត', 'Generated energy'), value: _mwh(_sumKwh(rows)), sub: L('ថាមពលបញ្ចេញសុទ្ធ EDC និង IPPs', 'Net dispatch of EDC and IPPs'), status: ml })}
+          ${UI.kpi({ label: 'EDC', value: _mwh(_sumKwh(rows.filter(r => r.owner === 'EDC'))), status: ml })}
+          ${UI.kpi({ label: 'IPPs', value: _mwh(_sumKwh(rows.filter(r => r.owner === 'IPPs'))), status: ml })}
+          ${_withData(rows, m)}
+        </div>` +
+        UI.card({ title: L('ថាមពលផលិត', 'Generated energy') + ' · ' + ml,
+          body: UI.table([{ label: i18n.t('plant') }, { label: L('ម្ចាស់', 'Owner') }, { label: i18n.t('plant_type') },
+            { label: L('ថាមពលបញ្ចេញសុទ្ធ', 'Net dispatch') + ' (kWh)', align: 'r' }, { label: i18n.t('status') }],
+            rows.map(r => [UI.esc(r.name), UI.esc(r.owner), UI.esc(r.kind), _netCell(r), UI.status(r.status)]),
+            { foot: [i18n.t('total'), '', '', n(_sumKwh(rows)), ''] }), cls: 'pin-list mb-md' }) +
+        (edc.length ? UI.card({ title: L('រោងចក្រ EDC · ផលិតកម្មសរុប', 'EDC plants · gross generation') + ' · ' + ml,
+          body: UI.table([{ label: i18n.t('plant') }, { label: L('ម៉ោងដំណើរការ', 'Running hours'), align: 'r' },
+            { label: L('ផែនការផលិតឆ្នាំ', 'Gross plan, year') + ' (kWh)', align: 'r' }, { label: L('ផែនការផលិតខែ', 'Gross plan, month') + ' (kWh)', align: 'r' },
+            { label: L('ផលិតសរុបពីដើមឆ្នាំ', 'Gross to date') + ' (kWh)', align: 'r' }, { label: L('ថាមពលនាំចូល', 'Import') + ' (kWh)', align: 'r' }],
+            edc.map(({ p, f }) => [UI.esc(p.name), hrs(f.hours), n(f.gPlan), n(f.gmPlan), n(f.grossYtd), n(f.imp)]),
+            { foot: [i18n.t('total'), '', UI.kwh(tot('gPlan')), UI.kwh(tot('gmPlan')), UI.kwh(tot('grossYtd')), UI.kwh(tot('imp'))] }), cls: 'mb-md' }) : '') +
+        UI.card({ title: L('ថាមពលផលិតប្រចាំខែ', 'Monthly generated energy') + ' (MWh)', body: '<div id="gg-chart"></div>' }),
+      bind($c) {
+        _bindSplitFilters($c, F, fHtml);
+        Chart.bar($c.querySelector('#gg-chart'), ['EDC', 'IPPs'].map((o, i) => ({ label: o, color: 'var(--c-chart-' + (i + 1) + ')',
+          data: hist.map(list => { const v = _sumKwh(list.filter(r => r.owner === o)); return v == null ? null : v / 1000; }) })),
+          ms.map(x => UI.monthLabel(x, true)), { unit: 'MWh', tickFormat: v => v.toLocaleString('en-US'), pointLabels: ms.map(x => UI.monthLabel(x)) });
+        $c.querySelector('#gg-csv').onclick = () => ExportService.csv('ELMS_generated_' + m, ['Plant', 'Owner', 'Type', 'Net dispatch kWh', 'Data status', 'Source'],
+          rows.map(r => [r.name, r.owner, r.kind, r.phys ?? '', r.status, r.src]));
+      },
+    };
+  }
+
+  function _imports() {
+    const F = _splitF.import;
+    /* country and voltage as written in the report's row names: Vietnam (230kV), Laos (22kV), Nam Phak Hybrid (Laos) … */
+    const C0 = [['vn', L('វៀតណាម', 'Vietnam'), /^Vietnam/i], ['la', L('ឡាវ', 'Laos'), /^(Laos|Nam Phak)/i], ['th', L('ថៃ', 'Thailand'), /^Thailand/i]];
+    const cOf = r => (C0.find(c => c[2].test(r.name)) || [null, '—'])[0];
+    const { m, rows, ms, hist } = _split('import', r => (!F.country || cOf(r) === F.country) && _dataOk(F, r));
+    const ml = UI.monthLabel(m);
+    const C = C0.filter(c => !F.country || c[0] === F.country);
+    const fHtml = _fSelect(F, 'country', L('គ្រប់ប្រទេស', 'All countries'), C0.map(c => [c[0], c[1]])) + _dataSel(F);
+    const cName = k => (C0.find(c => c[0] === k) || [0, '—'])[1];
+    const kvOf = r => { const x = r.name.match(/\(([\d/]+)\s*kV\)/i); return x ? x[1] + ' kV' : '—'; };
+    return {
+      actions: `<button class="btn btn-ghost btn-sm" id="gi-csv">${i18n.t('export_csv')}</button>`,
+      html: `<div class="kpi-grid">
+          ${UI.kpi({ label: L('ថាមពលនាំចូល', 'Imported energy'), value: _mwh(_sumKwh(rows)), sub: rows.length + ' ' + L('ប្រភព', 'sources'), status: ml })}
+          ${C.map(c => UI.kpi({ label: c[1], value: _mwh(_sumKwh(rows.filter(r => cOf(r) === c[0]))), status: ml })).join('')}
+        </div>` +
+        UI.card({ title: L('ថាមពលនាំចូល', 'Imported energy') + ' · ' + ml,
+          body: UI.table([{ label: L('កូដ', 'Code') }, { label: i18n.t('source') }, { label: L('ប្រទេស', 'Country') }, { label: i18n.t('voltage') },
+            { label: L('ថាមពលនាំចូល', 'Imported energy') + ' (kWh)', align: 'r' }, { label: i18n.t('status') }],
+            rows.map(r => [UI.esc(r.code), UI.esc(r.name), cName(cOf(r)), kvOf(r), _netCell(r), UI.status(r.status)]),
+            { foot: [i18n.t('total'), '', '', '', UI.kwh(_sumKwh(rows)), ''] }), cls: 'pin-list mb-md' }) +
+        UI.card({ title: L('ថាមពលនាំចូលប្រចាំខែតាមប្រទេស', 'Monthly imports by country') + ' (MWh)', body: '<div id="gi-chart"></div>' }),
+      bind($c) {
+        _bindSplitFilters($c, F, fHtml);
+        Chart.bar($c.querySelector('#gi-chart'), C.map((c, i) => ({ label: c[1], color: 'var(--c-chart-' + (i + 1) + ')',
+          data: hist.map(list => { const v = _sumKwh(list.filter(r => cOf(r) === c[0])); return v == null ? null : v / 1000; }) })),
+          ms.map(x => UI.monthLabel(x, true)), { unit: 'MWh', tickFormat: v => v.toLocaleString('en-US'), pointLabels: ms.map(x => UI.monthLabel(x)) });
+        $c.querySelector('#gi-csv').onclick = () => ExportService.csv('ELMS_imports_' + m, ['Code', 'Source', 'Country', 'Voltage', 'Imported energy kWh', 'Data status', 'Source document'],
+          rows.map(r => [r.code, r.name, cName(cOf(r)), kvOf(r), r.phys ?? '', r.status, r.src]));
       },
     };
   }

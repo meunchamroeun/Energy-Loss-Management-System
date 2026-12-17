@@ -36,8 +36,10 @@ const AlertService = (() => {
 
   function archivedExamples(m) {
     const out = [];
-    /* Generation: Offline meter readings still waiting at month end */
-    SetupData.manualRows(m).filter(r => r.dept === 'gen' && r.waiting).forEach(r => out.push({
+    /* Generation: Offline meter readings still waiting at month end. The Generation documents carry no meter readings
+       (energy comes from the monthly report), so this alert is raised only once readings are being entered for the month. */
+    const genRows = SetupData.manualRows(m).filter(r => r.dept === 'gen');
+    if (genRows.some(r => r.cur != null && r.cur !== '')) genRows.filter(r => r.waiting).forEach(r => out.push({
       key: 'gen|miss|' + m + '|' + r.key, dept: 'gen', type: 'al_missing', where: r.node + ' · ' + r.point,
       pct: null, kwh: null, month: m, link: '/gen/main-backup', src: 'sample' }));
 
@@ -85,6 +87,11 @@ const AlertService = (() => {
     if (includeExamples && DataService.hasSampleMonth(m)) {
       const existing = new Set(out.map(alert => alert.key));
       out.push(...archivedExamples(m).filter(alert => !existing.has(alert.key)));
+    }
+    /* a month after the last Transmission workbook month (Oct 2026): its alerts follow the last month with figures, like the Transmission pages do */
+    if (includeExamples && !out.some(alert => alert.dept === 'trn')) {
+      const last = DataService.MONTHS.filter(x => x < m && TrnData.alerts(x).length).pop();
+      if (last) { const existing = new Set(out.map(alert => alert.key)); out.push(...archivedExamples(last).filter(alert => alert.dept === 'trn' && !existing.has(alert.key))); }
     }
     const saved = Storage.get(KEY) || {};
     out.forEach(a => {

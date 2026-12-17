@@ -78,7 +78,18 @@ const DstForms = (() => {
     });
     return rows;
   }
-  function lbp(m) {
+  // LBP 09-2026 pp. 2–3 print both totals 1 kWh above the monthly sums.
+  // Preserve source totals only in this edition, never alter the monthly ledger.
+  function reported(id, year, months) {
+    const sum = DstLbp.upTo(id, year, months);
+    if (year !== 2026 || !sum) return sum;
+    const totals = printed[id]?.[year];
+    const d = (months === 9 ? totals?.dispatch : null) ?? sum.d;
+    const s = (months === 9 ? totals?.sales : months === 6 ? totals?.salesH1 : null) ?? sum.s;
+    return { d, s, loss: d - s, pct: (d - s) / d * 100 };
+  }
+  const difference = 'តាម LBP ទំព័រ ២–៣ សរុបចែកចាយ និងលក់ ៩ ខែ លើសផលបូកប្រចាំខែ ១ kWh ដូចគ្នា។ ថាមពលបាត់បង់មិនប្រែប្រួល។';
+  function lbp(m, { provinces = false } = {}) {
     const mc = DstLbp.clamp(m), y = +mc.slice(0, 4), n = +mc.slice(5, 7);
     const has = !!DstLbp.upTo('edc', y, n) && DstLbp.month('edc', y, n - 1);
     const first = Math.max(0, n - 3);   /* the 3 months shown one by one: first..n-1 (0-based) */
@@ -89,19 +100,37 @@ const DstForms = (() => {
       [...[0, 1, 2].flatMap(() => [H(first ? kh(pad(first)) + 'ខែ' : '-'), ...singles.map(i => H(label(i))), H(kh(pad(n)) + 'ខែ')]).slice(0, 15), H('ថាមពលលក់ (kWh)'), H('បាត់បង់')],
     ];
     const cellsOf = (id, o = {}) => {
-      const prior = first ? DstLbp.upTo(id, y, first) : null, cum = DstLbp.upTo(id, y, n), pl = DstLbp.plan(id, y);
+      const totals = mc === '2026-09' ? reported : DstLbp.upTo;
+      const prior = first ? totals(id, y, first) : null, cum = totals(id, y, n), pl = DstLbp.plan(id, y);
       const one = i => (i === null ? null : DstLbp.month(id, y, i));
       const parts = [prior, ...singles.map(one), cum];
       return [...parts.map(p => N(p && p.d, 'int', o)), ...parts.map(p => N(p && p.s, 'int', o)), ...parts.map(p => P(p && p.pct, o)), N(pl && pl.s, 'int', o), P(pl && pl.pct, o)];
     };
-    const body = has ? lbpRows().map(r => (r.branch
-      ? [C(''), C('- ' + r.u.km, { it: true }), ...cellsOf(r.u.id)]
-      : [C(kh(r.no), { al: 'c' }), C(r.u.km, { b: !!DstLbp.branches(r.u.id).length }), ...cellsOf(r.u.id, DstLbp.branches(r.u.id).length ? { b: true } : {})])) : [];
-    if (has) body.push(
-      { total: true, cells: [C('', {}), C(DstLbp.unit('p15').km, { b: true }), ...cellsOf('p15', { b: true })] },
-      { total: true, cells: [C('', {}), C('សរុបចែកចាយ EDC', { b: true }), ...cellsOf('edc', { b: true })] });
+    const body = [];
+    let split = 0;
+    const groups = DstLbp.UNITS.filter(u => !u.parent && !['edc', 'p15'].includes(u.id) && (!provinces || u.id !== 'pp'));
+    if (has) groups.forEach((u, index) => {
+      if (u.id === 'ks') split = body.length;
+      const children = DstLbp.branches(u.id);
+      const number = C(kh(index + 1), { al: 'c', rs: children.length + 1 });
+      const values = cellsOf(u.id, { b: !!children.length });
+      if (!children.length) {
+        body.push([number, C(u.km), ...values]);
+        return;
+      }
+      const plan = values.splice(-2).map(c => ({ ...c, rs: children.length + 1 }));
+      children.forEach((child, j) => {
+        body.push([...(j ? [] : [number]), C('- ' + child.km), ...cellsOf(child.id).slice(0, -2), ...(j ? [] : plan)]);
+      });
+      body.push({ total: true, cells: [C(u.km, { b: true }), ...values] });
+    });
+    const totalId = provinces ? 'p15' : 'edc';
+    if (has) body.push({ total: true, cells: [C(DstLbp.unit(totalId).km, { cs: 2, b: true }), ...cellsOf(totalId, { b: true })] });
     const cols = [5, 24, ...Array(10).fill(14), ...Array(5).fill(8), 14, 8];
-    const units = DstLbp.UNITS.filter(u => !u.parent && u.id !== 'p15');
+    const title = `តារាងបាត់បង់ថាមពលសរុបលើប្រព័ន្ធបណ្តាញចែកចាយអគ្គិសនី${provinces ? ' ១៥ ខេត្ត' : 'កម្ពុជា'} ខែ${KM_MONTHS[n - 1]} ឆ្នាំ${kh(y)}`;
+    const base = { cols, landscape: true, motto: true, title, note: `ប្រភព៖ ${DstLbp.SOURCE} · ${UI.monthLabel(mc)}` };
+    if (provinces) return { ...base, key: 'lbp15', sheet: '15 Provinces', blocks: has ? [{ head, body }] : [] };
+    const units = [...groups, DstLbp.unit('edc')];
     const cum = u => DstLbp.upTo(u.id, y, n), pl = u => DstLbp.plan(u.id, y);
     const edc = DstLbp.upTo('edc', y, n), edcPlan = DstLbp.plan('edc', y);
     const over = units.filter(u => u.id !== 'edc' && cum(u) && pl(u) && cum(u).pct > pl(u).pct);
@@ -117,59 +146,127 @@ const DstForms = (() => {
       neg.length ? `អង្គភាពមានបាត់បង់អវិជ្ជមាន (ថាមពលលក់លើសថាមពលចែកចាយ) ក្នុងខែ ${singles.filter(i => i !== null).map(i => KM_MONTHS[i]).join(' ')}៖ ${[...new Set(neg.map(r => r.u.km))].join(', ')} — គួរពិនិត្យអំណាន និង Billing។` : '',
       'អាស្រ័យហេតុនេះ សូមលោកនាយក មេត្តាពិនិត្យ និងសម្រេចដោយក្តីអនុគ្រោះ។',
     ].filter(Boolean) : [];
-    return { key: 'lbp', sheet: 'LBP', tab: has ? `${KM_MONTHS[n - 1]} ${kh(y)}` : '', unit: 'Unit : kWh', org: true, orgLines: ORG, motto: true, landscape: true,
-      title: `តារាងបាត់បង់ថាមពលសរុបលើប្រព័ន្ធបណ្តាញចែកចាយអគ្គិសនីកម្ពុជា\nខែ${KM_MONTHS[n - 1]} ឆ្នាំ${kh(y)}`, cols,
-      blocks: has ? [
-        { text: [OFFICE, 'លេខៈ ................ គបថ', 'សូមគោរពជូន លោកនាយកអគ្គិសនីចែកចាយ', 'តាមរយៈ៖ លោកនាយករងទទួលបន្ទុកអាជីវកម្មចែកចាយ',
-          `កម្មវត្ថុ៖ របាយការណ៍ស្តីពីការបាត់បង់ថាមពលអគ្គិសនីលើប្រព័ន្ធបណ្តាញចែកចាយ ប្រចាំខែ${KM_MONTHS[n - 1]} ឆ្នាំ${kh(y)}។`], head: [], body: [] },
-        { head, body },
-        { chart, head: [], body: [] },
-        { text: closing, head: [], body: [] },
-      ] : [],
-      note: has && m > DstLbp.LAST ? `LBP មានតួលេខដល់ ${UI.monthLabel(DstLbp.LAST)} · តារាងនេះបង្ហាញ ${UI.monthLabel(DstLbp.LAST)}។` : `ប្រភព៖ ${DstLbp.SOURCE} · % = (ចែកចាយ − លក់) ÷ ចែកចាយ · ផែនការ = Budget ឆ្នាំ`,
+    return { ...base, key: 'lbp', sheet: 'LBP', split, org: true, orgLines: ORG, office: OFFICE,
+      tab: LUNAR, unit: place(mc),
+      title: 'សូមគោរពជូន\nលោកនាយកអគ្គិសនីចែកចាយ\nតាមរយៈ លោកនាយករងទទួលបន្ទុកអាជីវកម្មចែកចាយ\n' + title,
+      blocks: has ? [{ head, body }, { chart, head: [], body: [] }, { text: closing, head: [], body: [] }] : [],
+      note: base.note + (mc === '2026-09' ? ' · ' + difference : ''),
       sign: { left: ['បានឃើញ', LUNAR, place(mc), 'នាយកអគ្គិសនីចែកចាយ'], right: ['', LUNAR, place(mc), 'ការិ.គ្រប់គ្រងការបាត់បង់ថាមពលអគ្គិសនី ប្រធាន'] } };
   }
 
   /* ═══ 2. Loss history of one unit, 2024–2026 (LBP pages 3–34) ═══ */
-  const TREND_YEARS = [2024, 2025, 2026];
+  const FIRST_YEAR = 2024;
+  // The signed edition prints a few independently rounded totals and two
+  // histories that disagree with the summary. Keep these local to this edition.
+  const printed = {
+    edc: {
+      2024: { dispatch: 18927458023, loss: 474423181, losses: { 5: 41392080 } },
+      2025: { sales: 20695153672, losses: { 3: 121687764, 7: 40382135 } },
+      2026: { dispatch: 16790199582, salesH1: 10994455890, sales: 16419041407, losses: { 3: 93313147 } },
+    },
+    pp: {
+      2024: { dispatch: 13164813678, losses: { 8: 47239609 } },
+      2025: { dispatch: 14519355145, sales: 14250691787 },
+      2026: { dispatch: 11973150123, salesH1: 7725334413, sales: 11710531851, losses: { 3: 57072387 } },
+    },
+    // p.27 repeats May in June and carries June forward into July.
+    mk_hq: { 2026: { d: { 6: 2866575, 7: 2688533 }, s: { 6: 2725285, 7: 2542884 } } },
+    // p.32 repeats July dispatch in August. July accumulated is printed as 4.42%.
+    kt: { 2026: { d: { 8: 16735551 }, accumulated: { 7: 0.0442 } } },
+  };
+  function historyYear(id, yr, edition) {
+    const e = DstLbp.year(id, yr);
+    if (!e) return null;
+    const source = (edition && printed[id]?.[yr]) || {};
+    const monthly = k => e[k].map((v, i) => source[k]?.[i + 1] ?? v);
+    return { ...e, d: monthly('d'), s: monthly('s'), source };
+  }
   function trend(m, f = {}) {
     const id = f.dunit || 'edc', u = DstLbp.unit(id) || DstLbp.unit('edc'), mc = DstLbp.clamp(m), cy = +mc.slice(0, 4), cn = +mc.slice(5, 7);
+    const edition = mc === DstLbp.DOC_LAST;
+    const history = yr => historyYear(u.id, yr, edition);
+    const years = Array.from({ length: cy - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i);
     const cut = (yr, i) => yr < cy || (yr === cy && i < cn);
     const cols = [9, 34, 15, ...KM_MONTHS.map(() => 13), 16];
     const head = [[H('ឆ្នាំ'), H('បរិយាយ'), H('Budget'), ...EN_MONTHS.map(x => H(x)), H('Total')]];
+    if (u.parent) { cols.splice(2, 1); head[0].splice(2, 1); }
     const blocks = [];
-    const acc = yr => { const e = DstLbp.year(u.id, yr); let D = 0, S = 0; return KM_MONTHS.map((_, i) => { if (!e || !cut(yr, i) || !Number.isFinite(e.d[i])) return null; D += e.d[i]; S += e.s[i]; return D ? (D - S) / D : null; }); };
-    TREND_YEARS.filter(yr => yr <= cy).forEach(yr => {
-      const e = DstLbp.year(u.id, yr); if (!e) return;
+    const acc = yr => {
+      const e = history(yr);
+      let D = 0, S = 0;
+      return KM_MONTHS.map((_, i) => {
+        if (!e || !cut(yr, i) || !Number.isFinite(e.d[i]) || !Number.isFinite(e.s[i])) return null;
+        D += e.d[i]; S += e.s[i];
+        return e.source.accumulated?.[i + 1] ?? (D ? (D - S) / D : null);
+      });
+    };
+    years.forEach(yr => {
+      const e = history(yr); if (!e) return;
       const d = e.d.map((v, i) => (cut(yr, i) ? v : null)), s = e.s.map((v, i) => (cut(yr, i) ? v : null));
-      const loss = d.map((v, i) => (Number.isFinite(v) && Number.isFinite(s[i]) ? v - s[i] : null));
+      const loss = d.map((v, i) => (Number.isFinite(v) && Number.isFinite(s[i]) ? (e.source.losses?.[i + 1] ?? v - s[i]) : null));
       const sum = a => (a.some(Number.isFinite) ? a.reduce((t, v) => t + (Number.isFinite(v) ? v : 0), 0) : null);
-      const D = sum(d), S = sum(s), pl = DstLbp.plan(u.id, yr);
+      const D = e.source.dispatch ?? sum(d), S = e.source.sales ?? sum(s), pl = DstLbp.plan(u.id, yr);
       const rows = [];
       const row = (label, b, vals, total, fmt = 'int', o = {}) => rows.push([C(label, o), N(b, fmt === 'pct' ? 'pct' : 'int', o), ...vals.map(v => N(v, fmt, o)), N(total, fmt, o)]);
-      if (e.dEdc) row('Total Power Dispatch EDC', null, e.dEdc.map((v, i) => (cut(yr, i) ? v : null)), sum(e.dEdc.map((v, i) => (cut(yr, i) ? v : null))));
-      if (e.d15) row('Total Power Dispatch 15 EDC Provinces', null, e.d15.map((v, i) => (cut(yr, i) ? v : null)), sum(e.d15.map((v, i) => (cut(yr, i) ? v : null))));
+      for (const [k, ref, label] of [['dEdc', 'edc', 'Total Power Dispatch EDC'], ['d15', 'p15', 'Total Power Dispatch 15 EDC Provinces']]) {
+        if (!e[k]) continue;
+        const vals = e[k].map((v, i) => cut(yr, i) ? v : null);
+        const parent = historyYear(ref, yr, edition);
+        row(label, parent.bd, vals, parent.source.dispatch ?? sum(vals));
+      }
       row('Total Power Dispatch (kWh)', e.bd, d, D);
       row('Sales Volume (kWh)', e.bs, s, S);
-      row('Distribution Loss (kWh)', pl ? e.bd - e.bs : null, loss, D !== null ? D - S : null);
+      row('Distribution Loss (kWh)', pl ? e.bd - e.bs : null, loss, e.source.loss ?? (D !== null ? D - S : null));
       rows.push([C('Distribution Loss (%)'), P(pl && pl.pct), ...d.map((v, i) => N(Number.isFinite(loss[i]) && v ? loss[i] / v : null, 'pct')), N(D ? (D - S) / D : null, 'pct')]);
       const a = acc(yr);
       rows.push([C('Accumulated Distribution Loss (%)', { b: true }), C(''), ...a.map(v => N(v, 'pct', { b: true })), N(D ? (D - S) / D : null, 'pct', { b: true })]);
+      // In the source the two percentage rows share one budget and one total.
+      const pct = rows.at(-2), cumulative = rows.at(-1);
+      pct.at(-1).rs = 2;
+      pct[1].rs = 2;
+      cumulative.pop();
+      cumulative.splice(1, 1);
+      if (u.parent) rows.slice(0, -1).forEach(r => r.splice(1, 1));
       rows[0].unshift(C(kh(yr), { rs: rows.length, al: 'c', b: true }));
       blocks.push({ head: blocks.length ? [] : head, body: rows });
     });
-    const e = DstLbp.year(u.id, cy), monthly = KM_MONTHS.map((_, i) => (e && cut(cy, i) && Number.isFinite(e.d[i]) && e.d[i] ? (e.d[i] - e.s[i]) / e.d[i] : null));
-    const series = [{ label: `Loss ${cy} (ប្រចាំខែ)`, color: '#1f5fa8', vals: monthly },
-      { label: `Accumulated ${cy}`, color: '#c0392b', vals: acc(cy) },
+    const e = history(cy), monthly = KM_MONTHS.map((_, i) => (e && cut(cy, i) && Number.isFinite(e.d[i]) && e.d[i] ? (e.d[i] - e.s[i]) / e.d[i] : null));
+    const series = [{ labels: false, label: `Loss ${cy} (ប្រចាំខែ)`, color: '#1f5fa8', vals: monthly },
+      { labels: false, label: `Accumulated ${cy}`, color: '#c0392b', vals: acc(cy) },
       ...(DstLbp.year(u.id, cy - 1) ? [{ label: `Accumulated ${cy - 1}`, color: '#7f8c8d', vals: acc(cy - 1), solid: false, labels: false }] : [])];
-    if (blocks.length) blocks.unshift({ chart: pctChart(cols, `ប្រវត្តិបាត់បង់ថាមពល ${u.km} ${kh(TREND_YEARS[0])}-${kh(cy)}`, KM_MONTHS, series), head: [], body: [] });
-    return { key: 'trend', sheet: 'Trend ' + (u.ab || u.id), tab: u.km, unit: 'Unit : kWh', org: true, orgLines: ORG, motto: false, landscape: true,
-      title: `ប្រវត្តិបាត់បង់ថាមពល ${u.km}\n${u.en} · ${kh(TREND_YEARS[0])}-${kh(cy)}`, cols, blocks,
-      note: `ប្រភព៖ ${DstLbp.SOURCE} ទំព័រ ${kh(u.page)} · Budget % = (Budget ចែកចាយ − Budget លក់) ÷ Budget ចែកចាយ · Accumulated = ពីខែមករា${m > DstLbp.LAST ? ' · LBP មានតួលេខដល់ ' + UI.monthLabel(DstLbp.LAST) : ''}`,
-      sign: { left: ['បានឃើញ', LUNAR, place(mc), 'នាយកអគ្គិសនីចែកចាយ'], right: ['', LUNAR, place(mc), 'ការិ.គ្រប់គ្រងការបាត់បង់ថាមពលអគ្គិសនី ប្រធាន'] } };
+    if (blocks.length) blocks.push({ chart: pctChart(cols, `ប្រវត្តិបាត់បង់ថាមពល ${u.km} ${kh(FIRST_YEAR)}-${kh(cy)}`, KM_MONTHS, series), head: [], body: [] });
+    const sourceNote = edition && ['mk_hq', 'kt'].includes(id)
+      ? ' · តួលេខតាមទំព័រដើម មានភាពខុសគ្នាពីតារាងសរុបនៅទំព័រ ១–២។'
+      : edition && id === 'edc' ? ' · ' + difference : '';
+    return { key: 'trend', sign: { left: ['នាយកអគ្គិសនីចែកចាយ'], right: [OFFICE] }, sheet: 'Trend ' + (u.ab || u.id), landscape: true,
+      title: `ប្រវត្តិបាត់បង់ថាមពលលើប្រព័ន្ធបណ្តាញចែកចាយអគ្គិសនី ${u.km} ឆ្នាំ ${kh(FIRST_YEAR)}–${kh(cy)}`, cols, blocks,
+      note: `ប្រភព៖ ${DstLbp.SOURCE} ទំព័រ ${kh(u.page)} · ${UI.monthLabel(mc)}` + sourceNote };
   }
-  const trendUnits = () => DstLbp.UNITS.map(u => [u.id, (u.parent ? '  — ' : '') + DstLbp.name(u) + (u.ab ? ' · ' + u.ab : '')]);
+  const trendUnits = () => DstLbp.UNITS.filter(u => !['edc', 'pp'].includes(u.id)).map(u => [u.id, (u.parent ? '  — ' : '') + DstLbp.name(u) + (u.ab ? ' · ' + u.ab : '')]);
 
+  function summaryPages(sheet) {
+    if (!sheet.split || !sheet.blocks.length) return [sheet];
+    const [table, ...rest] = sheet.blocks;
+    return [
+      { ...sheet, blocks: [{ ...table, body: table.body.slice(0, sheet.split) }], sign: null, note: '' },
+      { ...sheet, org: false, motto: false, title: '', blocks: [{ ...table, body: table.body.slice(sheet.split) }, ...rest] },
+    ];
+  }
+
+  function packet(m) {
+    const period = DstLbp.clamp(m), summary = lbp(period);
+    if (!summary.blocks.length) return [];
+    const pages = summaryPages(summary);
+    for (const u of [...DstLbp.UNITS].sort((a, b) => a.page - b.page)) {
+      if (u.id === 'p15') pages.push(lbp(period, { provinces: true }));
+      const sheet = trend(period, { dunit: u.id });
+      if (!sheet.blocks.length) continue;
+      pages.push(sheet);
+      // Page 13 of the archived edition repeats the Ponhea Krek sheet.
+      if (period === '2026-09' && u.page === 12) pages.push({ ...sheet, note: 'LBP 09-2026 · ទំព័រ ១៣ ស្ទួននឹងទំព័រ ១២ ក្នុងឯកសារដើម។' });
+    }
+    return pages;
+  }
   /* ═══ 3. Cabin: Bill (Sales) against EDC Check, 12 months, 2024–2026 ═══ */
   const CABINS = () => Object.keys(DstData.CABIN_HIST || {});
   function cabin(m, f = {}) {
@@ -234,5 +331,5 @@ const DstForms = (() => {
   }
   const inspUnits = () => [...new Set(DstMaster.list('insp').map(x => x.unit).filter(Boolean))].map(c => [c, c + ' · ' + DstMaster.unitName(c)]);
 
-  return { KM_MONTHS, pctChart, lbp, trend, cabin, inspect, trendUnits, CABINS, inspMonths, inspUnits };
+  return { KM_MONTHS, pctChart, lbp, summaryPages, packet, trend, cabin, inspect, trendUnits, CABINS, inspMonths, inspUnits };
 })();

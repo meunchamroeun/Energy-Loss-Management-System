@@ -21,6 +21,15 @@ i18n.add({
   nv_lbpin:       { en: 'Monthly LBP input',     km: 'បញ្ចូល LBP ប្រចាំខែ' },
   pg_dst_lbpin:   { en: 'Monthly LBP input',     km: 'បញ្ចូល LBP ប្រចាំខែ' },
   grp_data:       { en: 'Data',                  km: 'ទិន្នន័យ' },
+  /* Oone Billing Demo of the Distribution Business Dept (read only, /dst/billing/*) */
+  grp_dst_bill:   { en: 'Billing Data',          km: 'ទិន្នន័យ Billing' },
+  nv_dbl_sync:    { en: 'Sync data',             km: 'ទាញទិន្នន័យ' },
+  nv_dbl_cust:    { en: 'Customers',             km: 'អតិថិជន' },
+  nv_dbl_cab:     { en: 'Cabins & gates',        km: 'កាប៊ីន និងទ្វារចរន្ត' },
+  nv_dbl_meter:   { en: 'Customer meters',       km: 'នាឡិកាស្ទង់អតិថិជន' },
+  nv_dbl_cons:    { en: 'Consumption',           km: 'ប្រវត្តិប្រើប្រាស់' },
+  nv_dbl_inv:     { en: 'Invoices',              km: 'វិក្កយបត្រ' },
+  nv_dbl_rec:     { en: 'Data reconciliation',   km: 'ការផ្ទៀងផ្ទាត់ទិន្នន័យ' },
   grp_reports:    { en: 'Reports',               km: 'របាយការណ៍' },
   nav_reports:    { en: 'Reports',               km: 'របាយការណ៍' },
   grp_config:     { en: 'Configuration',         km: 'ការកំណត់' },
@@ -68,6 +77,8 @@ i18n.add({
   sg_gen_test:    { en: 'Status by date',        km: 'ស្ថានភាពតាមថ្ងៃ' },
   sg_gen_formula: { en: 'Formula',               km: 'រូបមន្ត' },
   sg_gen_out:     { en: 'Energy out',        km: 'ថាមពលចេញ' },
+  pg_gen_generated: { en: 'Generated energy', km: 'ថាមពលផលិត' },
+  pg_gen_imports:   { en: 'Imported energy',  km: 'ថាមពលនាំចូល' },
   pg_setup_plans: { en: 'Plans',                 km: 'ផែនការ' },
   pg_setup_formulas: { en: 'Formulas',           km: 'រូបមន្ត' },
   pg_setup_regs:  { en: 'Reading codes',         km: 'លេខកូដស្រង់អំណាន' },
@@ -122,13 +133,37 @@ const Sidebar = (() => {
   };
 
   /* ── Pages: every route, its label and its menu (for rights) ── */
+  const dstMasterPages = [
+    ['unit', 'អង្គភាព', 'Units'], ['feeder', 'Feeder', 'Feeders'],
+    ['cabin', 'កាប៊ីន', 'Cabins'], ['plan', 'ផែនការឆ្នាំ', 'Yearly plans']
+  ].map(([dstKind, km, en]) => {
+    const label = 'pg_dstm_' + dstKind;
+    i18n.add({ [label]: { km, en } });
+    // Keep existing bookmarks pointing to the first list.
+    const route = '/dst/master' + (dstKind === 'unit' ? '' : '/' + dstKind);
+    return { route, label, menu: 'dst', dstKind };
+  });
+  i18n.add({ nv_dlv: { km: 'វិភាគ Loss តាមកម្រិត', en: 'Loss by level' } });
+  const lossPages = [
+    ['overview', 'ទិដ្ឋភាពទូទៅការបាត់បង់', 'Loss overview'],
+    ['mv', 'ខាងលើត្រង់ស្វូ · Pilot', 'MV network · Pilot'],
+    ['transformer', 'ការបាត់បង់ក្នុងត្រង់ស្វូ', 'Transformer loss'],
+    ['lv', 'ខាងក្រោមត្រង់ស្វូ', 'LV network']
+  ].map(([key, km, en]) => {
+    const label = 'dlv_' + key;
+    i18n.add({ [label]: { km, en } });
+    return { route: '/dst/loss/' + key, label, menu: 'dst_bill' };
+  });
   const PAGES = [
+    ...lossPages,
     { route: '/dashboard',         label: 'nav_dashboard',    menu: 'bal' },
     { route: '/gen/plants',        label: 'pg_gen_plants',    menu: 'gen', seg: 'sg_gen_plants', sub: 'gsg_master' },
     { route: '/gen/annual-plan',   label: 'pg_gen_plan',      menu: 'gen', sub: 'gsg_master' },
     { route: '/gen/meters',        label: 'pg_gen_meters',    menu: 'gen', seg: 'sg_m_gen' },   /* own sidebar module «នាឡិកាស្ទង់»; rights still follow the Generation menu */
     { route: '/gen/main-backup',   label: 'pg_gen_mb',        menu: 'gen', seg: 'sg_gen_mb', sub: 'gsg_month' },
     { route: '/gen/energy-out',    label: 'pg_gen_out',       menu: 'gen', seg: 'sg_gen_out', sub: 'gsg_month' },
+    { route: '/gen/generated',     label: 'pg_gen_generated', menu: 'gen', sub: 'gsg_month' },
+    { route: '/gen/imports',       label: 'pg_gen_imports',   menu: 'gen', sub: 'gsg_month' },
     { route: '/trn/dashboard',     label: 'pg_trn_dash',      menu: 'trn' },
     { route: '/trn/sites',         label: 'pg_trn_sites',     menu: 'trn', seg: 'sg_trn_sites', sub: 'gsg_master' },
     { route: '/trn/feeders',       label: 'pg_trn_bays',      menu: 'trn' },
@@ -164,8 +199,9 @@ const Sidebar = (() => {
     { route: '/report/gen-meters',  label: 'pg_rep_gen_meters',  menu: 'gen', sub: 'rsg_gen' },
     { route: '/report/gen-register', label: 'pg_rep_gen_register', menu: 'gen', sub: 'rsg_gen' },
     /* Distribution Department and Loss Management Office forms — rights: Access.reportViews() includes 'dst' */
-    { route: '/report/dst-lbp',     label: 'pg_rep_dst_lbp',     menu: 'dst', sub: 'rsg_dst' },
-    { route: '/report/dst-trend',   label: 'pg_rep_dst_trend',   menu: 'dst', sub: 'rsg_dst' },
+    ...['lbp', 'edc', 'pp', 'p15', 'trend'].map(key => ({
+      route: '/report/dst-' + key, label: 'pg_rep_dst_' + key, menu: 'dst', sub: 'rsg_dst', parent: 'rp_lbp_group',
+    })),
     { route: '/report/dst-cabin',   label: 'pg_rep_dst_cabin',   menu: 'dst', sub: 'rsg_dst' },
     { route: '/report/dst-inspect', label: 'pg_rep_dst_inspect', menu: 'dst', sub: 'rsg_dst' },
     { route: '/dst/feeders',       label: 'pg_dst_feeders',   menu: 'dst', seg: 'sg_dst_feeders' },
@@ -173,7 +209,7 @@ const Sidebar = (() => {
     { route: '/dst/check',         label: 'pg_dst_check',     menu: 'dst', seg: 'sg_dst_check' },
     { route: '/dst/period',        label: 'pg_dst_period',    menu: 'dst', seg: 'sg_dst_period' },
     { route: '/dst/cabin',         label: 'pg_dst_cabin',     menu: 'dst' },
-    { route: '/dst/master',        label: 'pg_dst_master',    menu: 'dst' },
+    ...dstMasterPages,
     { route: '/dst/inspect',       label: 'pg_dst_inspect',   menu: 'dst' },
     { route: '/dst/alerts',        label: 'pg_dst_alerts',    menu: 'dst' },
     { route: '/dst/province',      label: 'pg_dst_province',  menu: 'dst' },
@@ -185,6 +221,8 @@ const Sidebar = (() => {
     { route: '/meter/manual',      label: 'pg_meter_manual',  menu: 'meter', seg: 'sg_meter_manual' },
     { route: '/meter/upload',      label: 'pg_meter_upload',  menu: 'meter', seg: 'sg_meter_upload' },
     { route: '/meter/status',      label: 'pg_meter_status',  menu: 'meter', seg: 'sg_meter_status' },
+    ...[['sync', 'nv_dbl_sync'], ['customers', 'nv_dbl_cust'], ['cabins', 'nv_dbl_cab'], ['meters', 'nv_dbl_meter'], ['consumption', 'nv_dbl_cons'], ['invoices', 'nv_dbl_inv'], ['reconciliation', 'nv_dbl_rec']]
+      .map(([k, label]) => ({ route: '/dst/billing/' + k, label, menu: 'dst_bill' })),
     { route: '/bill/upload',       label: 'pg_bill_upload',   menu: 'bill', seg: 'sg_bill_upload' },
     { route: '/bill/links',        label: 'pg_bill_links',    menu: 'bill', seg: 'sg_bill_links' },
     { route: '/setup',             label: 'pg_setup_hub',     menu: 'setup' },
@@ -206,12 +244,22 @@ const Sidebar = (() => {
       { id: 'dashboard', label: 'nav_dashboard', icon: 'dashboard', route: '/dashboard', routes: ['/dashboard'] },
     ]},
     { group: 'grp_loss', items: [
-      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/annual-plan', '/gen/main-backup', '/gen/energy-out'], seg: true, expand: true },
+      { id: 'gen',    label: 'nv_gen',    icon: 'generation',  route: '/gen/plants',  routes: ['/gen/plants', '/gen/annual-plan', '/gen/main-backup', '/gen/energy-out', '/gen/generated', '/gen/imports'], seg: true, expand: true },
       { id: 'trn',    label: 'nv_trn',    icon: 'substation',  route: '/trn/dashboard', routes: ['/trn/dashboard', '/trn/sites', '/trn/lines', '/trn/loss', '/trn/sources', '/trn/cutoff', '/trn/sld'], seg: true, expand: true },
       { id: 'trn-feeders', label: 'pg_trn_bays', icon: 'feeder', route: '/trn/feeders', routes: ['/trn/feeders'] },
       { id: 'feeder', label: 'nv_feeder', icon: 'feeder',      route: '/dst/feeders', routes: ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period'], seg: true },
+      { id: 'dlv', label: 'nv_dlv', icon: 'trend', route: lossPages[0].route, routes: lossPages.map(p => p.route), expand: true },
       { id: 'cabin',  label: 'nv_cabin',  icon: 'transformer', route: '/dst/cabin',   routes: ['/dst/cabin'] },
-      { id: 'dstm',   label: 'nv_dstm',   icon: 'database',    route: '/dst/master',  routes: ['/dst/master'] },
+      { id: 'dstm',   label: 'nv_dstm',   icon: 'database',    route: '/dst/master',  routes: dstMasterPages.map(p => p.route), expand: true },
+    ]},
+    { group: 'grp_dst_bill', items: [
+      { id: 'dbl_sync',  label: 'nv_dbl_sync',  icon: 'database',    route: '/dst/billing/sync',           routes: ['/dst/billing/sync'] },
+      { id: 'dbl_cust',  label: 'nv_dbl_cust',  icon: 'users',       route: '/dst/billing/customers',      routes: ['/dst/billing/customers'] },
+      { id: 'dbl_cab',   label: 'nv_dbl_cab',   icon: 'transformer', route: '/dst/billing/cabins',         routes: ['/dst/billing/cabins'] },
+      { id: 'dbl_meter', label: 'nv_dbl_meter', icon: 'meterbox',    route: '/dst/billing/meters',         routes: ['/dst/billing/meters'] },
+      { id: 'dbl_cons',  label: 'nv_dbl_cons',  icon: 'trend',       route: '/dst/billing/consumption',    routes: ['/dst/billing/consumption'] },
+      { id: 'dbl_inv',   label: 'nv_dbl_inv',   icon: 'report',      route: '/dst/billing/invoices',       routes: ['/dst/billing/invoices'] },
+      { id: 'dbl_rec',   label: 'nv_dbl_rec',   icon: 'checkCircle', route: '/dst/billing/reconciliation', routes: ['/dst/billing/reconciliation'] },
     ]},
     { group: 'grp_lossoff', items: [
       { id: 'lbp',       label: 'nv_lbp',       icon: 'trend',     route: '/dst/province',     routes: ['/dst/province'] },
@@ -237,7 +285,7 @@ const Sidebar = (() => {
       { id: 'bill',  label: 'nv_bill',  icon: 'database', route: '/bill/upload', routes: ['/bill/upload', '/bill/links'], seg: true },
     ]},
     { group: 'grp_reports', items: [
-      { id: 'reports', label: 'nav_reports', icon: 'report', route: '/trn/report', routes: ['/trn/report', '/report/trn-cover', '/report/trn-src', '/report/trn-gs', '/report/trn-lines', '/report/trn-busbar', '/report/trn-graph', '/report/trn-system', '/report/trn-compare', '/report/trn-border', '/report/trn-aux', '/report/trn-concept', '/report/trn-readings', '/report/trn-meters', '/report/trn-register', '/gen/report', '/report/gen-monthly', '/report/gen-dispatch', '/report/gen-fuel', '/report/gen-meters', '/report/gen-register', '/report/dst-lbp', '/report/dst-trend', '/report/dst-cabin', '/report/dst-inspect'], expand: true },
+      { id: 'reports', label: 'nav_reports', icon: 'report', route: '/trn/report', routes: ['/trn/report', '/report/trn-cover', '/report/trn-src', '/report/trn-gs', '/report/trn-lines', '/report/trn-busbar', '/report/trn-graph', '/report/trn-system', '/report/trn-compare', '/report/trn-border', '/report/trn-aux', '/report/trn-concept', '/report/trn-readings', '/report/trn-meters', '/report/trn-register', '/gen/report', '/report/gen-monthly', '/report/gen-dispatch', '/report/gen-fuel', '/report/gen-meters', '/report/gen-register', '/report/dst-lbp', '/report/dst-edc', '/report/dst-pp', '/report/dst-p15', '/report/dst-trend', '/report/dst-cabin', '/report/dst-inspect'], expand: true },
     ]},
     { group: 'grp_config', items: [
       { id: 'config', label: 'nv_config', icon: 'settings', route: '/setup', routes: ['/setup', '/setup/network', '/setup/meters', '/setup/formulas', '/setup/plans', '/setup/registers', '/setup/tariffs', '/setup/thresholds', '/setup/users'] },

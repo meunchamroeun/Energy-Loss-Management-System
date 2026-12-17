@@ -373,7 +373,7 @@ const GenForms = (() => {
   function html(sheet) {
     const motto = sheet.motto ? `<div class="gfr-motto"><div>${MOTTO[0]}</div><div>${MOTTO[1]}</div>${ORNAMENT}</div>` : '';
     const top = sheet.org || sheet.title ? `<div class="gfr-top${sheet.org ? '' : ' gfr-top-plain'}">
-        ${sheet.org ? `<div class="gfr-org"><div>${esc(orgOf(sheet)[0])}</div><div class="u">${esc(orgOf(sheet)[1])}</div></div>` : ''}
+        ${sheet.org ? `<div class="gfr-org"><div>${esc(orgOf(sheet)[0])}</div><div class="u">${esc(orgOf(sheet)[1])}</div>${sheet.office ? `<div>${esc(sheet.office)}</div><div>លេខៈ ................ គបថ</div>` : ''}</div>` : ''}
         ${sheet.title ? `<div class="gfr-title">${esc(sheet.title)}</div>` : ''}
         ${sheet.org ? `<div class="gfr-tab"><div>${esc(sheet.tab || '')}</div><div>${esc(sheet.unit || '')}</div></div>` : ''}
       </div>` : '';
@@ -398,7 +398,8 @@ const GenForms = (() => {
     const width = sheet.cols.length;
     const lines = [];
     if (sheet.motto) lines.push(['', '', MOTTO[0]], ['', '', MOTTO[1]], []);
-    if (sheet.org) lines.push([orgOf(sheet)[0], '', sheet.title, sheet.tab || ''], [orgOf(sheet)[1], '', '', sheet.unit || ''], []);
+    if (sheet.office) lines.push([orgOf(sheet)[0], '', sheet.tab], [orgOf(sheet)[1], '', sheet.unit], [sheet.office], [sheet.title], []);
+    else if (sheet.org) lines.push([orgOf(sheet)[0], '', sheet.title, sheet.tab || ''], [orgOf(sheet)[1], '', '', sheet.unit || ''], []);
     else if (sheet.title) lines.push([sheet.title], []);
     sheet.blocks.forEach(b => {
       if (b.caption) lines.push([b.caption]);
@@ -411,7 +412,8 @@ const GenForms = (() => {
       lines.push(...out, []);
     });
     if (sheet.note) lines.push([sheet.note], []);
-    if (sheet.sign) lines.push([sheet.sign.left[0]], [sheet.sign.left[3], '', '', '', sheet.sign.right[3]]);
+    if (sheet.sign?.left.length === 1) lines.push([sheet.sign.left[0], '', '', '', sheet.sign.right[0]]);
+    else if (sheet.sign) lines.push([sheet.sign.left[0]], [sheet.sign.left[3], '', '', '', sheet.sign.right[3]]);
     return '﻿' + lines.map(r => r.map(v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(',')).join('\r\n');
   }
 
@@ -458,7 +460,14 @@ const GenForms = (() => {
         MOTTO.forEach(line => { merge(0, width - 1); put([[0, line, plain(2, 'c')]], 24); });
         put([], 6);
       }
-      if (sheet.org) {
+      if (sheet.office) {
+        const mid = Math.floor(width / 2);
+        [...orgOf(sheet), sheet.office].forEach((line, i) => {
+          merge(0, mid - 1); merge(mid, width - 1);
+          put([[0, line, plain(3, 'l')], [mid, [sheet.tab, sheet.unit, ''][i], plain(4, 'r')]], 24);
+        });
+        sheet.title.split('\n').forEach(line => { merge(0, width - 1); put([[0, line, plain(2, 'c')]], 24); });
+      } else if (sheet.org) {
         const t0 = 3, t1 = width - 3;
         merge(0, t0 - 1); merge(t0, t1); merge(t1 + 1, width - 1);
         put([[0, orgOf(sheet)[0], plain(3, 'c')], [t0, sheet.title, plain(2, 'c')], [t1 + 1, sheet.tab, plain(4, 'r')]], 30);

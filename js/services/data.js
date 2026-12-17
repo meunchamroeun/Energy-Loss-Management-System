@@ -101,7 +101,8 @@ const DataService = (() => {
 
   function balance(m) {
     const doc = _trnDoc(m);
-    const aTrn = doc ? doc.aTrn : A_TRN[m];
+    /* only months in the Transmission documents (to October 2026): a later month has no sample figure */
+    const aTrn = doc ? doc.aTrn : m === '2026-10' ? A_TRN[m] : undefined;
     if (aTrn === undefined) {
       const missing = { kwh: null, pct: null, status: 'missing' };
       return { month: m, A: null, aTrn: null, direct: null, B: null, CD: null, E: null,
@@ -221,16 +222,42 @@ const DataService = (() => {
   function genEnergy(m) {
     return GenReport.rows().map(p => {
       const phys = GenReport.value(p, m);
-      return { code: p.code || p.id, name: p.name, owner: p.src, type: typeKey(p), kind: p.type, kv: p.kv ? p.kv + ' kV' : '—',
+      const entered = GenReport.entered(p, m);
+      return { id: p.id, month: m, code: p.code || p.id, name: p.name, owner: p.src, type: typeKey(p), kind: p.type, kv: p.kv ? p.kv + ' kV' : '—',
         direct: p.direct === 'yes' ? true : p.direct === 'no' ? false : null,
         phys, test: null, preCod: null, billable: null,
-        status: phys == null ? 'missing' : GenReport.entered(p, m) ? 'manual' : 'measured',
-        src: phys == null ? '' : GenReport.entered(p, m) ? 'ELMS' : 'Tab 2 · 2026-09' };
+        status: phys == null ? 'missing' : entered ? 'manual' : 'doc',
+        src: phys == null ? '' : entered ? 'ELMS' : 'Tab 2 · 2026-09' };
     });
   }
   function dispatchTotal(rows) {
     const values = rows.map(r => r.phys).filter(Number.isFinite);
-    return values.length ? Math.round(values.reduce((s, v) => s + v, 0) * 100) / 100 : null;
+    if (!values.length) return null;
+
+    const month = rows[0].month, monthIndex = GenReport.MONTHS.indexOf(month);
+    if (monthIndex >= 0 && rows.every(r => r.month === month)) {
+      const ids = new Set(rows.map(r => r.id));
+      const reportedOwnerTotal = owner => {
+        const source = GenReport.rows().filter(p => p.src === owner);
+        const selected = rows.filter(r => r.owner === owner);
+        if (selected.length !== source.length || source.some(p => !ids.has(p.id)) ||
+            !GenReport.unchangedSource(source, owner, month)) return null;
+        const total = GenReport.TOTALS[owner]?.m?.[monthIndex];
+        return Number.isFinite(total) ? total : null;
+      };
+      const owners = [...new Set(rows.map(r => r.owner))];
+      if (owners.length === 1 && (owners[0] === 'EDC' || owners[0] === 'IPPs')) {
+        const total = reportedOwnerTotal(owners[0]);
+        if (total !== null) return total;
+      }
+      if (owners.length === 2 && ['EDC', 'IPPs'].every(owner => owners.includes(owner)) &&
+          ['EDC', 'IPPs'].every(owner => reportedOwnerTotal(owner) !== null)) {
+        const total = GenReport.TOTALS.grand.m[monthIndex];
+        if (Number.isFinite(total)) return total;
+      }
+    }
+
+    return Math.round(values.reduce((s, v) => s + v, 0) * 100) / 100;
   }
   const TEST_PERIODS = [], COD_TARIFF = [];
   const FORMULAS = [{ plant: 'HPLSS2', expr: 'A⁺ + B⁺ + C⁺ − A⁻ − B⁻ − C⁻', from: '2021-09-01',

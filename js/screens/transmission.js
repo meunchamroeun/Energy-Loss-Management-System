@@ -260,7 +260,7 @@ const TransmissionScreen = (() => {
     const em = TrnPeriod.eff(m), ytd = DataService.ytd(em);
     return {
       html: `<div class="kpi-grid">
-          ${UI.kpi({ status: TrnPeriod.label(m), label: i18n.t('nm_l1'), value: UI.pct(b.l1.pct), sub: UI.mwh(b.l1.kwh, 0) + ' MWh · ' + L('ខ្សែ ' + lines.length, lines.length + ' lines') })}
+          ${UI.kpi({ status: TrnPeriod.label(m), label: i18n.t('nm_l1'), value: UI.pct(b.l1.pct), sub: UI.mwh(b.l1.kwh, 0) + ' MWh · ' + L('ខ្សែក្នុងឯកសារ ' + lines.length, lines.length + ' lines in the document') })}
           ${UI.kpi({ status: TrnPeriod.label(m), label: i18n.t('nm_l2'), value: UI.pct(b.l2.kwh / b.aTrn * 100), sub: UI.mwh(b.l2.kwh, 0) + ' MWh · ' + L('ត្រង់ស្វូ + busbar', 'transformer + busbar') })}
           ${UI.kpi({ status: TrnPeriod.label(m), label: L('Loss បញ្ជូនសរុប', 'Total transmission loss'), value: UI.pct(b.trn.pct), sub: i18n.t('dash_ytd', { m: UI.monthLabel(em, true) }) + ': ' + UI.pct(ytd.trnPct) })}
           ${UI.kpi({ status: TrnPeriod.label(m), label: i18n.t('energy_in'), value: UI.mwh(b.aTrn) + ' <small>MWh</small>', sub: L('ថាមពលចូលតាមប្រភព', 'energy in by source') })}

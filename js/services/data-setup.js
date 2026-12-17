@@ -171,7 +171,8 @@ const SetupData = (() => {
   }));
   function audit() {
     const mine = (Storage.get('audit') || []).map(a => Object.assign({ dept: '' }, a));
-    return mine.concat(AUDIT_BASE).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    /* only changes really made in ELMS: the seeded study examples (AUDIT_BASE) are not records of real actions */
+    return mine.sort((a, b) => String(b.at).localeCompare(String(a.at)));
   }
 
   /* ── 5. HES status (meter_type = Smart Meter HES / Offline) ── */
@@ -264,13 +265,7 @@ const SetupData = (() => {
           point: [meter.serial, bay.bay, reg + ' (' + unit + ')', meter.role].join(' · '), kv: bay.kv + ' kV', tm: meter, reg, unit });
       }
     });
-    TrnData.readings(m).forEach(r => {
-      for (let i = 1; i <= r.offline; i++) {
-        const n = Math.ceil(i / 2), single = i === r.offline && i % 2 === 1;
-        const role = single ? 'Main' : i % 2 ? 'Main' : 'Backup', name = trnPairName(r.code, n);
-        rows.push({ key: 'trn|' + r.code + '|' + i, dept: 'trn', node: r.code, name, role, single, pair: 'trn|' + r.code + '|' + n, point: name + ' · ' + role, kv: '22 kV' });
-      }
-    });
+    /* Transmission: only the meters mapped in «បង្កើតទីតាំង» (above); no generated GS pairs or readings (they were not from the documents) */
     const nm = nextMonth(m);
     /* read once, not per row: points() goes through every plant meter (slow with the 324 meters of the document) */
     const pts = rows.some(r => !r.gm && !r.tm) ? points() : [];
