@@ -147,7 +147,7 @@ const TrnSiteWork = (() => {
     let used;
     /* free meters of the shared list made in Generation (no plant, not in the Transmission list yet): taken in when chosen */
     const poolFor = () => (typeof TrnMeter.pool === 'function' ? TrnMeter.pool() : [])
-      .map(o => ['x:' + o.id, [o.serial, o.brand].filter(Boolean).join(' · ') + ' · ' + L('បញ្ជីរួម (ផលិតកម្ម)', 'shared list (Generation)')]);
+      .map(o => ['x:' + o.id, [o.serial, o.brand].filter(Boolean).join(' · ')]);
     const freeFor = mid => [...meters.values()].filter(o => o.id === mid || (!o.bayId || mineIds.has(o.bayId)) && !used.has(o.id));
     const nameOf = r => [r.x.group ? TrnSite.name(TrnSite.GROUPS, r.x.group) : L('មិនទាន់ជ្រើសប្រភេទ', 'Type not chosen'), String(r.x.bay || '').trim(), String(r.x.to || '').trim()].filter(Boolean).join(' · ');
     const REQ = ' <span class="req">*</span>';
