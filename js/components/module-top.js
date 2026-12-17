@@ -227,6 +227,9 @@ const ModuleTop = (() => {
       docM ? UI.kpi({ icon: 'zap', status: per, label: i18n.t('energy_in'), value: UI.mwh(b.aTrn, 0) + ' MWh', sub: L('ថាមពលលក់ ', 'Sold ') + UI.mwh(b.aTrn - b.trn.kwh, 0) + ' MWh' }) : UI.kpi({ icon: 'check-circle', label: L('GS អំណានគ្រប់', 'GS with all readings'), value: `${ok}/${rd.length}`, sub: UI.monthLabel(m) + ' · ' + L('ថ្ងៃដាច់ខែ ម៉ោង ២៤:០០', 'cut-off 24:00'), ring: ok / rd.length * 100, tone: ok === rd.length ? 'ok' : 'warn' }),
     ]);
   };
+  /* a GS or line from the workbook has no zone: its label is left out instead of failing */
+  const zoneLbl = z => { const o = z && TrnData.ZONES[z]; return o ? i18n.L(o.km, o.en) : ''; };
+  const kWh = v => v === null || v === undefined ? '—' : UI.num(v);
   const trnDetail = (key, m) => {
     if (key.indexOf('al') === 0) {
       const a = TrnPeriod.alerts(m)[+key.slice(2)];
@@ -236,16 +239,16 @@ const ModuleTop = (() => {
     }
     if (key.indexOf('gs:') === 0) {
       const code = key.slice(3);
-      const g = TrnPeriod.gsLoss(m).find(x => x.code === code), r = TrnData.readings(m).find(x => x.code === code) || {};
-      UI.detailModal({ id: code, badge: g ? trnSt(g.status) : '', sub: g ? `${g.kv} · ${i18n.L(TrnData.ZONES[g.zone].km, TrnData.ZONES[g.zone].en)}` : '',
+      const g = TrnPeriod.gsLoss(m).find(x => x.code === code);
+      UI.detailModal({ id: code, badge: g ? trnSt(g.status) : '', sub: g ? [g.name && g.name !== code ? UI.esc(g.name) : '', g.kv, zoneLbl(g.zone), UI.monthLabel(TrnPeriod.eff ? TrnPeriod.eff(m) : m)].filter(Boolean).join(' · ') : '',
         kpis: [{ label: i18n.t('mt_energy_in') + ' MWh', value: g ? UI.mwh(g.eIn, 2) : UI.noData() }, { label: i18n.t('mt_loss') + ' %', value: g ? pctTxt(g.pct) : UI.noData(), color: g ? col(g.pct, 0.5, 1) : '' },
-          { label: i18n.t('mt_meters'), value: r.meters }, { label: 'HES', value: r.hes }, { label: 'Offline', value: r.offline }, { label: L('បានបញ្ចូល', 'Entered'), value: r.manualIn }],
-        sections: g ? [{ title: L('Loss ក្នុង GS', 'Loss inside the GS'), html: UI.table([{ label: '' }, { label: 'kWh', align: 'r' }], [['TR', UI.num(g.tr)], ['MV', UI.num(g.mv)], ['22 kV import', UI.num(g.imp)], ['Busbar 230 kV', g.bus230 === null ? '—' : UI.num(g.bus230)]]) }] : [] });
+          { label: L('ថាមពលចេញ', 'Energy out') + ' MWh', value: g ? UI.mwh(g.eOut, 2) : UI.noData() }, { label: i18n.t('mt_loss') + ' kWh', value: g ? kWh(g.loss) : UI.noData(), color: '#EF4444' }],
+        sections: g ? [{ title: L('Loss ក្នុង GS', 'Loss inside the GS'), html: UI.table([{ label: '' }, { label: 'kWh', align: 'r' }], [[L('ថាមពលចូល', 'Energy in'), kWh(g.eIn)], [L('ថាមពលចេញ', 'Energy out'), kWh(g.eOut)], [L('ត្រង់ស្វូ (TR)', 'Transformer (TR)'), kWh(g.tr)], ['MV', kWh(g.mv)], ['22 kV import', kWh(g.imp)], ['Busbar 230 kV', kWh(g.bus230)], [`<strong>${L('Loss សរុប', 'Total loss')}</strong>`, `<strong>${kWh(g.loss)}</strong>`]]) }] : [] });
       return;
     }
     const s = TrnPeriod.lineLoss(m).find(x => (x.key || x.id) === key);
     if (!s) return;
-    UI.detailModal({ id: s.doc ? s.name : 'Line ' + s.id, badge: trnSt(s.status), sub: `${s.from} → ${s.to} · ${s.kv} kV · ${i18n.L(TrnData.ZONES[s.zone].km, TrnData.ZONES[s.zone].en)}`,
+    UI.detailModal({ id: s.doc ? s.name : 'Line ' + s.id, badge: trnSt(s.status), sub: [`${s.from} → ${s.to}`, s.kv + ' kV', zoneLbl(s.zone)].filter(Boolean).join(' · '),
       kpis: [{ label: i18n.t('mt_send') + ' kWh', value: UI.num(s.send) }, { label: i18n.t('mt_recv') + ' kWh', value: s.recv === null ? UI.noData() : UI.num(s.recv) },
         { label: i18n.t('mt_loss') + ' kWh', value: s.loss === null ? UI.noData() : UI.num(s.loss), color: '#EF4444' }, { label: i18n.t('mt_loss') + ' %', value: pctTxt(s.pct), color: col(s.pct, 2, 3) }],
       insight: s.recv === null ? { level: 'warning', text: L('អំណានGS ទទួលបាត់ · Loss មិនគណនា ហើយមិនបង្ហាញជា 0', 'Receiving-end reading missing · loss not calculated and not shown as 0') } : null });
