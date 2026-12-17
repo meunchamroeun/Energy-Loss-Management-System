@@ -104,10 +104,13 @@ const ModuleTop = (() => {
 
   function groupedRankRows(rows, groups, childLabel) {
     if (!rows.length) return UI.rankRows(rows);
+    /* rows with no known group (e.g. GS from the workbook, which has no zone) are not dropped */
+    const known = new Set(groups.map(([key]) => key)), rest = rows.filter(row => !known.has(row.group));
+    if (rest.length === rows.length) return UI.rankRows(rows);
     return `<div class="grouped-ranking">${groups.map(([key, group]) => {
       const members = rows.filter(row => row.group === key);
       return members.length ? rankGroup(group, members, group.childLabel || childLabel) : '';
-    }).join('')}</div>`;
+    }).join('')}${rest.length ? rankGroup({ id: UI.esc(L('មិនទាន់កំណត់តំបន់', 'No zone')) }, rest, childLabel) : ''}</div>`;
   }
 
   /* ═══ Generation ═════════════════════════════════════ */
