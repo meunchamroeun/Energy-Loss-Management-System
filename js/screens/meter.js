@@ -401,6 +401,16 @@ const MeterScreen = (() => {
       $('mf-pos').textContent = (i + 1) + ' / ' + q.length + (left ? ' · ' + L('នៅសល់ ', 'left ') + left : ' · ' + L('គ្រប់', 'all in'));
       bd.querySelector('[data-prev]').disabled = i <= 0;
     }
+    /* fit the typed reading to the meter: no more digits/decimals than set, and add the point by itself (888888882 → 88888888.2) */
+    const fitVal = (y, raw) => {
+      let t = String(raw).replace(/,/g, '').replace(/[^\d.]/g, '');
+      const i = t.indexOf('.');
+      let ip = i < 0 ? t : t.slice(0, i), fp = i < 0 ? null : t.slice(i + 1).replace(/\./g, '');
+      if (y.digits && ip.length > y.digits) { fp = ip.slice(y.digits) + (fp || ''); ip = ip.slice(0, y.digits); }
+      if (fp !== null) fp = y.dec ? fp.slice(0, y.dec) : null;
+      return fp === null ? ip : ip + '.' + fp;
+    };
+    const fitIn = (el, y) => { if (!y || !y.digits) return; const v = fitVal(y, el.value); if (v !== el.value) { el.value = v; try { el.setSelectionRange(v.length, v.length); } catch (e) {} } };
     function setMeter(k, dir) {
       r = all.find(x => x.key === k); if (r && !isRep(r)) r = grp(r)[0];
       /* the meter in use: its number in bold with Main / Backup, so a switch between Main and Backup is easy to see */
@@ -429,7 +439,7 @@ const MeterScreen = (() => {
       $('mf-more').innerHTML = G.slice(1).map(y => `<div class="mf-read mf-read2"><div class="mf-prev"><div class="form-label">${i18n.t('mn_prev')} <span class="mf-code">${UI.esc(y.reg + ' (' + (y.unit || 'kWh') + ')')}</span></div><div class="mf-prev-v">${rd(y, y.prev)}</div></div>
         <div class="mf-arrow">→</div><div class="form-group mf-cur"><label class="form-label">${i18n.t('mn_cur')} 24:00 <span class="req">*</span></label><input class="form-input mf-val mf-val2" data-k2="${y.key}" inputmode="decimal" autocomplete="off" value="${y.cur === null ? '' : y.cur}" placeholder="${y.digits ? '0'.repeat(y.digits) + (y.dec ? '.' + '0'.repeat(y.dec) : '') : ''}"><div class="form-hint">${y.digits ? L('តាមនាឡិកាស្ទង់៖ ', 'From the meter: ') + y.digits + L(' ខ្ទង់', ' digits') + ' · ' + L('ទសភាគ ', 'decimals ') + (y.dec || 0) : ''}</div></div>
         <div class="mf-arrow">×</div><div class="form-group mf-mult"><label class="form-label">${i18n.t('mp_mult')}</label><input class="form-input is-ro mf-mult2" readonly tabindex="-1" value="${$('mf-mult').value || y.mult}"><div class="form-hint">${L('តាមនាឡិកាស្ទង់', 'From the meter')} ×${UI.num(y.multCfg ?? y.mult)}</div></div></div>`).join('');
-      bd.querySelectorAll('.mf-val2').forEach(el => el.oninput = () => { const y2 = all.find(x => x.key === el.dataset.k2); el.classList.toggle('is-invalid', !!(y2 && y2.digits && el.value.trim() !== '' && !new RegExp('^\\d{1,' + y2.digits + '}' + (y2.dec ? '(\\.\\d{1,' + y2.dec + '})?' : '') + '$').test(el.value.trim().replace(/,/g, '')))); bd.querySelector('.form-err').hidden = true; live(); });
+      bd.querySelectorAll('.mf-val2').forEach(el => el.oninput = () => { const y2 = all.find(x => x.key === el.dataset.k2); if (y2) fitIn(el, y2); el.classList.toggle('is-invalid', !!(y2 && y2.digits && el.value.trim() !== '' && !new RegExp('^\\d{1,' + y2.digits + '}' + (y2.dec ? '(\\.\\d{1,' + y2.dec + '})?' : '') + '$').test(el.value.trim().replace(/,/g, '')))); bd.querySelector('.form-err').hidden = true; live(); });
       bd.querySelector('.form-err').hidden = true;
       $('mf-val').classList.remove('is-invalid');
       live(); pos();
@@ -509,7 +519,7 @@ const MeterScreen = (() => {
     { const k0 = r.key; setNode(r.node); setMeter(k0); }   /* open on the meter clicked, not the first one waiting at that location */
     $('mf-node').onchange = () => setNode($('mf-node').value, 1);
     $('mf-key').onchange = () => { const q = seq(), a = q.findIndex(x => x.key === r.key), b = q.findIndex(x => x.key === $('mf-key').value); setMeter($('mf-key').value, b < a ? -1 : 1); };
-    $('mf-val').oninput = () => { $('mf-val').classList.remove('is-invalid'); bd.querySelector('.form-err').hidden = true; live(); };
+    $('mf-val').oninput = () => { fitIn($('mf-val'), r); $('mf-val').classList.remove('is-invalid'); bd.querySelector('.form-err').hidden = true; live(); };
     const fmtOk = (y, raw) => raw === '' || (y.digits ? new RegExp('^\\d{1,' + y.digits + '}' + (y.dec ? '(\\.\\d{1,' + y.dec + '})?' : '') + '$').test(raw.replace(/,/g, '')) : true);
     $('mf-val').addEventListener('input', () => {
       const ok = fmtOk(r, $('mf-val').value.trim());
