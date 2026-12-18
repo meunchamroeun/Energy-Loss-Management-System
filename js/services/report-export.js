@@ -135,7 +135,7 @@ const LossReportExport = (() => {
         rows: DstData.PROVINCES.map(p => [L(p.km, p.en), p.plan, p.y24, p.y25, p.y26, p.neg]) },
       { name: 'Cabins', title: L('លិខិតស្នើពិនិត្យកាប៊ីន ១៤៤២ · កំពង់ចាម · សីហា ២០២៦', 'Cabin inspection letter 1442 · Kampong Cham · August 2026'),
         columns: [c('No', 6), c(t('cabin'), 16), c('Loss %'), c('Loss (kWh)'), c(L('មូលហេតុ', 'Cause'), 44), c(L('ផ្សេងៗ', 'Other'), 22)],
-        rows: DstData.LETTER_1442.map(k => [k.no, k.cabin, k.div0 ? '#DIV/0!' : (k.pct ?? k.note ?? null), k.kwh ?? null, i18n.t(k.grp), k.other ? i18n.t('o_mdrive') : '']) },
+        rows: DstData.LETTER_1442.map(k => [k.no, k.cabin, k.pct ?? (DstData.cabinWhy(k) || null), k.kwh ?? null, i18n.t(k.grp), k.other ? i18n.t('o_mdrive') : '']) },
     ];
   }
 

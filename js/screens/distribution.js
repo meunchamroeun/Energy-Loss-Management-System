@@ -309,9 +309,9 @@ const DistributionScreen = (() => {
     const stOf = k => { const r = insp.find(x => x.cabin === k.cabin && x.month === '2026-08'); return r ? DstMaster.lab(DstMaster.INSP_STATUS, r.status) : '—'; };
     const rows = K.map(k => ({ cls: k.pct !== null && k.pct < 0 ? 'row-hl' : k.high ? 'row-alert' : '', cells: [
       k.no, `<strong>${UI.esc(k.cabin)}</strong>`,
-      k.pct === null ? (k.use ? UI.esc(k.note) : '#DIV/0!') : UI.lossPct(k.pct, { warn: T.pct, crit: T.pct * 2 }),
-      k.kwh === null ? (k.use ? L('ប្រើ ', 'used ') + UI.num(k.use) : '—') : (k.kwh < 0 ? '(' + UI.num(-k.kwh) + ')' : UI.num(k.kwh)),
-      UI.esc(i18n.t(k.grp)), k.other ? UI.esc(i18n.t('o_mdrive')) : '', stOf(k)] }));
+      k.pct === null ? '—' : UI.lossPct(k.pct, { warn: T.pct, crit: T.pct * 2 }),
+      k.kwh === null ? '—' : (k.kwh < 0 ? '(' + UI.num(-k.kwh) + ')' : UI.num(k.kwh)),
+      UI.esc(i18n.t(k.grp)) + (DstData.cabinWhy(k) ? `<div class="text-muted" style="font-size:12px">${UI.esc(DstData.cabinWhy(k))}</div>` : ''), k.other ? UI.esc(i18n.t('o_mdrive')) : '', stOf(k)] }));
     const top = K.find(k => k.high), neg = K.filter(k => k.pct !== null && k.pct < 0).length;
     const H = DstData.CABIN_HIST.P548.years[2026], lastI = H.check.map((v, i) => v ? i : -1).filter(i => i >= 0).pop();
     const p548 = lastI >= 0 ? (H.check[lastI] - H.sale[lastI]) / H.check[lastI] * 100 : null;
@@ -336,6 +336,11 @@ const DistributionScreen = (() => {
           const pct = y.sale.map((s, i) => Number.isFinite(s) && Number.isFinite(y.check[i]) && y.check[i] ? +((y.check[i] - s) / y.check[i] * 100).toFixed(2) : null);
           const ms = Array.from({ length: 12 }, (_, i) => _hYear + '-' + String(i + 1).padStart(2, '0'));
           Chart.line(el, [{ label: _hCab + ' · Loss %', color: 'var(--c-chart-2)', data: pct }], ms.map(x => UI.monthLabel(x, true)), { unit: '%', pointLabels: ms.map(x => UI.monthLabel(x)) });
+          const compare = $c.querySelector('#d-hcompare');
+          if (compare) Chart.bar(compare, [
+            { label: 'Bill (Sales)', color: 'var(--c-chart-1)', data: y.sale },
+            { label: 'EDC Check', color: 'var(--c-chart-3)', data: y.check },
+          ], ms.map(x => UI.monthLabel(x, true)), { unit: 'kWh', height: 240, pointLabels: ms.map(x => UI.monthLabel(x)) });
         }
       },
     };
@@ -359,6 +364,7 @@ const DistributionScreen = (() => {
     return UI.card({ title: L('ប្រៀបធៀប Bill និង EDC Check', 'Bill vs EDC Check') + ' · ' + _hCab + ' · ' + _hYear,
       sub: L('ការប្រើប្រាស់ទាំង ១២ ខែ · ', '12 months · ') + (cab.cust[_hYear] || '—') + L(' អតិថិជន', ' customers'), right,
       body: `<div id="d-hchart" class="mb-md"></div>` +
+        `<div class="mb-md"><strong>${L('ក្រាបប្រៀបធៀប Bill និង EDC Check (kWh)', 'Bill vs EDC Check (kWh)')}</strong><div id="d-hcompare"></div></div>` +
         UI.table([{ label: i18n.t('month') }, { label: 'Sales (kWh)', align: 'r' }, { label: 'EDC Check (kWh)', align: 'r' }, { label: 'Different (kWh)', align: 'r' }, { label: 'Losses %', align: 'r' }], rows, { foot }) +
         `<div class="note-line">${L('Different = EDC Check − Sales · Losses % = Different ÷ EDC Check · ប្រភព៖ ឯកសារ P548 និង K022 · ខែគ្មានតួលេខមិនបង្ហាញជា 0% ទេ', 'Different = EDC Check − Sales · Losses % = Different ÷ EDC Check · Source: documents P548 and K022 · a month without figures is never shown as 0%')}</div>`,
       cls: 'mb-md' });

@@ -147,7 +147,6 @@ const Sidebar = (() => {
   const lossPages = [
     ['overview', 'ទិដ្ឋភាពទូទៅការបាត់បង់', 'Loss overview'],
     ['mv', 'ការបាត់បង់ខាងលើត្រង់ស្វូ', 'MV network'],
-    ['transformer', 'ការបាត់បង់ក្នុងត្រង់ស្វូ', 'Transformer loss'],
     ['lv', 'ការបាត់បង់ខាងក្រោមត្រង់ស្វូ', 'LV network']
   ].map(([key, km, en]) => {
     const label = 'dlv_' + key;

@@ -300,7 +300,7 @@ const ModuleTop = (() => {
       /* a workbook line with little energy (under 1 GWh sent) is not ranked: its % says little */
       const segs = TrnPeriod.lineLoss(m).filter(s => !s.agg && (!s.doc || s.send >= 1e6) && (f('trn', 'zone') === 'all' || s.zone === f('trn', 'zone')) && (f('trn', 'kv') === 'all' || String(s.kv) === f('trn', 'kv')))
         .sort((a, b) => (b.pct === null ? -1 : b.pct) - (a.pct === null ? -1 : a.pct)).slice(0, 10);
-      const rows = segs.map(s => ({ key: s.key || s.id, id: s.doc ? s.name : 'Line ' + s.id, sub: s.doc ? `Line ${s.id} · ${s.kv} kV` : `${s.from} → ${s.to} · ${s.kv} kV`, val: pctTxt(s.pct), bar: s.pct === null ? 0 : s.pct / 5 * 100, color: col(s.pct, 2, 3), right: s.loss === null ? '' : UI.num(s.loss / 1e3) + ' MWh' }));
+      const rows = segs.map(s => ({ key: s.key || s.id, id: s.doc ? s.name : 'Line ' + s.id, sub: s.doc ? `CB ${[...new Set(String(s.id).split(/[,\s]+/).filter(Boolean))].join(', ')} · ${s.kv} kV` : `${s.from} → ${s.to} · ${s.kv} kV`, val: pctTxt(s.pct), bar: s.pct === null ? 0 : s.pct / 5 * 100, color: col(s.pct, 2, 3), right: s.loss === null ? '' : UI.num(s.loss / 1e3) + ' MWh' }));
       const att = trnAtt(m);
       return row(card(`${UI.icon('activity')} ${i18n.t('mt_lines')}`, i18n.t('mt_lines_sub'), UI.rankRows(rows)), attCard(att, att.length, { sub: L('Line Loss ខ្សែបញ្ជូន និង Loss ត្រង់ស្វូក្នុង GS ដែលលើសកម្រិត', 'Line loss and transformer loss over the limit') }));
     },
@@ -363,7 +363,7 @@ const ModuleTop = (() => {
   };
 
   /* ═══ Cabin Loss: the cabins of letter 1442 (Kampong Cham, August 2026) ═══ */
-  const cabTxt = k => k.pct === null ? (k.use ? UI.num(k.use) + ' kWh' : '#DIV/0!') : UI.num(k.pct, 2) + '%';
+  const cabTxt = k => k.pct === null ? '—' : UI.num(k.pct, 2) + '%';
   const cabin = {
     id: 'cabin',
     routes: ['/dst/cabin'],
@@ -372,7 +372,7 @@ const ModuleTop = (() => {
     ],
     main: () => {
       const L1 = DstData.LETTER_1442.filter(k => f('cabin', 'grp') === 'all' || k.grp === f('cabin', 'grp'));
-      const rows = L1.slice().sort((a, b) => Math.abs(b.kwh || b.use || 0) - Math.abs(a.kwh || a.use || 0)).map(k => ({ key: 'c' + k.no, id: k.cabin, sub: i18n.t(k.grp),
+      const rows = L1.slice().sort((a, b) => Math.abs(b.kwh || b.use || 0) - Math.abs(a.kwh || a.use || 0)).map(k => ({ key: 'c' + k.no, id: k.cabin, sub: [i18n.t(k.grp), DstData.cabinWhy(k)].filter(Boolean).join(' · '),
         val: cabTxt(k), bar: Math.min(100, Math.abs(k.pct || 0) / 10 * 100), color: k.pct !== null && k.pct < 0 ? '#3B82F6' : col(k.pct, 3, 5),
         right: k.kwh === null ? '' : UI.num(k.kwh) + ' kWh' }));
       const att = L1.filter(k => k.high || (k.pct !== null && k.pct < 0)).map(k => ({ key: 'c' + k.no, id: k.cabin, val: cabTxt(k), sub: i18n.t(k.grp), sev: k.pct < 0 ? 'info' : 'error' }));
@@ -382,9 +382,9 @@ const ModuleTop = (() => {
       const k = DstData.LETTER_1442.find(x => 'c' + x.no === String(id));
       if (!k) return;
       UI.detailModal({ id: k.cabin, badge: UI.status('doc'), sub: L('លិខិត ១៤៤២ · កំពង់ចាម · សីហា ២០២៦ · ជួរ ', 'Letter 1442 · Kampong Cham · August 2026 · row ') + k.no,
-        kpis: [{ label: 'Loss %', value: k.pct === null ? '#DIV/0!' : UI.num(k.pct, 2) + '%', color: k.pct < 0 ? '#3B82F6' : '' },
-          { label: 'Loss kWh', value: k.kwh === null ? UI.noData() : UI.num(k.kwh) }, ...(k.use ? [{ label: L('ប្រើប្រាស់ kWh', 'Used kWh'), value: UI.num(k.use) + ' · ' + k.note }] : [])],
-        sections: [{ title: L('មូលហេតុ', 'Cause'), html: UI.esc(i18n.t(k.grp)) + (k.other ? ' · ' + UI.esc(i18n.t('o_mdrive')) : '') }] });
+        kpis: [{ label: 'Loss %', value: k.pct === null ? '—' : UI.num(k.pct, 2) + '%', color: k.pct < 0 ? '#3B82F6' : '' },
+          { label: 'Loss kWh', value: k.kwh === null ? UI.noData() : UI.num(k.kwh) }, ...(k.use ? [{ label: L('ប្រើប្រាស់ kWh', 'Used kWh'), value: UI.num(k.use) }] : [])],
+        sections: [{ title: L('មូលហេតុ', 'Cause'), html: UI.esc(i18n.t(k.grp)) + (k.other ? ' · ' + UI.esc(i18n.t('o_mdrive')) : '') + (DstData.cabinWhy(k) ? '<br>' + UI.esc(DstData.cabinWhy(k)) : '') }] });
     },
   };
 

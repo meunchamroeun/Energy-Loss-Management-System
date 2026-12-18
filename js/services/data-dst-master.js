@@ -96,7 +96,7 @@ const DstMaster = (() => {
       pct: k.pct === null ? '' : String(k.pct),
       kwh: k.kwh === null ? '' : String(k.kwh),
       cause: GRP[k.grp] || 'o_other',
-      detail: (typeof i18n.t === 'function' ? i18n.t(k.grp) : k.grp) + (k.use ? ' · ' + L('ខែសីហា ប្រើ ', 'used in August ') + k.use + ' kWh (' + k.note + ')' : ''),
+      detail: (typeof i18n.t === 'function' ? i18n.t(k.grp) : k.grp) + (k.pct === null && typeof DstData !== 'undefined' && DstData.cabinWhy ? ' · ' + DstData.cabinWhy(k) : ''),
       result: '', by: '', date: '', status: 'open',
       other: k.other === 'mdrive' && typeof i18n.t === 'function' ? i18n.t('o_mdrive') : '',
       src: L('លិខិត ១៤៤២', 'Letter 1442'),

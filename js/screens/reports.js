@@ -105,7 +105,7 @@ const ReportsScreen = (() => {
     /* the month, or January to the month («ពីដើមឆ្នាំ»): TrnPeriod */
     const b = TrnPeriod.balance(m);
     const body = TransmissionScreen.report();
-    const segs = TrnPeriod.lineLoss(m).filter(s => !s.agg && s.pct !== null && (!s.doc || s.send >= 1e6)).sort((a, c) => c.pct - a.pct).slice(0, 8);
+    const segs = TrnPeriod.lineLoss(m).filter(s => !s.agg && s.pct !== null && (!s.doc || s.send >= 1e6)).sort((a, c) => c.pct - a.pct).slice(0, 10);
     const docM = TrnData.isDoc(TrnPeriod.months(m)[0]), per = TrnPeriod.label(m);
     const items = TrnPeriod.alerts(m).map(a => ({ id: UI.esc(a.where), val: a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', sub: i18n.L(a.type_km, a.type_en), sev: a.type_en === 'Negative loss' ? 'error' : 'warning' }));
     const rd = TrnData.readings(m), ok = rd.filter(r => r.complete).length;
@@ -117,12 +117,44 @@ const ReportsScreen = (() => {
           : UI.kpi({ icon: 'check-circle', label: L('GS អំណានគ្រប់', 'GS with all readings'), value: `${ok}/${rd.length}`, sub: L('ថ្ងៃដាច់ខែ ម៉ោង ២៤:០០', 'cut-off 24:00'), tone: ok === rd.length ? 'ok' : 'warn' })}
       </div>` +
       row(rankCard(UI.icon('activity') + ' ' + i18n.t('mt_lines'), i18n.t('mt_lines_sub'),
-        segs.map(s => ({ id: s.doc ? s.name : 'Line ' + s.id, sub: s.doc ? `Line ${s.id} · ${s.kv} kV` : `${s.from} → ${s.to} · ${s.kv} kV`, val: UI.num(s.pct, 2) + '%', bar: s.pct / 5 * 100, color: s.pct >= 3 ? '#EF4444' : s.pct >= 2 ? '#F59E0B' : '#10B981', right: UI.num(s.loss / 1e3) + ' MWh' }))), att(items)) +
+        segs.map(s => ({ id: s.doc ? s.name : 'Line ' + s.id, sub: s.doc ? `CB ${[...new Set(String(s.id).split(/[,\s]+/).filter(Boolean))].join(', ')} · ${s.kv} kV` : `${s.from} → ${s.to} · ${s.kv} kV`, val: UI.num(s.pct, 2) + '%', bar: s.pct / 5 * 100, color: s.pct >= 3 ? '#EF4444' : s.pct >= 2 ? '#F59E0B' : '#10B981', right: UI.num(s.loss / 1e3) + ' MWh' }))), att(items)) +
       body.html;
     return body;
   }
 
   /* ═══ Distribution: figures of the Loss Office letter LBP 09-2026 (DstLbp), same as the dashboard and /report/dst-lbp ═══ */
+  /* cabins with abnormal loss, from the data in use: Loss = (EDC Check − Oone Billing) ÷ EDC Check;
+     the cause is the one recorded in Distribution › Inspections (ការចុះពិនិត្យ), never typed here */
+  function cabinCard(T) {
+    const title = L('កាប៊ីនបាត់បង់ខុសប្រក្រតី', 'Cabins with abnormal loss');
+    const B = typeof DstBilling !== 'undefined' ? DstBilling : null;
+    if (!B || !B.hasData()) return UI.card({ title, sub: L('មិនទាន់មានទិន្នន័យ Billing · ទាញនៅ ទិន្នន័យ Billing › ទាញទិន្នន័យ', 'No Billing data yet · pull it in Billing data › Pull data'), cls: 'mb-md' });
+    const m = B.lossMonth();
+    const FLAG = { needs_review: L('Mapping កាប៊ីនមិនទាន់បញ្ជាក់', 'cabin mapping not confirmed'), unknown_side: L('មិនទាន់ដឹងខាងវាស់ MV/LV', 'meter side MV/LV unknown'), no_meter: L('អតិថិជនខ្លះគ្មាននាឡិកាស្ទង់', 'some customers have no meter'),
+      partial_billing: L('Billing មិនគ្រប់', 'partial Billing'), period_mismatch: L('រយៈពេលអំណានមិនត្រូវ', 'reading periods differ'), duplicate: L('អំណានស្ទួន', 'duplicate reading'), ambiguous_placement: L('ទីតាំងអតិថិជនមិនច្បាស់', 'customer placement unclear') };
+    const insp = DstMaster.list('insp');
+    const why = (code, r) => {
+      const x = insp.filter(i => i.cabin === code && i.month === m).pop();
+      if (x) { const c = DstMaster.cause(x.cause); return (c ? i18n.L(c[2], c[3]) : '') + (x.detail ? ' · ' + x.detail : '') + ' <span class="muted-sm">(' + UI.esc(DstMaster.lab(DstMaster.INSP_STATUS, x.status)) + ')</span>'; }
+      const fl = r.flags.filter(f => FLAG[f]);
+      if (fl.length) return '<span class="muted-sm">' + UI.esc(L('មិនទាន់ចុះពិនិត្យ · ត្រូវផ្ទៀងផ្ទាត់៖ ', 'Not inspected yet · check: ') + fl.map(f => FLAG[f]).join(', ')) + '</span>';
+      return '<span class="muted-sm">' + UI.esc(L('មិនទាន់ចុះពិនិត្យ', 'Not inspected yet')) + '</span>';
+    };
+    /* only comparable cabins (mapping, meter side and period confirmed) enter the report; a provisional difference
+       (EDC Check and Billing exist but are not confirmed) is only counted, never listed (billing-integration-study.md) */
+    const all = B.compareLoss({ month: m }), has = all.filter(r => r.comparable), prov = all.filter(r => !r.comparable && r.difference !== null);
+    const rows = has.filter(r => r.pct > T.pct || r.pct < 0).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
+    const rest = L('កាប៊ីន ', 'Cabins: ') + has.length + ' / ' + all.length + L(' ផ្ទៀងផ្ទាត់រួច អាចគណនា Loss បាន', ' verified, loss can be worked out') +
+      ' · ' + prov.length + L(' កាប៊ីនមានតែភាពខុសគ្នាបណ្តោះអាសន្ន (Mapping ខាងវាស់ ឬវគ្គមិនទាន់បញ្ជាក់) មិនដាក់ក្នុងរបាយការណ៍', ' cabins have only a provisional difference (mapping, meter side or period not confirmed) and stay out of the report') +
+      ' · ' + L('កាប៊ីនផ្សេង មិនទាន់មានទិន្នន័យសម្រាប់គណនា', 'the others have no data to compute');
+    return UI.card({ title: title + ' · ' + UI.monthLabel(m),
+      sub: L('(EDC Check − Billing) ÷ EDC Check · លើស ', '(EDC Check − Billing) ÷ EDC Check · above ') + T.pct + L('% ឬអវិជ្ជមាន · មូលហេតុពី «ការចុះពិនិត្យ»', '% or negative · cause from «Inspections»'),
+      body: rows.length ? UI.table([{ label: L('កាប៊ីន', 'Cabin') }, { label: 'EDC Check kWh', align: 'r' }, { label: 'Billing kWh', align: 'r' }, { label: 'Loss %', align: 'r' }, { label: 'Loss kWh', align: 'r' }, { label: L('មូលហេតុ', 'Cause') }],
+        rows.map(r => [`<strong>${UI.esc(r.cabin.code)}</strong>`, r.check === null ? '—' : UI.num(r.check), r.billed === null ? '—' : UI.num(r.billed),
+          UI.lossPct(r.pct, { warn: T.pct, crit: T.pct * 2 }), UI.num(r.loss), why(r.cabin.code, r)])) + `<div class="muted-sm" style="margin-top:8px">${UI.esc(rest)}</div>`
+        : `<div class="text-muted">${L('គ្មានកាប៊ីនលើសកម្រិត', 'No cabin over the limit')} · ${UI.esc(rest)}</div>`, cls: 'mb-md' });
+  }
+
   function _dst() {
     const m = DataService.getMonth();
     const lm = DstLbp.clamp(m), y = +lm.slice(0, 4), mi = +lm.slice(5) - 1, late = lm !== m;
@@ -141,7 +173,7 @@ const ReportsScreen = (() => {
     const src = `<div class="note-box mb-md">${L(`ប្រភព៖ ${DstLbp.SOURCE} (ការិយាល័យគ្រប់គ្រងការបាត់បង់) · មានតួលេខ មករា ២០២៤ – ${UI.monthLabel(DstLbp.LAST)}`, `Source: ${DstLbp.SOURCE} (Loss Management Office) · figures Jan 2024 – ${UI.monthLabel(DstLbp.LAST)}`)}${late ? L(` · ${UI.monthLabel(m)} មិនទាន់មានតួលេខ បង្ហាញ ${UI.monthLabel(lm)}`, ` · ${UI.monthLabel(m)} has no figures yet; ${UI.monthLabel(lm)} is shown`) : ''}</div>`;
     return {
       actions: `<button class="btn btn-ghost btn-sm" id="rd-csv">${i18n.t('export_csv')}</button>`,
-      html: src + `<div class="kpi-grid">
+      html: `<div class="kpi-grid">
           ${UI.kpi({ icon: 'activity', label: L('Loss EDC', 'EDC loss') + ' · ' + UI.monthLabel(lm), value: one ? UI.num(one.pct, 2) + '%' : UI.noData(), sub: L('ប្រចាំខែ', 'month') })}
           ${UI.kpi({ icon: 'layers', label: L('Loss EDC បង្គរ', 'EDC loss, accumulated'), value: acc ? UI.num(acc.pct, 2) + '%' : UI.noData(), sub: span + ' · ' + L('ផែនការ', 'plan') + ' ' + edcPlan.toFixed(2) + '%', tone: acc && acc.pct > edcPlan ? 'warn' : 'ok' })}
           ${UI.kpi({ icon: 'trend-down', label: L('ខេត្តលើសផែនការ', 'Provinces above plan'), value: `${over}/${P.length}`, sub: span, tone: over ? 'warn' : 'ok' })}
@@ -149,11 +181,7 @@ const ReportsScreen = (() => {
         </div>` +
         row(rankCard(UI.icon('trend-down') + ' ' + i18n.t('rp_dst_prov'), span + ' · ' + L('% បង្គរ ធៀបផែនការ', 'accumulated % against plan'),
           P.map(p => ({ id: i18n.L(p.km, p.en), sub: L('ផែនការ', 'plan') + ' ' + (p.plan === null ? '—' : p.plan.toFixed(2) + '%'), val: p.pct.toFixed(2) + '%', bar: p.plan ? Math.abs(p.pct) / p.plan * 100 : 0, color: col(p), right: i18n.t('mt_neg_months', { n: p.neg }) }))).replace('class="card"', 'class="card mt-rank-names"'), att(items)) +
-        UI.card({ title: L('កាប៊ីនបាត់បង់ខុសប្រក្រតី · លិខិត ១៤៤២', 'Cabins with abnormal loss · letter 1442'), right: UI.status('doc'),
-          sub: L('កំពង់ចាម · សីហា ២០២៦ · (EDC Check − Bill) ÷ EDC Check · កាប៊ីនខេត្តផ្សេង រង់ចាំរបាយការណ៍ EDC-ICT', 'Kampong Cham · August 2026 · (EDC Check − Bill) ÷ EDC Check · other provinces wait for the EDC-ICT report'),
-          body: UI.table([{ label: L('កាប៊ីន', 'Cabin') }, { label: 'Loss %', align: 'r' }, { label: 'Loss kWh', align: 'r' }, { label: L('មូលហេតុ', 'Cause') }],
-            DstData.LETTER_1442.map(k => [`<strong>${UI.esc(k.cabin)}</strong>`, k.pct === null ? (k.use ? UI.esc(k.note) : '#DIV/0!') : UI.lossPct(k.pct, { warn: 3, crit: T.pct }),
-              k.kwh === null ? (k.use ? L('ប្រើ ', 'used ') + UI.num(k.use) : '—') : UI.num(k.kwh), UI.esc(i18n.t(k.grp))])), cls: 'mb-md' }),
+        cabinCard(T),
       bind($c) {
         $c.querySelector('#rd-csv').onclick = () => ExportService.csv('ELMS_distribution_report_' + lm, ['Province', 'Plan %', 'Accumulated % ' + span, 'Negative months'],
           P.map(p => [p.en, p.plan, +p.pct.toFixed(2), p.neg]));
@@ -262,7 +290,7 @@ const GenReportSheetsScreen = (() => {
     '/report/dst-p15': { label: 'pg_rep_dst_p15', sub: 'rp_dst_lbp_sub', file: 'ELMS_LBP_P15', filters: [], dst: true },
     '/report/dst-trend':   { label: 'pg_rep_dst_trend',   sub: 'rp_dst_trend_sub',   file: 'ELMS_Distribution_Loss_History', filters: ['dunit'], dst: true },
     '/report/dst-cabin':   { label: 'pg_rep_dst_cabin',   sub: 'rp_dst_cabin_sub',   file: 'ELMS_Cabin_Bill_vs_Check', filters: ['cabin'], dst: true },
-    '/report/dst-inspect': { label: 'pg_rep_dst_inspect', sub: 'rp_dst_inspect_sub', file: 'ELMS_Cabin_Inspection', filters: ['iunit', 'imonth'], dst: true },
+    '/report/dst-inspect': { label: 'pg_rep_dst_inspect', sub: 'rp_dst_inspect_sub', file: 'ELMS_Cabin_Inspection', filters: ['iunit'], dst: true },
   };
 
   function sheetsFor(path, m, f) {
@@ -423,10 +451,18 @@ const GenReportSheetsScreen = (() => {
     };
     const draw = () => {
       const { shown } = current();
-      $v.innerHTML = GenForms.empty(shown)
-        ? `<div class="gfr-empty">${L('គ្មានលទ្ធផលតាមការស្វែងរក ឬតម្រងនេះ', 'No results for this search or filter')}
-            <button type="button" class="btn btn-ghost btn-sm" data-gfr-reset>${L('សម្អាតតម្រង', 'Clear filters')}</button></div>`
-        : paperHtml(shown);
+      /* no data still shows the report: its title, table heads and sign lines, with one «no data» row */
+      const filtered = f.q || page.filters.some(k => f[k]);
+      const msg = filtered ? L('គ្មានលទ្ធផលតាមការស្វែងរក ឬតម្រងនេះ', 'No results for this search or filter') : L('គ្មានទិន្នន័យសម្រាប់ ', 'No data for ') + UI.monthLabel(DataService.getMonth());
+      const fill = sh => {
+        const n = (sh.cols || []).length || Math.max(1, ...sh.blocks.flatMap(b => (b.head || []).map(r => r.reduce((t, c) => t + (c.cs || 1), 0))));
+        let blocks = sh.blocks.map(b => b.head && b.head.length && !b.body.length && !b.text && !b.chart ? { ...b, body: [[{ v: msg, cs: n, al: 'c' }]] } : b);
+        if (!blocks.some(b => (b.head && b.head.length) || b.text || b.chart)) blocks = [{ text: [msg], head: [], body: [] }];
+        return { ...sh, blocks };
+      };
+      const none = GenForms.empty(shown);
+      $v.innerHTML = (none && filtered ? `<div class="gfr-note">${msg} <button type="button" class="btn btn-ghost btn-sm" data-gfr-reset>${L('សម្អាតតម្រង', 'Clear filters')}</button></div>` : '')
+        + (none ? GenForms.html(fill(shown)) : paperHtml(shown));
       $v.querySelector('[data-gfr-reset]')?.addEventListener('click', () => { Object.assign(f, { q: '', src: '', type: '', brand: '', gs: '', voltage: '', stype: '', tbrand: '', iunit: '', imonth: '' }); Router.reload(); });   /* the GS of the reading sheet stays */
     };
     draw();

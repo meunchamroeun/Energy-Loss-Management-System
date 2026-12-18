@@ -276,6 +276,10 @@ const DstData = (() => {
   return {
     CABIN_HIST,
     SETS, PILOT_TOTAL, PAIRS, openPointLog, addOpenPoint, cabins, openPointAt, route, month, pilotLevels,
+    /* a letter row with no Loss %: why, in words (the letter shows «#DIV/0!» or the meter size «1Phx63A») */
+    cabinWhy: k => k.pct !== null ? '' : k.use
+      ? i18n.L('ប្រើ ', 'Used ') + Math.round(k.use).toLocaleString('en-US') + ' kWh' + (k.note === '1Phx63A' ? i18n.L(' · នាឡិកាស្ទង់ 1 ហ្វា 63A · មិនគណនា Loss', ' · single-phase 63 A meter · no loss computed') : '')
+      : i18n.L('គ្មានថាមពល EDC Check ក្នុងលិខិត · មិនអាចគណនា Loss %', 'No EDC Check energy in the letter · loss % cannot be computed'),
     THRESHOLD, alerts, setAlertState, LETTER_1442, PROVINCES, PROV_TOTAL, UNITS_2026, EDC_PLAN, P210,
   };
 })();

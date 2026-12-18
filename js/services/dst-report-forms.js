@@ -152,7 +152,7 @@ const DstForms = (() => {
     if (has && (!query || totalMatches)) body.push(totalRow);
     const cols = [5, 24, ...Array(10).fill(14), ...Array(5).fill(8), 14, 8];
     const title = `តារាងបាត់បង់ថាមពលសរុបលើប្រព័ន្ធបណ្តាញចែកចាយអគ្គិសនី${provinces ? ' ១៥ ខេត្ត' : 'កម្ពុជា'} ខែ${KM_MONTHS[n - 1]} ឆ្នាំ${kh(y)}`;
-    const base = { cols, landscape: true, motto: true, title, note: `ប្រភព៖ ${DstLbp.SOURCE} · ${UI.monthLabel(mc)}` };
+    const base = { cols, landscape: true, motto: true, title, note: '' };
     if (provinces) return { ...base, key: 'lbp15', sheet: '15 Provinces', blocks: has && (!query || matchedGroups || totalMatches) ? [{ head, body }] : [] };
     const units = [...groups, DstLbp.unit('edc')];
     const cum = u => DstLbp.upTo(u.id, y, n), pl = u => DstLbp.plan(u.id, y);
@@ -176,7 +176,7 @@ const DstForms = (() => {
       blocks: has && (!query || matchedGroups || totalMatches)
         ? query ? [{ head, body }] : [{ head, body }, { chart, head: [], body: [] }, { text: closing, head: [], body: [] }]
         : [],
-      note: base.note + (mc === '2026-09' ? ' · ' + difference : ''),
+      note: '',
       sign: { left: ['បានឃើញ', LUNAR, place(mc), 'នាយកអគ្គិសនីចែកចាយ'], right: ['', LUNAR, place(mc), 'ការិ.គ្រប់គ្រងការបាត់បង់ថាមពលអគ្គិសនី ប្រធាន'] } };
   }
 
@@ -275,7 +275,7 @@ const DstForms = (() => {
       : edition && id === 'edc' ? ' · ' + difference : '';
     return { key: 'trend', sign: { left: ['នាយកអគ្គិសនីចែកចាយ'], right: [OFFICE] }, sheet: 'Trend ' + (u.ab || u.id), landscape: true,
       title: `ប្រវត្តិបាត់បង់ថាមពលលើប្រព័ន្ធបណ្តាញចែកចាយអគ្គិសនី ${u.km} ឆ្នាំ ${kh(FIRST_YEAR)}–${kh(cy)}`, cols, blocks,
-      note: `ប្រភព៖ ${DstLbp.SOURCE} ទំព័រ ${kh(u.page)} · ${UI.monthLabel(mc)}` + sourceNote };
+      note: '' };
   }
   const trendUnits = () => DstLbp.UNITS.filter(u => !['edc', 'pp'].includes(u.id)).map(u => [u.id, (u.parent ? '  — ' : '') + DstLbp.name(u) + (u.ab ? ' · ' + u.ab : '')]);
 
@@ -298,7 +298,7 @@ const DstForms = (() => {
       if (!sheet.blocks.length) continue;
       pages.push(sheet);
       // Page 13 of the archived edition repeats the Ponhea Krek sheet.
-      if (period === '2026-09' && u.page === 12) pages.push({ ...sheet, note: 'LBP 09-2026 · ទំព័រ ១៣ ស្ទួននឹងទំព័រ ១២ ក្នុងឯកសារដើម។' });
+      if (period === '2026-09' && u.page === 12) pages.push(sheet);
     }
     return pages;
   }
@@ -349,16 +349,17 @@ const DstForms = (() => {
   function inspect(m, f = {}) {
     const query = SearchKit.norm(f.q || '');
     const list = DstMaster.list('insp').filter(x => {
-      if (f.iunit && x.unit !== f.iunit || f.imonth && x.month !== f.imonth) return false;
+      /* the month comes from the page date (Latest month · Last month · Custom) */
+      if (f.iunit && x.unit !== f.iunit || m && x.month !== m) return false;
       const cause = DstMaster.cause(x.cause);
       return matchesSearch(query, [x.cabin, x.cust, x.unit, x.month, x.pct, x.kwh,
         cause?.[2], cause?.[3], DstMaster.lab(DstMaster.INSP_STATUS, x.status), x.detail, x.result, x.other, x.src]);
     });
     const months = [...new Set(list.map(x => x.month).filter(Boolean))].sort();
     const mon = mm => (mm ? `${KM_MONTHS[+mm.slice(5, 7) - 1]} ${kh(mm.slice(0, 4))}` : '');
-    const span = months.length === 1 ? mon(months[0]) : months.length ? `${mon(months[0])} – ${mon(months.at(-1))}` : '';
+    const span = months.length === 1 ? mon(months[0]) : months.length ? `${mon(months[0])} – ${mon(months.at(-1))}` : mon(m);
     const cols = [6, 18, 20, 12, 14, 12, 36, 14, 18];
-    const head = [[H('ល.រ'), H('ប៉ុស្តិ៍-បន្ទប់ភ្លើង'), H('ឈ្មោះអតិថិជន'), H('អង្គភាព'), H(`បាត់បង់ខែ${months.length === 1 ? KM_MONTHS[+months[0].slice(5, 7) - 1] : ''} (%)`), H('ថាមពលបាត់បង់ (kWh)'), H('មូលហេតុ'), H('ស្ថានភាព'), H('ផ្សេងៗ')]];
+    const head = [[H('ល.រ'), H('ប៉ុស្តិ៍-បន្ទប់ភ្លើង'), H('ឈ្មោះអតិថិជន'), H('អង្គភាព'), H(`បាត់បង់ខែ${months.length === 1 ? KM_MONTHS[+months[0].slice(5, 7) - 1] : m ? KM_MONTHS[+m.slice(5, 7) - 1] : ''} (%)`), H('ថាមពលបាត់បង់ (kWh)'), H('មូលហេតុ'), H('ស្ថានភាព'), H('ផ្សេងៗ')]];
     const body = list.map((x, i) => {
       const cs = DstMaster.cause(x.cause);
       return [C(kh(i + 1), { al: 'c' }), C(x.cabin), C(x.cust || ''), C(x.unit, { al: 'c' }), P(x.pct === '' ? null : +x.pct), N(x.kwh === '' ? null : +x.kwh),
@@ -368,13 +369,13 @@ const DstForms = (() => {
     const to = units.length === 1 ? DstMaster.unitName(units[0]) : 'អង្គភាពពាក់ព័ន្ធ';
     return { key: 'inspect', sheet: 'Inspection', tab: span, unit: '', org: true, orgLines: ORG, motto: true, landscape: true,
       title: 'តារាងកាប៊ីនដែលត្រូវពិនិត្យការបាត់បង់ថាមពល', cols,
-      blocks: list.length ? [
+      blocks: [
         { text: ['លេខៈ ................ គបថ', `សូមគោរពជូន លោកប្រធាន ${to}`,
           `កម្មវត្ថុ៖ ស្នើសុំពិនិត្យកាប៊ីនដែលមានការបាត់បង់ថាមពលខុសប្រក្រតី${span ? ' ប្រចាំខែ' + span : ''}។`,
           'យោង៖ - ឯកសារ System Losses by Cabin 2024-2025-2026_Province (ICT)', '- ទិន្នន័យ Oone Billing'], head: [], body: [] },
-        { head, body },
+        { head, body: body.length ? body : [[C(`គ្មានកាប៊ីនស្នើពិនិត្យ${span ? ' ក្នុងខែ' + span : ''}`, { cs: cols.length, al: 'c' })]] },
         { text: ['អាស្រ័យហេតុនេះ សូមលោកប្រធាន មេត្តាចាត់ក្រុមការងារចុះពិនិត្យ និងរាយការណ៍លទ្ធផលមកវិញ ដោយក្តីអនុគ្រោះ។'], head: [], body: [] },
-      ] : [],
+      ],
       note: `ពីបញ្ជីការពិនិត្យក្នុង ELMS (${kh(list.length)} កាប៊ីន) · % = (EDC Check − លក់) ÷ EDC Check`,
       sign: { left: ['', '', '', OFFICE], right: ['', LUNAR, place(months.at(-1) || m), 'នាយកដ្ឋានអាជីវកម្មចែកចាយ'] } };
   }
