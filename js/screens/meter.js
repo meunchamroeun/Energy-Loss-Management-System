@@ -366,7 +366,7 @@ const MeterScreen = (() => {
         <div class="mf-read">
           <div class="mf-prev"><div class="form-label">${i18n.t('mn_prev')} <span class="mf-code" id="mf-code"></span></div><div class="mf-prev-v" id="mf-prev"></div><div class="form-hint" id="mf-prev-d"></div></div>
           <div class="mf-arrow">→</div>
-          <div class="form-group mf-cur"><label class="form-label">${i18n.t('mn_cur')} 24:00 <span class="req">*</span></label><input class="form-input mf-val" id="mf-val" inputmode="decimal" autocomplete="off"></div>
+          <div class="form-group mf-cur"><label class="form-label">${i18n.t('mn_cur')} 24:00 <span class="req">*</span></label><input class="form-input mf-val" id="mf-val" inputmode="decimal" autocomplete="off"><div class="form-hint" id="mf-val-hint"></div></div>
           <div class="mf-arrow">×</div>
           <div class="form-group mf-mult"><label class="form-label">${i18n.t('mp_mult')} <span class="req">*</span></label><input class="form-input" id="mf-mult" inputmode="decimal"><div class="form-hint" id="mf-mult-hint"></div></div>
         </div>
@@ -417,14 +417,19 @@ const MeterScreen = (() => {
       /* Generation does not set multipliers: shown read-only (grey) */
       const ro = typeof Access !== 'undefined' && (Access.role() || {}).role === 'role_gen';
       $('mf-mult').readOnly = ro; $('mf-mult').classList.toggle('is-ro', ro);
-      $('mf-mult-hint').textContent = L('តាមការកំណត់', 'Configured') + ' ×' + UI.num(r.multCfg);
+      $('mf-mult-hint').textContent = L('តាមនាឡិកាស្ទង់', 'From the meter') + ' ×' + UI.num(r.multCfg);
+      /* reading digits and decimals come from the meter record (form «នាឡិកាស្ទង់»): shown as the pattern and checked while typing */
+      const fmt = y => y.digits ? '0'.repeat(y.digits) + (y.dec ? '.' + '0'.repeat(y.dec) : '') : '';
+      $('mf-val').placeholder = fmt(r);
+      $('mf-val').maxLength = r.digits ? r.digits + (r.dec ? r.dec + 1 : 0) + 3 : 524288;
+      $('mf-val-hint').textContent = r.digits ? L('តាមនាឡិកាស្ទង់៖ ', 'From the meter: ') + r.digits + L(' ខ្ទង់', ' digits') + ' · ' + L('ទសភាគ ', 'decimals ') + (r.dec || 0) : L('នាឡិកាស្ទង់មិនកំណត់ខ្ទង់អំណាន', 'The meter sets no reading digits');
       /* the meter's other reading codes: one line each, entered with the first */
       const G = grp(r);
       $('mf-code').textContent = r.reg ? r.reg + ' (' + (r.unit || 'kWh') + ')' : '';
       $('mf-more').innerHTML = G.slice(1).map(y => `<div class="mf-read mf-read2"><div class="mf-prev"><div class="form-label">${i18n.t('mn_prev')} <span class="mf-code">${UI.esc(y.reg + ' (' + (y.unit || 'kWh') + ')')}</span></div><div class="mf-prev-v">${rd(y, y.prev)}</div></div>
-        <div class="mf-arrow">→</div><div class="form-group mf-cur"><label class="form-label">${i18n.t('mn_cur')} 24:00 <span class="req">*</span></label><input class="form-input mf-val mf-val2" data-k2="${y.key}" inputmode="decimal" autocomplete="off" value="${y.cur === null ? '' : y.cur}"></div>
-        <div class="mf-arrow">×</div><div class="form-group mf-mult"><label class="form-label">${i18n.t('mp_mult')}</label><input class="form-input is-ro mf-mult2" readonly tabindex="-1" value="${$('mf-mult').value || y.mult}"><div class="form-hint">${L('តាមការកំណត់', 'Configured')} ×${UI.num(y.multCfg ?? y.mult)}</div></div></div>`).join('');
-      bd.querySelectorAll('.mf-val2').forEach(el => el.oninput = () => { el.classList.remove('is-invalid'); bd.querySelector('.form-err').hidden = true; live(); });
+        <div class="mf-arrow">→</div><div class="form-group mf-cur"><label class="form-label">${i18n.t('mn_cur')} 24:00 <span class="req">*</span></label><input class="form-input mf-val mf-val2" data-k2="${y.key}" inputmode="decimal" autocomplete="off" value="${y.cur === null ? '' : y.cur}" placeholder="${y.digits ? '0'.repeat(y.digits) + (y.dec ? '.' + '0'.repeat(y.dec) : '') : ''}"><div class="form-hint">${y.digits ? L('តាមនាឡិកាស្ទង់៖ ', 'From the meter: ') + y.digits + L(' ខ្ទង់', ' digits') + ' · ' + L('ទសភាគ ', 'decimals ') + (y.dec || 0) : ''}</div></div>
+        <div class="mf-arrow">×</div><div class="form-group mf-mult"><label class="form-label">${i18n.t('mp_mult')}</label><input class="form-input is-ro mf-mult2" readonly tabindex="-1" value="${$('mf-mult').value || y.mult}"><div class="form-hint">${L('តាមនាឡិកាស្ទង់', 'From the meter')} ×${UI.num(y.multCfg ?? y.mult)}</div></div></div>`).join('');
+      bd.querySelectorAll('.mf-val2').forEach(el => el.oninput = () => { const y2 = all.find(x => x.key === el.dataset.k2); el.classList.toggle('is-invalid', !!(y2 && y2.digits && el.value.trim() !== '' && !new RegExp('^\\d{1,' + y2.digits + '}' + (y2.dec ? '(\\.\\d{1,' + y2.dec + '})?' : '') + '$').test(el.value.trim().replace(/,/g, '')))); bd.querySelector('.form-err').hidden = true; live(); });
       bd.querySelector('.form-err').hidden = true;
       $('mf-val').classList.remove('is-invalid');
       live(); pos();
@@ -505,6 +510,12 @@ const MeterScreen = (() => {
     $('mf-node').onchange = () => setNode($('mf-node').value, 1);
     $('mf-key').onchange = () => { const q = seq(), a = q.findIndex(x => x.key === r.key), b = q.findIndex(x => x.key === $('mf-key').value); setMeter($('mf-key').value, b < a ? -1 : 1); };
     $('mf-val').oninput = () => { $('mf-val').classList.remove('is-invalid'); bd.querySelector('.form-err').hidden = true; live(); };
+    const fmtOk = (y, raw) => raw === '' || (y.digits ? new RegExp('^\\d{1,' + y.digits + '}' + (y.dec ? '(\\.\\d{1,' + y.dec + '})?' : '') + '$').test(raw.replace(/,/g, '')) : true);
+    $('mf-val').addEventListener('input', () => {
+      const ok = fmtOk(r, $('mf-val').value.trim());
+      $('mf-val').classList.toggle('is-invalid', !ok);
+      $('mf-val-hint').classList.toggle('text-danger', !ok);
+    });
     $('mf-mult').oninput = () => { bd.querySelectorAll('.mf-mult2').forEach(i => i.value = $('mf-mult').value); live(); };   /* the other reading codes use the same multiplier */
     const saveNext = () => {
       if (!save()) return;
@@ -737,7 +748,7 @@ const MeterScreen = (() => {
       intro: i18n.t('mn_rule'),
       fields: [
         { id: 'prev', label: i18n.t('mn_prev'), type: 'static', value: rd(r, r.prev) + ' · ' + r.prevDate },
-        { id: 'value', label: i18n.t('mn_cur') + ' 24:00 (kWh register)', type: 'number', step: '0.01', half: true, value: r.cur === null ? '' : r.cur },
+        { id: 'value', label: i18n.t('mn_cur') + ' 24:00 (kWh register)' + (r.digits ? ' · ' + L('តាមនាឡិកាស្ទង់៖ ', 'from the meter: ') + r.digits + L(' ខ្ទង់', ' digits') + ' · ' + L('ទសភាគ ', 'decimals ') + (r.dec || 0) : ''), type: 'number', step: r.digits ? String(10 ** -(r.dec || 0)) : '0.01', half: true, value: r.cur === null ? '' : r.cur },
         { id: 'date', label: i18n.t('mn_when'), type: 'date', half: true, value: _today() },
         { id: 'mult', label: i18n.t('mp_mult'), type: 'static', value: '×' + UI.num(r.mult) + ' · CT ' + r.ct },
         { id: 'by', label: i18n.t('mn_by'), half: true, value: (AuthService.getUser() || {}).name || '' },
@@ -746,6 +757,7 @@ const MeterScreen = (() => {
       validate: v => {
         const n = parseFloat(v.value);
         if (isNaN(n)) return L('សូមបញ្ចូលអំណាន', 'Enter the reading');
+        if (r.digits && !new RegExp('^\\d{1,' + r.digits + '}' + (r.dec ? '(\\.\\d{1,' + r.dec + '})?' : '') + '$').test(String(v.value).trim())) return L('អំណានយ៉ាងច្រើន ', 'At most ') + r.digits + L(' ខ្ទង់ និងទសភាគ ', ' digits and ') + (r.dec || 0) + L('', ' decimals');
         if (n < r.prev) return i18n.t('mn_low');
         if (r.step > 0 && n - r.prev > r.step * 3) return i18n.t('mn_high');
         if (!r.waiting && !v.reason) return L('សូមបញ្ចូលមូលហេតុនៃការកែប្រែ', 'Enter a reason for the correction');
