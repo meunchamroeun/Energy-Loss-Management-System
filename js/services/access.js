@@ -59,9 +59,8 @@ const Access = (() => {
     if (path === '/dashboard') return r.menus.includes('bal');
     /* Oone Billing Demo (read only): the Distribution Dept and its Loss Office; every other role is denied, sidebar and URL */
     if (path.startsWith('/dst/billing/') || path.startsWith('/dst/loss/')) return DST_BILL.includes(r.role) && !!Sidebar.findItem(path);
+    if (path === '/dst/transformers' && r.role === 'role_loss') return true;
     if (path === '/dst/alerts') return AlertService.depts().length > 0;
-    /* site inspections: the Distribution Dept, the Loss Management Office and the provinces (their own unit only, see DstMaster.canInspect) */
-    if (path === '/dst/inspect' && ['role_dst', 'role_prov', 'role_loss', 'role_mgmt'].includes(r.role)) return true;   /* each role sees its own department's alerts */
     if (path === '/trn/report') return reportViews().length > 0;
     if (['/report/gen-monthly', '/report/gen-dispatch', '/report/gen-fuel', '/report/gen-meters', '/report/gen-register'].includes(path)) return reportViews().includes('gen');
     if (['/report/trn-monthly', '/report/trn-cover', '/report/trn-graph', '/report/trn-compare', '/report/trn-border', '/report/trn-aux', '/report/trn-concept', '/report/trn-src', '/report/trn-gs', '/report/trn-lines', '/report/trn-busbar', '/report/trn-system', '/report/trn-readings', '/report/trn-meters', '/report/trn-register'].includes(path)) return reportViews().includes('trn');

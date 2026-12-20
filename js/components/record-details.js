@@ -6,7 +6,7 @@ const RecordDetails = (() => {
   const actionRow = '[data-tf-ed], [data-fx-open]';
   const targets = 'table.data-table tbody tr, .fl-rank-row:not(summary), .fl-crit-item, .rank-row, .db-rail-row, .flow-node, .flow-arrow';
   const text = node => (node?.innerText ?? node?.textContent ?? '').replace(/\s+/g, ' ').trim();
-  const visualClasses = /^(badge(-(?:success|warning|error|info|neutral))?|st-chip|st-(?:measured|manual|estimated|missing|partial|na)|dept-chip|dept-(?:gen|trn|dst)|sub-date|muted-sm|unit|err-txt|warn-txt|ok-txt)$/;
+  const visualClasses = /^(loss-pct|critical|negative|warning|normal|badge(-(?:success|warning|error|info|neutral))?|st-chip|st-(?:measured|manual|estimated|missing|partial|na)|dept-chip|dept-(?:gen|trn|dst)|sub-date|muted-sm|unit|err-txt|warn-txt|ok-txt)$/;
 
   function valueMarkup(node) {
     if (node.nodeType === Node.TEXT_NODE) return UI.esc(node.textContent);
@@ -43,9 +43,11 @@ const RecordDetails = (() => {
   function cardFields(record) {
     const read = selector => text(record.querySelector(selector));
     const value = read('.fl-rank-pct, .fl-crit-header .badge, .rank-val, .db-rail-val, .kpi-card-value, .db-kpi-val, .flow-node-val, .flow-loss');
+    const metric = record.querySelector('.fl-rank-pct, .rank-val, .flow-loss');
+    const color = metric?.style.color;
     const notes = read('.fl-rank-sub, .fl-crit-sub, .rank-meta, .db-rail-meta, .kpi-card-label, .db-kpi-sub, .flow-node-extra, .flow-dept');
     const extra = read('.fl-rank-ntl, .fl-crit-meta, .kpi-card-delta, .flow-st');
-    return [[i18n.L('តម្លៃ', 'Value'), value], [i18n.t('details'), notes], [i18n.L('ព័ត៌មានបន្ថែម', 'Additional information'), extra]]
+    return [[i18n.L('តម្លៃ', 'Value'), value, color], [i18n.t('details'), notes], [i18n.L('ព័ត៌មានបន្ថែម', 'Additional information'), extra]]
       .filter(([, entry]) => entry);
   }
 

@@ -17,7 +17,7 @@ i18n.add({
   wf_b:           { en: 'Received at the substations',           km: 'ទទួលនៅអនុស្ថានីយ៍' },
   wf_l2:          { en: 'Loss inside substations',               km: 'Loss ក្នុងអនុស្ថានីយ៍' },
   wf_cd:          { en: 'Large customers at the GS',             km: 'អតិថិជនធំនៅ GS' },
-  wf_e:           { en: 'Out on 22 kV feeders',                  km: 'ចេញតាម Feeder 22 kV' },
+  wf_e:           { en: 'Out on 22 kV feeders',                  km: 'ចេញតាមទ្វារចរន្ត 22 kV' },
   wf_din:         { en: 'Distribution dispatch (LBP)',           km: 'ថាមពលចែកចាយ (LBP)' },
   wf_l35:         { en: 'Distribution loss',                     km: 'Loss ចែកចាយ' },
   wf_cust:        { en: 'Customers · monthly consumption',       km: 'អតិថិជន · ថាមពលប្រើប្រាស់ប្រចាំខែ' },

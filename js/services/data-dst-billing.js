@@ -6,16 +6,32 @@
    The key has no elms_ prefix, so Storage never sends it to Neon
    (/api/store) and «Reset data» does not touch it.
    Phase 2 swaps _fetch() for the read-only OMMD endpoints; screens keep
-   calling the same functions.
-   Loss (study plan §13): loss = EDC CHECK − Σ billed kWh (replaced or void
-   bills left out); % = loss ÷ EDC CHECK × 100; no EDC CHECK or 0 → null.
-   Demo figures never feed the Dashboard, alerts, /dst/cabin, P548, K022 or LBP.
+   calling the same functions. Demo figures never feed the Dashboard,
+   alerts, letter 1442, P548, K022 or LBP.
    ═══════════════════════════════════════════════════════════ */
 const DstBilling = (() => {
+  const ISSUE = {
+    ambiguous_placement: ['វគ្គវិក្កយបត្រឆ្លងទីតាំង','Unresolved billing location','warning'],
+    unknown_side: ['មិនទាន់បញ្ជាក់ទីតាំងវាស់', 'Unknown meter side', 'warning'],
+    no_billing: ['ខ្វះ Billing', 'Missing billing', 'warning'],
+    partial_billing: ['Billing មិនគ្រប់', 'Partial billing', 'warning'],
+    zero_billing: ['Billing សូន្យ', 'Zero billing', 'warning'],
+    linked:           ['បានភ្ជាប់', 'Linked', 'success'],
+    no_cabin:         ['គ្មានកាប៊ីន', 'No cabin', 'error'],
+    no_gate:          ['គ្មានទ្វារចរន្ត', 'No gate', 'warning'],
+    no_meter:         ['គ្មាននាឡិកា', 'No meter', 'warning'],
+    no_transformer:   ['គ្មានត្រង់ស្វូ', 'No transformer', 'neutral'],
+    no_edc_check:     ['គ្មាន EDC CHECK', 'No EDC CHECK', 'warning'],
+    period_mismatch:  ['វគ្គស្រង់ខុសគ្នា', 'Period mismatch', 'warning'],
+    duplicate:        ['ទិន្នន័យស្ទួន', 'Duplicate', 'info'],
+    reading_mismatch: ['អំណានមិនត្រូវគ្នា', 'Reading mismatch', 'error'],
+    needs_review:     ['ត្រូវត្រួតពិនិត្យ', 'Needs review', 'warning'],
+    negative_loss:    ['Loss អវិជ្ជមាន', 'Negative loss', 'error'],
+  };
   const KEY = 'dst_billing_demo_snapshot_v1';
   const SRC = 'assets/demo/oone-billing.json';
   /* bill months in the demo file (the Sync form lists them before the first sync) */
-  const MONTHS = ['2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
+  const MONTHS = ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
   /* Sync data types → collections of the file */
   const DATASETS = {
     customers:   ['customers', 'installations', 'accounts'],
@@ -78,6 +94,7 @@ const DstBilling = (() => {
     _idx.replaced = new Set(list('invoices').filter(x => x.status === 'adjusted').map(x => x.adjustOf).filter(Boolean));
     _idx.metersByIN = group('meters', 'installationId');
     _idx.sales = group('invoices', 'installationId');
+    _idx.consOf = group('consumption', 'customerId');
     return _idx;
   }
 
@@ -127,7 +144,13 @@ const DstBilling = (() => {
           DATASETS[key].some(name => name !== 'installationMappings' && !Array.isArray(src[name])))) throw new Error('Invalid Billing snapshot');
       await wait(150);
       prog('check', 35);
-      const cur = JSON.parse(JSON.stringify((prev && prev.data) || {}));
+      const versionChanged = !prev || !prev.data || prev.meta?.version !== src.meta?.version;
+      if (prev?.data && prev.meta?.version !== src.meta?.version) {
+        f.datasets = Object.keys(DATASETS);
+        entry.datasets = f.datasets.slice();
+      }
+      const cur = versionChanged ? {} : JSON.parse(JSON.stringify(prev.data));
+      const fullScope = f.branch === 'all' && f.month >= ((src.meta?.months || MONTHS).slice(-1)[0] || f.month);
       const result = {};
       const matches = f.branch === 'all' ? null : branchScope(src, f.branch);
       const inScope = (name, x) => {
@@ -142,6 +165,7 @@ const DstBilling = (() => {
           const r = { received: 0, added: 0, updated: 0, duplicates: 0, issues: 0 };
           const rows = (src[name] || []).filter(x => inScope(name, x));
           const seen = new Set(), keep = new Map((cur[name] || []).map(x => [x.id, x]));
+          const validRows = [];
           rows.forEach(x => {
             r.received++;
             if ((REQUIRED[name] || ['id']).some(k => x[k] === undefined || x[k] === null || x[k] === '')) { r.issues++; return; }
@@ -150,8 +174,9 @@ const DstBilling = (() => {
             const old = keep.get(x.id);
             if (!old) r.added++; else if (JSON.stringify(old) !== JSON.stringify(x)) r.updated++;
             keep.set(x.id, x);                                 /* upsert by id: no duplicates on a second sync */
+            validRows.push(x);
           });
-          cur[name] = [...keep.values()];
+          cur[name] = fullScope ? validRows : [...keep.values()];
           result[name] = r;   /* one line per collection of the file */
           ['received', 'added', 'updated', 'duplicates', 'issues'].forEach(k => { entry[k] += r[k]; });
         }
@@ -192,6 +217,10 @@ const DstBilling = (() => {
   function latestMonth() { return list('invoices').reduce((m, x) => x.month > m ? x.month : m, '') || lossMonth(); }
   const validInv = x => SALES.has(x.status) && !idx().replaced.has(x.id) && Number.isFinite(x.kwh);
   const sumSales = rows => rows.length ? rows.reduce((s, x) => s + x.kwh, 0) : null;
+  const sumKvar = rows => {
+    const valid = rows.filter(x => Number.isFinite(x.kvar));
+    return valid.length ? valid.reduce((s, x) => s + x.kvar, 0) : null;
+  };
   const getInstallations = id => idx().instOf.get(id) || [];
   // A replacement starts on the day the previous assignment ends (exclusive end).
   const overlaps = (x, from, to) => (!from || !x.end || x.end > from) && (!to || !x.start || x.start <= to);
@@ -222,7 +251,7 @@ const DstBilling = (() => {
     const m = month || latestMonth();
     const meter = inst && getMeterAssignments(inst.id).filter(a => !a.end).map(a => I.meters.get(a.meterId)).find(Boolean);
     const inv = inst ? (I.sales.get(inst.id) || []).filter(x => x.month === m && validInv(x)) : [];
-    return { customer: c, installation: inst, account: acct, cabin: cab, gate, meter, month: m, kwh: sumSales(inv) };
+    return { customer: c, installation: inst, account: acct, cabin: cab, gate, meter, month: m, kwh: sumSales(inv), kvar: sumKvar(inv) };
   }
   /* filters: { month, cabin, gate, routeBook, type, status, q } */
   function getCustomers(f = {}) {
@@ -238,13 +267,13 @@ const DstBilling = (() => {
       (!q || [r.customer.id, r.customer.nameKm, r.customer.nameEn, r.installation && r.installation.id, r.account && r.account.id, r.meter && r.meter.id, r.meter && r.meter.serial]
         .filter(Boolean).join(' ').toLowerCase().includes(q)));
   }
-  function getCustomerDetail(id, installationId) {
+  function getCustomerDetail(id, installationId, month) {
     const c = idx().customers.get(id);
     if (!c) return null;
     const installations = getInstallations(id);
     const inst = installationId ? installations.find(i => i.id === installationId) : installations[0];
     if (installationId && !inst) return null;
-    const row = _custRow(c, inst);
+    const row = _custRow(c, inst, month);
     const at = x => x.customerId === id && x.installationId === inst?.id;
     return Object.assign(row, {
       installations, consumption: list('consumption').filter(at).sort((a, b) => a.month.localeCompare(b.month)),
@@ -258,7 +287,7 @@ const DstBilling = (() => {
   }
   function getCabins(f = {}) {
     const q = String(f.q || '').trim().toLowerCase(), m = f.month || latestMonth(), I = idx();
-    return list('cabins').filter(c => !q || [c.code, c.demoCode, c.location, c.note].join(' ').toLowerCase().includes(q)).map(c => {
+    return list('cabins').filter(c => !q || [c.code, c.demoCode, c.location, c.note, c.placeKm, c.placeEn, c.branchId, c.area].filter(Boolean).join(' ').toLowerCase().includes(q)).map(c => {
       const inv = _billed(c.id, m);
       return { cabin: c, branch: I.branches.get(c.branchId) || null, gates: getGates(c.id, m).length,
         customers: new Set(list('installations').filter(x => x.cabinId === c.id).map(i => i.customerId)).size, month: m,
@@ -290,7 +319,7 @@ const DstBilling = (() => {
   /* 12 months of one customer (Jan–Dec of the year): a month without a record is null, never 0 */
   function getConsumption(f = {}) {
     const year = f.year || latestMonth().slice(0, 4);
-    const recs = list('consumption').filter(x => x.customerId === f.customerId && (!f.installationId || x.installationId === f.installationId));
+    const recs = (idx().consOf.get(f.customerId) || []).filter(x => !f.installationId || x.installationId === f.installationId);
     const months12 = Array.from({ length: 12 }, (_, i) => year + '-' + String(i + 1).padStart(2, '0'));
     return { months: months12, records: recs.sort((a, b) => a.month.localeCompare(b.month)),
       series: months12.map(m => {
@@ -321,9 +350,15 @@ const DstBilling = (() => {
     }
     return cursor > to;
   }
+  // 'mv' when the tariff is a medium-voltage one (label "… - MV …"), otherwise 'lv'.
+  function tariffLevel(inst) {
+    const label = String(inst?.tariffLabel || '').toUpperCase();
+    return /\bMV\b/.test(label) && !/\bLV\b/.test(label) ? 'mv' : 'lv';
+  }
   function compareLoss(f = {}) {
     const m = f.month || lossMonth();
-    return list('cabins').map(c => {
+    const cabins = f.cabinId == null ? list('cabins') : list('cabins').filter(c => c.id === f.cabinId);
+    return cabins.map(c => {
       const checks = list('demoCheckReadings').filter(x => x.cabinId === c.id && x.month === m);
       const chk = checks.length === 1 ? checks[0] : null;
       const check = Number.isFinite(chk?.kwh) ? chk.kwh : null;
@@ -347,6 +382,11 @@ const DstBilling = (() => {
       if (unresolved) flags.push('ambiguous_placement');
       const inv = _billed(c.id, m).filter(x => inBoundary(placement(x)));
       const billed = sumSales(inv);
+      // Split the same invoices by the customer's tariff voltage (MV tariffs U64/U65/U66 are served above the transformer).
+      const invMv = inv.filter(x => tariffLevel(idx().installations.get(x.installationId)) === 'mv');
+      const invLv = inv.filter(x => !invMv.includes(x));
+      const billedMv = sumSales(invMv), billedLv = sumSales(invLv);
+      const tariffSide = !inv.length ? null : !invLv.length ? 'mv' : !invMv.length ? 'lv' : 'mixed';
       if (billed === null) flags.push('no_billing');
       const expected = list('installations').filter(i => overlaps(i, chk?.from, chk?.to) &&
         placements(i, chk?.from, chk?.to).some(inBoundary));
@@ -383,15 +423,16 @@ const DstBilling = (() => {
           if (gap || inv.some(b => !expected.some(i => i.id === b.installationId))) flags.push('period_mismatch');
         }
       }
-      const comparable = !flags.length;
       const difference = check > 0 && billed !== null ? check - billed : null;
       const differencePct = difference === null ? null : difference / check * 100;
       if (difference < 0) flags.push('negative_loss');
       if (billed === 0) flags.push('zero_billing');
+      const comparable = !flags.length;
       const cycles = [...new Set(inv.map(x => x.from + '|' + x.to))];
       return { cabin: c, month: m, customers: new Set(expected.map(i => i.customerId)).size, invoices: inv.length,
         excluded: list('invoices').filter(x => x.month === m && !validInv(x) && placement(x)?.cabinId === c.id).length,
-        check, checkFrom: chk?.from, checkTo: chk?.to, billed, gapDays: gap, cycles, mapping: mp, side,
+        check, checkFrom: chk?.from, checkTo: chk?.to, billed, billedMv, billedLv, invoicesMv: invMv.length, invoicesLv: invLv.length,
+        tariffSide, gapDays: gap, cycles, mapping: mp, side,
         difference, differencePct, loss: comparable ? difference : null, pct: comparable ? differencePct : null,
         comparable, flags: [...new Set(flags)] };
     });
@@ -418,14 +459,14 @@ const DstBilling = (() => {
     });
     compareLoss({ month }).forEach(r => {
       for (const flag of r.flags.filter(k => !['needs_review','period_mismatch','no_edc_check'].includes(k))) {
-        push(flag, 'cabin', r.cabin.code, r.cabin.id, {month: r.month}, 'synthetic_demo');
+        push(flag, 'cabin', r.cabin.code, r.cabin.id, {month: r.month}, 'oone_demo_anonymized');
       }
-      if (r.flags.includes('no_edc_check')) push('no_edc_check', 'cabin', r.cabin.code, r.cabin.id, { demo: r.cabin.demoCode }, 'synthetic_demo');
-      if (r.flags.includes('period_mismatch')) push('period_mismatch', 'cabin', r.cabin.code, r.cabin.id, { demo: r.cabin.demoCode, gap: r.gapDays, cycles: r.cycles, from: r.checkFrom, to: r.checkTo }, 'synthetic_demo');
+      if (r.flags.includes('no_edc_check')) push('no_edc_check', 'cabin', r.cabin.code, r.cabin.id, { demo: r.cabin.demoCode }, 'oone_demo_anonymized');
+      if (r.flags.includes('period_mismatch')) push('period_mismatch', 'cabin', r.cabin.code, r.cabin.id, { demo: r.cabin.demoCode, gap: r.gapDays, cycles: r.cycles, from: r.checkFrom, to: r.checkTo }, 'oone_demo_anonymized');
     });
     const dup = (lastResult() && lastResult().result) || {};
     const nd = Object.values(dup).reduce((s, r) => s + (r.duplicates || 0), 0);
-    if (nd) push('duplicate', 'sync', String(nd), '', { at: lastResult().at }, 'synthetic_demo');
+    if (nd) push('duplicate', 'sync', String(nd), '', { at: lastResult().at }, 'oone_demo_anonymized');
     return out;
   }
   function counts() {
@@ -437,6 +478,6 @@ const DstBilling = (() => {
       invoices: (d.invoices || []).length };
   }
 
-  return { KEY, MONTHS, DATASETS, TOL_DAYS, sync, resetDemo, hasData, getSnapshot, getSyncHistory, lastResult, months, lossMonth, latestMonth, counts,
-    validInv, getInstallations, getMeterAssignments, getBilledEnergy, getCustomers, getCustomerDetail, getCabins, getGates, getMeters, getReadings, getConsumption, getInvoices, getMappingIssues, compareLoss };
+  return { KEY, ISSUE, MONTHS, DATASETS, TOL_DAYS, sync, resetDemo, hasData, getSnapshot, getSyncHistory, lastResult, months, lossMonth, latestMonth, counts,
+    validInv, getInstallations, getMeterAssignments, getBilledEnergy, getCustomers, getCustomerDetail, getCabins, getGates, getMeters, getReadings, getConsumption, getInvoices, getMappingIssues, compareLoss, tariffLevel };
 })();

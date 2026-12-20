@@ -72,7 +72,7 @@ const DstDashboard = (() => {
         items.push({ sev: 'warn', where: DstLbp.name(u), meta: L('លក់លើសចែកចាយ ខែ', 'Sales above dispatch in ') + UI.monthLabel(p.y + '-' + String(i + 1).padStart(2, '0'), true) + ' · ' + L('ពិនិត្យអំណាន និង Billing', 'check readings and billing'), val: pctTxt(mm.pct), kwh: UI.num(mm.loss) + ' kWh', go: '/dst/province' }); }
     });
     const open = DstMaster.list('insp').filter(x => ['open', 'doing'].includes(x.status));
-    if (open.length) items.push({ sev: 'insp', where: L('កាប៊ីនរង់ចាំការពិនិត្យ', 'Cabins waiting for inspection'), meta: [...new Set(open.map(x => x.unit))].join(', ') + ' · ' + L('លិខិត ១៤៤២', 'letter 1442'), val: UI.num(open.length), go: '/dst/inspect' });
+    if (open.length) items.push({ sev: 'insp', where: L('កាប៊ីនរង់ចាំការពិនិត្យ', 'Cabins waiting for inspection'), meta: [...new Set(open.map(x => x.unit))].join(', ') + ' · ' + L('លិខិត ១៤៤២', 'letter 1442'), val: UI.num(open.length), go: '/report/dst-inspect' });
     const order = { bad: 0, insp: 1, warn: 2 };
     items.sort((a, b) => order[a.sev] - order[b.sev]);
     if (!items.length) return `<div class="db-rail-ok">${UI.icon('check-circle')} ${L('គ្មានអ្វីត្រូវយកចិត្តទុកដាក់', 'Nothing needs attention')}</div>`;
@@ -98,11 +98,12 @@ const DstDashboard = (() => {
     const D = DstLbp.DP, trTotal = D.tr.reduce((t, x) => t + x[1], 0);
     const stat = (v, l) => `<div class="dsd-stat"><div class="dsd-stat-v">${UI.num(v)}</div><div class="dsd-stat-l">${l}</div></div>`;
     return `<div class="dsd-dp">
-      <div class="dsd-stats">${stat(D.gs.length, L('អនុស្ថានីយ GS', 'Substations (GS)'))}<div class="dsd-stat"><div class="dsd-stat-v" style="font-size:13px">${L('រង់ចាំ GIS', 'Awaiting GIS')}</div><div class="dsd-stat-l">Feeder 22 kV</div></div>${stat(D.lbs, 'LBS')}${stat(trTotal, L('ស្លាក MVA', 'MVA labels'))}${stat(D.codes, L('កូដប៉ុស្តិ៍/កាប៊ីន', 'Post / cabin codes'))}</div>
+      <div class="note-line" style="margin-top:0;margin-bottom:8px"><strong>${L('លំហូរបណ្តាញ៖', 'Network flow:')}</strong> ${L('អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន', 'Substation (GS) → Feeder 22 kV → Transformer → Cabin → Customer')}</div>
+      <div class="dsd-stats">${stat(D.gs.length, L('អនុស្ថានីយ GS', 'Substations (GS)'))}<div class="dsd-stat"><div class="dsd-stat-v" style="font-size:13px">${L('មិនទាន់មានទិន្នន័យ', 'Data unavailable')}</div><div class="dsd-stat-l">${L('ទ្វារចរន្ត 22 kV', 'Feeder 22 kV')}</div></div>${stat(D.lbs, 'LBS')}${stat(trTotal, L('ស្លាក MVA', 'MVA labels'))}${stat(D.codes, L('កូដប៉ុស្តិ៍/កាប៊ីន', 'Post / cabin codes'))}</div>
       <div class="muted-sm" style="margin:6px 0 4px">${L(`ស្លាក MVA លើប្លង់ (${UI.khDigits(String(trTotal))})`, `MVA labels on the plan (${trTotal})`)}</div>
       <div class="dsd-tr">${D.tr.map(([k, n]) => `<span class="badge badge-neutral">${esc(k)} × ${n}</span>`).join(' ')}</div>
       <div class="dsd-gs">${D.gs.map(g => `<span class="dsd-chip"${(D.src || []).includes(g) ? ` title="${L('ប្រភពចូលពីក្រៅតំបន់ · មិនដាក់លើផែនទី', 'Source from outside the area · not placed on the map')}" style="opacity:.6;border-style:dashed"` : ''}>${esc(g)}${D.alias && D.alias[g] ? ` <span class="muted-sm">= ${esc(D.alias[g])}</span>` : ''}</span>`).join('')}</div>
-      <div class="note-line">${L('ចំនួនរាប់ពីស្លាកលើប្លង់ (ប្លង់គ្មានតារាងសរុប) · បញ្ជី Feeder និងត្រង់ស្វូពេញលេញ ស្នើពី GIS (កំណត់ហេតុ ១៩-១១-២០២៦) · ខ្សែដាច់ៗ = ប្រភពពីក្រៅតំបន់', 'Counts are of the labels on the plan (the plan has no totals) · the full feeder and transformer list is requested from GIS (minutes 19-11-2026) · dashed = source from outside the area')}</div>
+      <div class="note-line">${L('ចំនួនរាប់ពីស្លាកលើប្លង់ (ប្លង់គ្មានតារាងសរុប) · ប្លង់មិនមានបញ្ជីទ្វារចរន្ត និងត្រង់ស្វូពេញលេញ · ខ្សែដាច់ៗ = ប្រភពពីក្រៅតំបន់', 'Counts are of the labels on the plan (the plan has no totals) · the plan does not include a complete feeder and transformer list · dashed = source from outside the area')}</div>
       <div class="note-line">${L('ប្លង់ប្រព័ន្ធចែកចាយ ភ្នំពេញ និងកណ្តាល · ធ្វើបច្ចុប្បន្នភាព', 'Phnom Penh and Kandal distribution diagram · updated')} ${i18n.L(UI.khDigits(D.updated.split('-').reverse().join('/')), D.updated.split('-').reverse().join('/'))} · ${esc(D.by)}
         · <a href="${DP_URL()}" target="_blank" rel="noopener">${UI.icon('file-text')} ${L('បើកប្លង់ DP (PDF)', 'Open DP plan (PDF)')}</a></div>
     </div>`;

@@ -9,11 +9,11 @@
 i18n.add({
   set_sub:        { en: 'What is connected to what, meter locations and multipliers, alert thresholds and the record of every change.', km: 'អ្វីភ្ជាប់ទៅអ្វី ទីតាំងនាឡិកាស្ទង់ និងមេគុណ កម្រិតជូនដំណឹង និងកំណត់ត្រានៃការកែប្រែទាំងអស់។' },
   lv_plant_gs:    { en: 'Plant → GS (line)',           km: 'រោងចក្រ → GS (ខ្សែ)' },
-  lv_plant_fd:    { en: 'Plant → 22 kV feeder (direct supply)', km: 'រោងចក្រ → Feeder 22 kV (ផ្គត់ផ្គង់ផ្ទាល់)' },
+  lv_plant_fd:    { en: 'Plant → 22 kV feeder (direct supply)', km: 'រោងចក្រ → ទ្វារចរន្ត 22 kV (ផ្គត់ផ្គង់ផ្ទាល់)' },
   lv_gs_gs:       { en: 'GS → GS (line)',              km: 'GS → GS (ខ្សែ)' },
   lv_gs_cd:       { en: 'GS → large customers',        km: 'GS → អតិថិជនធំ' },
-  lv_gs_fd:       { en: 'GS → 22 kV feeder',           km: 'GS → Feeder 22 kV' },
-  lv_fd_cab:      { en: 'Feeder → cabin',              km: 'Feeder → កាប៊ីន' },
+  lv_gs_fd:       { en: 'GS → 22 kV feeder',           km: 'GS → ទ្វារចរន្ត 22 kV' },
+  lv_fd_cab:      { en: 'Feeder → transformer → cabin', km: 'ទ្វារចរន្ត → ត្រង់ស្វូ → កាប៊ីន' },
   lv_cab_cust:    { en: 'Cabin → customers',           km: 'កាប៊ីន → អតិថិជន' },
   lk_from:        { en: 'From',                        km: 'ពី' },
   lk_to:          { en: 'To',                          km: 'ទៅ' },
@@ -61,7 +61,7 @@ i18n.add({
   f_imp22:        { en: '22 kV import',                km: 'នាំចូល 22 kV' },
   f_border:       { en: 'Line to the border',          km: 'ខ្សែដល់ព្រំដែន' },
   al_cabin:       { en: 'Cabin loss',                  km: 'Loss កាប៊ីន' },
-  al_feeder:      { en: 'Feeder pair loss',            km: 'Loss គូ Feeder' },
+  al_feeder:      { en: 'Feeder pair loss',            km: 'Loss គូទ្វារចរន្ត' },
   al_nocheck:     { en: 'No EDC CHECK data',           km: 'គ្មានទិន្នន័យ EDC CHECK' },
   us_sub:         { en: 'Users sign in with their OMMD account. This page sets what each role can do in Loss Management.', km: 'អ្នកប្រើចូលដោយគណនី OMMD។ ទំព័រនេះកំណត់អ្វីដែលតួនាទីនីមួយៗអាចធ្វើក្នុង Loss Management។' },
   us_roles:       { en: 'Roles and rights',            km: 'តួនាទី និងសិទ្ធិ' },
@@ -87,7 +87,7 @@ i18n.add({
   us_rule:        { en: 'Click a mark to change a right; it applies at once. Enter and Edit thresholds need View. The OMMD administrator has every right. Each change is recorded in the audit log.', km: 'ចុចលើសញ្ញា ដើម្បីប្តូរសិទ្ធិ ហើយអនុវត្តភ្លាម។ បញ្ចូល និងកែប្រែកម្រិតជូនដំណឹង ត្រូវមានសិទ្ធិមើល។ អ្នកគ្រប់គ្រង OMMD មានសិទ្ធិទាំងអស់។ ការផ្លាស់ប្តូរនីមួយៗត្រូវកត់ក្នុង Audit log។' },
   sc_gen:         { en: 'Plants, Main/Backup, test period and COD, formulas, energy out', km: 'រោងចក្រ Main/Backup រយៈពេលសាកល្បង និង COD រូបមន្ត ថាមពលចេញ' },
   sc_trn:         { en: 'Substations, line/transformer/busbar loss, network changes, energy at substations', km: 'អនុស្ថានីយ៍ Loss ខ្សែ/ត្រង់ស្វូ/busbar ការប្រែប្រួលបណ្តាញ ថាមពលនៅអនុស្ថានីយ៍' },
-  sc_dst:         { en: 'Whole department, Loss Office included: loss by province (LBP), feeders, cabins, EDC CHECK, cabin loss, alerts, inspections', km: 'គ្រប់ការងារនាយកដ្ឋាន រួមទាំងការិយាល័យបាត់បង់៖ បាត់បង់តាមអង្គភាព (LBP) Feeder កាប៊ីន EDC CHECK Loss កាប៊ីន ការជូនដំណឹង ការចុះពិនិត្យ' },
+  sc_dst:         { en: 'Whole department, Loss Office included: loss by province (LBP), feeders, cabins, EDC CHECK, cabin loss, alerts, inspections', km: 'គ្រប់ការងារនាយកដ្ឋាន រួមទាំងការិយាល័យបាត់បង់៖ បាត់បង់តាមអង្គភាព (LBP) ទ្វារចរន្ត កាប៊ីន EDC CHECK Loss កាប៊ីន ការជូនដំណឹង ការចុះពិនិត្យ' },
   sc_prov:        { en: 'Own province only: cabin alerts and loss against the plan', km: 'តែខេត្តខ្លួន៖ ការជូនដំណឹងកាប៊ីន និង Loss ធៀបផែនការ' },
   sc_loss:        { en: 'Office of the Distribution Business Dept · loss by province (LBP), cabin loss, alerts (view only); records site inspections', km: 'ការិយាល័យក្នុងនាយកដ្ឋានអាជីវកម្មចែកចាយ · Loss តាមខេត្ត (LBP) Loss កាប៊ីន ការជូនដំណឹង (មើល) និងកត់ត្រាការចុះពិនិត្យ' },
   sc_mgmt:        { en: 'Dashboard and the five levels, read only', km: 'Dashboard និង ៥ កម្រិត មើលតែប៉ុណ្ណោះ' },
@@ -147,7 +147,7 @@ const SetupScreen = (() => {
 
   /* ── System configuration hub (sample settings-hub cards) ── */
   const HUB = [
-    { route: '/setup/network',    icon: 'network',   label: 'pg_setup_network',    desc: ['GS, Feeder, គូ Feeder, Open point និងកាប៊ីន', 'GS, feeders, feeder pairs, open points and cabins'] },
+    { route: '/setup/network',    icon: 'network',   label: 'pg_setup_network',    desc: ['GS, ទ្វារចរន្ត, គូទ្វារចរន្ត, Open point និងកាប៊ីន', 'GS, feeders, feeder pairs, open points and cabins'] },
     { route: '/setup/meters',     icon: 'gauge',     label: 'pg_setup_meters',     desc: ['ចំណុចវាស់ មេគុណ និងប្រភេទ HES / Offline', 'Metering points, multipliers and HES / Offline type'] },
     { route: '/setup/formulas',   icon: 'function',  label: 'pg_setup_formulas',   desc: ['រូបមន្តថាមពល និង Loss តាមរោងចក្រ និងអនុស្ថានីយ មានកំណែ និងថ្ងៃចាប់ផ្តើម', 'Energy and loss formulas by plant and substation, with versions and start dates'] },
     { route: '/setup/plans',      icon: 'trend-down', label: 'pg_setup_plans',     desc: ['ផែនការ Loss តាមខេត្ត និងផែនការថាមពលចេញប្រចាំខែ ឆ្នាំ ២០២៦', 'Loss plan by province and the monthly energy-out plan for 2026'] },
@@ -251,7 +251,7 @@ const SetupScreen = (() => {
       [`<strong>${L('ផែនការ Loss', 'Loss plan')}</strong>`, `<code class="expr">(Budget ${L('ចែកចាយ', 'dispatch')} − Budget ${L('លក់', 'sales')}) ÷ Budget ${L('ចែកចាយ', 'dispatch')} × 100</code>`,
         L('EDC · ខេត្ត', 'EDC · province'), src(L('LBP 09-2026 · ជួរ Budget', 'LBP 09-2026 · Budget column')), pl ? `EDC 2026: <strong>${pct(pl.pct)}</strong>` : '—'],
       [`<strong>${L('Loss កាប៊ីន', 'Cabin loss')}</strong>`, `<code class="expr">(EDC Check − Sales) ÷ EDC Check × 100</code>`,
-        L('កាប៊ីន / ត្រង់ស្វូ', 'Cabin / transformer'), src('P548.pdf · k022.pdf'), cab !== null ? `P548 2025: <strong>${pct(cab)}</strong>` : '—'],
+        L('ត្រង់ស្វូ → កាប៊ីន', 'Transformer → cabin'), src('P548.pdf · k022.pdf'), cab !== null ? `P548 2025: <strong>${pct(cab)}</strong>` : '—'],
     ];
     const card = UI.card({ title: L('រូបមន្ត Loss ចែកចាយ', 'Distribution loss formulas'),
       sub: L('តាមឯកសារនាយកដ្ឋានអាជីវកម្មចែកចាយ · ឧទាហរណ៍គណនាពីតួលេខក្នុងឯកសារ', 'From the Distribution Business Dept documents · examples worked out from the document figures'),
@@ -260,7 +260,7 @@ const SetupScreen = (() => {
         `<div class="note-line">${L('ការកែរូបមន្ត ស្នើតាមនាយកដ្ឋានអាជីវកម្មចែកចាយ និងការិយាល័យគ្រប់គ្រងការបាត់បង់ · មិនកែក្នុងប្រព័ន្ធ', 'A formula change is requested through the Distribution Business Dept and the Loss Office · not edited in ELMS')}</div>`, cls: 'mb-md' });
     const scope = UI.card({ title: L('វិសាលភាពគណនា', 'What is counted'), sub: L('កំណត់ហេតុអង្គប្រជុំ ១៩-១១-២០២៦', 'Minutes 19-11-2026'),
       body: `<ul class="muted-list" style="margin:0;padding-left:18px;line-height:1.8">
-        <li>${L('Loss ចែកចាយ រាប់ពីត្រង់ស្វូចុះមក (ក្រោយ GS / Feeder 22 kV)', 'Distribution loss is counted from the transformer down (after the GS / 22 kV feeder)')}</li>
+        <li>${L('Loss ចែកចាយ រាប់ពីត្រង់ស្វូចុះមក (អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន)', 'Distribution loss is counted from the transformer down (Substation (GS) → Feeder 22 kV → Transformer → Cabin → Customer)')}</li>
         <li>${L('ទិន្នន័យ៖ របាយការណ៍ Loss តាមកាប៊ីនប្រចាំខែ ដែល EDC-ICT ផ្ញើ (EDC Check ធៀបការលក់)', 'Data: the monthly loss-by-cabin report sent by EDC-ICT (EDC Check vs sales)')}</li>
         <li>${L('សាខាមិនគណនា Loss ទេ មានតែចុះពិនិត្យ និងរាយការណ៍ · ការិយាល័យបាត់បង់ ពិនិត្យគ្រប់អង្គភាពពីប្រវត្តិចាប់ពីឆ្នាំ ២០២៤', 'Branches do not calculate loss; they inspect and report · the Loss Office checks every unit from the history since 2024')}</li>
         <li>${L('Loss បច្ចេកទេស (TL) ឬមិនមែនបច្ចេកទេស (NTL) កំណត់ដោយការចុះពិនិត្យនៅទីតាំង', 'Technical (TL) or non-technical (NTL) loss is decided by a site inspection')}</li>
@@ -816,14 +816,14 @@ const SetupScreen = (() => {
     return {
       actions: `<button class="btn btn-primary btn-sm" id="lk-add" data-need="enter:setup">${UI.icon('plus')} ${i18n.t('lk_add')}</button>`,
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: L('រោងចក្រ', 'Plants'), value: nPlants, sub: unl ? L(`មិនទាន់ភ្ជាប់ GS ឬ Feeder ${unl}`, `${unl} not linked to a GS or feeder`) : L('ភ្ជាប់ទាំងអស់', 'all linked'), tone: unl ? 'warn' : 'ok' })}
+          ${UI.kpi({ label: L('រោងចក្រ', 'Plants'), value: nPlants, sub: unl ? L(`មិនទាន់ភ្ជាប់ GS ឬទ្វារចរន្ត ${unl}`, `${unl} not linked to a GS or feeder`) : L('ភ្ជាប់ទាំងអស់', 'all linked'), tone: unl ? 'warn' : 'ok' })}
           ${UI.kpi({ label: 'GS', value: 95, sub: L(`${TrnData.GS.length} GS · ${cnt('gs_gs')} ខ្សែ`, `${TrnData.GS.length} GS · ${cnt('gs_gs')} lines`) })}
-          ${UI.kpi({ label: 'Feeder → ' + i18n.t('cabin'), value: cnt('fd_cab'), sub: L('Feeder សាកល្បង ៨ · តាម Open point ចុងខែ', '8 pilot feeders · by Open point at month end') })}
+          ${UI.kpi({ label: L('ទ្វារចរន្ត → ត្រង់ស្វូ → កាប៊ីន', 'Feeder → transformer → cabin'), value: cnt('fd_cab'), sub: L('ទ្វារចរន្ត សាកល្បង ៨ · តាម Open point ចុងខែ', '8 pilot feeders · by Open point at month end') })}
           ${UI.kpi({ label: L('ការប្រែប្រួលបណ្តាញ', 'Network changes'), value: ch.length, sub: L('មានកាលបរិច្ឆេទ · សម្គាល់ខែដែលពាក់ព័ន្ធ', 'dated · affected months marked') })}
         </div>` +
         `<div class="filter-bar"><div class="filter-controls">
           <select class="filter-select" id="lk-lv"><option value="all">${i18n.t('lk_level')}: ${i18n.t('all')}</option><option value="unlinked"${_lv === 'unlinked' ? ' selected' : ''}>${L('រោងចក្រមិនទាន់ភ្ជាប់', 'Plants not linked')} (${unl})</option>${LEVELS.map(l => `<option value="${l}" ${_lv === l ? 'selected' : ''}>${i18n.t('lv_' + l)} (${cnt(l)})</option>`).join('')}</select></div></div>` +
-        UI.card({ title: i18n.t('pg_setup_network') + ' · ' + L('រោងចក្រ → GS → Feeder → កាប៊ីន → អតិថិជន', 'Plant → GS → feeder → cabin → customers'),
+        UI.card({ title: i18n.t('pg_setup_network') + ' · ' + L('រោងចក្រ → អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន', 'Plant → GS → 22 kV feeder → transformer → cabin → customers'),
           sub: L('ភ្ជាប់ម្តង ហើយកត់ត្រាការប្រែប្រួលនីមួយៗជាមួយកាលបរិច្ឆេទ', 'Entered once; each change is recorded with its date'),
           body: UI.table([{ label: i18n.t('lk_level') }, { label: i18n.t('lk_from') }, { label: '' }, { label: i18n.t('lk_to') }, { label: i18n.t('lk_via') }, { label: 'kV' }, { label: i18n.t('lk_since') }, { label: i18n.t('lk_until') }, { label: '' }], rows) + ElmsPager.foot('net', shown.length, list.length), cls: 'mb-md' }) +
         UI.card({ title: i18n.t('lk_changes'), sub: L('ពីម៉ឺនុយ បញ្ជូន › ការប្រែប្រួលបណ្តាញ និង ចែកចាយ › Open point', 'From Transmission › Network changes and Distribution › Open point'),
@@ -837,11 +837,11 @@ const SetupScreen = (() => {
           UI.formModal({
             title: L('ភ្ជាប់រោងចក្រ', 'Link plant') + ' · ' + UI.esc(r.name),
             fields: [
-              { id: 'to', label: (fd ? L('Feeder 22 kV', '22 kV feeder') : L('អនុស្ថានីយ៍ទទួល', 'Receiving substation')) + ' *', type: 'select', options: [['', '—']].concat(fd ? TrnData.FEEDERS.map(f => [f.key, f.key]) : TrnData.GS.map(g => [g.code, g.code + ' · ' + g.kv])), value: '' },
+              { id: 'to', label: (fd ? L('ទ្វារចរន្ត 22 kV', '22 kV feeder') : L('អនុស្ថានីយ៍ទទួល', 'Receiving substation')) + ' *', type: 'select', options: [['', '—']].concat(fd ? TrnData.FEEDERS.map(f => [f.key, f.key]) : TrnData.GS.map(g => [g.code, g.code + ' · ' + g.kv])), value: '' },
               { id: 'via', label: (fd ? L('ត្រង់ស្វូ F1', 'Transformer F1') : L('ខ្សែបណ្តាញ', 'Line')) + ' *', half: true, value: '' },
               { id: 'since', label: i18n.t('lk_since') + ' *', type: 'date', half: true, value: r.cod || new Date().toISOString().slice(0, 10) },
             ],
-            validate: v => !v.to ? (fd ? L('ត្រូវជ្រើស Feeder', 'Choose the feeder') : L('ត្រូវជ្រើសអនុស្ថានីយ៍', 'Choose the substation')) : !String(v.via).trim() ? (fd ? L('ត្រូវបញ្ចូលត្រង់ស្វូ F1', 'Enter transformer F1') : L('ត្រូវបញ្ចូលខ្សែបណ្តាញ', 'Enter the line')) : !v.since ? L('ត្រូវបញ្ចូលថ្ងៃចាប់ផ្តើម', 'Start date is required') : '',
+            validate: v => !v.to ? (fd ? L('ត្រូវជ្រើស ទ្វារចរន្ត', 'Choose the feeder') : L('ត្រូវជ្រើសអនុស្ថានីយ៍', 'Choose the substation')) : !String(v.via).trim() ? (fd ? L('ត្រូវបញ្ចូលត្រង់ស្វូ F1', 'Enter transformer F1') : L('ត្រូវបញ្ចូលខ្សែបណ្តាញ', 'Enter the line')) : !v.since ? L('ត្រូវបញ្ចូលថ្ងៃចាប់ផ្តើម', 'Start date is required') : '',
             onSave: v => { SetupData.addLink({ lv: fd ? 'plant_fd' : 'plant_gs', from: r.name, to: v.to, via: String(v.via).trim(), kv: r.kv ? r.kv + ' kV' : '', since: v.since, until: '' });
               DataService.logAudit(L('ភ្ជាប់រោងចក្រ', 'Link plant'), r.name + ' → ' + v.to, String(v.via).trim() + ' · ' + v.since, 'gen'); Toast.show(i18n.t('saved_ok'), 'success'); Router.reload(); },
           });

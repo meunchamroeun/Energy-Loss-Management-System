@@ -183,7 +183,7 @@ const DstLbp = (() => {
     src: ['GS KCN', 'GS KSPEU', 'GS M'],
     alias: { 'GS13': 'GS KPS', 'GS32': 'GS KS' },
     onMap: 27,
-    /* no feeder list on the plan: the full list of 22 kV feeders and transformers is still requested from GIS (minutes 19-11-2026) */
+    /* no feeder list on the plan: the complete 22 kV feeder and transformer list is unavailable */
     feeders: null, lbs: 491, codes: 5059, mvaLabels: 55,
     tr: [['75 MVA', 20], ['50 MVA', 18], ['200 MVA', 2], ['63 MVA', 1], ['30 MVA', 2], ['25 MVA', 1], ['15–18 MVA', 2], ['1–8 MVA', 9]],
   };

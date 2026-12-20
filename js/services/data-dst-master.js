@@ -31,7 +31,7 @@ const DstMaster = (() => {
   const CAUSES = [
     ['t_load', 'TL', 'លើសបន្ទុក ឬបន្ទុកមិនស្មើ', 'Overload or unbalanced load'],
     ['t_tr', 'TL', 'ត្រង់ស្វូ (No Load Loss ទំហំធំពេក)', 'Transformer (no-load loss, oversized)'],
-    ['t_feeder', 'TL', 'កាត់ ឬផ្ទេរ Feeder', 'Feeder cut or transfer'],
+    ['t_feeder', 'TL', 'កាត់ ឬផ្ទេរ ទ្វារចរន្ត', 'Feeder cut or transfer'],
     ['n_theft', 'NTL', 'លួចភ្លើង', 'Theft'],
     ['n_meter', 'NTL', 'កុងទ័រខូច ឬដើរយឺត', 'Meter faulty or slow'],
     ['n_billing', 'NTL', 'Billing មិនទាន់កាត់បន្ទុក ឬប្តូរអតិថិជន', 'Billing not updated for a load or customer change'],
@@ -91,18 +91,36 @@ const DstMaster = (() => {
     ].concat((P.provinces || []).map(x => ({ id: 'PL2026' + x.ab, year: '2026', unit: x.ab, sales: '', pct: x.plan, budget: '', note: 'LBP 09-2026' })));
     /* letter 1442 (KPC): the 14 Kampong Cham cabins of August 2026, as in the letter (DstData.LETTER_1442) */
     const GRP = { r_up_meter: 'o_other', r_up: 'o_other', r_overload: 't_load', r_plant: 'o_plant', r_abnormal: 'o_other', r_reactive: 'o_other', r_use: 'o_other' };
-    const insp = l1442.map(k => ({
-      id: 'L1442-' + k.no, unit: 'KC', month: '2026-08', cabin: k.cabin, cust: '',
-      pct: k.pct === null ? '' : String(k.pct),
-      kwh: k.kwh === null ? '' : String(k.kwh),
-      cause: GRP[k.grp] || 'o_other',
-      detail: (typeof i18n.t === 'function' ? i18n.t(k.grp) : k.grp) + (k.pct === null && typeof DstData !== 'undefined' && DstData.cabinWhy ? ' · ' + DstData.cabinWhy(k) : ''),
-      result: '', by: '', date: '', status: 'open',
-      other: k.other === 'mdrive' && typeof i18n.t === 'function' ? i18n.t('o_mdrive') : '',
-      src: L('លិខិត ១៤៤២', 'Letter 1442'),
-    }));
+    const insp = l1442.map(k => {
+      const why = k.pct === null
+        ? (typeof DstData !== 'undefined' && typeof DstData.cabinWhy === 'function'
+            ? DstData.cabinWhy(k)
+            : (k.use ? L('ប្រើ ', 'Used ') + Math.round(k.use).toLocaleString('en-US') + ' kWh' : ''))
+        : '';
+      return {
+        id: 'L1442-' + k.no, unit: 'KC', month: '2026-08', cabin: k.cabin, cust: '',
+        pct: k.pct === null ? '' : String(k.pct),
+        kwh: k.kwh === null ? '' : String(k.kwh),
+        cause: GRP[k.grp] || 'o_other',
+        detail: (typeof i18n.t === 'function' ? i18n.t(k.grp) : k.grp) + (why ? ' · ' + why : ''),
+        result: '', by: '', date: '', status: 'open',
+        other: k.other === 'mdrive' && typeof i18n.t === 'function' ? i18n.t('o_mdrive') : '',
+        src: L('លិខិត ១៤៤២', 'Letter 1442'),
+      };
+    });
     return { unit: units, feeder: feeders, cabin: cabins, plan: plans, insp };
   }
+
+  /* ── units come from Oone Billing (read-only) ──
+     The electricity units are the branches that Oone Billing provides; they are not
+     created by hand. When billing has been synced, the unit list is exactly those
+     branches; before any sync it falls back to the LBP document so the page is not empty. */
+  function billingUnits() {
+    if (typeof DstBilling === 'undefined' || typeof DstBilling.hasData !== 'function' || !DstBilling.hasData()) return [];
+    const d = (typeof DstBilling.getSnapshot === 'function' ? (DstBilling.getSnapshot() || {}).data : null) || {};
+    return (d.branches || []).map(b => ({ id: 'U' + b.code, code: b.code, km: b.nameKm || b.code, en: b.nameEn || b.code, type: 'branch', parent: '', area: b.area || '', src: 'Oone Billing' }));
+  }
+  const unitFromBilling = () => billingUnits().length > 0;
 
   function list(kind) {
     if (!Storage.get(FLAG)) {
@@ -130,6 +148,7 @@ const DstMaster = (() => {
       if (typeof Storage.batch === 'function') Storage.batch(sync);
       else sync();
     }
+    if (kind === 'unit') { const bu = billingUnits(); if (bu.length) return bu; }
     return Storage.get(KEY(kind)) || [];
   }
 
@@ -153,7 +172,16 @@ const DstMaster = (() => {
   });
   const find = (kind, id) => list(kind).find(x => x.id === id) || null;
   const byCode = (kind, code) => list(kind).find(x => S(x.code).toLowerCase() === S(code).toLowerCase()) || null;
-  const unitName = code => code === 'EDC' ? L('សរុប EDC', 'EDC total') : (u => u ? L(u.km, u.en || u.km) : code)(byCode('unit', code));
+  const unitName = code => {
+    if (code === 'EDC') return L('សរុប EDC', 'EDC total');
+    const u = byCode('unit', code);
+    if (u) return L(u.km, u.en || u.km);
+    /* legacy codes (Phnom Penh, provinces) are no longer units once billing drives the list:
+       resolve their names from the source documents so plans and feeders still read correctly */
+    if (typeof DstLbp !== 'undefined' && Array.isArray(DstLbp.UNITS)) { const x = DstLbp.UNITS.find(z => (z.ab || String(z.id).toUpperCase().replace(/_/g, '-')) === code); if (x) return L(x.km, x.en || x.km); }
+    if (typeof SetupData !== 'undefined' && typeof SetupData.units === 'function') { const x = SetupData.units().find(z => z.ab === code); if (x) return L(x.km, x.en || x.km); }
+    return code;
+  };
 
   /* ── who may change what ── */
   const role = () => (Access.role() || {}).role;
@@ -188,10 +216,10 @@ const DstMaster = (() => {
     },
     feeder(x, id) {
       const e = [];
-      req(e, x.code, 'លេខកូដ Feeder', 'Feeder code'); req(e, x.gs, 'GS', 'GS'); req(e, x.unit, 'អង្គភាព', 'Unit');
-      uniq(e, 'feeder', x.code, id, 'លេខកូដ Feeder', 'feeder code');
+      req(e, x.code, 'លេខកូដទ្វារចរន្ត', 'Feeder code'); req(e, x.gs, 'GS', 'GS'); req(e, x.unit, 'អង្គភាព', 'Unit');
+      uniq(e, 'feeder', x.code, id, 'លេខកូដទ្វារចរន្ត', 'feeder code');
       if (S(x.gs) && gsList().length && !gsList().some(g => g[0] === S(x.gs))) e.push(L('GS មិនមានក្នុងប្លង់បណ្តាញជាតិ', 'The GS is not on the national SLD'));
-      if (S(x.code) && S(x.gs) && (!/^GS\s*\d+\s*[‑-]\s*F\w+$/i.test(S(x.code)) || gsNo(x.code) !== gsNo(x.gs))) e.push(L('លេខកូដ Feeder ត្រូវចាប់ផ្តើមដោយ GS (ឧ. GS01-F40)', 'The feeder code starts with its GS (e.g. GS01-F40)'));
+      if (S(x.code) && S(x.gs) && (!/^GS\s*\d+\s*[‑-]\s*F\w+$/i.test(S(x.code)) || gsNo(x.code) !== gsNo(x.gs))) e.push(L('លេខកូដទ្វារចរន្ត ត្រូវចាប់ផ្តើមដោយ GS (ឧ. GS01-F40)', 'The feeder code starts with its GS (e.g. GS01-F40)'));
       if (S(x.unit) && !byCode('unit', x.unit)) e.push(L('អង្គភាពមិនមានក្នុងបញ្ជី', 'The unit is not in the list'));
       return e;
     },
@@ -234,7 +262,7 @@ const DstMaster = (() => {
     },
   };
 
-  const NAME = { unit: ['អង្គភាពអគ្គិសនី', 'Electricity unit'], feeder: ['Feeder', 'Feeder'], cabin: ['កាប៊ីន', 'Cabin'], plan: ['ផែនការប្រចាំឆ្នាំ', 'Yearly plan'], insp: ['ការចុះពិនិត្យ', 'Inspection'] };
+  const NAME = { unit: ['អង្គភាពអគ្គិសនី', 'Electricity unit'], feeder: ['ទ្វារចរន្ត', 'Feeder'], cabin: ['កាប៊ីន', 'Cabin'], plan: ['ផែនការប្រចាំឆ្នាំ', 'Yearly plan'], insp: ['ការចុះពិនិត្យ', 'Inspection'] };
   const tag = (kind, x) => kind === 'plan' ? x.year + ' · ' + x.unit : kind === 'insp' ? x.unit + ' · ' + x.month + ' · ' + x.cabin : x.code;
   function clean(kind, x) {
     const o = {};
@@ -276,7 +304,7 @@ const DstMaster = (() => {
   function usedBy(kind, x) {
     const u = [];
     if (kind === 'unit') {
-      if (list('feeder').some(f => f.unit === x.code)) u.push('Feeder');
+      if (list('feeder').some(f => f.unit === x.code)) u.push(i18n.L('ទ្វារចរន្ត', 'Feeder'));
       if (list('cabin').some(c => c.unit === x.code)) u.push(L('កាប៊ីន', 'cabins'));
       if (list('unit').some(o => o.parent === x.code)) u.push(L('សាខា', 'branches'));
       if (list('plan').some(p => p.unit === x.code)) u.push(L('ផែនការ', 'plans'));
@@ -293,6 +321,102 @@ const DstMaster = (() => {
     return [];
   }
 
+  /* ── Read-only Oone Billing overview (never writes Storage, never mutates DstMaster.list) ── */
+  function billingOverview(month) {
+    if (typeof DstBilling === 'undefined' || typeof DstBilling.hasData !== 'function' || !DstBilling.hasData()) {
+      return {
+        hasData: false, month: month || null, requestedMonth: month || null, fallback: false,
+        branches: 0, cabins: 0, gates: 0, customers: 0, checkCabins: 0, verifiedMappings: 0,
+        totalCheck: null, matchedBilled: null, totalBilled: null, preliminaryDiff: null, preliminaryPct: null,
+        preliminary: true, labelKm: 'គម្លាតបឋម', rows: [],
+      };
+    }
+    const lossM = typeof DstBilling.lossMonth === 'function' ? DstBilling.lossMonth() : null;
+    const reqMonth = month || lossM || (typeof DstBilling.latestMonth === 'function' ? DstBilling.latestMonth() : null);
+    let targetMonth = reqMonth;
+    let comp = DstBilling.compareLoss({ month: targetMonth });
+    if (lossM && targetMonth && targetMonth > lossM && !comp.some(r => Number.isFinite(r.check))) {
+      targetMonth = lossM;
+      comp = DstBilling.compareLoss({ month: targetMonth });
+    }
+    const officialCabins = typeof Storage !== 'undefined' && Storage.get(FLAG)
+      ? list('cabin')
+      : ((typeof Storage !== 'undefined' && Storage.get(KEY('cabin'))) || seed().cabin);
+    const snapData = (typeof DstBilling.getSnapshot === 'function' && DstBilling.getSnapshot()?.data) || {};
+    const cnt = typeof DstBilling.counts === 'function' ? DstBilling.counts() : {};
+    const branchMap = new Map((snapData.branches || []).map(b => [b.id, b]));
+    const matched = comp.filter(r => Number.isFinite(r.check) && r.check > 0 && Number.isFinite(r.billed));
+    const billedRows = comp.filter(r => Number.isFinite(r.billed));
+    const totalCheck = matched.length ? matched.reduce((s, r) => s + r.check, 0) : null;
+    const matchedBilled = matched.length ? matched.reduce((s, r) => s + r.billed, 0) : null;
+    const totalBilled = billedRows.length ? billedRows.reduce((s, r) => s + r.billed, 0) : null;
+    const preliminaryDiff = totalCheck !== null && matchedBilled !== null ? totalCheck - matchedBilled : null;
+    const preliminaryPct = preliminaryDiff !== null && totalCheck > 0 ? (preliminaryDiff / totalCheck) * 100 : null;
+    const rows = comp.map(r => {
+      const cab = r.cabin || {};
+      const mp = r.mapping || null;
+      const br = branchMap.get(cab.branchId) || null;
+      const branchCode = br ? br.code : (cab.branchId || '');
+      const branchName = br ? L(br.nameKm, br.nameEn || br.nameKm) : branchCode;
+      const candidate = mp && mp.candidate ? mp.candidate : null;
+      const elmsCabinCode = mp && mp.elmsCabinCode ? mp.elmsCabinCode : null;
+      const tokens = elmsCabinCode
+        ? [S(elmsCabinCode)]
+        : (candidate ? String(candidate).split(/[/,]+/).map(t => S(t)).filter(Boolean) : []);
+      const matchedDp = tokens.length
+        ? officialCabins.filter(oc => tokens.some(tk => S(oc.code).toUpperCase() === tk.toUpperCase()))
+        : [];
+      const dpMatch = {
+        found: matchedDp.length > 0,
+        codes: [...new Set(matchedDp.map(oc => oc.code))],
+        units: [...new Set(matchedDp.map(oc => oc.unit).filter(Boolean))],
+        verified: false,
+        preliminary: true,
+      };
+      return {
+        id: cab.id || '',
+        code: cab.code || '',
+        demoCode: cab.demoCode || (branchCode && cab.code ? branchCode + ' / ' + cab.code : cab.code || ''),
+        branchCode,
+        branchName,
+        candidate,
+        elmsCabinCode,
+        dpMatch,
+        side: r.side || 'unknown',
+        status: mp ? mp.status : 'needs_review',
+        check: r.check,
+        billed: r.billed,
+        difference: r.difference,
+        differencePct: r.differencePct,
+        comparable: !!r.comparable,
+        loss: r.loss,
+        pct: r.pct,
+        preliminary: !r.comparable,
+        flags: Array.isArray(r.flags) ? r.flags.slice() : [],
+      };
+    });
+    return {
+      hasData: true,
+      month: targetMonth,
+      requestedMonth: reqMonth,
+      fallback: targetMonth !== reqMonth,
+      branches: Array.isArray(snapData.branches) ? snapData.branches.length : new Set(comp.map(r => r.cabin && r.cabin.branchId).filter(Boolean)).size,
+      cabins: cnt.cabins != null ? cnt.cabins : comp.length,
+      gates: cnt.gates != null ? cnt.gates : (Array.isArray(snapData.gates) ? snapData.gates.length : 0),
+      customers: cnt.customers != null ? cnt.customers : (Array.isArray(snapData.customers) ? snapData.customers.length : 0),
+      checkCabins: comp.filter(r => Number.isFinite(r.check)).length,
+      verifiedMappings: comp.filter(r => r.mapping && r.mapping.status === 'verified' && r.mapping.elmsCabinCode).length,
+      totalCheck,
+      matchedBilled,
+      totalBilled,
+      preliminaryDiff,
+      preliminaryPct,
+      preliminary: true,
+      labelKm: 'គម្លាតបឋម',
+      rows,
+    };
+  }
+
   return { KINDS, NAME, UNIT_TYPES, CAUSES, INSP_STATUS,
-    lab, cause, plans, PLAN_YEAR, gsNo, normGs, gsList, list, find, byCode, unitName, canEdit, canInspect, check: (k, x, id) => CHECK[k](clean(k, x), id), save, remove, usedBy };
+    lab, cause, plans, PLAN_YEAR, gsNo, normGs, gsList, list, find, byCode, unitName, unitFromBilling, canEdit, canInspect, check: (k, x, id) => CHECK[k](clean(k, x), id), save, remove, usedBy, billingOverview };
 })();

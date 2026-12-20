@@ -20,8 +20,8 @@ const DashboardScreen = (() => {
     db_trend:      { en: 'Distribution loss trend, 2026',  km: 'និន្នាការ Loss ចែកចាយ ឆ្នាំ ២០២៦' },
     db_trend_sub:  { en: 'TL (amber) + NTL (red) stacked · plan {{p}}', km: 'TL (លឿង) + NTL (ក្រហម) តម្រួតគ្នា · ផែនការ {{p}}' },
     db_plan_line:  { en: 'Plan {{p}}',                     km: 'ផែនការ {{p}}' },
-    db_top_fd:     { en: 'Top loss feeders',               km: 'Feeder Loss ខ្ពស់បំផុត' },
-    db_top_fd_sub: { en: 'Feeder pairs by feeder loss · pilot', km: 'គូ Feeder តាម Loss Feeder · សាកល្បង' },
+    db_top_fd:     { en: 'Top loss feeders',               km: 'ទ្វារចរន្ត Loss ខ្ពស់បំផុត' },
+    db_top_fd_sub: { en: 'Feeder pairs by feeder loss · pilot', km: 'គូទ្វារចរន្ត តាម Loss ទ្វារចរន្ត · សាកល្បង' },
     db_months:     { en: '{{n}} months with billing',      km: 'មាន Billing {{n}} ខែ' },
   });
 
@@ -237,7 +237,7 @@ const DashboardScreen = (() => {
     const pilot = (p) => L(p.note_km, p.note_en);
     const N = {
       l1: L('Loss ខ្សែបញ្ជូន', 'Transmission line loss'), l2: L('Loss ក្នុងអនុស្ថានីយ៍', 'Loss inside substations'),
-      dst: L('Loss ចែកចាយសរុប', 'Distribution loss, total'), l3: L('Loss Feeder 22 kV', '22 kV feeder loss'),
+      dst: L('Loss ចែកចាយសរុប', 'Distribution loss, total'), l3: L('Loss ទ្វារចរន្ត 22 kV', '22 kV feeder loss'),
       l4: L('Loss កាប៊ីន · GS01‑F40', 'Cabin loss · GS01‑F40'), l5: L('Loss កាប៊ីន · GS11‑F9', 'Cabin loss · GS11‑F9'),
     };
     const sub = x => `<span class="lv-sub">${x}</span>`;
@@ -253,7 +253,7 @@ const DashboardScreen = (() => {
       { label: L('Loss', 'Loss') }, { label: L('ពី → ទៅ', 'From → to') }, { label: i18n.t('department') },
       { label: L('Loss (MWh)', 'Loss (MWh)'), align: 'r' }, { label: 'Loss %', align: 'r' }, { label: i18n.t('status') },
     ], rows, { cls: 'levels-table' }) +
-      `<div class="note-line">${L('Loss Feeder និង Loss កាប៊ីន តាមគូ Feeder សំណុំ ១ (GS01‑F40 / GS11‑F9)។ Loss កាប៊ីនគណនាតែពេល EDC CHECK និង Billing ស្ថិតក្នុងរយៈពេលដូចគ្នា។', 'Feeder and cabin loss by feeder pair, Set 1 (GS01‑F40 / GS11‑F9). Cabin loss is calculated only when EDC CHECK and billing cover the same period.')}</div>`;
+      `<div class="note-line">${L('Loss ទ្វារចរន្ត និង Loss កាប៊ីន តាមគូទ្វារចរន្ត សំណុំ ១ (GS01‑F40 / GS11‑F9)។ Loss កាប៊ីនគណនាតែពេល EDC CHECK និង Billing ស្ថិតក្នុងរយៈពេលដូចគ្នា។', 'Feeder and cabin loss by feeder pair, Set 1 (GS01‑F40 / GS11‑F9). Cabin loss is calculated only when EDC CHECK and billing cover the same period.')}</div>`;
   }
 
 

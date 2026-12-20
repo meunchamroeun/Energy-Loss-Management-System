@@ -39,13 +39,43 @@ const AlertsScreen = (() => {
   const ST_BADGE = { new: 'badge-warning', ack: 'badge-info', sent: 'badge-info', inspected: 'badge-info', closed: 'badge-success' };
   const stBadge = s => `<span class="badge ${ST_BADGE[s]}">${i18n.t('al_st_' + s)}</span>`;
   const alertBadge = a => AlertService.isNotice(a) ? `<span class="badge badge-warning">${i18n.t('mb_state_open')}</span>` : '';   /* shown only: no status badge */
-  /* page where the alert is handled: sidebar item, plus the view when it is not the item's first page */
-  const pageName = r => {
-    const it = Sidebar.navItemFor(r);
-    if (!it) return r;
-    const seg = it.routes[0] !== r ? Sidebar.segFor(r).find(x => x.route === r) : null;
-    return i18n.t(it.label) + (seg ? ' › ' + seg.label : '');
-  };
+  function destination(a) {
+    // Historical inspection alerts belong to the inspection report, not the Billing dashboard.
+    if (a.dept === 'dst' && a.src === 'study') return '/report/dst-inspect';
+    if (a.type === 'al_missing' || a.src === 'manual' && a.key.includes('|mbm|')) return '/meter/manual';
+    return a.link;
+  }
+
+  function viewButton(a) {
+    const path = destination(a);
+    const item = Sidebar.findItem(path);
+    if (!item || !Access.canRoute(path)) {
+      return `<button type="button" class="alr-view-btn">${i18n.t('details')} ${UI.icon('arrow-right')}</button>`;
+    }
+    return `<button type="button" class="alr-view-btn" data-go="${UI.esc(path)}" title="${UI.esc(a.where)}">
+      ${UI.esc(i18n.t(item.label))} ${UI.icon('arrow-right')}</button>`;
+  }
+
+  function openRecord(a, trigger) {
+    const path = destination(a);
+    if (!trigger.dataset.go || !Access.canRoute(path)) return showDetail(a, trigger);
+    if (UI.isYtd()) Storage.set('period_mode', '');
+    if (a.month !== DataService.getMonth()) DataService.setMonth(a.month);
+    if (path === '/report/dst-inspect') {
+      GenReportSheetsScreen.openInspection(a.where);
+      return;
+    }
+    if (path === '/trn/loss') {
+      ModuleTop.setFilter('trn', 'zone', 'all');
+      ModuleTop.setFilter('trn', 'kv', 'all');
+    }
+    SearchKit.syncKey(path);
+    SearchKit.setQuery(a.where);
+    if (path === '/meter/manual') return MeterScreen.openReadingAlert(a);
+    if (path === '/gen/main-backup') return GenerationScreen.openComparisonAlert();
+    Router.go(path);
+  }
+
   const placeOf = a => (a.province ? i18n.t('pv_' + a.province) + ' · ' : '') + a.where;
   function showDetail(a, trigger) {
     const fields = [
@@ -76,7 +106,7 @@ const AlertsScreen = (() => {
         <div class="alr-card-desc">${i18n.t(a.type)}${a.reason ? ' · ' + i18n.t(a.reason) : ''}</div>
         <div class="alr-card-foot">${UI.deptChip(a.dept)}${a.province ? `<span class="alr-zone-chip">${i18n.t('pv_' + a.province)}</span>` : ''}${alertBadge(a)}${a.example ? `<span class="badge badge-neutral">${i18n.t('al_example')}</span>` : ''}
           <span class="alr-foot-gap"></span>
-          <button class="alr-view-btn" data-go="${a.link}">${pageName(a.link)} ${UI.icon('arrow-right')}</button></div>
+          ${viewButton(a)}</div>
       </div></div>`;
   }
 
@@ -138,10 +168,11 @@ const AlertsScreen = (() => {
       b.onclick = go;
       b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
     });
-    $c.querySelectorAll('.alr-view-btn[data-go]').forEach(b => b.onclick = () => Router.go(b.dataset.go));
     const shownByKey = new Map(shown.map(a => [a.key, a]));
     $c.querySelectorAll('.alr-card[data-key]').forEach(el => {
       const trigger = el.querySelector('.record-title-link');
+      const button = el.querySelector('.alr-view-btn');
+      button.onclick = () => openRecord(shownByKey.get(el.dataset.key), button);
       el.addEventListener('click', e => {
         const control = e.target.closest('button, a, input, select, textarea, label');
         if (control && control !== trigger) return;

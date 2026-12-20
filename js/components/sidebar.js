@@ -22,8 +22,11 @@ i18n.add({
   pg_dst_lbpin:   { en: 'Monthly LBP input',     km: 'បញ្ចូល LBP ប្រចាំខែ' },
   grp_data:       { en: 'Data',                  km: 'ទិន្នន័យ' },
   /* Oone Billing Demo of the Distribution Business Dept (read only, /dst/billing/*) */
+  grp_plan:       { en: 'Planning',              km: 'ផែនការ' },
+  pg_dstm_plan:   { en: 'Annual plan',           km: 'ផែនការប្រចាំឆ្នាំ' },
   grp_dst_bill:   { en: 'Billing Data',          km: 'ទិន្នន័យ Billing' },
   nv_dbl_sync:    { en: 'Sync data',             km: 'ទាញទិន្នន័យ' },
+  nv_dbl_units:   { en: 'Units',                 km: 'អង្គភាព' },
   nv_dbl_cust:    { en: 'Customers',             km: 'អតិថិជន' },
   nv_dbl_cab:     { en: 'Cabins & gates',        km: 'កាប៊ីន និងទ្វារចរន្ត' },
   nv_dbl_meter:   { en: 'Customer meters',       km: 'នាឡិកាស្ទង់អតិថិជន' },
@@ -41,12 +44,14 @@ i18n.add({
   sg_m_gen:       { en: 'Generation',            km: 'ផលិតកម្ម' },
   sg_m_trn:       { en: 'Transmission',          km: 'បញ្ជូន' },
   nv_trn:         { en: 'Transmission Loss',     km: 'Loss បញ្ជូន' },
-  nv_feeder:      { en: 'Feeder Loss',           km: 'Loss Feeder' },
+  nv_feeder:      { en: 'Feeder Loss',           km: 'Loss ទ្វារចរន្ត' },
   nv_cabin:       { en: 'Cabin Loss',            km: 'Loss កាប៊ីន' },
+  nv_dst_tr:      { en: 'Transformers',          km: 'ត្រង់ស្វូ' },
+  pg_dst_tr:      { en: 'Transformers',          km: 'ត្រង់ស្វូ' },
   nv_levels:      { en: 'Loss Levels',           km: 'កម្រិត Loss' },
   nv_tlntl:       { en: 'TL & NTL',              km: 'TL និង NTL' },
   nv_tree:        { en: 'Network Tree',          km: 'មែកធាងបណ្តាញ' },
-  nv_stations:    { en: 'Substations & Feeders', km: 'អនុស្ថានីយ៍ និង Feeder' },
+  nv_stations:    { en: 'Substations & Feeders', km: 'អនុស្ថានីយ៍ និងទ្វារចរន្ត' },
   nv_alerts:      { en: 'Alerts',                km: 'ការជូនដំណឹង' },
   nv_trend:       { en: 'Trend Analysis',        km: 'និន្នាការ' },
   nv_meter:       { en: 'Meter Data',            km: 'ទិន្នន័យនាឡិកាស្ទង់' },
@@ -90,7 +95,7 @@ i18n.add({
   sg_trn_sld:     { en: 'SLD',                   km: 'ប្លង់ខ្សែតែមួយ' },
   sg_trn_sites:   { en: 'Sites',                 km: 'ទីតាំង' },
   sg_trn_lines:   { en: 'Lines',                 km: 'ខ្សែបញ្ជូន' },
-  sg_dst_feeders: { en: 'Feeders & cabins',      km: 'Feeder និងកាប៊ីន' },
+  sg_dst_feeders: { en: 'Feeders & cabins',      km: 'ទ្វារចរន្ត និងកាប៊ីន' },
   sg_dst_pairs:   { en: 'Pairs & open points',   km: 'គូ និង Open point' },
   sg_dst_check:   { en: 'EDC CHECK',             km: 'EDC CHECK' },
   sg_dst_period:  { en: 'Period check',          km: 'ពិនិត្យរយៈពេល' },
@@ -133,16 +138,6 @@ const Sidebar = (() => {
   };
 
   /* ── Pages: every route, its label and its menu (for rights) ── */
-  const dstMasterPages = [
-    ['unit', 'អង្គភាព', 'Units'], ['feeder', 'Feeder', 'Feeders'],
-    ['cabin', 'កាប៊ីន', 'Cabins'], ['plan', 'ផែនការឆ្នាំ', 'Yearly plans']
-  ].map(([dstKind, km, en]) => {
-    const label = 'pg_dstm_' + dstKind;
-    i18n.add({ [label]: { km, en } });
-    // Keep existing bookmarks pointing to the first list.
-    const route = '/dst/master' + (dstKind === 'unit' ? '' : '/' + dstKind);
-    return { route, label, menu: 'dst', dstKind };
-  });
   i18n.add({ nv_dlv: { km: 'វិភាគ Loss តាមកម្រិត', en: 'Loss by level' } });
   const lossPages = [
     ['overview', 'ទិដ្ឋភាពទូទៅការបាត់បង់', 'Loss overview'],
@@ -209,11 +204,10 @@ const Sidebar = (() => {
     { route: '/dst/check',         label: 'pg_dst_check',     menu: 'dst', seg: 'sg_dst_check' },
     { route: '/dst/period',        label: 'pg_dst_period',    menu: 'dst', seg: 'sg_dst_period' },
     { route: '/dst/cabin',         label: 'pg_dst_cabin',     menu: 'dst' },
-    ...dstMasterPages,
-    { route: '/dst/inspect',       label: 'pg_dst_inspect',   menu: 'dst' },
+    { route: '/dst/transformers',  label: 'pg_dst_tr',        menu: 'dst' },
+    { route: '/dst/master/plan',   label: 'pg_dstm_plan',      menu: 'dst', dstKind: 'plan' },
     { route: '/dst/alerts',        label: 'pg_dst_alerts',    menu: 'dst' },
     { route: '/dst/province',      label: 'pg_dst_province',  menu: 'dst' },
-    { route: '/dst/lbp-entry',     label: 'pg_dst_lbpin',     menu: 'dst' },
     { route: '/network/hierarchy', label: 'pg_net_tree',      menu: 'dst' },
     { route: '/bal/levels',        label: 'pg_bal_levels',    menu: 'bal' },
     { route: '/bal/tl-ntl',        label: 'pg_bal_tlntl',     menu: 'bal' },
@@ -221,7 +215,7 @@ const Sidebar = (() => {
     { route: '/meter/manual',      label: 'pg_meter_manual',  menu: 'meter', seg: 'sg_meter_manual' },
     { route: '/meter/upload',      label: 'pg_meter_upload',  menu: 'meter', seg: 'sg_meter_upload' },
     { route: '/meter/status',      label: 'pg_meter_status',  menu: 'meter', seg: 'sg_meter_status' },
-    ...[['sync', 'nv_dbl_sync'], ['customers', 'nv_dbl_cust'], ['cabins', 'nv_dbl_cab'], ['meters', 'nv_dbl_meter'], ['consumption', 'nv_dbl_cons'], ['invoices', 'nv_dbl_inv'], ['reconciliation', 'nv_dbl_rec']]
+    ...[['sync', 'nv_dbl_sync'], ['units', 'nv_dbl_units'], ['customers', 'nv_dbl_cust'], ['cabins', 'nv_dbl_cab'], ['meters', 'nv_dbl_meter'], ['consumption', 'nv_dbl_cons'], ['invoices', 'nv_dbl_inv'], ['reconciliation', 'nv_dbl_rec']]
       .map(([k, label]) => ({ route: '/dst/billing/' + k, label, menu: 'dst_bill' })),
     { route: '/bill/upload',       label: 'pg_bill_upload',   menu: 'bill', seg: 'sg_bill_upload' },
     { route: '/bill/links',        label: 'pg_bill_links',    menu: 'bill', seg: 'sg_bill_links' },
@@ -250,10 +244,14 @@ const Sidebar = (() => {
       { id: 'feeder', label: 'nv_feeder', icon: 'feeder',      route: '/dst/feeders', routes: ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period'], seg: true },
       { id: 'dlv', label: 'nv_dlv', icon: 'trend', route: lossPages[0].route, routes: lossPages.map(p => p.route), expand: true },
       { id: 'cabin',  label: 'nv_cabin',  icon: 'transformer', route: '/dst/cabin',   routes: ['/dst/cabin'] },
-      { id: 'dstm',   label: 'nv_dstm',   icon: 'database',    route: '/dst/master',  routes: dstMasterPages.map(p => p.route), expand: true },
+      { id: 'dst_tr', label: 'nv_dst_tr', icon: 'transformer', route: '/dst/transformers', routes: ['/dst/transformers'] },
+    ]},
+    { group: 'grp_plan', items: [
+      { id: 'dst_plan', label: 'pg_dstm_plan', icon: 'clipboard', route: '/dst/master/plan', routes: ['/dst/master/plan', '/dst/master'] },
     ]},
     { group: 'grp_dst_bill', items: [
       { id: 'dbl_sync',  label: 'nv_dbl_sync',  icon: 'database',    route: '/dst/billing/sync',           routes: ['/dst/billing/sync'] },
+      { id: 'dbl_units', label: 'nv_dbl_units', icon: 'network',     route: '/dst/billing/units',          routes: ['/dst/billing/units'] },
       { id: 'dbl_cust',  label: 'nv_dbl_cust',  icon: 'users',       route: '/dst/billing/customers',      routes: ['/dst/billing/customers'] },
       { id: 'dbl_cab',   label: 'nv_dbl_cab',   icon: 'transformer', route: '/dst/billing/cabins',         routes: ['/dst/billing/cabins'] },
       { id: 'dbl_meter', label: 'nv_dbl_meter', icon: 'meterbox',    route: '/dst/billing/meters',         routes: ['/dst/billing/meters'] },
@@ -263,8 +261,6 @@ const Sidebar = (() => {
     ]},
     { group: 'grp_lossoff', items: [
       { id: 'lbp',       label: 'nv_lbp',       icon: 'trend',     route: '/dst/province',     routes: ['/dst/province'] },
-      { id: 'lbpin',     label: 'nv_lbpin',     icon: 'database',  route: '/dst/lbp-entry',    routes: ['/dst/lbp-entry'] },
-      { id: 'inspect',   label: 'nv_inspect',   icon: 'clipboard', route: '/dst/inspect',      routes: ['/dst/inspect'] },
     ]},
     { group: 'grp_gmeter', items: [
       { id: 'meters', label: 'nv_meters', icon: 'meterbox',    route: '/gen/meters',  routes: ['/gen/meters', '/trn/meters'], seg: true },

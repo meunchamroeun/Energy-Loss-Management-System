@@ -24,13 +24,15 @@ const DstLoss = (() => {
     if (!energy(input)) flags.add('missing_input');
     else if (!input) flags.add('zero_input');
     if (!energy(output)) flags.add(sale ? 'missing_billing' : 'missing_output');
+    const difference = energy(input) && energy(output) ? input - output : null;
+    if (difference < 0) flags.add('negative_loss');
+    if (sale && energy(input) && input > 0 && output === 0) flags.add('zero_sales');
     const verified = flags.size === 0;
-    const loss = verified ? input - output : null;
-    if (loss < 0) flags.add('negative_loss');
-    if (verified && sale && output === 0) flags.add('zero_sales');
+    const reviewableDifference = flags.size === 1 && (flags.has('negative_loss') || flags.has('zero_sales'));
+    const loss = verified || reviewableDifference ? difference : null;
     return {
       input: energy(input) ? input : null, output: energy(output) ? output : null,
-      boundary, loss, pct: verified ? loss / input * 100 : null,
+      boundary, loss, pct: (verified || reviewableDifference) && energy(input) && input > 0 ? loss / input * 100 : null,
       flags: [...flags], status: verified ? 'verified' : 'pending',
     };
   }
@@ -155,20 +157,20 @@ const DstLoss = (() => {
       const hours = Number(period.to.slice(-2))*24;
       const ratings = {noLoadW:400,ratedLoadW:2000,ratedKva:500,hours,
         intervals:[{kva:250,hours:hours/2},{kva:125,hours:hours/2}]};
-      const base = { ...period, src: 'synthetic_demo', mappingVerified: true };
+      const base = { ...period, src: 'synthetic_sample', mappingVerified: true };
       const make = (no, specs) => {
-        const feeder = 'DEMO-F0' + no;
+        const feeder = 'SIM-F0' + no;
         const transformers = specs.map(([mv, lv, sold, inputPoint], i) => {
           const id = 'TR-' + no + (i + 1);
           const customers = [0.28, 0.32, 0.4].map((fraction, j) => ({
             ...base, id: 'IN-' + id + '-' + (j + 1), kwh: Math.round(sold * fraction)
           }));
           customers[2].kwh = sold - customers[0].kwh - customers[1].kwh;
-          return { ...base, ratings, feeder, id, cabin: 'DEMO-C' + no + (inputPoint === 'shared' ? 1 : i + 1),
+          return { ...base, ratings, feeder, id, cabin: 'SIM-C' + no + (inputPoint === 'shared' ? 1 : i + 1),
             mvMeterId: energy(mv) ? 'MV-' + id : null, lvMeterId: energy(lv) ? 'LV-' + id : null,
             inputPoint, mv, lv, sales: sold, customers, expectedInstallations: customers.length };
         });
-        const f = { ...base, unit: 'DEMO-PP', gs: 'DEMO-GS01', feeder, input: 100000,
+        const f = { ...base, unit: 'SIM-PP', gs: 'SIM-GS01', feeder, input: 100000,
           directMV: 0, transferIn: 0, transferOut: 0, transformers, expectedTransformers: transformers.length };
         records.push(f);
         return f;
@@ -188,6 +190,274 @@ const DstLoss = (() => {
     }
     return records;
   }
-  return { demo, validatePeriod, validateMapping, calculateMVLoss, calculateTransformerLoss,
+  function fromBilling(billing, month, opts = {}) {
+    const empty = m => ({
+      hasData: false, month: m || '', lossMonth: '', latestMonth: '',
+      branches: [], cabins: [], rows: [], filteredRows: [],
+      overview: { input: null, output: null, loss: null, pct: null, status: 'pending', flags: [], preliminary: true, preliminaryCheck: null, preliminaryBilled: null, preliminaryDiff: null, preliminaryPct: null, totalBilled: null },
+      mv: { input: null, output: null, loss: null, pct: null, status: 'pending', flags: ['incomplete_boundary', 'unknown_side', 'needs_review'], preliminary: true },
+      lv: { input: null, output: null, loss: null, pct: null, status: 'pending', flags: [], preliminary: true, preliminaryCheck: null, preliminaryBilled: null, preliminaryDiff: null, preliminaryPct: null, totalBilled: null },
+      levels: { mv: { rows: [], filteredRows: [] }, lv: { rows: [], filteredRows: [] } },
+      history: [], meterChanges: [], issues: [],
+    });
+    if (!billing || typeof billing.hasData !== 'function' || !billing.hasData()) {
+      return empty(month || '');
+    }
+    const lossMonth = typeof billing.lossMonth === 'function' ? billing.lossMonth() : '';
+    const latestMonth = typeof billing.latestMonth === 'function' ? billing.latestMonth() : lossMonth;
+    const targetMonth = month || lossMonth || latestMonth;
+    const snap = typeof billing.getSnapshot === 'function' ? billing.getSnapshot() : null;
+    const data = (snap && snap.data) || {};
+    const branches = data.branches || [];
+    const allCabins = data.cabins || [];
+    const branchId = opts && opts.branch ? String(opts.branch) : '';
+    const cabinId = opts && opts.cabin ? String(opts.cabin) : '';
+    const statusFilter = opts && opts.status ? String(opts.status) : '';
+
+    const uniqList = xs => [...new Set(xs)];
+    const scopeRows = list => list.filter(r =>
+      (!branchId || r.cabin.branchId === branchId) &&
+      (!cabinId || r.cabin.id === cabinId)
+    );
+    /* A cabin whose billing is incomplete is not compared: CHECK − Billing would show missing invoices as loss. */
+    const INCOMPLETE = ['partial_billing', 'no_meter', 'ambiguous_placement', 'no_billing', 'period_mismatch'];
+    const incomplete = r => (r.flags || []).some(f => INCOMPLETE.includes(f));
+    const summarize = list => {
+      const matched = list.filter(r => Number.isFinite(r.check) && r.check > 0 && Number.isFinite(r.billed) && !incomplete(r));
+      const preliminaryCheck = matched.length ? matched.reduce((s, r) => s + r.check, 0) : null;
+      const preliminaryBilled = matched.length ? matched.reduce((s, r) => s + r.billed, 0) : null;
+      const preliminaryDiff = matched.length ? preliminaryCheck - preliminaryBilled : null;
+      const preliminaryPct = matched.length ? (preliminaryDiff / preliminaryCheck) * 100 : null;
+      const billedRows = list.filter(r => Number.isFinite(r.billed));
+      const totalBilled = billedRows.length ? billedRows.reduce((s, r) => s + r.billed, 0) : null;
+      const checkRows = list.filter(r => Number.isFinite(r.check));
+      const totalCheck = checkRows.length ? checkRows.reduce((s, r) => s + r.check, 0) : null;
+      const allComparable = list.length > 0 && list.every(r => r.comparable === true);
+      const flags = uniqList(list.flatMap(r => r.flags || []));
+      return {
+        preliminaryCheck, preliminaryBilled, preliminaryDiff, preliminaryPct,
+        totalBilled, totalCheck, allComparable, flags,
+      };
+    };
+
+    /* Each level reads its own slice of Oone Billing:
+       MV = customers on MV tariffs (served above the transformer), LV = all other tariffs.
+       A cabin's EDC CHECK counts for a level only when its meter side is confirmed for that level,
+       or (side unconfirmed) when every billed customer under the cabin is on that level's tariff. */
+    const cap = L => L === 'mv' ? 'Mv' : 'Lv';
+    const levelRow = (r, L) => {
+      const billedL = r['billed' + cap(L)];
+      const confirmed = r.side === 'mv' || r.side === 'lv';
+      const basis = confirmed ? (r.side === L ? 'confirmed' : 'other') : r.tariffSide === L ? 'tariff' : r.tariffSide === 'mixed' ? 'mixed' : 'none';
+      const checkL = (basis === 'confirmed' || basis === 'tariff') && Number.isFinite(r.check) ? r.check : null;
+      const diff = checkL > 0 && Number.isFinite(billedL) ? checkL - billedL : null;
+      return { ...r, excluded: diff !== null && incomplete(r), levelCheck: checkL, levelBilled: Number.isFinite(billedL) ? billedL : null,
+        levelInvoices: r['invoices' + cap(L)] || 0, levelBasis: basis,
+        levelDiff: diff, levelDiffPct: diff === null ? null : diff / checkL * 100 };
+    };
+    const inLevel = (r, L) => r.side === L || ((r.side !== 'mv' && r.side !== 'lv') && (r['invoices' + cap(L)] || 0) > 0);
+    const levelRows = (list, L) => list.filter(r => inLevel(r, L)).map(r => levelRow(r, L));
+    const summarizeLevel = list => {
+      const matched = list.filter(r => Number.isFinite(r.levelDiff) && !r.excluded);
+      const total = (xs, k) => xs.length ? xs.reduce((a, r) => a + r[k], 0) : null;
+      const preliminaryCheck = total(matched, 'levelCheck');
+      const preliminaryBilled = total(matched, 'levelBilled');
+      const preliminaryDiff = matched.length ? preliminaryCheck - preliminaryBilled : null;
+      return {
+        preliminaryCheck, preliminaryBilled, preliminaryDiff,
+        preliminaryPct: matched.length && preliminaryCheck > 0 ? preliminaryDiff / preliminaryCheck * 100 : null,
+        totalBilled: total(list.filter(r => Number.isFinite(r.levelBilled)), 'levelBilled'),
+        totalCheck: total(list.filter(r => Number.isFinite(r.levelCheck)), 'levelCheck'),
+        matched: matched.length, cabins: list.length,
+        flags: uniqList(list.flatMap(r => r.flags || [])),
+      };
+    };
+
+    const rawRows = typeof billing.compareLoss === 'function' ? billing.compareLoss({ month: targetMonth }) : [];
+    const rows = scopeRows(rawRows).map(r => ({ ...r,
+      excluded: Number.isFinite(r.check) && r.check > 0 && Number.isFinite(r.billed) && incomplete(r) }));
+    const filteredRows = statusFilter === 'verified'
+      ? rows.filter(r => r.comparable === true)
+      : statusFilter === 'pending'
+        ? rows.filter(r => r.comparable !== true)
+        : rows.slice();
+
+    const s = summarize(rows);
+    const overview = s.allComparable && Number.isFinite(s.preliminaryCheck) && Number.isFinite(s.totalBilled)
+      ? {
+          input: s.preliminaryCheck, output: s.totalBilled,
+          loss: s.preliminaryCheck - s.totalBilled,
+          pct: s.preliminaryCheck > 0 ? ((s.preliminaryCheck - s.totalBilled) / s.preliminaryCheck) * 100 : null,
+          status: 'verified', flags: [], preliminary: false,
+          preliminaryCheck: null, preliminaryBilled: null, preliminaryDiff: null, preliminaryPct: null,
+          totalBilled: s.totalBilled,
+        }
+      : {
+          input: s.totalCheck, output: s.totalBilled,
+          loss: null, pct: null, status: 'pending', flags: s.flags, preliminary: true,
+          preliminaryCheck: s.preliminaryCheck, preliminaryBilled: s.preliminaryBilled,
+          preliminaryDiff: s.preliminaryDiff, preliminaryPct: s.preliminaryPct,
+          totalBilled: s.totalBilled,
+        };
+
+    const statusOf = list => statusFilter === 'verified' ? list.filter(r => r.comparable === true)
+      : statusFilter === 'pending' ? list.filter(r => r.comparable !== true) : list.slice();
+    const mvRows = levelRows(rows, 'mv');
+    const lvRows = levelRows(rows, 'lv');
+    const levels = {
+      mv: { rows: mvRows, filteredRows: statusOf(mvRows) },
+      lv: { rows: lvRows, filteredRows: statusOf(lvRows) },
+    };
+
+    // Verified MV network loss also needs the GS feeder input, which Oone Billing does not hold.
+    const mvReady = mvRows.length > 0 && mvRows.every(r =>
+      r.comparable === true && r.side === 'mv' &&
+      r.mapping && r.mapping.status === 'verified' && r.mapping.elmsFeeder &&
+      Number.isFinite(r.feederInput)
+    );
+    const ms = summarizeLevel(mvRows);
+    const mv = mvReady
+      ? (() => {
+          const input = mvRows.reduce((acc, r) => acc + r.feederInput, 0);
+          const output = mvRows.reduce((acc, r) => acc + r.check, 0);
+          const loss = input - output;
+          return { input, output, loss, pct: input > 0 ? (loss / input) * 100 : null, status: 'verified', flags: [], preliminary: false,
+            ...ms, preliminaryCheck: null, preliminaryBilled: null, preliminaryDiff: null, preliminaryPct: null };
+        })()
+      : { input: ms.totalCheck, output: ms.totalBilled, loss: null, pct: null, status: 'pending', preliminary: true, ...ms,
+          flags: uniqList([
+            'incomplete_boundary',
+            ...(mvRows.some(r => r.side !== 'mv') || !mvRows.length ? ['unknown_side'] : []),
+            ...(mvRows.some(r => !r.mapping || r.mapping.status !== 'verified' || !r.mapping.elmsFeeder) || !mvRows.length ? ['needs_review'] : []),
+          ]) };
+
+    const ls = summarizeLevel(lvRows);
+    const lvReady = lvRows.length > 0 && lvRows.every(r =>
+      r.comparable === true && r.side === 'lv' &&
+      r.mapping && r.mapping.status === 'verified' && r.mapping.elmsTransformerCode
+    );
+    const lv = lvReady
+      ? {
+          input: ls.preliminaryCheck, output: ls.totalBilled,
+          loss: ls.preliminaryDiff,
+          pct: ls.preliminaryPct,
+          status: 'verified', flags: [], preliminary: false,
+          ...ls, preliminaryCheck: null, preliminaryBilled: null, preliminaryDiff: null, preliminaryPct: null,
+        }
+      : {
+          input: ls.totalCheck, output: ls.totalBilled,
+          loss: null, pct: null, status: 'pending', preliminary: true, ...ls,
+          flags: uniqList([
+            ...(lvRows.some(r => r.side !== 'lv') ? ['unknown_side'] : []),
+            ...(lvRows.some(r => !r.mapping || !r.mapping.elmsTransformerCode) ? ['no_transformer'] : []),
+            ...(lvRows.some(r => !r.mapping || r.mapping.status !== 'verified') ? ['needs_review'] : []),
+            ...ls.flags,
+          ]),
+        };
+
+    const [endYear, endMo] = String(targetMonth).split('-').map(Number);
+    const hasRawData = Boolean(snap && snap.data);
+    const activeMonths = new Set([
+      ...(data.demoCheckReadings || []).map(x => x.month),
+      ...(data.invoices || []).map(x => x.month),
+    ]);
+    const history = Number.isFinite(endYear) && Number.isFinite(endMo)
+      ? Array.from({ length: 12 }, (_, i) => {
+          const hm = new Date(Date.UTC(endYear, endMo - 12 + i, 1)).toISOString().slice(0, 7);
+          if (hasRawData && !activeMonths.has(hm)) {
+            return {
+              month: hm, loss: null, preliminaryDiff: null, preliminaryPct: null,
+              preliminaryCheck: null, preliminaryBilled: null, check: null, billed: null,
+              mvLoss: null, mvPreliminaryDiff: null, mvPreliminaryPct: null, mvCheck: null, mvBilled: null,
+              lvLoss: null, lvPreliminaryDiff: null, lvPreliminaryPct: null, lvCheck: null, lvBilled: null, comparable: false,
+            };
+          }
+          const mRows = hm === targetMonth ? rows : scopeRows(billing.compareLoss({ month: hm }));
+          const ms = summarize(mRows);
+          const mvSummary = summarizeLevel(levelRows(mRows, 'mv'));
+          const lvLevel = levelRows(mRows, 'lv');
+          const lvSummary = summarizeLevel(lvLevel);
+          const lvLoss = lvLevel.length && lvLevel.every(r => r.side === 'lv' && r.comparable === true)
+            ? lvSummary.preliminaryDiff
+            : null;
+          const loss = ms.allComparable ? ms.preliminaryDiff : null;
+          return {
+            month: hm,
+            loss,
+            preliminaryDiff: ms.preliminaryDiff,
+            preliminaryPct: ms.preliminaryPct,
+            preliminaryCheck: ms.preliminaryCheck,
+            preliminaryBilled: ms.preliminaryBilled,
+            mvLoss: null,
+            mvPreliminaryDiff: mvSummary.preliminaryDiff,
+            mvPreliminaryPct: mvSummary.preliminaryPct,
+            mvCheck: mvSummary.preliminaryCheck,
+            mvBilled: mvSummary.totalBilled,
+            lvLoss,
+            lvPreliminaryDiff: lvSummary.preliminaryDiff,
+            lvPreliminaryPct: lvSummary.preliminaryPct,
+            lvCheck: lvSummary.preliminaryCheck,
+            lvBilled: lvSummary.totalBilled,
+            check: ms.totalCheck,
+            billed: ms.totalBilled,
+            comparable: ms.allComparable,
+          };
+        })
+      : [];
+
+    const asg = data.meterAssignments || [];
+    const firstAsg = new Map();
+    asg.forEach(a => {
+      if (a.start && (!firstAsg.has(a.installationId) || a.start < firstAsg.get(a.installationId))) {
+        firstAsg.set(a.installationId, a.start);
+      }
+    });
+    const validInvFn = typeof billing.validInv === 'function' ? billing.validInv : () => true;
+    const monthInv = (data.invoices || []).filter(x => x.month === targetMonth && validInvFn(x));
+    const instById = new Map((data.installations || []).map(x => [x.id, x]));
+    const cabById = new Map(allCabins.map(x => [x.id, x]));
+    const scopedCabIds = new Set(rows.map(r => r.cabin.id));
+    const meterChanges = uniqList(
+      asg.filter(a => a.start && a.start !== firstAsg.get(a.installationId) &&
+        monthInv.some(x => x.installationId === a.installationId && x.from < a.start && a.start <= x.to))
+        .map(a => {
+          const inst = instById.get(a.installationId);
+          return inst && scopedCabIds.has(inst.cabinId) ? cabById.get(inst.cabinId) : null;
+        })
+        .filter(Boolean)
+        .map(c => c.demoCode || c.code)
+    );
+
+    const cabLabel = r => r.cabin.demoCode || r.cabin.code;
+    const issues = [
+      { key: 'period_mismatch', cabins: uniqList(rows.filter(r => r.flags.includes('period_mismatch')).map(cabLabel)) },
+      { key: 'non_smart_meter', cabins: null },
+      { key: 'load_transfer', cabins: null },
+      { key: 'meter_change', cabins: meterChanges },
+      { key: 'zero_billing', cabins: uniqList(rows.filter(r => r.flags.includes('zero_billing')).map(cabLabel)) },
+      { key: 'unconfirmed_mapping', cabins: uniqList(rows.filter(r => r.flags.includes('needs_review') || r.flags.includes('unknown_side')).map(cabLabel)) },
+    ];
+
+    const cabins = branchId ? allCabins.filter(c => c.branchId === branchId) : allCabins.slice();
+    return {
+      hasData: true,
+      month: targetMonth,
+      lossMonth,
+      latestMonth,
+      branches,
+      cabins,
+      rows,
+      filteredRows,
+      overview,
+      mv,
+      lv,
+      levels,
+      history,
+      meterChanges,
+      issues,
+    };
+  }
+
+  return { demo, fromBilling, validatePeriod, validateMapping, calculateMVLoss, calculateTransformerLoss,
     calculateLVLoss, calculateCabinLoss, calculateTotalLoss, estimateTransformerLoss };
 })();

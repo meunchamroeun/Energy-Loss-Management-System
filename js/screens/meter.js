@@ -173,7 +173,7 @@ const MeterScreen = (() => {
     if (r.manualIn !== undefined) {
       fields.push([L('អំណាន Offline បានបញ្ចូល', 'Offline readings entered'), UI.num(r.manualIn)], [i18n.t('mn_waiting'), UI.num(offline - r.manualIn)]);
     }
-    if (r.context) fields.push([r.feeders ? 'Feeder' : L('ព័ត៌មានបន្ថែម', 'Additional information'), r.context]);
+    if (r.context) fields.push([r.feeders ? i18n.L('ទ្វារចរន្ត', 'Feeder') : L('ព័ត៌មានបន្ថែម', 'Additional information'), r.context]);
     detailModal(r.name, m, fields, trigger, { subtitle: UI.deptLabel(dept) });
   }
   function summaryDetail(key, m, trigger) {
@@ -274,6 +274,17 @@ const MeterScreen = (() => {
   /* the meter behind a reading row (Generation or Transmission): all its reading codes are one row and one form step */
   const mtr = r => r.gm || r.tm || null;
   const sameM = (a, b) => !!mtr(a) && !!mtr(b) && (a.gm ? 'g' : 't') + mtr(a).id === (b.gm ? 'g' : 't') + mtr(b).id;
+  function openReadingAlert(alert) {
+    _mv = 'l12';
+    _manualMonth = alert.month;
+    _dept = alert.dept;
+    _deptSet = true;
+    _wait = '';
+    for (const filter of ['gs', 'role', 'brand']) ModuleTop.setFilter('meter', filter, 'all');
+    ElmsPager.reset('mn');
+    Router.go('/meter/manual');
+  }
+
   function _manualL12() {
     /* the Transmission Dept picks the month on the page bar (latest, previous, year, choose) like its other pages */
     const m = OWN() ? DataService.getMonth() : _manualMonth || DataService.getMonth();
@@ -297,6 +308,16 @@ const MeterScreen = (() => {
       UI.status(r.waiting ? 'missing' : 'manual') + srcLine(r),
       `<button class="btn ${r.waiting ? 'btn-primary' : 'btn-ghost'} btn-sm nw" data-mn="${UI.esc(r.key)}" data-need="enter:${r.dept}">${r.waiting ? i18n.t('mn_enter') : i18n.t('mn_fix')}</button>`], 2,
       trigger => readingDetail(m, r, mtr(r) ? raw.filter(x => sameM(x, r)) : [r], trigger), r.waiting ? 'row-hl' : ''));
+    // One displayed meter can represent several alert register names.
+    if (SearchKit.query()) {
+      rows.forEach((row, index) => {
+        const meter = shown[index];
+        const readings = mtr(meter) ? raw.filter(x => sameM(x, meter)) : [meter];
+        const names = readings.map(x => x.node + ' · ' + x.point);
+        names.push(meter.node + ' · ' + meter.name);
+        row.attrs += ` data-srch-item="${UI.esc(names.join(' | '))}"`;
+      });
+    }
     const tools = ED.length ? `<div class="mn-tools"><button class="btn btn-primary btn-sm" id="mn-new">${UI.icon('plus')} ${i18n.t('mn_new')}</button>
         <button class="btn btn-ghost btn-sm" id="mn-imp">${UI.icon('upload')} ${i18n.t('mn_import')}</button></div>` : '';
     return {
@@ -718,7 +739,7 @@ const MeterScreen = (() => {
       r.how ? i18n.t(r.how === 'handheld' ? 'ck_handheld' : 'ck_hand') : '—', UI.esc(r.by || '—'),
       `<button class="btn ${r.waiting ? 'btn-primary' : 'btn-ghost'} btn-sm" data-ck="${UI.esc(r.key)}" data-need="enter:dst">${r.waiting ? i18n.t('mn_enter') : i18n.t('mn_fix')}</button>`], 3,
       trigger => detailModal(r.serial, m, [
-        [i18n.t('cabin'), r.dp], ['Feeder', r.feeder], [L('ម៉ាក', 'Brand'), r.brand], ['CT', r.ct],
+        [i18n.t('cabin'), r.dp], [i18n.L('ទ្វារចរន្ត', 'Feeder'), r.feeder], [L('ម៉ាក', 'Brand'), r.brand], ['CT', r.ct],
         [i18n.t('mn_prev'), [rd(r, r.prev), r.prevDate].filter(Boolean).join(' · ')],
         [i18n.t('mn_cur'), [rd(r, r.cur), r.curDate].filter(Boolean).join(' · ')],
         [i18n.t('mp_mult'), '×' + UI.num(r.mult)], [i18n.t('mn_energy'), r.kwh == null ? null : UI.num(r.kwh)],
@@ -727,7 +748,7 @@ const MeterScreen = (() => {
     return {
       actions: `<button class="btn btn-primary btn-sm" id="ck-import" data-need="enter:dst">${UI.icon('upload')} ${i18n.t('ck_import')}</button>`,
       html: `<div class="kpi-grid">
-          ${UI.kpi({ icon: 'gauge', label: L('នាឡិកាស្ទង់ EDC CHECK មិនភ្ជាប់ HES', 'EDC CHECK meters not on HES'), value: `${all.length}/${T.meters}`, filter: '', sub: L('ក្នុងគម្រោងសាកល្បង · ៨ Feeder', 'in the pilot · 8 feeders') })}
+          ${UI.kpi({ icon: 'gauge', label: L('នាឡិកាស្ទង់ EDC CHECK មិនភ្ជាប់ HES', 'EDC CHECK meters not on HES'), value: `${all.length}/${T.meters}`, filter: '', sub: L('ក្នុងគម្រោងសាកល្បង · ៨ ទ្វារចរន្ត', 'in the pilot · 8 feeders') })}
           ${UI.kpi({ icon: 'check-circle', label: L('បានបញ្ចូល', 'Entered'), value: all.length - wait, sub: UI.monthLabel(m), tone: 'ok', filter: 'done' })}
           ${UI.kpi({ icon: 'clock', label: L('កំពុងរង់ចាំ', 'Waiting'), value: wait, filter: 'wait', sub: wait ? L('Loss កាប៊ីនទាំងនេះមិនទាន់គណនា', 'cabin loss not calculated for these') : L('អំណានគ្រប់', 'all readings in'), tone: wait ? 'warn' : 'ok' })}
           ${UI.kpi({ icon: 'database', label: L('ពេលស្រង់', 'Reading time'), value: '24:00', sub: L('ចុងខែ · ដោយដៃ ឬ Handheld', 'month end · by hand or Handheld') })}
@@ -735,7 +756,7 @@ const MeterScreen = (() => {
         `<div class="filter-bar"><div class="filter-controls">${mvSeg()}
           <label class="chk-inline"><input type="checkbox" id="mn-wait" ${_wait === 'wait' ? 'checked' : ''}> ${i18n.t('mn_waiting')}</label></div></div>` +
         UI.card({ title: i18n.t('ck_title') + ' · ' + UI.monthLabel(m), sub: i18n.t('ck_sub'),
-          body: UI.table([{ label: i18n.t('cabin') }, { label: 'Feeder' }, { label: L('ប្រភេទ', 'Type') }, { label: i18n.t('ck_serial') }, { label: i18n.t('mn_prev'), align: 'r' }, { label: i18n.t('mn_cur'), align: 'r' },
+          body: UI.table([{ label: i18n.t('cabin') }, { label: i18n.L('ទ្វារចរន្ត', 'Feeder') }, { label: L('ប្រភេទ', 'Type') }, { label: i18n.t('ck_serial') }, { label: i18n.t('mn_prev'), align: 'r' }, { label: i18n.t('mn_cur'), align: 'r' },
             { label: i18n.t('mp_mult'), align: 'r' }, { label: i18n.t('mn_energy'), align: 'r' }, { label: i18n.t('status') }, { label: i18n.t('ck_how') }, { label: i18n.t('mn_by') }, { label: '' }], rows) + ElmsPager.foot('ck', shown.length, list.length) }),
       bind($c) {
         bindMv($c);
@@ -981,5 +1002,5 @@ const MeterScreen = (() => {
     recordDetails.length = 0;
     document.querySelector('.meter-detail-modal')?.remove();
   }
-  return { mount, unmount, openUpload, summaryDetail };
+  return { mount, unmount, openUpload, openReadingAlert, summaryDetail };
 })();

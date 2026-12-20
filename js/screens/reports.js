@@ -18,7 +18,7 @@ i18n.add({
   rp_dst_cab:    { en: 'Top cabins by loss kWh',         km: 'កាប៊ីន Loss kWh ខ្ពស់បំផុត' },
   rp_all_title:  { en: 'Energy balance · plant to customer', km: 'តុល្យភាពថាមពល · ពីរោងចក្រដល់អតិថិជន' },
   rp_all_sub:    { en: 'Energy at each metering point, as exported', km: 'ថាមពលនៅចំណុចវាស់នីមួយៗ ដូចឯកសារនាំចេញ' },
-  rp_all_note:   { en: 'Pilot levels L3–L5 cover only the pilot feeders and EDC CHECK cabins, a different scope from total distribution loss.', km: 'កម្រិតសាកល្បង L3–L5 គ្របតែ Feeder សាកល្បង និងកាប៊ីន EDC CHECK ប៉ុណ្ណោះ វិសាលភាពខុសពី Loss ចែកចាយសរុប។' },
+  rp_all_note:   { en: 'Pilot levels L3–L5 cover only the pilot feeders and EDC CHECK cabins, a different scope from total distribution loss.', km: 'កម្រិតសាកល្បង L3–L5 គ្របតែ ទ្វារចរន្ត សាកល្បង និងកាប៊ីន EDC CHECK ប៉ុណ្ណោះ វិសាលភាពខុសពី Loss ចែកចាយសរុប។' },
   rp_phys_inj:   { en: 'Physical injection',             km: 'ថាមពលចាក់ចូលបណ្តាញ' },
   rp_sold:       { en: 'Sold to customers',              km: 'លក់ឱ្យអតិថិជន' },
 });
@@ -107,7 +107,6 @@ const ReportsScreen = (() => {
     const body = TransmissionScreen.report();
     const segs = TrnPeriod.lineLoss(m).filter(s => !s.agg && s.pct !== null && (!s.doc || s.send >= 1e6)).sort((a, c) => c.pct - a.pct).slice(0, 10);
     const docM = TrnData.isDoc(TrnPeriod.months(m)[0]), per = TrnPeriod.label(m);
-    const items = TrnPeriod.alerts(m).map(a => ({ id: UI.esc(a.where), val: a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', sub: i18n.L(a.type_km, a.type_en), sev: a.type_en === 'Negative loss' ? 'error' : 'warning' }));
     const rd = TrnData.readings(m), ok = rd.filter(r => r.complete).length;
     body.html = `<div class="kpi-grid">
         ${UI.kpi({ icon: 'activity', status: per, label: i18n.t('nm_l1'), value: UI.num(b.l1.pct, 2) + '%', sub: UI.mwh(b.l1.kwh, 2) + ' MWh', badge: UI.status(b.l1.status) })}
@@ -117,8 +116,15 @@ const ReportsScreen = (() => {
           : UI.kpi({ icon: 'check-circle', label: L('GS អំណានគ្រប់', 'GS with all readings'), value: `${ok}/${rd.length}`, sub: L('ថ្ងៃដាច់ខែ ម៉ោង ២៤:០០', 'cut-off 24:00'), tone: ok === rd.length ? 'ok' : 'warn' })}
       </div>` +
       row(rankCard(UI.icon('activity') + ' ' + i18n.t('mt_lines'), i18n.t('mt_lines_sub'),
-        segs.map(s => ({ id: s.doc ? s.name : 'Line ' + s.id, sub: s.doc ? `CB ${[...new Set(String(s.id).split(/[,\s]+/).filter(Boolean))].join(', ')} · ${s.kv} kV` : `${s.from} → ${s.to} · ${s.kv} kV`, val: UI.num(s.pct, 2) + '%', bar: s.pct / 5 * 100, color: s.pct >= 3 ? '#EF4444' : s.pct >= 2 ? '#F59E0B' : '#10B981', right: UI.num(s.loss / 1e3) + ' MWh' }))), att(items)) +
+        segs.map(s => ({ id: s.doc ? s.name : 'Line ' + s.id, sub: s.doc ? `CB ${[...new Set(String(s.id).split(/[,\s]+/).filter(Boolean))].join(', ')} · ${s.kv} kV` : `${s.from} → ${s.to} · ${s.kv} kV`, val: UI.num(s.pct, 2) + '%', bar: s.pct / 5 * 100, color: s.pct >= 3 ? '#EF4444' : s.pct >= 2 ? '#F59E0B' : '#10B981', right: UI.num(s.loss / 1e3) + ' MWh' }))), ModuleTop.trnAttentionCard(m)) +
       body.html;
+    const bindReport = body.bind;
+    body.bind = root => {
+      bindReport?.(root);
+      root.querySelectorAll('.elms-main-row .fl-crit-item[data-detail]').forEach(el => {
+        RecordDetails.bind(el, () => ModuleTop.trnDetail(el.dataset.detail, m, el));
+      });
+    };
     return body;
   }
 
@@ -128,7 +134,7 @@ const ReportsScreen = (() => {
   function cabinCard(T) {
     const title = L('កាប៊ីនបាត់បង់ខុសប្រក្រតី', 'Cabins with abnormal loss');
     const B = typeof DstBilling !== 'undefined' ? DstBilling : null;
-    if (!B || !B.hasData()) return UI.card({ title, sub: L('មិនទាន់មានទិន្នន័យ Billing · ទាញនៅ ទិន្នន័យ Billing › ទាញទិន្នន័យ', 'No Billing data yet · pull it in Billing data › Pull data'), cls: 'mb-md' });
+    if (!B || !B.hasData()) return UI.card({ title, sub: L('មិនមានទិន្នន័យ', 'No data'), cls: 'mb-md' });
     const m = B.lossMonth();
     const FLAG = { needs_review: L('Mapping កាប៊ីនមិនទាន់បញ្ជាក់', 'cabin mapping not confirmed'), unknown_side: L('មិនទាន់ដឹងខាងវាស់ MV/LV', 'meter side MV/LV unknown'), no_meter: L('អតិថិជនខ្លះគ្មាននាឡិកាស្ទង់', 'some customers have no meter'),
       partial_billing: L('Billing មិនគ្រប់', 'partial Billing'), period_mismatch: L('រយៈពេលអំណានមិនត្រូវ', 'reading periods differ'), duplicate: L('អំណានស្ទួន', 'duplicate reading'), ambiguous_placement: L('ទីតាំងអតិថិជនមិនច្បាស់', 'customer placement unclear') };
@@ -491,5 +497,10 @@ const GenReportSheetsScreen = (() => {
     };
     UI.bindPage($c, { onExport: exportForm });
   }
-  return { mount };
+  function openInspection(cabin) {
+    const path = '/report/dst-inspect';
+    _f[path] = { q: cabin, iunit: '' };
+    Router.go(path);
+  }
+  return { mount, openInspection };
 })();

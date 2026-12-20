@@ -193,7 +193,7 @@ const DstGrid = (() => {
       centre(hit[1], hit[2], 0.9);
     });
     /* labels of the plan under the pointer (when zoomed in far enough to read them) */
-    const KIND = { cab: ['ប៉ុស្តិ៍ / កាប៊ីន', 'Post / cabin'], lbs: ['LBS', 'LBS'], fd: ['Feeder', 'Feeder'], tr: ['ត្រង់ស្វូ', 'Transformer'], cb: ['CB (ឧបករណ៍ផ្តាច់)', 'Circuit breaker'], eq: ['ឧបករណ៍', 'Equipment'], gs: ['GS', 'GS'] };
+    const KIND = { cab: ['ប៉ុស្តិ៍ / កាប៊ីន', 'Post / cabin'], lbs: ['LBS', 'LBS'], fd: ['ទ្វារចរន្ត', 'Feeder'], tr: ['ត្រង់ស្វូ', 'Transformer'], cb: ['CB (ឧបករណ៍ផ្តាច់)', 'Circuit breaker'], eq: ['ឧបករណ៍', 'Equipment'], gs: ['GS', 'GS'] };
     const grid = new Map(), CELL = 40;
     (typeof DstDpText !== 'undefined' ? DstDpText.items : []).forEach(x => { const k = Math.floor(x[2] / CELL) + ':' + Math.floor(x[3] / CELL); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(x); });
     const labelAt = (px, py) => {
@@ -215,7 +215,7 @@ const DstGrid = (() => {
         const sale = h.years[y].sale, chk = h.years[y].check, i = chk.map((v, k) => Number.isFinite(v) && Number.isFinite(sale[k])).lastIndexOf(true);
         return `<b>${esc(t.dataset.dgCab)}</b> · ${L('ប្រៀបធៀប Bill និង EDC Check', 'Bill vs EDC Check')}<br>${i >= 0 ? `${UI.monthLabel(y + '-' + String(i + 1).padStart(2, '0'))}: ${UI.num((chk[i] - sale[i]) / chk[i] * 100, 2)}% · ${UI.num(chk[i] - sale[i])} kWh` : ''}<br><span style="opacity:.7">${L('ចុចដើម្បីបើកទម្រង់', 'Click to open the form')}</span>`; }
       const n = st[+t.dataset.dgGs];
-      return `<b>${esc(n.name)}</b><br>${L('ប្រហែល', '≈')} ${n.fd.length} ${L('ស្លាក Feeder', 'feeder labels')} · ${UI.num(n.lbs)} LBS · ${UI.num(n.cab)} ${L('កូដប៉ុស្តិ៍', 'post codes')}<br><span style="opacity:.75">${L('ប្រហែល · រាប់ពីប្លង់', 'approximate · counted on the plan')}</span>`;
+      return `<b>${esc(n.name)}</b><br>${L('ប្រហែល', '≈')} ${n.fd.length} ${L('ស្លាក ទ្វារចរន្ត', 'feeder labels')} · ${UI.num(n.lbs)} LBS · ${UI.num(n.cab)} ${L('កូដប៉ុស្តិ៍', 'post codes')}<br><span style="opacity:.75">${L('ប្រហែល · រាប់ពីប្លង់', 'approximate · counted on the plan')}</span>`;
     };
     svgEl.addEventListener('pointermove', e => {
       if (drag && moved) { tip.hidden = true; return; }
@@ -249,12 +249,12 @@ const DstGrid = (() => {
       badge: `<span class="badge" style="background:${color(n.i)}22;color:${color(n.i)}">22 kV</span> <span class="badge badge-neutral">${L('ពីប្លង់ DP', 'From the DP plan')}</span>`,
       sub: esc(L('តំបន់ដែល GS នេះផ្គត់ផ្គង់លើប្លង់ (GS ជិតបំផុតតាមខ្សែ)', 'Area this GS feeds on the plan (nearest GS along the lines)')),
       kpis: [
-        { label: L('ស្លាក Feeder (ប្រហែល)', 'Feeder labels (approx.)'), value: UI.num(n.fd.length) },
+        { label: L('ស្លាក ទ្វារចរន្ត (ប្រហែល)', 'Feeder labels (approx.)'), value: UI.num(n.fd.length) },
         { label: L('LBS (ប្រហែល)', 'LBS (approx.)'), value: UI.num(lbs.length) },
         { label: L('កូដប៉ុស្តិ៍ / កាប៊ីន (ប្រហែល)', 'Post / cabin codes (approx.)'), value: UI.num(cabs.length) },
       ],
       sections: [
-        { title: L('ស្លាក Feeder ក្បែរ GS លើប្លង់ និងកម្រិតចរន្ត (A) · មិនពេញលេញ · បញ្ជីពេញរង់ចាំ GIS', 'Feeder labels next to the GS on the plan and rating (A) · incomplete · full list awaits GIS'), html: table([['Feeder'], [L('កម្រិត', 'Rating'), 1]], fdRows) },
+        { title: L('ស្លាក ទ្វារចរន្ត ក្បែរ GS លើប្លង់ និងកម្រិតចរន្ត (A) · បញ្ជីមិនពេញលេញ', 'Feeder labels next to the GS on the plan and rating (A) · incomplete list'), html: table([[i18n.L('ទ្វារចរន្ត', 'Feeder')], [L('កម្រិត', 'Rating'), 1]], fdRows) },
         { title: 'LBS', html: codes(lbs) },
         { title: L('កូដប៉ុស្តិ៍ / កាប៊ីន', 'Post / cabin codes'), html: codes(cabs) },
       ],

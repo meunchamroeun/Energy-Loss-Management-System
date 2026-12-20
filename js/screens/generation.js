@@ -1456,6 +1456,11 @@ const GenerationScreen = (() => {
     draw();
     bd.querySelector('[data-x]').onclick = () => bd.remove();
   }
+  function openComparisonAlert() {
+    _mbFilter = 'alerts';
+    Router.go('/gen/main-backup');
+  }
+
   function _mainBackup() {
     const m = DataService.getMonth();
     const all = DataService.mainBackup(m, true);
@@ -1475,6 +1480,7 @@ const GenerationScreen = (() => {
     const energy = (value, r) => value == null ? UI.kwh(value) : `${UI.kwh(value)} <span class="muted-sm">${r.reactive ? 'kVarh' : 'kWh'}</span>`;
     const rows = list.sort((a, b) => (b.gap || 0) - (a.gap || 0)).map(r => ({
       cls: r.raise ? 'row-alert' : '',
+      attrs: `data-srch-item="${UI.esc([r.plantName, r.pair, r.line, r.reg].filter(Boolean).join(' · '))}"`,
       cells: [
         r.plantName ? `<strong>${UI.esc(r.plantName)}</strong>` : _pname(r.plant),
         UI.esc(r.pair) + (r.line ? `<div class="muted-sm">${UI.esc(r.line)}</div>` : ''), r.reg,
@@ -2163,5 +2169,5 @@ const GenerationScreen = (() => {
     };
   }
 
-  return { mount, unmount() {}, gsCheck, readingDate, planActualCard, drawPlanActual, handover: _handover, meterModal: _gmModal, meterAdminTable: _meterAdminTable, meterDetail: _meterDetail, isAdminView: _isAdm, addressField: _plantAddressField, bindAddress: _bindPlantAddress };
+  return { mount, unmount() {}, openComparisonAlert, gsCheck, readingDate, planActualCard, drawPlanActual, handover: _handover, meterModal: _gmModal, meterAdminTable: _meterAdminTable, meterDetail: _meterDetail, isAdminView: _isAdm, addressField: _plantAddressField, bindAddress: _bindPlantAddress };
 })();

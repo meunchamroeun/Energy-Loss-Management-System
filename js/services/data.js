@@ -169,9 +169,9 @@ const DataService = (() => {
 
   /* L3–L5 on the pilot only (Set 1: GS01‑F40 / GS11‑F9). Sample values. */
   const PILOT_LEVELS = {
-    l3: { pct: 1.84, kwh: 61420,  status: 'measured', note_km: 'គូ Feeder GS01‑F40 / GS11‑F9 (សំណុំ ១)', note_en: 'Feeder pair GS01‑F40 / GS11‑F9 (Set 1)' },
-    l4: { pct: 3.12, kwh: 18930,  status: 'partial',  note_km: 'កាប៊ីន EDC CHECK លើ GS01‑F40 · Billing រយៈពេលដូចគ្នា', note_en: 'EDC CHECK cabins on GS01‑F40 · billing in the same period' },
-    l5: { pct: null, kwh: null,   status: 'missing',  note_km: 'កាប៊ីន EDC CHECK លើ GS11‑F9 · Billing មិនទាន់ស្ថិតក្នុងរយៈពេលដូចគ្នា', note_en: 'EDC CHECK cabins on GS11‑F9 · billing not yet in the same period' },
+    l3: { pct: 1.84, kwh: 61420,  status: 'measured', note_km: 'គូទ្វារចរន្ត GS01‑F40 / GS11‑F9 (សំណុំ ១)', note_en: 'Feeder pair GS01‑F40 / GS11‑F9 (Set 1)' },
+    l4: { pct: 3.12, kwh: 18930,  status: 'partial',  note_km: 'ត្រង់ស្វូ → កាប៊ីន EDC CHECK លើ GS01‑F40 · Billing រយៈពេលដូចគ្នា', note_en: 'Transformer → EDC CHECK cabins on GS01‑F40 · billing in the same period' },
+    l5: { pct: null, kwh: null,   status: 'missing',  note_km: 'ត្រង់ស្វូ → កាប៊ីន EDC CHECK លើ GS11‑F9 · Billing មិនទាន់ស្ថិតក្នុងរយៈពេលដូចគ្នា', note_en: 'Transformer → EDC CHECK cabins on GS11‑F9 · billing not yet in the same period' },
   };
 
   const DEPTS = ['gen', 'trn', 'dst'];

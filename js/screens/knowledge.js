@@ -81,8 +81,8 @@ const KnowledgeScreen = (() => {
         h3(L('ថាមពល ៥ កម្រិត', 'The five levels')) +
         table([L('កម្រិត', 'Level'), L('ពី → ទៅ', 'From → to'), L('នាយកដ្ឋាន', 'Owner'), L('ទិន្នន័យ', 'Data used'), UI.monthLabel(m)], [
           ['L1', L('A → B · ខ្សែបញ្ជូន', 'A → B · lines'), dept('trn'), L('នាឡិកាស្ទង់រោងចក្រ និងនាឡិកាស្ទង់ខ្សែនៅ GS (HES)', 'Plant meters and GS line meters (HES)'), n2(b.l1.pct) + '% · ' + mwh(b.l1.kwh)],
-          ['L2', L('B → C, D, E · ក្នុង GS', 'B → C, D, E · inside the GS'), dept('trn'), L('ត្រង់ស្វូ Busbar អតិថិជនធំ C, D និង Feeder 22 kV', 'Transformers, busbars, large customers C, D and 22 kV feeders'), n2(b.l2.pct) + '% · ' + mwh(b.l2.kwh)],
-          ['L3–L5', L('E → កាប៊ីន / ត្រង់ស្វូ → អតិថិជន', 'E → cabin / transformer → customers'), dept('dst'), L('EDC CHECK តាមគូ Feeder និងថាមពលប្រើប្រាស់ពី Billing', 'EDC CHECK by feeder pair and consumption from billing'), b.dst.pct === null ? i18n.t('no_data') : n2(b.dst.pct) + '% · ' + mwh(b.dst.kwh)],
+          ['L2', L('B → C, D, E · ក្នុង GS', 'B → C, D, E · inside the GS'), dept('trn'), L('ត្រង់ស្វូ Busbar អតិថិជនធំ C, D និងទ្វារចរន្ត 22 kV', 'Transformers, busbars, large customers C, D and 22 kV feeders'), n2(b.l2.pct) + '% · ' + mwh(b.l2.kwh)],
+          ['L3–L5', L('E (ទ្វារចរន្ត 22 kV) → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន', 'E (22 kV feeder) → transformer → cabin → customers'), dept('dst'), L('EDC CHECK តាមគូទ្វារចរន្ត និងថាមពលប្រើប្រាស់ពី Billing', 'EDC CHECK by feeder pair and consumption from billing'), b.dst.pct === null ? i18n.t('no_data') : n2(b.dst.pct) + '% · ' + mwh(b.dst.kwh)],
         ]) +
         tip(L(`A ជាថាមពលដែលផលិតកម្មប្រគល់ (${mwh(b.aTrn)} ទៅកម្រិត ១ និង ${mwh(b.direct)} ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV ក្នុង${UI.monthLabel(m)})។ ផលិតកម្មមិនគណនា Loss ទេ។`,
           `A is the energy Generation hands over (${mwh(b.aTrn)} to level 1 and ${mwh(b.direct)} direct supply 22/35 kV in ${UI.monthLabel(m)}). Generation does not calculate loss.`));
@@ -123,7 +123,7 @@ const KnowledgeScreen = (() => {
       }).filter(Boolean);
       return p(L('សិទ្ធិមកពី ការកំណត់ › អ្នកប្រើ និងតួនាទី ហើយអនុវត្តភ្លាមលើម៉ឺនុយ និងប៊ូតុងកែប្រែ។', 'Rights come from Configuration › Users & roles and apply at once to the menus and the edit buttons.')) +
         table([L('គណនី', 'Account'), L('ម៉ឺនុយដែលឃើញ', 'Menus seen'), L('បញ្ចូលបាន', 'Can enter')], rows) +
-        tip(L('ពាក្យសម្ងាត់សាកល្បង edc1234 សម្រាប់គ្រប់គណនី។ viewer ឃើញតែខេត្តរបស់ខ្លួន (សៀមរាប)។', 'The demo password is edc1234 for every account. viewer sees only its own province (Siem Reap).'));
+        tip(L('ពាក្យសម្ងាត់សាកល្បង edc1234 សម្រាប់គ្រប់គណនី។ viewer ឃើញតែខេត្តរបស់ខ្លួន (សៀមរាប)។', 'The sample password is edc1234 for every account. viewer sees only its own province (Siem Reap).'));
     },
 
     month() {
@@ -133,7 +133,7 @@ const KnowledgeScreen = (() => {
         `<strong>${L('Billing ស្វ័យប្រវត្តិ ចុងខែ', 'Automatic billing at month end')}</strong> — ${L('អំណានអតិថិជននៅចុងខែ ២៤:០០ សម្រាប់ Loss កាប៊ីន។', 'Customer readings at month end 24:00 for cabin loss.')}${where('Oone Billing', page('nv_bill', 'pg_bill_upload'))}`,
         `<strong>${L('ផលិតកម្ម ពិនិត្យ Main/Backup ដកថាមពលតេស្ត ហើយ A ប្រគល់ទៅកម្រិត L1 ដោយស្វ័យប្រវត្តិ', 'Generation checks Main/Backup, takes out test energy, and A goes to level L1 by itself')}</strong>${where(dept('gen'), page('kb_s_gen') + ' › ' + i18n.t('pg_gen_out'))}`,
         `<strong>${L('បញ្ជូន គណនា Loss ខ្សែ ត្រង់ស្វូ និង Busbar ហើយពិនិត្យតុល្យភាពមិនធម្មតា', 'Transmission computes line, transformer and busbar loss and checks abnormal balances')}</strong>${where(dept('trn'), page('nv_trn'))}`,
-        `<strong>${L('ចែកចាយ Upload ថាមពលប្រើប្រាស់ប្រចាំខែ · Loss Feeder កាប៊ីន និងត្រង់ស្វូ ជាមួយស្ថានភាពទិន្នន័យ', 'Distribution uploads monthly consumption; feeder, cabin and transformer loss with data status')}</strong>${where(dept('dst'), page('nv_bill') + ' · ' + page('nv_feeder') + ' · ' + page('nv_cabin'))}`,
+        `<strong>${L('ចែកចាយ Upload ថាមពលប្រើប្រាស់ប្រចាំខែ · Loss ទ្វារចរន្ត 22 kV ត្រង់ស្វូ និងកាប៊ីន ជាមួយស្ថានភាពទិន្នន័យ', 'Distribution uploads monthly consumption; 22 kV feeder, transformer and cabin loss with data status')}</strong>${where(dept('dst'), page('nv_bill') + ' · ' + page('nv_feeder') + ' · ' + page('nv_cabin'))}`,
         `<strong>${L('ការជូនដំណឹងទៅខេត្ត · ថ្នាក់ដឹកនាំមើល ៥ កម្រិត', 'Alerts go to provinces; management sees the five levels')}</strong>${where(L('អង្គភាពខេត្ត · ថ្នាក់ដឹកនាំ', 'Provincial units · Management'), page('nv_alerts') + ' · ' + page('nav_dashboard'))}`,
       ]);
     },
@@ -172,7 +172,7 @@ const KnowledgeScreen = (() => {
       return h3(L('ប្រភពទិន្នន័យ', 'Data sources')) +
         `<ul class="kb-list">
           <li>${L('លិខិត LBP ប្រចាំខែ៖ ថាមពលចែកចាយ ថាមពលលក់ និង % បាត់បង់តាមអង្គភាព ធៀបផែនការឆ្នាំ។', 'Monthly LBP letter: energy dispatched, sold and loss % by unit against the yearly plan.')}</li>
-          <li>${L('របាយការណ៍ Loss កាប៊ីនប្រចាំខែរបស់ EDC-ICT (Bill ធៀប EDC Check)។ Loss ចែកចាយ គិតពីត្រង់ស្វូចុះក្រោម។', 'The monthly cabin-loss report of EDC-ICT (Bill vs EDC Check). Distribution loss is counted from the transformer down.')}</li>
+          <li>${L('របាយការណ៍ Loss កាប៊ីនប្រចាំខែរបស់ EDC-ICT (Bill ធៀប EDC Check)។ លំហូរបណ្តាញគឺ អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន ហើយ Loss ចែកចាយគិតពីត្រង់ស្វូចុះក្រោម។', 'The monthly cabin-loss report of EDC-ICT (Bill vs EDC Check). The network flow is Substation (GS) → Feeder 22 kV → Transformer → Cabin → Customer, and distribution loss is counted from the transformer down.')}</li>
           <li>${L('លិខិតស្នើពិនិត្យកាប៊ីន (ឧ. លិខិត ១៤៤២ កំពង់ចាម) និងប្រវត្តិអតិថិជនតាំងពីឆ្នាំ ២០២៤។', 'Cabin inspection letters (e.g. letter 1442, Kampong Cham) and customer history since 2024.')}</li>
         </ul>` +
         h3(L('Loss កាប៊ីន', 'Cabin loss')) +
@@ -201,7 +201,7 @@ const KnowledgeScreen = (() => {
           ex(`${mb.plant} ${mb.pair} · (${n0(mb.main)} − ${n0(mb.backup)}) ÷ ${n0(mb.main)} × 100 = <strong>${n2(mb.diff)}%</strong>`)) : '') +
         only('trn', formula('L1 %', 'L1 % = L1 ÷ A (230/115 kV) × 100', L('Loss ខ្សែបញ្ជូន ធៀបថាមពលចូលបណ្តាញបញ្ជូន។', 'Line loss against the energy into transmission.'),
           ex(`${mwh(b.l1.kwh)} ÷ ${mwh(b.aTrn)} × 100 = <strong>${n2(b.l1.pct)}%</strong>`))) +
-        only('trn', formula('L2', 'L2 = B − (C + D + E)', L('Loss ក្នុង GS៖ ថាមពលចូល GS ដកថាមពលចេញទៅអតិថិជនធំ C, D និង Feeder E។', 'Loss inside the GS: energy into the GS less the energy out to large customers C, D and feeders E.'),
+        only('trn', formula('L2', 'L2 = B − (C + D + E)', L('Loss ក្នុង GS៖ ថាមពលចូល GS ដកថាមពលចេញទៅអតិថិជនធំ C, D និងទ្វារចរន្ត E។', 'Loss inside the GS: energy into the GS less the energy out to large customers C, D and feeders E.'),
           ex(`${mwh(b.B)} − (${mwh(b.CD)} + ${mwh(b.E)}) = <strong>${mwh(b.l2.kwh)}</strong> · ${n2(b.l2.pct)}%`))) +
         only('trn', formula(L('Loss ខ្សែ', 'Line loss'), L('Loss ខ្សែ % = (ថាមពលផ្ញើ − ថាមពលទទួល) ÷ ថាមពលផ្ញើ × 100', 'Line loss % = (sending − receiving) ÷ sending × 100'), '',
           ex(`Line ${ln.id} ${ln.from} → ${ln.to} · (${n0(ln.send)} − ${n0(ln.recv)}) ÷ ${n0(ln.send)} × 100 = <strong>${n2(ln.pct)}%</strong>`))) +
@@ -278,7 +278,7 @@ const KnowledgeScreen = (() => {
       const adm = L('អ្នកគ្រប់គ្រង', 'administrators');
       return p(L('ការកែប្រែនីមួយៗមានកាលបរិច្ឆេទ មូលហេតុ និងកត់ក្នុង Audit log។', 'Every change has a date, a reason and an audit-log entry.')) +
         `<div class="kb-card-row kb-card-row-3">
-          ${c(i18n.t('pg_setup_network'), L('ការភ្ជាប់ រោងចក្រ → GS → Feeder → កាប៊ីន → អតិថិជន ជាមួយថ្ងៃប្រែប្រួល។', 'Links plant → GS → feeder → cabin → customers, with the date of each change.'), 'EDC‑ICT · ' + adm)}
+          ${c(i18n.t('pg_setup_network'), L('ការភ្ជាប់ រោងចក្រ → អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន ជាមួយថ្ងៃប្រែប្រួល។', 'Links plant → GS → 22 kV feeder → transformer → cabin → customers, with the date of each change.'), 'EDC‑ICT · ' + adm)}
           ${c(i18n.t('pg_setup_meters'), L('ចំណុចវាស់ មេគុណ និងប្រភេទ HES / Offline។', 'Metering points, multipliers and HES / Offline type.'), 'EDC‑ICT · ' + adm)}
           ${c(i18n.t('pg_setup_formulas'), L('រូបមន្តថាមពល និង Loss មានកំណែ និងថ្ងៃចាប់ផ្តើម។', 'Energy and loss formulas with versions and start dates.'), dept('gen') + ', ' + dept('trn') + ', ' + dept('dst') + ' (' + L('មើល', 'view') + ') · ' + adm)}
           ${c(i18n.t('pg_setup_plans'), L('ផែនការ Loss តាមខេត្ត និងផែនការថាមពលចេញប្រចាំខែ។', 'Loss plan by province and the monthly energy-out plan.'), dept('dst') + ', ' + dept('gen') + ' · ' + adm)}
@@ -293,11 +293,11 @@ const KnowledgeScreen = (() => {
         ['A', 'A', L('ថាមពលចេញពីរោងចក្រ ប្រគល់ទៅកម្រិត ១ ឬផ្គត់ផ្គង់ផ្ទាល់។', 'Energy out of the plants, handed to level 1 or supplied directly.')],
         ['B', 'B', L('ថាមពលចូល GS បន្ទាប់ពី Loss ខ្សែ។', 'Energy into the GS after line loss.')],
         ['C, D', 'C, D', L('អតិថិជនធំនៅ GS អានថ្ងៃទី ២៧ សម្រាប់ Billing។', 'Large customers at the GS, read on day 27 for billing.')],
-        ['E', 'E', L('ថាមពលចេញតាម Feeder 22 kV ផ្គត់ផ្គង់ទៅចែកចាយ។', 'Energy out on 22 kV feeders, handed to Distribution.')],
-        ['F', 'F', L('ថាមពលនៅកាប៊ីន ឬត្រង់ស្វូ (F1, F2 តាមគូ Feeder)។', 'Energy at the cabin or transformer (F1, F2 by feeder pair).')],
+        ['E', 'E', L('ថាមពលចេញតាមទ្វារចរន្ត 22 kV ផ្គត់ផ្គង់ទៅចែកចាយ។', 'Energy out on 22 kV feeders, handed to Distribution.')],
+        ['F', 'F', L('ថាមពលនៅត្រង់ស្វូ និងកាប៊ីន (F1, F2 តាមគូទ្វារចរន្ត)។', 'Energy at the transformer and cabin (F1, F2 by feeder pair).')],
         ['GS', 'GS', L('អនុស្ថានីយ៍ 230/115/22 kV។', 'Substation 230/115/22 kV.')],
         ['Feeder', 'Feeder', L('ខ្សែ 22 kV ចេញពី GS។', '22 kV line leaving a GS.')],
-        [L('កាប៊ីន', 'Cabin'), 'Cabin', L('ត្រង់ស្វូចែកចាយ ឬកាប៊ីន MV/LV។', 'Distribution transformer or MV/LV cabin.')],
+        [L('កាប៊ីន', 'Cabin'), 'Cabin', L('បន្ទប់ភ្លើង ឬទូបែងចែកស្ថិតក្រោមត្រង់ស្វូ ដែលមានទ្វារចរន្តផ្គត់ផ្គង់ទៅអតិថិជន។', 'Distribution cabin or switch room under a transformer, with gates supplying customers.')],
         ['EDC CHECK', 'EDC CHECK', L('នាឡិកាស្ទង់ពិនិត្យនៅកាប៊ីន ធៀបនឹងការលក់។', 'Check meter at the cabin, compared with sales.')],
         ['HES', 'HES', L('ប្រព័ន្ធទទួលទិន្នន័យនាឡិកាស្ទង់ពីចម្ងាយ។', 'Head-end system that reads meters remotely.')],
         ['MultiDrive', 'MultiDrive', L('ឈ្មោះ HES ដែល EDC ប្រើ · MultiDrive = HES។', 'The HES used by EDC · MultiDrive = HES.')],
@@ -312,7 +312,7 @@ const KnowledgeScreen = (() => {
         ['Wheeling', 'Wheeling', L('ថាមពលឆ្លងកាត់បណ្តាញទៅកន្លែងផ្សេង ដកចេញក្នុងរូបមន្តរោងចក្រ។', 'Energy passed through the network to another party, taken out in the plant formula.')],
         [L('ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV', 'Direct supply 22/35 kV'), 'Direct supply 22/35 kV', L('រោងចក្រភ្ជាប់ផ្ទាល់ចែកចាយ មិនឆ្លង GS។', 'Plant connected straight to distribution, not through a GS.')],
         ['T‑Connection', 'T‑Connection', L('ខ្សែបំបែកពីខ្សែមួយទៀត · បែងចែកការវាស់។', 'A line tapped from another line · splits the metering.')],
-        ['Open point', 'Open point', L('ចំណុចបើករវាង Feeder ពីរ ដែលអាចផ្លាស់ទី។', 'The open switch between two feeders, which can move.')],
+        ['Open point', 'Open point', L('ចំណុចបើករវាង ទ្វារចរន្ត ពីរ ដែលអាចផ្លាស់ទី។', 'The open switch between two feeders, which can move.')],
         [L('ថ្ងៃដាច់ខែ ម៉ោង ២៤:០០', 'Cut-off 24:00'), 'Cut-off 24:00', L('ពេលកត់អំណានចុងខែ។', 'The month-end reading time.')],
         ['TL', 'TL', L('Loss បច្ចេកទេស។', 'Technical loss.')],
         ['NTL', 'NTL', L('Loss មិនមែនបច្ចេកទេស។', 'Non-technical loss.')],

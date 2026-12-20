@@ -64,14 +64,13 @@
   ['/dst/feeders', '/dst/pairs', '/dst/check', '/dst/period', '/dst/cabin', '/dst/province']
     .forEach(r => Router.register(r, samplePeriod(DistributionScreen)));
 
-  /* Distribution master data and site inspections (DstMaster): not tied to the month */
+  /* Distribution master data (DstMaster): not tied to the month */
   Sidebar.navItemFor('/dst/master').routes.forEach(r => Router.register(r, DstMasterScreen));
-  Router.register('/dst/inspect', DstMasterScreen);
   Sidebar.navItemFor('/dst/loss/overview').routes.forEach(r => Router.register(r, DstLossScreen));
+  Router.register('/dst/transformers', DstTransformerScreen);
 
   /* Monitoring › Alerts: the alerts of all three departments (route kept) */
   Router.register('/dst/alerts', AlertsScreen);
-  Router.register('/dst/lbp-entry', DstLbpEntryScreen);   /* Loss Office: monthly LBP input */
   /* Oone Billing Demo (read only, not tied to the month): Distribution Dept and Loss Office */
   Sidebar.NAV.find(g => g.group === 'grp_dst_bill').items.forEach(it => Router.register(it.route, DstBillingScreen));
 

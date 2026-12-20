@@ -34,13 +34,24 @@ const UI = (() => {
   function pct(v, dec = 2)  { return v === null || v === undefined || !Number.isFinite(Number(v)) ? noData() : num(v, dec) + '%'; }
   function noData() { return `<span class="nodata" title="${esc(i18n.t('no_data_hint'))}">${i18n.t('no_data')}</span>`; }
 
-  function lossPct(v, { warn = 3, crit = 5 } = {}) {
-    if (v === null || v === undefined) return noData();
+  function lossColor(v, warn = 3, crit = 5) {
+    if (!Number.isFinite(v)) return 'var(--c-muted)';
+    if (v < 0) return '#3B82F6';
+    if (v >= crit) return '#EF4444';
+    return v >= warn ? '#F59E0B' : '#10B981';
+  }
+
+  function lossValue(text, v, { warn = 3, crit = 5 } = {}) {
+    if (!Number.isFinite(v)) return esc(text);
     let cls = 'normal';
     if (v < 0) cls = 'negative';
     else if (v >= crit) cls = 'critical';
     else if (v >= warn) cls = 'warning';
-    return `<span class="loss-pct ${cls}">${num(v, 2)}%</span>`;
+    return `<span class="loss-pct ${cls}">${esc(text)}</span>`;
+  }
+
+  function lossPct(v, thresholds) {
+    return v == null ? noData() : lossValue(num(v, 2) + '%', v, thresholds);
   }
 
   /* ── Data status chip (on every value) ─────────────────── */
@@ -368,7 +379,7 @@ const UI = (() => {
       `<tr><th scope="row">${label}</th><td${color ? ` style="color:${esc(color)}"` : ''}>${value}</td></tr>`;
     const rows = [
       ...kpis.map(kpi => row(kpi.label, kpi.value ?? '—', kpi.color)),
-      ...fields.map(([label, value]) => row(esc(label), esc(value ?? '—'))),
+      ...fields.map(([label, value, color]) => row(esc(label), esc(value ?? '—'), color)),
     ];
     const content = rows.length
       ? [{ title: i18n.t('details'), html: `<table class="dt-kv"><tbody>${rows.join('')}</tbody></table>` }, ...sections]
@@ -718,7 +729,7 @@ const UI = (() => {
   }
 
   return {
-    L, esc, fixUnits, pinList, monthYearPicker, bindMonthYearPicker, bindKpiFilters, bindKpiLinks, khDigits, monthLabel, num, kwh, mwh, pct, lossPct, noData,
+    L, esc, fixUnits, pinList, monthYearPicker, bindMonthYearPicker, bindKpiFilters, bindKpiLinks, khDigits, monthLabel, num, kwh, mwh, pct, lossPct, lossValue, lossColor, noData,
     icon, dot, checkLine, formModal, status, statusLegend, sampleBadge, studyBadge, srcBadge, confirmBadge, who, deptLabel, deptChip,
     monthSelect, bindMonthSelect, pageHeader, filterBar, titleFor, bindPage, drawRings, kpi, rankRow, rankRows, attention, detailModal, isYtd, ytdLabel, activePreset, card, table, prompt, NextStepScreen,
   };

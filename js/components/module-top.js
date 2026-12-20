@@ -23,7 +23,7 @@ i18n.add({
   mt_lines_sub:   { en: 'Loss = (sent − received) ÷ sent · top 10 lines by loss', km: 'Loss = (ថាមពលផ្ញើ − ថាមពលទទួល) ÷ ថាមពលផ្ញើ · ខ្សែ ១០ ដែល Loss ខ្ពស់បំផុត' },
   mt_gs_rank:     { en: 'Substations by loss',            km: 'អនុស្ថានីយ៍តាម Loss' },
   mt_gs_rank_sub: { en: 'Busbar + transformer + MV ÷ energy in', km: 'Busbar + ត្រង់ស្វូ + MV ÷ ថាមពលចូល' },
-  mt_pairs:       { en: 'Feeder pairs by feeder loss',    km: 'គូ Feeder តាម Loss Feeder' },
+  mt_pairs:       { en: 'Feeder pairs by feeder loss',    km: 'គូទ្វារចរន្ត តាម Loss ទ្វារចរន្ត' },
   mt_pairs_sub:   { en: 'Calculated by pair because of the open point', km: 'គណនាតាមគូ ព្រោះមាន Open point' },
   mt_cabins:      { en: 'Cabins by loss',                 km: 'កាប៊ីនតាម Loss' },
   mt_cabins_sub:  { en: 'EDC CHECK − sales ÷ EDC CHECK, same period only', km: 'EDC CHECK − លក់ ÷ EDC CHECK តែរយៈពេលដូចគ្នា' },
@@ -40,7 +40,7 @@ i18n.add({
   mt_all_zones:   { en: 'All zones',                      km: 'គ្រប់តំបន់' },
   mt_all_gs:      { en: 'All GS',                         km: 'គ្រប់ GS' },
   mt_all_sets:    { en: 'All sets',                       km: 'គ្រប់សំណុំ' },
-  mt_all_feeders: { en: 'All feeders',                    km: 'គ្រប់ Feeder' },
+  mt_all_feeders: { en: 'All feeders',                    km: 'គ្រប់ទ្វារចរន្ត' },
   mt_all_status:  { en: 'All statuses',                   km: 'គ្រប់ស្ថានភាព' },
   mt_above:       { en: 'Above threshold',                km: 'លើសកម្រិត' },
   mt_all_depts:   { en: 'All departments',                km: 'គ្រប់នាយកដ្ឋាន' },
@@ -70,7 +70,9 @@ const ModuleTop = (() => {
   const ownTrn = () => typeof Access !== 'undefined' && !Access.isAdmin() && (Access.role() || {}).role === 'role_trn';
   const f = (mod, id) => mod === 'meter' && ownTrn() && id === 'dept' ? 'trn' : getFilter(mod, id);
 
-  const col = (v, warn, crit) => v === null || v === undefined ? 'var(--c-muted)' : v < 0 ? '#3B82F6' : v >= crit ? '#EF4444' : v >= warn ? '#F59E0B' : '#10B981';
+  /* province against its own plan: blue negative, red above plan, amber above 80% of plan, green */
+  const provCol = p => p.y26 < 0 ? '#3B82F6' : p.y26 > p.plan ? '#EF4444' : p.y26 > p.plan * 0.8 ? '#F59E0B' : '#10B981';
+  const col = UI.lossColor || (() => 'var(--c-text)');
   const pctTxt = v => v === null || v === undefined ? UI.noData() : UI.num(v, 2) + '%';
   const card = (title, sub, body, right = '') => `<div class="card">
       <div class="card-header"><div><div class="card-title">${title}</div>${sub ? `<div class="card-subtitle">${sub}</div>` : ''}</div>${right}</div>
@@ -234,6 +236,10 @@ const ModuleTop = (() => {
     TrnData.readings(m).filter(r => !r.complete).forEach(r => out.push({ key: 'gs:' + r.code, id: r.code, val: `${r.manualIn}/${r.offline}`, sub: L('អំណាន Offline មិនទាន់គ្រប់', 'Offline readings not complete'), sev: 'warning' }));
     return out;
   };
+  function trnAttentionCard(m) {
+    const att = trnAtt(m);
+    return attCard(att, att.length, { sub: L('Line Loss ខ្សែបញ្ជូន និង Loss ត្រង់ស្វូក្នុង GS ដែលលើសកម្រិត', 'Line loss and transformer loss over the limit') });
+  }
   const trnKpis = m => {
     const b = TrnPeriod.balance(m);
     const rd = TrnData.readings(m), ok = rd.filter(r => r.complete).length;
@@ -254,13 +260,15 @@ const ModuleTop = (() => {
       const a = TrnPeriod.alerts(m)[+key.slice(2)];
       if (!a) return;
       const neg = a.kwh !== null && a.kwh < 0, isLine = a.kind === 'line';
+      // Same rule as the alert row: red when negative or >= 3%, otherwise amber.
+      const alertCol = a.type_en === 'Negative loss' || neg || (a.pct !== null && a.pct >= 3) ? '#EF4444' : '#F59E0B';
       const what = isLine ? L('ខ្សែបញ្ជូន · Line Loss', 'Transmission line · line loss') : a.kind === 'tr' ? L('ត្រង់ស្វូក្នុង GS · Loss ត្រង់ស្វូ', 'Transformers in the GS · transformer loss') : i18n.L(a.type_km, a.type_en);
       const rule = isLine ? L('(ថាមពលផ្ញើ − ថាមពលទទួល) ÷ ថាមពលផ្ញើ', '(sent − received) ÷ sent') : L('(ថាមពលចូលត្រង់ស្វូ − ថាមពលចេញ) ÷ ថាមពលចូល', '(transformer in − out) ÷ in');
       const kv = (label, v) => [label, v == null ? '—' : UI.num(v) + ' kWh'];
       UI.detailModal({ id: UI.esc(a.where), badge: `<span class="badge badge-${neg || (a.pct !== null && a.pct >= 3) ? 'error' : 'warning'}">${i18n.L(a.type_km, a.type_en)}</span>`,
         sub: what + ' · ' + UI.monthLabel(a.month),
-        kpis: [{ label: 'Loss %', value: a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', color: neg ? '#3B82F6' : '#EF4444' },
-          { label: 'Loss kWh', value: a.kwh === null ? UI.noData() : UI.num(a.kwh), color: neg ? '#3B82F6' : '#EF4444' }],
+        kpis: [{ label: 'Loss %', value: a.pct === null ? UI.noData() : UI.num(a.pct, 2) + '%', color: alertCol },
+          { label: 'Loss kWh', value: a.kwh === null ? UI.noData() : UI.num(a.kwh), color: alertCol }],
         fields: [
           [L('វាស់អ្វី', 'What it measures'), what],
           [L('រូបមន្ត', 'Formula'), rule],
@@ -278,7 +286,7 @@ const ModuleTop = (() => {
       const g = TrnPeriod.gsLoss(m).find(x => x.code === code);
       UI.detailModal({ id: code, badge: g ? trnSt(g.status) : '', sub: g ? [g.name && g.name !== code ? UI.esc(g.name) : '', g.kv, zoneLbl(g.zone), UI.monthLabel(TrnPeriod.eff ? TrnPeriod.eff(m) : m)].filter(Boolean).join(' · ') : '',
         kpis: [{ label: i18n.t('mt_energy_in') + ' MWh', value: g ? UI.mwh(g.eIn, 2) : UI.noData() }, { label: i18n.t('mt_loss') + ' %', value: g ? pctTxt(g.pct) : UI.noData(), color: g ? col(g.pct, 0.5, 1) : '' },
-          { label: L('ថាមពលចេញ', 'Energy out') + ' MWh', value: g ? UI.mwh(g.eOut, 2) : UI.noData() }, { label: i18n.t('mt_loss') + ' kWh', value: g ? kWh(g.loss) : UI.noData(), color: '#EF4444' }],
+          { label: L('ថាមពលចេញ', 'Energy out') + ' MWh', value: g ? UI.mwh(g.eOut, 2) : UI.noData() }, { label: i18n.t('mt_loss') + ' kWh', value: g ? kWh(g.loss) : UI.noData(), color: g ? col(g.pct, 0.5, 1) : '' }],
         sections: g ? [{ title: L('Loss ក្នុង GS', 'Loss inside the GS'), html: UI.table([{ label: '' }, { label: 'kWh', align: 'r' }], [[L('ថាមពលចូល', 'Energy in'), kWh(g.eIn)], [L('ថាមពលចេញ', 'Energy out'), kWh(g.eOut)], [L('ត្រង់ស្វូ (TR)', 'Transformer (TR)'), kWh(g.tr)], ['MV', kWh(g.mv)], ['22 kV import', kWh(g.imp)], ['Busbar 230 kV', kWh(g.bus230)], [`<strong>${L('Loss សរុប', 'Total loss')}</strong>`, `<strong>${kWh(g.loss)}</strong>`]]) }] : [] });
       return;
     }
@@ -286,7 +294,7 @@ const ModuleTop = (() => {
     if (!s) return;
     UI.detailModal({ id: s.doc ? s.name : 'Line ' + s.id, badge: trnSt(s.status), sub: [`${s.from} → ${s.to}`, s.kv + ' kV', zoneLbl(s.zone)].filter(Boolean).join(' · '),
       kpis: [{ label: i18n.t('mt_send') + ' kWh', value: UI.num(s.send) }, { label: i18n.t('mt_recv') + ' kWh', value: s.recv === null ? UI.noData() : UI.num(s.recv) },
-        { label: i18n.t('mt_loss') + ' kWh', value: s.loss === null ? UI.noData() : UI.num(s.loss), color: '#EF4444' }, { label: i18n.t('mt_loss') + ' %', value: pctTxt(s.pct), color: col(s.pct, 2, 3) }],
+        { label: i18n.t('mt_loss') + ' kWh', value: s.loss === null ? UI.noData() : UI.num(s.loss), color: col(s.pct, 2, 3) }, { label: i18n.t('mt_loss') + ' %', value: pctTxt(s.pct), color: col(s.pct, 2, 3) }],
       insight: s.recv === null ? { level: 'warning', text: L('អំណានGS ទទួលបាត់ · Loss មិនគណនា ហើយមិនបង្ហាញជា 0', 'Receiving-end reading missing · loss not calculated and not shown as 0') } : null });
   };
   const trn = {
@@ -301,8 +309,7 @@ const ModuleTop = (() => {
       const segs = TrnPeriod.lineLoss(m).filter(s => !s.agg && (!s.doc || s.send >= 1e6) && (f('trn', 'zone') === 'all' || s.zone === f('trn', 'zone')) && (f('trn', 'kv') === 'all' || String(s.kv) === f('trn', 'kv')))
         .sort((a, b) => (b.pct === null ? -1 : b.pct) - (a.pct === null ? -1 : a.pct)).slice(0, 10);
       const rows = segs.map(s => ({ key: s.key || s.id, id: s.doc ? s.name : 'Line ' + s.id, sub: s.doc ? `CB ${[...new Set(String(s.id).split(/[,\s]+/).filter(Boolean))].join(', ')} · ${s.kv} kV` : `${s.from} → ${s.to} · ${s.kv} kV`, val: pctTxt(s.pct), bar: s.pct === null ? 0 : s.pct / 5 * 100, color: col(s.pct, 2, 3), right: s.loss === null ? '' : UI.num(s.loss / 1e3) + ' MWh' }));
-      const att = trnAtt(m);
-      return row(card(`${UI.icon('activity')} ${i18n.t('mt_lines')}`, i18n.t('mt_lines_sub'), UI.rankRows(rows)), attCard(att, att.length, { sub: L('Line Loss ខ្សែបញ្ជូន និង Loss ត្រង់ស្វូក្នុង GS ដែលលើសកម្រិត', 'Line loss and transformer loss over the limit') }));
+      return row(card(`${UI.icon('activity')} ${i18n.t('mt_lines')}`, i18n.t('mt_lines_sub'), UI.rankRows(rows)), trnAttentionCard(m));
     },
     detail: trnDetail,
   };
@@ -336,7 +343,7 @@ const ModuleTop = (() => {
       return kpiGrid([
         UI.kpi({ icon: 'activity', label: i18n.t('nm_l3') + ' · P1', value: pctTxt(p1.pct), sub: p1.a + ' / ' + p1.b, badge: UI.status(p1.status) }),
         UI.kpi({ icon: 'gauge', label: 'EDC CHECK · HES', value: `${T.connected}/${T.meters}`, sub: T.pct + '%', ring: T.pct, tone: 'warn' }),
-        UI.kpi({ icon: 'layers', label: L('គូ Feeder មាន Loss', 'Pairs with loss'), value: `${ok}/${d.pairs.length}`, sub: L('៨ Feeder · ៣ សំណុំ', '8 feeders · 3 sets'), ring: ok / d.pairs.length * 100 }),
+        UI.kpi({ icon: 'layers', label: L('គូទ្វារចរន្ត មាន Loss', 'Pairs with loss'), value: `${ok}/${d.pairs.length}`, sub: L('៨ ទ្វារចរន្ត · ៣ សំណុំ', '8 feeders · 3 sets'), ring: ok / d.pairs.length * 100 }),
         UI.kpi({ icon: 'check-circle', label: L('កាប៊ីនរយៈពេលដូចគ្នា', 'Cabins, same period'), value: same, sub: L(`ក្នុង ${T.check} EDC CHECK`, `of ${T.check} EDC CHECK`), ring: same / T.check * 100 }),
       ]);
     },
@@ -348,7 +355,7 @@ const ModuleTop = (() => {
       const sets = DstData.SETS.map(s => [String(s.id), { id: `${i18n.t('set')} ${s.id}` }]);
       const att = d.pairs.filter(p => p.status !== 'measured').map(p => ({ key: p.id, id: `${p.id} · ${i18n.t('set')} ${p.set}`, val: i18n.t('st_' + p.status), sub: `${p.a} / ${p.b}`, sev: p.status === 'missing' ? 'error' : 'warning' }));
       DstData.SETS.filter(s => s.connected < s.meters).forEach(s => att.push({ id: i18n.t('set') + ' ' + s.id, val: `${s.connected}/${s.meters}`, sub: L('EDC CHECK មិនទាន់ភ្ជាប់ HES ទាំងអស់', 'EDC CHECK not all on HES'), sev: s.connected ? 'warning' : 'error' }));
-      return row(card(`${UI.icon('activity')} ${i18n.t('mt_pairs')}`, i18n.t('mt_pairs_sub'), groupedRankRows(rows, sets, L('គូ Feeder', 'Feeder pairs'))), attCard(att, att.length));
+      return row(card(`${UI.icon('activity')} ${i18n.t('mt_pairs')}`, i18n.t('mt_pairs_sub'), groupedRankRows(rows, sets, L('គូទ្វារចរន្ត', 'Feeder pairs'))), attCard(att, att.length));
     },
     detail: (id, m, trigger) => {
       const p = DstData.month(m).pairs.find(x => x.id === id);
@@ -357,34 +364,57 @@ const ModuleTop = (() => {
       const cnt = t => cs.filter(c => c.type === t).length;
       return UI.detailModal({ id: p.id, badge: UI.status(p.status), sub: `${p.a} / ${p.b} · ${i18n.t('set')} ${p.set}`, trigger,
         kpis: [{ label: p.a + ' (MWh)', value: UI.mwh(p.ea, 2) }, { label: p.b + ' (MWh)', value: UI.mwh(p.eb, 2) }, { label: L('ថាមពលគូ (MWh)', 'Pair energy (MWh)'), value: UI.mwh(p.e, 2) },
-          { label: 'Loss %', value: pctTxt(p.pct), color: col(p.pct, 3, 5) }, { label: i18n.t('mt_loss') + ' kWh', value: p.loss === null ? UI.noData() : UI.num(p.loss) }],
+          { label: 'Loss %', value: pctTxt(p.pct), color: col(p.pct, 3, 5) }, { label: i18n.t('mt_loss') + ' kWh', value: p.loss === null ? UI.noData() : UI.num(p.loss), color: col(p.pct) }],
         sections: [{ title: L('កាប៊ីនលើគូនេះ', 'Cabins on this pair'), html: UI.table([{ label: 'MV' }, { label: 'LV' }, { label: 'EDC CHECK' }, { label: L('គ្មាននាឡិកាស្ទង់', 'No meter') }], [[cnt('mv'), cnt('lv'), cnt('check'), cnt('none')]]) }] });
     },
   };
 
-  /* ═══ Cabin Loss: the cabins of letter 1442 (Kampong Cham, August 2026) ═══ */
-  const cabTxt = k => k.pct === null ? '—' : UI.num(k.pct, 2) + '%';
+  /* Cabin ranking and details share the table's filtered Billing snapshot. */
+  const cabinStatus = r => r.check === 0 ? L('មិនពេញលេញ', 'Incomplete') + ' · EDC CHECK = 0'
+    : r.comparable ? L('Loss បានផ្ទៀងផ្ទាត់', 'Verified loss') : L('គម្លាតបឋម', 'Provisional variance');
+  const cabinIssues = r => r.flags.filter(k => !(r.check === 0 && k === 'no_edc_check'))
+    .map(k => DstBilling.ISSUE?.[k] ? L(...DstBilling.ISSUE[k]) : k).join(' · ');
   const cabin = {
     id: 'cabin',
     routes: ['/dst/cabin'],
-    filters: () => [
-      { id: 'grp', options: opts('mt_all_status', [...new Set(DstData.LETTER_1442.map(k => k.grp))].map(g => [g, i18n.t(g)])) },
-    ],
+    filters: () => [{
+      id: 'branch', options: [['all', L('សាខាទាំងអស់', 'All branches')], ...(DstBilling.getSnapshot()?.data?.branches || [])
+        .map(b => [b.id, UI.esc(L(b.nameKm || b.code, b.nameEn || b.code))])]
+    }],
     main: () => {
-      const L1 = DstData.LETTER_1442.filter(k => f('cabin', 'grp') === 'all' || k.grp === f('cabin', 'grp'));
-      const rows = L1.slice().sort((a, b) => Math.abs(b.kwh || b.use || 0) - Math.abs(a.kwh || a.use || 0)).map(k => ({ key: 'c' + k.no, id: k.cabin, sub: [i18n.t(k.grp), DstData.cabinWhy(k)].filter(Boolean).join(' · '),
-        val: cabTxt(k), bar: Math.min(100, Math.abs(k.pct || 0) / 10 * 100), color: k.pct !== null && k.pct < 0 ? '#3B82F6' : col(k.pct, 3, 5),
-        right: k.kwh === null ? '' : UI.num(k.kwh) + ' kWh' }));
-      const att = L1.filter(k => k.high || (k.pct !== null && k.pct < 0)).map(k => ({ key: 'c' + k.no, id: k.cabin, val: cabTxt(k), sub: i18n.t(k.grp), sev: k.pct < 0 ? 'info' : 'error' }));
-      return row(card(`${UI.icon('activity')} ${L('កាប៊ីនក្នុងលិខិត ១៤៤២', 'Cabins in letter 1442')}`, L('កំពង់ចាម · សីហា ២០២៦ · ពីឯកសារ', 'Kampong Cham · August 2026 · from the document'), UI.rankRows(rows)), attCard(att, att.length));
+      const pv = DistributionScreen.cabinPreview();
+      if (!pv?.hasData) return '';
+      const measured = pv.rows.filter(r => Number.isFinite(r.difference) || r.check === 0)
+        .sort((a, b) => (Math.abs(b.difference ?? 0) - Math.abs(a.difference ?? 0)));
+      const att = [];
+      const rows = measured.map(r => {
+        const pct = r.check > 0 && Number.isFinite(r.differencePct) ? r.differencePct : null;
+        const item = { key: r.cabin.id, id: UI.esc(r.demoCode), val: pct === null ? "—" : pctTxt(pct), sub: cabinStatus(r) };
+        if (r.check === 0 || pct >= 5 || pct < 0 || r.flags.length) {
+          att.push({ ...item, sub: UI.esc([item.sub, cabinIssues(r)].filter(Boolean).join(' · ')),
+            sev: pct < 0 ? 'info' : pct >= 5 ? 'error' : 'warning' });
+        }
+        return { ...item, bar: pct === null ? undefined : Math.abs(pct) * 10, color: col(pct, 3, 5),
+          right: Number.isFinite(r.difference) ? UI.num(r.difference) + ' kWh' : '—' };
+      });
+      const sub = 'Oone Billing · ' + UI.monthLabel(pv.month) + ' · EDC CHECK − Billing';
+      return row(card(UI.icon('activity') + ' ' + L('គម្លាតតាមកាប៊ីន', 'Variance by cabin'), sub, UI.rankRows(rows)), attCard(att, att.length, { scroll: true }));
     },
     detail: id => {
-      const k = DstData.LETTER_1442.find(x => 'c' + x.no === String(id));
-      if (!k) return;
-      UI.detailModal({ id: k.cabin, badge: UI.status('doc'), sub: L('លិខិត ១៤៤២ · កំពង់ចាម · សីហា ២០២៦ · ជួរ ', 'Letter 1442 · Kampong Cham · August 2026 · row ') + k.no,
-        kpis: [{ label: 'Loss %', value: k.pct === null ? '—' : UI.num(k.pct, 2) + '%', color: k.pct < 0 ? '#3B82F6' : '' },
-          { label: 'Loss kWh', value: k.kwh === null ? UI.noData() : UI.num(k.kwh) }, ...(k.use ? [{ label: L('ប្រើប្រាស់ kWh', 'Used kWh'), value: UI.num(k.use) }] : [])],
-        sections: [{ title: L('មូលហេតុ', 'Cause'), html: UI.esc(i18n.t(k.grp)) + (k.other ? ' · ' + UI.esc(i18n.t('o_mdrive')) : '') + (DstData.cabinWhy(k) ? '<br>' + UI.esc(DstData.cabinWhy(k)) : '') }] });
+      const pv = DistributionScreen.cabinPreview();
+      const r = pv.rows.find(x => String(x.cabin.id) === String(id));
+      if (!r) return;
+      const energy = value => Number.isFinite(value) ? UI.num(value) + ' kWh' : '—';
+      UI.detailModal({ id: UI.esc(r.demoCode), sub: UI.monthLabel(pv.month) + ' · ' + cabinStatus(r),
+        fields: [
+          [L('សាខា', 'Branch'), r.branchName],
+          ['EDC CHECK', energy(r.check)], ['Billing', energy(r.billed)],
+          [L('គម្លាត', 'Variance'), energy(r.difference), col(r.differencePct)],
+          [L('គម្លាត %', 'Variance %'), r.check > 0 && Number.isFinite(r.differencePct) ? UI.num(r.differencePct, 2) + '%' : '—', col(r.differencePct)],
+          [L('វគ្គស្រង់ EDC CHECK', 'EDC CHECK period'), [r.checkFrom, r.checkTo].filter(Boolean).join(' → ') || '—'],
+          [L('វគ្គស្រង់ Billing', 'Billing periods'), r.cycles.map(c => c.replace('|', ' → ')).join(', ') || '—'],
+          [L('ស្ថានភាព', 'Status'), cabinIssues(r) || cabinStatus(r)]
+        ] });
     },
   };
 
@@ -441,7 +471,7 @@ const ModuleTop = (() => {
       const l = k === 'trn-total' ? transmissionTotal(m) : levelsOf(m).find(x => x.k === k);
       if (!l) return;
       UI.detailModal({ id: l.n, badge: UI.status(l.st), sub: `${l.f} · ${UI.deptLabel(l.dept)} · ${UI.monthLabel(balM(m))}`, trigger,
-        kpis: [{ label: 'Loss %', value: pctTxt(l.pct), color: col(l.pct, 3, 5) }, { label: 'Loss', value: l.kwh === null || l.kwh === undefined ? UI.noData() : (Math.abs(l.kwh) >= 1e6 ? UI.mwh(l.kwh, 2) + ' MWh' : UI.num(l.kwh) + ' kWh') }],
+        kpis: [{ label: 'Loss %', value: pctTxt(l.pct), color: col(l.pct, 3, 5) }, { label: 'Loss', value: l.kwh === null || l.kwh === undefined ? UI.noData() : (Math.abs(l.kwh) >= 1e6 ? UI.mwh(l.kwh, 2) + ' MWh' : UI.num(l.kwh) + ' kWh'), color: col(l.pct) }],
         insight: l.pct === null ? { level: 'warning', text: L('គ្មានទិន្នន័យសម្រាប់ខែនេះ · មិនបង្ហាញជា 0', 'No data for this month · not shown as 0') } : null });
     },
   };
@@ -454,7 +484,7 @@ const ModuleTop = (() => {
     main: () => {
       const own = Access.provinceInfo();
       const P = DstData.PROVINCES.filter(p => (own ? p.ab === own.ab : (f('trend', 'prov') === 'all' || p.ab === f('trend', 'prov')))).slice().sort((a, b) => b.y26 - a.y26);
-      const rows = P.map(p => ({ key: p.ab, id: i18n.L(p.km, p.en), sub: i18n.t('plan_2026') + ' ' + p.plan.toFixed(2) + '%', val: (p.y26 < 0 ? '' : '') + p.y26.toFixed(2) + '%', bar: Math.abs(p.y26) / p.plan * 100, color: p.y26 < 0 ? '#3B82F6' : p.y26 > p.plan ? '#EF4444' : p.y26 > p.plan * 0.8 ? '#F59E0B' : '#10B981', right: i18n.t('mt_neg_months', { n: p.neg }) }));
+      const rows = P.map(p => ({ key: p.ab, id: i18n.L(p.km, p.en), sub: i18n.t('plan_2026') + ' ' + p.plan.toFixed(2) + '%', val: (p.y26 < 0 ? '' : '') + p.y26.toFixed(2) + '%', bar: Math.abs(p.y26) / p.plan * 100, color: provCol(p), right: i18n.t('mt_neg_months', { n: p.neg }) }));
       const att = P.filter(p => p.neg >= 2 || p.y26 < 0).sort((a, b) => b.neg - a.neg).map(p => ({ key: p.ab, id: i18n.L(p.km, p.en), val: i18n.t('mt_neg_months', { n: p.neg }), sub: L('ខែអវិជ្ជមាន មិនចូលនិន្នាការ និងចំណាត់ថ្នាក់', 'Negative months are held out of trend and ranking') + ' · ' + p.y26.toFixed(2) + '%', sev: p.y26 < 0 || p.neg >= 4 ? 'error' : 'warning' }));
       return row(card(`${UI.icon('trend-down')} ${i18n.t('mt_prov')}`, i18n.t('mt_prov_sub'), `<div class="mt-rank-names">${UI.rankRows(rows)}</div>`), attCard(att, att.length));
     },
@@ -463,7 +493,7 @@ const ModuleTop = (() => {
       if (!p) return;
       UI.detailModal({ id: i18n.L(p.km, p.en), sub: i18n.t('ytd_2026'),
         kpis: [{ label: i18n.t('plan_2026'), value: p.plan.toFixed(2) + '%' }, { label: '2024', value: p.y24.toFixed(2) + '%' }, { label: '2025', value: p.y25.toFixed(2) + '%' },
-          { label: i18n.t('ytd_2026'), value: p.y26.toFixed(2) + '%', color: p.y26 < 0 ? '#3B82F6' : '' }, { label: i18n.t('vs_plan'), value: (p.y26 - p.plan).toFixed(2) }, { label: i18n.t('neg_months'), value: p.neg, color: p.neg ? '#F59E0B' : '' }],
+          { label: i18n.t('ytd_2026'), value: p.y26.toFixed(2) + '%', color: provCol(p) }, { label: i18n.t('vs_plan'), value: (p.y26 - p.plan).toFixed(2) }, { label: i18n.t('neg_months'), value: p.neg, color: p.neg ? '#F59E0B' : '' }],
         insight: p.y26 < 0 ? { level: 'warning', text: L('Loss អវិជ្ជមាន មិនមែនជាលទ្ធផលល្អទេ · ពិនិត្យការវាស់ ឬថ្ងៃស្រង់ទិន្នន័យ', 'A negative loss is not a gain · check metering or the cut-off') } : null });
     },
   };
@@ -509,7 +539,7 @@ const ModuleTop = (() => {
           const pct = r.hes / r.total * 100;
           return { key: `hes:${g.dept}:${r.id}`, id: UI.esc(r.name), sub: `${r.hes}/${r.total} HES · ${offline} Offline`,
             val: UI.num(pct, 0) + '%', bar: pct, color: pct === 100 ? '#10B981' : pct >= 75 ? '#F59E0B' : '#EF4444',
-            right: r.feeders ? r.feeders.length + ' Feeder' : r.manualIn === undefined ? ''
+            right: r.feeders ? r.feeders.length + L(' ទ្វារចរន្ត', ' Feeder') : r.manualIn === undefined ? ''
               : r.manualIn === offline ? i18n.t('st_manual') : i18n.t('mt_waiting', { n: offline - r.manualIn }) };
         }).sort((a, b) => a.bar - b.bar);
         return rankGroup(group, rows, childLabels[g.dept], g.locations.filter(r => !r.unmapped).length);
@@ -557,7 +587,9 @@ const ModuleTop = (() => {
     if (!root.querySelector('.kpi-grid') && mod.kpis && fb) fb.insertAdjacentHTML('afterend', mod.kpis(m));
     const kg = root.querySelector('.kpi-grid');
     if (mod.main && (kg || fb) && !(mod.noMain || []).includes(path)) {
-      (kg || fb).insertAdjacentHTML('afterend', mod.main(m));
+      const html = mod.main(m);
+      if (!html) return;
+      (kg || fb).insertAdjacentHTML('afterend', html);
       const mr = root.querySelector('.elms-main-row');
       if (mod.after) mod.after(mr);
       mr.querySelectorAll('[data-detail]').forEach(el => {
@@ -566,5 +598,5 @@ const ModuleTop = (() => {
     }
   }
 
-  return { forRoute, inject, getFilter, setFilter, MODS };
+  return { forRoute, inject, getFilter, setFilter, MODS, trnAttentionCard, trnDetail };
 })();

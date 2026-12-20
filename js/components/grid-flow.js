@@ -154,7 +154,7 @@ const GridFlow = (() => {
         kpis: [{ label: 'B', value: g(b.B) + ' MWh', color: C.trn }, { label: L('Loss ក្នុងអនុស្ថានីយ៍', 'Loss inside substations'), value: g(b.l2.kwh) + ' MWh', color: C.loss }, { label: '%', value: pct(b.l2.pct), color: C.loss }],
         sections: [{ title: L('ប្រភព', 'Source'), html: kv([['B', L('នាឡិកាស្ទង់ខ្សែនៅអនុស្ថានីយ៍ · នាយកដ្ឋានបញ្ជូន', 'Line meters at the substations · Transmission Dept')], [L('ប្រើសម្រាប់', 'Used for'), L('ពិនិត្យ A ក្បែរ B និង Loss L1', 'A beside B and Loss L1')]]) }] }),
       dst: () => ({ id: L('ចែកចាយ', 'Distribution'), sub: m,
-        kpis: [{ label: L('ចូលចែកចាយ', 'Into distribution'), value: g(b.CD + b.E) + ' MWh', color: C.dst }, { label: L('Loss ចែកចាយ', 'Distribution loss'), value: wait ? L('រង់ចាំ Billing', 'Waiting for billing') : g(b.dst.kwh) + ' MWh', color: C.loss }, { label: '%', value: wait ? '—' : pct(b.dst.pct) }],
+        kpis: [{ label: L('ចូលចែកចាយ', 'Into distribution'), value: g(b.CD + b.E) + ' MWh', color: C.dst }, { label: L('Loss ចែកចាយ', 'Distribution loss'), value: wait ? L('រង់ចាំ Billing', 'Waiting for billing') : g(b.dst.kwh) + ' MWh', color: C.loss }, { label: '%', value: wait ? '—' : pct(b.dst.pct), color: wait ? '' : C.loss }],
         sections: [{ title: L('ចំណាំ', 'Note'), html: kv([['A(DS)', L('ផ្គត់ផ្គង់ផ្ទាល់ 22/35 kV បូកចូលនៅកម្រិត L3', 'Direct supply 22/35 kV is added at level L3')], [L('លក់', 'Sold'), wait ? L('រង់ចាំ Billing', 'Waiting for billing') : g(b.dst.sold) + ' MWh']]) }] }),
       cus: () => ({ id: L('អតិថិជន', 'Customers'), sub: m,
         kpis: [{ label: L('ថាមពលលក់', 'Energy sold'), value: wait ? L('រង់ចាំ Billing', 'Waiting for billing') : g(b.dst.sold) + ' MWh', color: C.cus }],

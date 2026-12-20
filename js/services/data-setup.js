@@ -505,7 +505,7 @@ const SetupData = (() => {
     { role: 'role_dst',  dept: 'dst', view: true, enter: true, thresh: true,  menus: ['dst', 'meter', 'bill', 'bal'] },
     /* Loss Management Office: an office inside the Distribution Business Dept (minutes 19-11-2026, LBP 09-2026);
        reviews every province and cabin loss (view only) and records site inspections. Distribution data only. */
-    { role: 'role_loss', dept: 'dst', view: true, enter: false, thresh: false, menus: ['dst', 'bal'], pages: ['/dst/province', '/dst/cabin', '/dst/alerts', '/dst/inspect', '/dst/lbp-entry'], setupPages: ['/setup/thresholds'] },
+    { role: 'role_loss', dept: 'dst', view: true, enter: false, thresh: false, menus: ['dst', 'bal'], pages: ['/dst/province', '/dst/cabin', '/dst/alerts'], setupPages: ['/setup/thresholds'] },
     { role: 'role_prov', dept: 'dst', view: true, enter: false, thresh: false, menus: ['dst'], own: true, pages: ['/dst/alerts', '/dst/province'] },
     { role: 'role_mgmt', dept: '',    view: true, enter: false, thresh: false, menus: ['bal'] },
     { role: 'role_ict',  dept: '',    view: true, enter: true, thresh: true,  menus: ['setup', 'meter', 'bill'] },

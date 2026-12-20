@@ -273,6 +273,113 @@ const DstData = (() => {
       2026: { sale: Array(12).fill(_), check: Array(12).fill(_) } } },
   };
 
+  /* Read-only Oone Billing preview (isolated from LETTER_1442, P548/K022, PROVINCES, and alerts) */
+  function billingPreview(req, branch = 'all') {
+    if (typeof DstBilling === 'undefined' || typeof DstBilling.hasData !== 'function' || !DstBilling.hasData()) {
+      return {
+        hasData: false,
+        month: req || null,
+        requestedMonth: req || null,
+        fallback: false,
+        preliminary: true,
+        labelKm: 'គម្លាតបឋម',
+        counts: { branches: 0, cabins: 0, gates: 0, customers: 0, checkCabins: 0, verifiedMappings: 0 },
+        totals: { check: null, matchedBilled: null, totalBilled: null, difference: null, differencePct: null },
+        cycles: [],
+        rows: [],
+      };
+    }
+    const lossM = typeof DstBilling.lossMonth === 'function' ? DstBilling.lossMonth() : null;
+    const reqMonth = req || lossM || (typeof DstBilling.latestMonth === 'function' ? DstBilling.latestMonth() : null);
+    let targetMonth = reqMonth;
+    let comp = DstBilling.compareLoss({ month: targetMonth });
+    if (lossM && targetMonth && targetMonth > lossM && !comp.some(r => Number.isFinite(r.check))) {
+      targetMonth = lossM;
+      comp = DstBilling.compareLoss({ month: targetMonth });
+    }
+    const snapData = (typeof DstBilling.getSnapshot === 'function' && DstBilling.getSnapshot()?.data) || {};
+    const cnt = typeof DstBilling.counts === 'function' ? { ...DstBilling.counts() } : {};
+    // Choose the effective month once, so changing branches keeps the same period.
+    if (branch !== 'all') {
+      comp = comp.filter(r => r.cabin.branchId === branch);
+      const ids = new Set(comp.map(r => r.cabin.id));
+      cnt.cabins = comp.length;
+      cnt.gates = (snapData.gates || []).filter(g => ids.has(g.cabinId)).length;
+      cnt.customers = (snapData.customers || []).filter(c => c.branchId === branch).length;
+    }
+    const branchMap = new Map((snapData.branches || []).map(b => [b.id, b]));
+    const L = (km, en) => (typeof i18n !== 'undefined' && typeof i18n.L === 'function') ? i18n.L(km, en) : (km || en);
+    const matched = comp.filter(r => Number.isFinite(r.check) && r.check > 0 && Number.isFinite(r.billed));
+    const billedRows = comp.filter(r => Number.isFinite(r.billed));
+    const check = matched.length ? matched.reduce((s, r) => s + r.check, 0) : null;
+    const matchedBilled = matched.length ? matched.reduce((s, r) => s + r.billed, 0) : null;
+    const totalBilled = billedRows.length ? billedRows.reduce((s, r) => s + r.billed, 0) : null;
+    const difference = check !== null && matchedBilled !== null ? check - matchedBilled : null;
+    const differencePct = difference !== null && check > 0 ? (difference / check) * 100 : null;
+    // Only reconciled cabins contribute to loss. Weight the percentage by input energy.
+    const verified = matched.filter(r => r.comparable && Number.isFinite(r.loss));
+    const verifiedCheck = verified.reduce((sum, r) => sum + r.check, 0);
+    const loss = verified.length ? verified.reduce((sum, r) => sum + r.loss, 0) : null;
+    const pct = verifiedCheck > 0 ? loss / verifiedCheck * 100 : null;
+    const cycleSet = new Set();
+    const rows = comp.map(r => {
+      const cab = r.cabin || {};
+      const mp = r.mapping || null;
+      const br = branchMap.get(cab.branchId) || null;
+      const branchCode = br ? br.code : (cab.branchId || '');
+      const branchName = br ? L(br.nameKm, br.nameEn || br.nameKm) : branchCode;
+      const cy = Array.isArray(r.cycles) ? r.cycles.slice() : [];
+      cy.forEach(c => cycleSet.add(c));
+      return {
+        cabin: cab,
+        demoCode: cab.demoCode || (branchCode && cab.code ? branchCode + ' / ' + cab.code : cab.code || ''),
+        branchCode,
+        branchName,
+        candidate: mp && mp.candidate ? mp.candidate : null,
+        side: r.side || 'unknown',
+        status: mp ? mp.status : 'needs_review',
+        check: r.check,
+        checkFrom: r.checkFrom || null,
+        checkTo: r.checkTo || null,
+        billed: r.billed,
+        difference: r.difference,
+        differencePct: r.differencePct,
+        loss: r.loss,
+        pct: r.pct,
+        comparable: !!r.comparable,
+        preliminary: !r.comparable,
+        labelKm: r.comparable ? 'ផ្ទៀងផ្ទាត់បាន' : 'គម្លាតបឋម',
+        cycles: cy,
+        gapDays: r.gapDays,
+        customers: r.customers,
+        invoices: r.invoices,
+        flags: Array.isArray(r.flags) ? r.flags.slice() : [],
+        mapping: mp,
+      };
+    });
+    return {
+      hasData: true,
+      month: targetMonth,
+      requestedMonth: reqMonth,
+      fallback: targetMonth !== reqMonth,
+      preliminary: true,
+      labelKm: 'គម្លាតបឋម',
+      counts: {
+        branches: branch === 'all' ? branchMap.size : Number(branchMap.has(branch)),
+        cabins: cnt.cabins != null ? cnt.cabins : comp.length,
+        gates: cnt.gates != null ? cnt.gates : (Array.isArray(snapData.gates) ? snapData.gates.length : 0),
+        customers: cnt.customers != null ? cnt.customers : (Array.isArray(snapData.customers) ? snapData.customers.length : 0),
+        comparable: verified.length,
+        matched: matched.length,
+        checkCabins: comp.filter(r => Number.isFinite(r.check)).length,
+        verifiedMappings: comp.filter(r => r.mapping && r.mapping.status === 'verified' && r.mapping.elmsCabinCode).length,
+      },
+      totals: { check, matchedBilled, totalBilled, difference, differencePct, loss, pct },
+      cycles: [...cycleSet],
+      rows,
+    };
+  }
+
   return {
     CABIN_HIST,
     SETS, PILOT_TOTAL, PAIRS, openPointLog, addOpenPoint, cabins, openPointAt, route, month, pilotLevels,
@@ -280,6 +387,6 @@ const DstData = (() => {
     cabinWhy: k => k.pct !== null ? '' : k.use
       ? i18n.L('ប្រើ ', 'Used ') + Math.round(k.use).toLocaleString('en-US') + ' kWh' + (k.note === '1Phx63A' ? i18n.L(' · នាឡិកាស្ទង់ 1 ហ្វា 63A · មិនគណនា Loss', ' · single-phase 63 A meter · no loss computed') : '')
       : i18n.L('គ្មានថាមពល EDC Check ក្នុងលិខិត · មិនអាចគណនា Loss %', 'No EDC Check energy in the letter · loss % cannot be computed'),
-    THRESHOLD, alerts, setAlertState, LETTER_1442, PROVINCES, PROV_TOTAL, UNITS_2026, EDC_PLAN, P210,
+    THRESHOLD, alerts, setAlertState, LETTER_1442, PROVINCES, PROV_TOTAL, UNITS_2026, EDC_PLAN, P210, billingPreview,
   };
 })();

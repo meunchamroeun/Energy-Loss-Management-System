@@ -37,7 +37,7 @@ const DstMasterScreen = (() => {
       { id: 'parent', km: 'អង្គភាពមេ (សម្រាប់សាខា)', en: 'Parent unit (for branch)', half: 1, type: 'select', opts: unitOpts(u => u.type !== 'branch') },
     ],
     feeder: () => [
-      { id: 'code', km: 'លេខកូដ Feeder', en: 'Feeder code', req: 1, half: 1, ph: 'GS01-F40' },
+      { id: 'code', km: 'លេខកូដទ្វារចរន្ត', en: 'Feeder code', req: 1, half: 1, ph: 'GS01-F40' },
       { id: 'gs', km: 'GS', en: 'GS', req: 1, half: 1, type: 'select', opts: M().gsList().map(g => [g[0], g[0] + ' · ' + g[1]]), hint: L('តាមប្លង់បណ្តាញជាតិ', 'From the national SLD') },
       { id: 'unit', km: 'អង្គភាព', en: 'Unit', req: 1, half: 1, type: 'select', opts: unitOpts(u => u.type !== 'branch') },
       { id: 'note', km: 'ចរន្ត និងប្រភព', en: 'Rating and source', half: 1, ph: L('ឧ. ចរន្ត 400A · ប្លង់ DP 18-11-2026', 'e.g. Rating 400A · DP plan 18-11-2026') },
@@ -165,11 +165,21 @@ const DstMasterScreen = (() => {
     const un = c => esc(M().unitName(c));
     let cols, rows, pager = '';
     if (kind === 'unit') {
+      const uro = typeof M().unitFromBilling === 'function' && M().unitFromBilling();
       const all = M().list('unit').filter(u => hit(u.code, u.km, u.en, u.parent));
-      cols = ['លេខកូដ|Code', 'ឈ្មោះ|Name', 'ប្រភេទ|Type', 'អង្គភាពមេ|Parent', 'Feeder|Feeders', 'កាប៊ីន|Cabins', ''];
-      const FD = M().list('feeder'), CB = M().list('cabin');
-      rows = all.map(u => [`<strong>${esc(u.code)}</strong>`, esc(L(u.km, u.en || u.km)), M().lab(M().UNIT_TYPES, u.type),
-        u.parent ? un(u.parent) : dash(''), FD.filter(f => f.unit === u.code).length || noDoc(), CB.filter(c => c.unit === u.code).length || noDoc(), acts('unit', u.id, ed)]);
+      if (uro) {
+        cols = ['លេខកូដ|Code', 'ឈ្មោះ|Name', 'ប្រភេទ|Type', 'តំបន់|Area', 'Oone cabins', 'ប្រភព|Source'];
+        const bd = (typeof DstBilling !== 'undefined' && DstBilling.getSnapshot && (DstBilling.getSnapshot().data || {})) || {};
+        const idByCode = {}; (bd.branches || []).forEach(b => { idByCode[b.code] = b.id; });
+        const BC = bd.cabins || [];
+        rows = all.map(u => [`<strong>${esc(u.code)}</strong>`, esc(L(u.km, u.en || u.km)), chip(L('សាខា', 'Branch'), 'neutral'), dash(u.area),
+          UI.num(BC.filter(c => c.branchId === idByCode[u.code]).length), chip(L('Oone Billing', 'Oone Billing'), 'info')]);
+      } else {
+        cols = ['លេខកូដ|Code', 'ឈ្មោះ|Name', 'ប្រភេទ|Type', 'អង្គភាពមេ|Parent', 'ទ្វារចរន្ត|Feeders', 'កាប៊ីន|Cabins', ''];
+        const FD = M().list('feeder'), CB = M().list('cabin');
+        rows = all.map(u => [`<strong>${esc(u.code)}</strong>`, esc(L(u.km, u.en || u.km)), M().lab(M().UNIT_TYPES, u.type),
+          u.parent ? un(u.parent) : dash(''), FD.filter(f => f.unit === u.code).length || noDoc(), CB.filter(c => c.unit === u.code).length || noDoc(), acts('unit', u.id, ed)]);
+      }
     } else if (kind === 'feeder') {
       const all = M().list('feeder').filter(f => hit(f.code, f.gs, f.unit, f.note));
       cols = ['លេខកូដ|Code', 'GS|GS', 'អង្គភាព|Unit', 'ចរន្ត និងប្រភព|Rating and source', ''];
@@ -196,57 +206,128 @@ const DstMasterScreen = (() => {
   }
 
   const NOTE = {
-    unit: ['ភ្នំពេញ ១៥ ខេត្ត និង ១២ សាខា (LBP 09-2026) · ចំនួន Feeder និងកាប៊ីន មានតែភ្នំពេញ តាមប្លង់ DP', 'Phnom Penh, 15 provinces and 12 branches (LBP 09-2026) · feeder and cabin counts exist for Phnom Penh only, from the DP plan'],
+    unit: ['ភ្នំពេញ ១៥ ខេត្ត និង ១២ សាខា (LBP 09-2026) · ចំនួនទ្វារចរន្ត និងកាប៊ីន មានតែភ្នំពេញ តាមប្លង់ DP', 'Phnom Penh, 15 provinces and 12 branches (LBP 09-2026) · feeder and cabin counts exist for Phnom Penh only, from the DP plan'],
     feeder: ['ប្លង់បណ្តាញជាតិ (DP) 18-11-2026 (ភ្នំពេញ និងកណ្តាល) · លេខកូដ GS និងចរន្ត តាមប្លង់ · ខេត្តផ្សេង មិនទាន់មានឯកសារ', 'National network plan (DP) 18-11-2026 (Phnom Penh & Kandal) · code, GS and rating as on the plan'],
     cabin: ['ប្លង់ DP 18-11-2026 (ភ្នំពេញ និងកណ្តាល) · លិខិត ១៤៤២ (កំពង់ចាម ១៤ កាប៊ីន · សីហា ២០២៦) · P548, K022 (Bill ធៀប EDC Check) · ខេត្តផ្សេង មិនទាន់មានឯកសារ', 'DP plan 18-11-2026 (Phnom Penh & Kandal) · letter 1442 (Kampong Cham) · P548, K022'],
     plan: ['LBP 09-2026 · Budget ថាមពលចែកចាយ ថាមពលលក់ និង Loss % (EDC ភ្នំពេញ និង ១៥ ខេត្ត) · Loss % ២០២៦ ដូចគ្នានឹង ការកំណត់ › ផែនការ', 'LBP 09-2026 · dispatch budget, sales budget and loss % (EDC, Phnom Penh & 15 provinces) · the 2026 loss % is the same as Setup › Plans'],
   };
 
   /* what this tab is for, where each list comes from, how they link, who edits (documents only) */
-  function info() {
+  const aboutLabel = () => L('អំពីផ្ទាំងនេះ', 'About this tab');
+  function info(trigger) {
+    const ov = typeof M().billingOverview === 'function' ? M().billingOverview() : { hasData: false };
     const src = [
       ['LBP 09-2026', L('ការិយាល័យបាត់បង់ · 02-11-2026', 'Loss Office · 02-11-2026'), L('អង្គភាព · ផែនការឆ្នាំ', 'Units · yearly plans')],
-      [L('ប្លង់បណ្តាញជាតិ (DP)', 'National network plan (DP)'), 'DCC · 18-11-2026', L('Feeder · កាប៊ីន (ភ្នំពេញ និងកណ្តាល)', 'Feeders · cabins (Phnom Penh & Kandal)')],
+      [L('ប្លង់បណ្តាញជាតិ (DP)', 'National network plan (DP)'), 'DCC · 18-11-2026', L('ទ្វារចរន្ត · កាប៊ីន (ភ្នំពេញ និងកណ្តាល)', 'Feeders · cabins (Phnom Penh & Kandal)')],
       [L('លិខិត ១៤៤២', 'Letter 1442'), L('08-09-2026 · កាប៊ីនខែសីហា ២០២៦', '08-09-2026 · cabins of Aug 2026'), L('កាប៊ីន ១៤ (កំពង់ចាម)', '14 cabins (Kampong Cham)')],
       ['P548 · K022', L('ឧទាហរណ៍ Bill ធៀប EDC Check', 'Bill vs EDC Check examples'), L('កាប៊ីន', 'Cabins')],
     ];
+    if (ov.hasData) {
+      src.push([
+        'Oone Billing',
+        L('ទាញតែមួយទិស · ', 'Read-only pull · ') + UI.num(ov.branches) + L(' សាខា · ', ' branches · ') + UI.num(ov.cabins) + L(' កាប៊ីន', ' cabins'),
+        L('គម្លាតបឋម · មិនទាន់ផ្ទៀងផ្ទាត់ (មិនភ្ជាប់ DP ស្វ័យប្រវត្តិ)', 'Preliminary variance · unverified (not auto-linked to DP)'),
+      ]);
+    }
     const step = (t, ok, note) => `<span class="dm-step ${ok ? 'ok' : 'todo'}" title="${esc(note)}">${esc(t)}</span>`;
     const arrow = '<span class="dm-arrow">→</span>';
-    return UI.card({ title: L('អំពីផ្ទាំងនេះ', 'About this tab'), cls: 'mb-md dm-info',
-      sub: L('បញ្ជីយោងដែលទំព័រ Loss ចែកចាយប្រើ · ពីឯកសារផ្លូវការតែប៉ុណ្ណោះ', 'Reference lists used by the Distribution loss pages · from official documents only'),
-      body: `<div class="dm-info-grid">
-        <div><div class="dm-info-h">${L('ការភ្ជាប់ (កំណត់ហេតុ ១៩-១១-២០២៦)', 'Links (minutes 19-11-2026)')}</div>
-          <div class="dm-chain">${[step(L('អនុស្ថានីយ៍ (GS)', 'Substation (GS)'), true, L('ពីទិន្នន័យនាយកដ្ឋានបញ្ជូន', 'From Transmission data')),
-            step('Feeder 22 kV', true, L('ប្លង់ DP', 'DP plan')), step(L('កាប៊ីន', 'Cabin'), true, L('ប្លង់ DP · លិខិត ១៤៤២', 'DP plan · letter 1442')),
-            step(L('ត្រង់ស្វូ', 'Transformer'), false, L('Mapping ត្រង់ស្វូ មិនទាន់បញ្ជាក់', 'Transformer mapping not confirmed yet')),
-            step(L('អតិថិជន', 'Customer'), true, 'Oone Billing')].join(arrow)}</div>
-          <div class="muted-sm">${L('ពណ៌ប្រផេះ = មិនទាន់បញ្ជាក់ក្នុងឯកសារ · ការគណនា Loss ចែកចាយ ពីត្រង់ស្វូចុះមក', 'Grey = not confirmed in the documents yet · Distribution loss is counted from the transformer down')}</div></div>
-        <div><div class="dm-info-h">${L('ប្រភពទិន្នន័យ', 'Data sources')}</div>
-          <table class="dt-kv dm-src"><tbody>${src.map(([d, w, t]) => `<tr><th scope="row">${esc(d)}</th><td>${esc(w)}</td><td>${esc(t)}</td></tr>`).join('')}</tbody></table></div>
-        <div><div class="dm-info-h">${L('អ្នកកែប្រែ', 'Who edits')}</div>
-          <div class="muted-sm">${L('នាយកដ្ឋានអាជីវកម្មចែកចាយ និងអ្នកគ្រប់គ្រងប្រព័ន្ធ · ខេត្ត/សាខា និងការិយាល័យបាត់បង់ មើលប៉ុណ្ណោះ · មិនអាចលុបកំណត់ត្រាដែលកំពុងប្រើ', 'Distribution Department and admins · provinces/branches and the Loss Office view only · a record in use cannot be deleted')}</div></div>
-      </div>` });
+    const hierarchy = `<div class="dm-chain">${[
+            step(L('អនុស្ថានីយ៍ (GS)', 'Substation (GS)'), true, L('ពីទិន្នន័យនាយកដ្ឋានបញ្ជូន', 'From Transmission data')),
+            step(L('ទ្វារចរន្ត 22 kV', 'Feeder 22 kV'), true, L('ប្លង់ DP', 'DP plan')),
+            step(L('ត្រង់ស្វូ', 'Transformer'), false, L('មិនទាន់មានទិន្នន័យ Mapping ត្រង់ស្វូ', 'Transformer mapping data is not available yet')),
+            step(L('កាប៊ីន', 'Cabin'), true, L('ប្លង់ DP · លិខិត ១៤៤២ · Oone Billing', 'DP plan · letter 1442 · Oone Billing')),
+            step(L('អតិថិជន', 'Customer'), true, L('Oone Billing · ស្ថិតក្រោមកាប៊ីន', 'Oone Billing · under cabin')),
+          ].join(arrow)}</div>
+          <div class="muted-sm">${L('មិនទាន់មានទិន្នន័យភ្ជាប់ត្រង់ស្វូ។ ការគណនា Loss ចែកចាយចាប់ពីត្រង់ស្វូចុះមក។', 'Transformer mapping data is unavailable. Distribution loss is measured from the transformer downstream.')}</div>`;
+    const sources = UI.table([
+      { label: L('ឯកសារ / ប្រព័ន្ធ', 'Document or system') },
+      { label: L('ព័ត៌មានលម្អិត', 'Details') },
+      { label: L('ទិន្នន័យយោង', 'Reference data') },
+    ], src.map(row => row.map(esc)), { cls: 'dm-src' });
+    UI.detailModal({
+      id: aboutLabel(), trigger,
+      sections: [
+        { title: L('លំដាប់បណ្តាញ', 'Network hierarchy'), html: hierarchy },
+        { title: L('ប្រភពទិន្នន័យ', 'Data sources'), html: sources },
+        { title: L('អ្នកកែប្រែ', 'Who edits'), html: `<div class="muted-sm">${L('នាយកដ្ឋានអាជីវកម្មចែកចាយ និងអ្នកគ្រប់គ្រងប្រព័ន្ធអាចកែប្រែបាន។ ខេត្ត សាខា និងការិយាល័យបាត់បង់អាចមើលបានតែប៉ុណ្ណោះ។ មិនអាចលុបកំណត់ត្រាដែលកំពុងប្រើបានទេ។', 'The Distribution Department and admins can edit records. Provinces, branches and the Loss Office have read-only access. Records in use cannot be deleted.')}</div>` },
+      ],
+    });
+  }
+
+  function billingRefCard(ov) {
+    if (!ov || !ov.hasData) return '';
+    const refRows = (ov.rows || []).filter(r => r.candidate || r.check !== null || r.billed !== null);
+    const head = [
+      'សាខា / កាប៊ីន|Branch / cabin',
+      'សាខា|Branch',
+      'បេក្ខភាព DP (មិនទាន់ផ្ទៀងផ្ទាត់)|DP candidate (unverified)',
+      'ទីតាំងវាស់|Meter side',
+      'EDC CHECK (kWh)|EDC CHECK (kWh)|r',
+      'Billing (kWh)|Billing (kWh)|r',
+      'គម្លាតបឋម|Preliminary variance|r',
+      'ស្ថានភាព|Status',
+    ].map(c => { const [km, en, r] = c.split('|'); return { label: L(km, en), align: r ? 'r' : '' }; });
+    const rows = refRows.map(r => [
+      `<strong>${esc(r.demoCode)}</strong>`,
+      esc(r.branchName || r.branchCode),
+      r.candidate
+        ? `<strong>${esc(r.candidate)}</strong> ` + (r.dpMatch && r.dpMatch.found
+            ? chip(L('មានក្នុង DP · មិនទាន់ផ្ទៀងផ្ទាត់', 'In DP · unverified'), 'warning')
+            : chip(L('មិនទាន់ផ្ទៀងផ្ទាត់', 'Unverified'), 'neutral'))
+        : dash(''),
+      r.side === 'unknown' ? chip(L('មិនទាន់បញ្ជាក់ (side: unknown)', 'Unconfirmed (side: unknown)'), 'warning') : esc(String(r.side).toUpperCase()),
+      r.check === null ? dash('') : UI.num(r.check, 0),
+      r.billed === null ? dash('') : UI.num(r.billed, 0),
+      r.difference === null ? dash('') : UI.num(r.difference, 0) + ' kWh (' + UI.num(r.differencePct, 2) + '%)',
+      chip(L('គម្លាតបឋម · មិនទាន់ផ្ទៀងផ្ទាត់', 'Preliminary · unverified'), 'warning'),
+    ]);
+    const stats = [
+      [L('សាខា', 'Branches'), UI.num(ov.branches)],
+      [L('កាប៊ីន Oone', 'Oone cabins'), UI.num(ov.cabins)],
+      [L('ទ្វារចរន្ត', 'Gates'), UI.num(ov.gates)],
+      [L('អតិថិជន', 'Customers'), UI.num(ov.customers)],
+      [L('Mapping ផ្ទៀងផ្ទាត់', 'Verified mappings'), UI.num(ov.verifiedMappings) + ' / ' + UI.num(ov.cabins)],
+      ['EDC CHECK', ov.totalCheck === null ? '—' : UI.num(ov.totalCheck, 0) + ' kWh'],
+      [L('Billing (គូផ្គូផ្គង / សរុប)', 'Billing (matched / total)'), (ov.matchedBilled === null ? '—' : UI.num(ov.matchedBilled, 0)) + ' / ' + (ov.totalBilled === null ? '—' : UI.num(ov.totalBilled, 0)) + ' kWh'],
+      [L('គម្លាតបឋម', 'Preliminary variance'), ov.preliminaryDiff === null ? '—' : UI.num(ov.preliminaryDiff, 0) + ' kWh (' + UI.num(ov.preliminaryPct, 2) + '%)'],
+    ];
+    const summaryHtml = `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px;padding:10px 12px;background:var(--c-surface-2);border:1px solid var(--c-border);border-radius:8px;font-size:0.85rem">
+      ${stats.map(([k, v]) => `<div><span class="muted-sm">${esc(k)}:</span> <strong>${esc(v)}</strong></div>`).join('')}
+    </div>`;
+    return UI.card({
+      title: L('ទិន្នន័យយោង Oone Billing (គម្លាតបឋម · មិនទាន់ផ្ទៀងផ្ទាត់)', 'Oone Billing reference (preliminary variance · unverified)'),
+      sub: L('ទាញតែមួយទិស · មិនភ្ជាប់ដោយស្វ័យប្រវត្តិចូលបញ្ជី DP ផ្លូវការ · ', 'Read-only cross-reference · NOT auto-linked into official DP master records · ') + (ov.month ? UI.monthLabel(ov.month) : '—'),
+      right: chip(L('គម្លាតបឋម · មើលប៉ុណ្ណោះ', 'Preliminary · Read-only'), 'warning'),
+      cls: 'mt-md',
+      body: summaryHtml + UI.table(head, rows, { empty: L('គ្មានទិន្នន័យ', 'No records') }) +
+        `<div class="note-line">${L('កំណត់សម្គាល់៖ ទិន្នន័យ Oone Billing ត្រូវបានរក្សាទុកដាច់ដោយឡែក និងមិនភ្ជាប់ដោយស្វ័យប្រវត្តិចូលកំណត់ត្រា DP ផ្លូវការទេ។ គម្លាតបឋមមិនមែនជា Loss ផ្លូវការឡើយ។', 'Note: Oone Billing records are kept strictly separate and are NOT auto-linked into official DP master records. Preliminary variance is not official loss.')}</div>`,
+    });
   }
 
   function master() {
-    const ed = M().canEdit(), canAdd = _tab === 'plan' ? Access.canEditPlan('dst') : ed;
+    const ed = M().canEdit(), uro = typeof M().unitFromBilling === 'function' && M().unitFromBilling();
+    const canAdd = _tab === 'unit' ? false : (_tab === 'plan' ? Access.canEditPlan('dst') : ed);
     const v = view(_tab), n = k => M().list(k).length;
-    const units = M().list('unit').filter(u => u.type !== 'branch');
-    const filters = _tab === 'cabin' ? `<select class="filter-select" id="dm-unit"><option value="">${L('អង្គភាពទាំងអស់', 'All units')}</option>${units.map(u => `<option value="${esc(u.code)}"${u.code === _unit ? ' selected' : ''}>${esc(u.code)}</option>`).join('')}</select>` : '';
+    const ov = (_tab === 'unit' || _tab === 'cabin') && typeof M().billingOverview === 'function' ? M().billingOverview() : { hasData: false };
+    const units = _tab === 'cabin' ? [...new Set(M().list('cabin').map(c => c.unit).filter(Boolean))].sort() : [];
+    const filters = _tab === 'cabin' ? `<select class="filter-select" id="dm-unit" aria-label="${esc(L('អង្គភាព', 'Unit'))}"><option value="">${L('អង្គភាពទាំងអស់', 'All units')}</option>${units.map(code => `<option value="${esc(code)}"${code === _unit ? ' selected' : ''}>${esc(M().unitName(code))}</option>`).join('')}</select>` : '';
     return {
       actions: canAdd ? `<button class="btn btn-primary btn-sm" id="dm-add">${UI.icon('plus')} ${L('បង្កើត', 'Create')} ${esc(L(...M().NAME[_tab]))}</button>` : '',
       html: `<div class="kpi-grid">
-          ${UI.kpi({ label: L('អង្គភាព', 'Units'), value: n('unit'), sub: L('ភ្នំពេញ ១៥ ខេត្ត និង ១២ សាខា', 'Phnom Penh, 15 provinces & 12 branches'), status: 'LBP 09-2026' })}
-          ${UI.kpi({ label: 'Feeder', value: n('feeder'), sub: L('ភ្នំពេញ និងកណ្តាលតែប៉ុណ្ណោះ', 'Phnom Penh & Kandal only'), status: L('ប្លង់ DP · DCC 18-11-2026', 'DP plan · DCC 18-11-2026') })}
-          ${UI.kpi({ label: L('កាប៊ីន', 'Cabins'), value: n('cabin'), sub: L('DP · លិខិត ១៤៤២ · P548, K022', 'DP · letter 1442 · P548, K022'), status: L('ប្លង់ DP · DCC 18-11-2026', 'DP plan · DCC 18-11-2026') })}
+          ${UI.kpi({ label: L('ផែនការប្រចាំឆ្នាំ', 'Yearly plans'), value: n('plan'), sub: L('EDC ភ្នំពេញ និង ១៥ ខេត្ត · ២០២៦', 'EDC, Phnom Penh & 15 provinces · 2026'), status: 'LBP 09-2026' })}
         </div>
-        ${info()}
-        <div style="margin:0 0 var(--space-md);display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-          <span hidden data-srch-server></span>${filters}${v.pager}
-        </div>` +
-        UI.card({ title: esc(L(...M().NAME[_tab])), sub: L(...NOTE[_tab]) + (ed || _tab === 'plan' ? '' : ' · ' + L('មើលប៉ុណ្ណោះ', 'Read only')),
-          body: UI.table(v.head, v.rows, { empty: L('មិនទាន់មាន', 'None yet') }), cls: 'pin-list' }),
-      bind($c) { bindCommon($c, _tab); },
+        <span hidden data-srch-server></span>
+        ${filters ? `<div class="dm-cabin-controls">${filters}${v.pager}</div>` : ''}` +
+        UI.card({ title: esc(L(...M().NAME[_tab])), sub: L(...(_tab === 'unit' && uro ? ['អង្គភាពអគ្គិសនី យកពី Oone Billing · សាខាដែលបានសមក្រុង · មើលប៉ុណ្ណោះ មិនបង្កើតដោយដៃ', 'Electricity units come from Oone Billing (synced branches) · read-only, not created by hand'] : NOTE[_tab])) + (ed || _tab === 'plan' ? '' : ' · ' + L('មើលប៉ុណ្ណោះ', 'Read only')),
+          body: UI.table(v.head, v.rows, { empty: L('មិនទាន់មាន', 'None yet') }), cls: 'pin-list' }) +
+        (ov.hasData ? billingRefCard(ov) : ''),
+      bind($c) {
+        const btn = $c.querySelector('#dm-info-btn');
+        if (btn) btn.onclick = () => info(btn);
+        const controls = $c.querySelector('.dm-cabin-controls');
+        if (controls) $c.querySelector('.filter-bar .filter-controls')?.append?.(controls);
+        bindCommon($c, _tab);
+      },
     };
   }
 
@@ -271,7 +352,7 @@ const DstMasterScreen = (() => {
       html: `<div class="kpi-grid">
           ${UI.kpi({ label: L('មិនទាន់ពិនិត្យ', 'Not inspected yet'), value: cnt(x => x.status === 'open'), tone: cnt(x => x.status === 'open') ? 'warn' : 'ok' })}
           ${UI.kpi({ label: L('ពិនិត្យរួច ឬបិទ', 'Inspected or closed'), value: cnt(x => ['done', 'closed'].includes(x.status)) })}
-          ${UI.kpi({ label: 'Technical Loss', value: cnt(x => done(x) && cat(x.cause) === 'TL'), sub: L('ក្រោយចុះពិនិត្យ · បន្ទុក ត្រង់ស្វូ កាត់ Feeder', 'after inspection · load, transformer, feeder cut') })}
+          ${UI.kpi({ label: 'Technical Loss', value: cnt(x => done(x) && cat(x.cause) === 'TL'), sub: L('ក្រោយចុះពិនិត្យ · បន្ទុក ត្រង់ស្វូ កាត់ទ្វារចរន្ត', 'after inspection · load, transformer, feeder cut') })}
           ${UI.kpi({ label: 'Non-Technical Loss', value: cnt(x => done(x) && cat(x.cause) === 'NTL'), sub: L('ក្រោយចុះពិនិត្យ · លួច កុងទ័រ Billing', 'after inspection · theft, meter, billing') })}
         </div>
         <div style="margin:0 0 var(--space-md);display:flex;flex-wrap:wrap;gap:10px;align-items:center">
@@ -306,11 +387,13 @@ const DstMasterScreen = (() => {
     const $c = document.getElementById('content');
     if (path !== '/dst/inspect') {
       const pg = Sidebar.PAGES.find(p => p.route === path);
-      _tab = (pg && pg.dstKind) || 'unit';
+      _tab = (pg && pg.dstKind) || 'plan';
     }
     if (typeof SearchKit !== 'undefined') { SearchKit.syncKey(path); const sq = SearchKit.query().trim(); if (sq !== _q) { _q = sq; cabinPage = 0; } }
     const body = path === '/dst/inspect' ? inspect() : master();
-    $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path), sub: path === '/dst/inspect' ? L('ការចុះពិនិត្យ និងលទ្ធផល TL / NTL · កាប៊ីនពីលិខិត ១៤៤២ (សីហា ២០២៦)', 'Inspections and their TL / NTL result · cabins of letter 1442 (Aug 2026)') : L('បញ្ជីយោងសម្រាប់ទំព័រ Loss៖ អង្គភាព Feeder កាប៊ីន និងផែនការឆ្នាំ · ពីឯកសារផ្លូវការតែប៉ុណ្ណោះ', 'Reference lists for the loss pages: units, feeders, cabins and yearly plans · official documents only'),
+    const about = path === '/dst/inspect' ? '' : `<button type="button" id="dm-info-btn" class="kb-help-btn" aria-haspopup="dialog" aria-label="${esc(aboutLabel())}" title="${esc(aboutLabel())}">
+      <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3.6" r="1.2"/><path d="M6 6h3v6h1.5v1h-5v-1H7V7H6z"/></svg></button>`;
+    $c.innerHTML = UI.pageHeader({ title: UI.titleFor(path) + about, sub: path === '/dst/inspect' ? L('ការចុះពិនិត្យ និងលទ្ធផល TL / NTL · កាប៊ីនពីលិខិត ១៤៤២ (សីហា ២០២៦)', 'Inspections and their TL / NTL result · cabins of letter 1442 (Aug 2026)') : L('បញ្ជីយោងសម្រាប់ការគណនា Loss ចែកចាយ', 'Reference data for distribution loss calculations'),
       month: false, actions: body.actions || '' }) + body.html;
     UI.bindPage($c);
     body.bind($c);

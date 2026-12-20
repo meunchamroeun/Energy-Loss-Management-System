@@ -304,9 +304,13 @@ const TransmissionScreen = (() => {
       [i18n.t('tr_loss'), i18n.t('nm_l2'), UI.num(tr), ofA(tr), st('doc')],
       [L('Busbar និង 22 kV (L2 − ត្រង់ស្វូ)', 'Busbar and 22 kV (L2 − transformers)'), i18n.t('nm_l2'), UI.num(rest), ofA(rest), st('doc')],
     ];
-    const gsRows = gs.map(r => ({ cls: r.loss < 0 ? 'row-alert' : '', cells: [gsLink(r), mwh(r.eIn), mwh(r.eOut), UI.num(r.tr), UI.lossPct(r.pct, { warn: 1, crit: 2 }), st(r.status)] }));
-    const lnRows = lines.map(r => [`<strong>${UI.esc(r.id)}</strong>`, UI.esc(r.from + ' → ' + r.to), r.kv + ' kV', mwh(r.send), mwh(r.recv), UI.num(r.loss),
-      UI.lossPct(r.pct, { warn: 1, crit: 3 }), st(r.status)]);
+    const gsRows = gs.map(r => ({
+      attrs: `data-srch-item="${UI.esc(r.code)} · ត្រង់ស្វូ ${UI.esc(r.code)} · Transformer"`,
+      cls: r.loss < 0 ? 'row-alert' : '', cells: [gsLink(r), mwh(r.eIn), mwh(r.eOut), UI.num(r.tr), UI.lossPct(r.pct, { warn: 1, crit: 2 }), st(r.status)] }));
+    const lnRows = lines.map(r => ({
+      attrs: `data-srch-item="${UI.esc(r.name)} · ${UI.esc(r.kv)} kV"`,
+      cells: [`<strong>${UI.esc(r.id)}</strong>`, UI.esc(r.from + ' → ' + r.to), r.kv + ' kV', mwh(r.send), mwh(r.recv), UI.num(r.loss),
+      UI.lossPct(r.pct, { warn: 1, crit: 3 }), st(r.status)] }));
     const em = TrnPeriod.eff(m), ytd = DataService.ytd(em);
     return {
       html: `<div class="kpi-grid">

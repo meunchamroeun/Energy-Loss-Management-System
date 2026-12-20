@@ -1,28 +1,28 @@
 'use strict';
 /* ═══════════════════════════════════════════════════════════
-   Network Tree — GS → 22 kV feeder → cabin → customers
+   Network Tree — Substation (GS) → Feeder 22 kV → Transformer → Cabin → Customer
    Sample hierarchy layout (search, filters, count tiles, nested rows
    with pills). Built only from the data the other pages use:
    TrnData.FEEDERS / feederE, DstData.month(m).cabins and pairs,
    SetupData.customers (customer codes under EDC CHECK cabins).
    ═══════════════════════════════════════════════════════════ */
 i18n.add({
-  nt_sub:        { en: 'GS → 22 kV feeder → cabin → customers', km: 'GS → Feeder 22 kV → កាប៊ីន → អតិថិជន' },
+  nt_sub:        { en: 'Substation (GS) → Feeder 22 kV → Transformer → Cabin → Customer', km: 'អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន' },
   nt_expand:     { en: 'Expand all',            km: 'ពង្រីកទាំងអស់' },
   nt_collapse:   { en: 'Collapse all',          km: 'បង្រួមទាំងអស់' },
-  nt_search:     { en: 'Search GS, feeder, cabin or customer code…', km: 'ស្វែងរក GS, Feeder, កាប៊ីន ឬកូដអតិថិជន…' },
+  nt_search:     { en: 'Search GS, feeder, cabin or customer code…', km: 'ស្វែងរក GS, ទ្វារចរន្ត, កាប៊ីន ឬកូដអតិថិជន…' },
   nt_gs:         { en: 'Substations (GS)',      km: 'អនុស្ថានីយ៍ (GS)' },
-  nt_feeders:    { en: 'Feeders',               km: 'Feeder' },
-  nt_feeder1:    { en: 'Feeder',                km: 'Feeder' },
+  nt_feeders:    { en: 'Feeders',               km: 'ទ្វារចរន្ត' },
+  nt_feeder1:    { en: 'Feeder',                km: 'ទ្វារចរន្ត' },
   nt_cabins:     { en: 'Cabins',                km: 'កាប៊ីន' },
   nt_customers:  { en: 'Customer codes',        km: 'កូដអតិថិជន' },
   nt_all_types:  { en: 'All cabin types',       km: 'គ្រប់ប្រភេទកាប៊ីន' },
   nt_tree:       { en: 'Network tree',          km: 'មែកធាងបណ្តាញ' },
   nt_tree_sub:   { en: 'Select a name for details, or the row to expand', km: 'ចុចឈ្មោះសម្រាប់ព័ត៌មានលម្អិត ឬចុចជួរដើម្បីពង្រីក' },
   nt_show_node:  { en: 'Show in network tree', km: 'បង្ហាញក្នុងមែកធាងបណ្តាញ' },
-  nt_of:         { en: '{{a}} of {{b}} feeders', km: 'Feeder {{a}} ក្នុង {{b}}' },
+  nt_of:         { en: '{{a}} of {{b}} feeders', km: 'ទ្វារចរន្ត {{a}} ក្នុង {{b}}' },
   nt_none:       { en: 'Nothing matches the filter', km: 'គ្មានលទ្ធផលត្រូវនឹងតម្រង' },
-  nt_no_cabins:  { en: 'No cabin data for this feeder', km: 'គ្មានទិន្នន័យកាប៊ីនសម្រាប់ Feeder នេះ' },
+  nt_no_cabins:  { en: 'No cabin data for this feeder', km: 'គ្មានទិន្នន័យកាប៊ីនសម្រាប់ ទ្វារចរន្ត នេះ' },
   nt_no_cust:    { en: 'Customer codes are linked only under EDC CHECK cabins', km: 'កូដអតិថិជនភ្ជាប់តែក្រោមកាប៊ីន EDC CHECK' },
   nt_col_cab:    { en: 'Cabin · type',          km: 'កាប៊ីន · ប្រភេទ' },
   nt_col_loss:   { en: 'Cabin loss (0–12%)',    km: 'Loss កាប៊ីន (0–12%)' },
@@ -44,7 +44,7 @@ const NetworkScreen = (() => {
     user:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
     search:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>`,
   };
-  const lossCol = v => v === null || v === undefined ? 'var(--c-muted)' : v < 0 ? '#3B82F6' : v >= 5 ? '#EF4444' : v >= 3 ? '#F59E0B' : '#10B981';
+  const lossCol = UI.lossColor;
   const pctTxt = v => v === null || v === undefined ? i18n.t('no_data') : UI.num(v, 2) + '%';
   const energy = v => v == null ? '—' : UI.num(v) + ' kWh';
   const nodeButton = (key, name, cls) => `<button type="button" class="${cls} record-title-link" data-nt-record="${UI.esc(key)}">${UI.esc(name)}</button>`;
@@ -67,17 +67,18 @@ const NetworkScreen = (() => {
       [i18n.t('nt_cabins'), UI.num(f.cabins.length)],
       [i18n.t('nt_customers'), UI.num(f.cabins.reduce((sum, c) => sum + c.cust.length, 0))],
     ];
-    if (f.pair) fields.push([L('គូ Feeder', 'Feeder pair'), f.pair.id], [L('Loss គូ Feeder', 'Feeder pair loss'), pctTxt(f.pair.pct)]);
+    if (f.pair) fields.push([L('គូទ្វារចរន្ត', 'Feeder pair'), f.pair.id], [L('Loss គូទ្វារចរន្ត', 'Feeder pair loss'), pctTxt(f.pair.pct), lossCol(f.pair.pct)]);
     UI.detailModal({ id: UI.esc(f.key), sub: UI.esc(UI.monthLabel(m)), badge: UI.status(f.status || 'missing'), fields, trigger });
   }
 
   function cabinDetail(m, c, trigger, reveal = null) {
     const fields = [
       [i18n.t('nt_feeder1'), c.feeder],
+      [L('ត្រង់ស្វូ', 'Transformer'), L('មិនទាន់មានទិន្នន័យ', 'Data unavailable')],
       [i18n.t('plant_type'), i18n.t('ty_' + c.type)],
       [L('សមត្ថភាព', 'Capacity'), c.kva + ' kVA'],
-      [L('Loss កាប៊ីន', 'Cabin loss'), pctTxt(c.lossPct)],
-      [L('ថាមពលបាត់បង់', 'Energy loss'), energy(c.lossKwh)],
+      [L('Loss កាប៊ីន', 'Cabin loss'), pctTxt(c.lossPct), lossCol(c.lossPct)],
+      [L('ថាមពលបាត់បង់', 'Energy loss'), energy(c.lossKwh), lossCol(c.lossPct)],
       [i18n.t('nt_customers'), UI.num(c.cust.length)],
       [i18n.t('nt_unlinked'), UI.num(c.cust.filter(x => x.link !== 'linked').length)],
     ];
@@ -172,7 +173,7 @@ const NetworkScreen = (() => {
     const unlinked = cust.filter(c => c.link !== 'linked').length;
 
     document.getElementById('nt-kpis').innerHTML = `<div class="kpi-grid">
-      ${UI.kpi({ icon: 'network', label: i18n.t('nt_gs'), value: tree.length, sub: L('មាន Feeder ក្នុងបញ្ជី', 'with listed feeders') })}
+      ${UI.kpi({ icon: 'network', label: i18n.t('nt_gs'), value: tree.length, sub: L('មាន ទ្វារចរន្ត ក្នុងបញ្ជី', 'with listed feeders') })}
       ${UI.kpi({ icon: 'feeder', label: i18n.t('nt_feeders'), value: fds.length, sub: L(`${fds.filter(f => f.pilot).length} ក្នុងសាកល្បង EDC CHECK`, `${fds.filter(f => f.pilot).length} in the EDC CHECK pilot`), ring: fds.length ? fds.filter(f => f.pilot).length / fds.length * 100 : 0 })}
       ${UI.kpi({ icon: 'gauge', label: i18n.t('nt_cabins'), value: cabs.length, sub: L(`${metered} មាននាឡិកាស្ទង់`, `${metered} with a meter`), ring: cabs.length ? metered / cabs.length * 100 : 0 })}
       ${UI.kpi({ icon: 'users', label: i18n.t('nt_customers'), value: UI.num(cust.length), sub: i18n.t('nt_unlinked') + ' ' + unlinked, tone: unlinked ? 'warn' : 'ok', ring: cust.length ? (cust.length - unlinked) / cust.length * 100 : 100 })}
@@ -251,7 +252,7 @@ const NetworkScreen = (() => {
         <div class="hier-node-stats">
           <span class="hier-stat-pill">${g.feeders.length} ${g.feeders.length === 1 ? i18n.t('nt_feeder1') : i18n.t('nt_feeders')}</span>
           <span class="hier-stat-pill">${cabs} ${i18n.t('nt_cabins')}</span>
-          <span class="hier-stat-pill">${i18n.L("ចេញតាម Feeder", "Out on feeders")} ${UI.mwh(kwh, 2)} MWh</span>
+          <span class="hier-stat-pill">${i18n.L("ចេញតាមទ្វារចរន្ត", "Out on feeders")} ${UI.mwh(kwh, 2)} MWh</span>
         </div>
       </div>
       <div class="hier-children ${open ? '' : 'hier-hidden'}">${g.feeders.map(_feederBlock).join('')}</div>

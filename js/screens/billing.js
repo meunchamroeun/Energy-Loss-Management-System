@@ -125,7 +125,7 @@ const BillingScreen = (() => {
           </select>
           <select class="filter-select" id="lk-cab"><option value="all">${i18n.t('cabin')}: ${i18n.t('all')}</option>${cabins.map(c => `<option ${_cab === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>` +
         UI.card({ title: i18n.t('pg_bill_links') + ` · OMMD ${UI.icon('arrow-left-right', { cls: 'ic-inline' })} Oone Billing`, sub: i18n.t('lk_effect'),
-          body: UI.table([{ label: i18n.t('lk_code') }, { label: i18n.t('lk_cls') }, { label: i18n.t('mp_meter') }, { label: i18n.t('cabin') }, { label: 'Feeder' }, { label: i18n.t('lk_acct') }, { label: i18n.t('lk_state') }, { label: i18n.t('lk_since') }, { label: '' }], rows,
+          body: UI.table([{ label: i18n.t('lk_code') }, { label: i18n.t('lk_cls') }, { label: i18n.t('mp_meter') }, { label: i18n.t('cabin') }, { label: i18n.L('ទ្វារចរន្ត', 'Feeder') }, { label: i18n.t('lk_acct') }, { label: i18n.t('lk_state') }, { label: i18n.t('lk_since') }, { label: '' }], rows,
             { empty: L('គ្មានកូដត្រូវកែប្រែ', 'No codes to fix') }) + ElmsPager.foot('lk', shown.length, list.length) }),
       bind($c) {
         $c.querySelector('#lk-st').onchange = e => { _st = e.target.value; ElmsPager.reset('lk'); Router.reload(); };
