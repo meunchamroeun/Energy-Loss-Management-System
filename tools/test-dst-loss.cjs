@@ -294,15 +294,15 @@ async function runBillingAndScreenTests() {
     assert.equal(/ឈ្មោះជាឈ្មោះជំនួស|ជាតម្លៃជំនួស|ឈ្មោះជំនួស/.test(textKm), false, `user-facing UI on ${route} must not contain surrogate-name copy`);
     assert.equal(/កាប៊ីន\s*\/\s*ត្រង់ស្វូ|cabin\s*\/\s*transformer|កាប៊ីន\s*→\s*ត្រង់ស្វូ|Cabin\s*→\s*Transformer/i.test(textKm), false, `${route} km must not contain old cabin/transformer copy`);
     assert.equal((scr.body.innerHTML.match(/data-dlv-kpi="/g) || []).length, 3, `${route} must render all three level KPIs`);
-    assert.equal((scr.body.innerHTML.match(/data-dlv-tab="/g) || []).length, 3, `${route} must render the level tab strip`);
-    assert.ok(scr.body.innerHTML.includes(`data-dlv-tab="${route}"`) && /class="view-btn active"[^>]*data-dlv-tab="([^"]+)"/.exec(scr.body.innerHTML)[1] === route, `${route} tab must be active`);
+    assert.equal((scr.body.innerHTML.match(/data-dlv-tab="/g) || []).length, 0, `${route} must not render the level tab strip`);
+    assert.equal(scr.body.innerHTML.includes('dlv-edc-disclosure'), true, `${route} must render the EDC hierarchy disclosure`);
     assert.equal(textKm.includes('ពេលប្រើ រូបមន្ត និងទិន្នន័យត្រូវការ'), false, `${route} km must not render the explanatory panel`);
     assert.equal(textKm.includes('សញ្ញា «—» សម្រាប់ Loss'), false, `${route} km must not render the dash explanation`);
     if (route === '/dst/loss/overview') {
-      assert.ok(fullHtml.includes('អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន'));
+      assert.equal(fullHtml.includes('អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន'), false);
       assert.ok(textKm.includes('គម្លាត EDC CHECK − Billing'), 'overview km title must name the actual boundary');
       assert.ok(textKm.includes('គម្លាតបឋមមិនមែនជា Loss ផ្លូវការទេ'));
-      assert.ok(textKm.includes('បញ្ហាទិន្នន័យដែលប៉ះពាល់ Loss'));
+      assert.equal(textKm.includes('បញ្ហាទិន្នន័យដែលប៉ះពាល់ Loss'), false);
       assert.ok(textKm.includes('-4,035'));
     } else if (route === '/dst/loss/mv') {
       assert.ok(textKm.includes('EDC CHECK (MV) − Billing អតិថិជន MV'), 'MV km must name its measured boundary');
@@ -359,10 +359,10 @@ async function runBillingAndScreenTests() {
     assert.equal(textEn.includes('A dash for Loss means'), false, `${route} en must not render the dash explanation`);
     assert.equal((scrEn.body.innerHTML.match(/data-dlv-kpi="/g) || []).length, 3, `${route} en must render all three level KPIs`);
     if (route === '/dst/loss/overview') {
-      assert.ok(fullHtmlEn.includes('Substation (GS) → Feeder 22 kV → Transformer → Cabin → Customer'));
+      assert.equal(fullHtmlEn.includes('Substation (GS) → Feeder 22 kV → Transformer → Cabin → Customer'), false);
       assert.ok(textEn.includes('EDC CHECK − Billing'), 'overview en title must name the actual boundary');
       assert.ok(textEn.includes('preliminary variance is not verified loss'));
-      assert.ok(textEn.includes('Data problems that affect loss'));
+      assert.equal(textEn.includes('Data problems that affect loss'), false);
       assert.ok(textEn.includes('-4,035'));
     } else if (route === '/dst/loss/mv') {
       assert.ok(textEn.includes('EDC CHECK (MV) − MV customer billing'), 'MV en must name its measured boundary');

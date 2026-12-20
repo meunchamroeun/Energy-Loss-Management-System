@@ -41,6 +41,83 @@ const DstGrid = (() => {
   const focusCabins = () => Object.keys((typeof DstData !== 'undefined' && DstData.CABIN_HIST) || {})
     .map(code => { const c = D().cab.find(x => x[0] === code); return c ? { code, x: c[1], y: c[2], gs: c[3] } : null; }).filter(Boolean);
 
+  function billingGroups() {
+    if (typeof DstBilling === 'undefined' || !DstBilling.hasData()) return { month: '', rows: [] };
+    const month = DstBilling.latestMonth();
+    const byCabin = new Map();
+    DstBilling.getCustomers({ month }).forEach(r => {
+      if (!r.cabin || !r.customer) return;
+      if (!byCabin.has(r.cabin.id)) byCabin.set(r.cabin.id, new Map());
+      const byCustomer = byCabin.get(r.cabin.id);
+      const id = String(r.customer.id);
+      const old = byCustomer.get(id);
+      byCustomer.set(id, {
+        id,
+        nameKm: r.customer.nameKm,
+        nameEn: r.customer.nameEn,
+        kwh: (old ? old.kwh : 0) + (Number.isFinite(r.kwh) ? r.kwh : 0),
+        hasKwh: !!(old && old.hasKwh) || Number.isFinite(r.kwh),
+      });
+    });
+    const rows = DstBilling.getCabins({ month }).map(r => {
+      const customers = [...(byCabin.get(r.cabin.id) || new Map()).values()].sort((a, b) =>
+        (b.hasKwh ? b.kwh : -1) - (a.hasKwh ? a.kwh : -1) ||
+        String(a.nameKm || a.nameEn || a.id).localeCompare(String(b.nameKm || b.nameEn || b.id)));
+      return {
+        cabin: r.cabin,
+        branch: r.branch,
+        billed: r.billed,
+        customers,
+        preview: customers.slice(0, 2),
+        moreCount: Math.max(0, customers.length - 2),
+      };
+    });
+    return { month, rows };
+  }
+
+  function billingPanel() {
+    const { month, rows } = billingGroups();
+    const sync = typeof Access !== 'undefined' && Access.canRoute('/dst/billing/sync')
+      ? `<a class="btn btn-ghost btn-sm" href="#/dst/billing/sync">${L('ទៅ Sync Billing', 'Sync Billing')}</a>` : '';
+    if (!month) return `<section id="dg-billing-panel" class="dg-billing-panel" hidden>
+      <div class="dg-billing-empty"><strong>${L('Billing មិនទាន់ Sync', 'Billing has not been synced')}</strong>
+        <span>${L('Sync Billing ដើម្បីបង្ហាញកាប៊ីន និងអតិថិជន', 'Sync Billing to show cabins and customers')}</span>${sync}</div>
+      <div class="dg-billing-note">${L('ទិន្នន័យ Billing ជាឯកសារយោងប៉ុណ្ណោះ · មិនភ្ជាប់ទីតាំងលើប្លង់ DP និងមិនប៉ះពាល់លទ្ធផល Loss ផ្លូវការ', 'Read-only Billing reference · not mapped to DP plan locations or included in official Loss totals')}</div>
+    </section>`;
+
+    const cabinRows = rows.map(r => {
+      const branch = r.branch ? L(r.branch.nameKm, r.branch.nameEn) : r.cabin.branchId;
+      const name = c => esc(L(c.nameKm || c.id, c.nameEn || c.id));
+      const preview = r.preview.map(c => `<span class="dg-billing-home">${UI.icon('home')}<span>${name(c)}</span></span>`).join('');
+      const homes = r.customers.map(c => `<div class="dg-billing-customer">
+        <span>${UI.icon('home')}<strong>${name(c)}</strong><small>ID ${esc(c.id)}</small></span>
+        <b>${c.hasKwh ? UI.num(c.kwh) + ' kWh' : '—'}</b>
+      </div>`).join('');
+      const search = [r.cabin.code, r.cabin.demoCode, r.cabin.branchId, branch,
+        ...r.customers.flatMap(c => [c.id, c.nameKm, c.nameEn])]
+        .filter(Boolean).join(' ').toLowerCase();
+      return `<details class="dg-billing-cabin" data-dg-billing-row data-dg-billing-search="${esc(search)}">
+        <summary>
+          <span class="dg-billing-code"><strong>${esc(r.cabin.code)}</strong><small>${esc(branch || r.cabin.branchId)}</small></span>
+          <span class="dg-billing-homes">${preview}${r.moreCount ? `<small>+${UI.num(r.moreCount)}</small>` : ''}</span>
+          <span class="dg-billing-total">${UI.num(r.customers.length)} ${L('អតិថិជន', 'customers')}<b>${Number.isFinite(r.billed) ? UI.num(r.billed) + ' kWh' : '—'}</b></span>
+        </summary>
+        <div class="dg-billing-customer-list">${homes || `<div class="dg-billing-no-customers">${L('គ្មានអតិថិជនភ្ជាប់', 'No linked customers')}</div>`}</div>
+      </details>`;
+    }).join('');
+    return `<section id="dg-billing-panel" class="dg-billing-panel" hidden>
+      <div class="dg-billing-panel-head">
+        <div><strong>${L('កាប៊ីន → អតិថិជន', 'Cabin → Customers')}</strong>
+          <small>${L('ពី Billing', 'From Billing')} · ${UI.monthLabel(month)} · ${UI.num(rows.length)} ${L('កាប៊ីន', 'cabins')} · ${L('បង្ហាញអតិថិជន ២ ដំបូង', 'showing first 2 customers')}</small></div>
+        <input type="search" class="form-input dg-billing-search" data-dg-billing-search
+          placeholder="${esc(L('ស្វែងរកកាប៊ីន ឬអតិថិជន…', 'Search cabins or customers…'))}" autocomplete="off">
+      </div>
+      <div class="dg-billing-list">${cabinRows || `<div class="dg-billing-empty">${L('គ្មានកាប៊ីន Billing', 'No Billing cabins')}</div>`}</div>
+      <div class="dg-billing-empty dg-billing-no-results" hidden>${L('រកមិនឃើញលទ្ធផល', 'No matching results')}</div>
+      <div class="dg-billing-note">${L('ទិន្នន័យ Billing ជាឯកសារយោងប៉ុណ្ណោះ · មិនភ្ជាប់ទីតាំងលើប្លង់ DP និងមិនប៉ះពាល់លទ្ធផល Loss ផ្លូវការ', 'Read-only Billing reference · not mapped to DP plan locations or included in official Loss totals')}</div>
+    </section>`;
+  }
+
   function svg() {
     const d = D(), st = stats();
     const base = [], flow = [];
@@ -86,12 +163,14 @@ const DstGrid = (() => {
           ${chip('flow', '#CBD5E1', L('ទិសចរន្ត (បង្ហាញ មិនមែនបន្ទុក)', 'Flow direction (illustration, not load)'))}
           ${chip('cab', '#2563EB', L('ប៉ុស្តិ៍ / កាប៊ីន', 'Posts / cabins'), false)}
           ${chip('lbs', '#DC2626', 'LBS')}
+          <button type="button" class="gg-chip" data-dg-billing-toggle aria-expanded="false" aria-controls="dg-billing-panel"><i style="background:#0D9488"></i>${L('កាប៊ីន → អតិថិជន', 'Cabin → Customers')}</button>
           <span style="width:10px"></span>
           <button type="button" class="gg-chip on" data-dg-mode="gs"><i style="background:conic-gradient(#2563EB,#DC2626,#16A34A,#F59E0B,#2563EB)"></i>${L('តំបន់ GS (ប៉ាន់ស្មានពីខ្សែ)', 'GS area (estimated from the lines)')}</button>
           <button type="button" class="gg-chip" data-dg-mode="cls"><i style="background:#4D7C0F"></i>${L('ពណ៌តាមប្រភេទខ្សែ', 'Colour by line type')}</button>
         </div>
         <div class="gg-legend">${CLS.map((c, k) => `<span><i class="dg-lg dg-lg${k}"></i>${L(c.km, c.en)}</span>`).join('')}<span><i class="dg-lg-flow"></i>${L('ទិសចរន្តចេញពី GS (មិនមែនបន្ទុកពិត)', 'Direction away from the GS (not the real load)')}</span></div>
       </div>
+      ${billingPanel()}
       <div class="gg-stage" id="dg-stage">${svg()}<div class="gg-tip" hidden></div>
         <div class="gg-hint">${L('រំកិលកង់កណ្តុរ ដើម្បីពង្រីក ហើយមើលកូដ ចរន្ត និងម៉ាក · អូសដើម្បីផ្លាស់ទី · ចុចលើ GS ដើម្បីមើលតំបន់របស់វា', 'Scroll to zoom in to the codes, ratings and makes · drag to move · click a GS to see its area')}</div></div>
     </div>`;
@@ -165,6 +244,29 @@ const DstGrid = (() => {
     $root.querySelectorAll('[data-dg-mode]').forEach(c => c.addEventListener('click', () => {
       $root.querySelectorAll('[data-dg-mode]').forEach(x => x.classList.toggle('on', x === c)); card.classList.toggle('dg-bycls', c.dataset.dgMode === 'cls');
     }));
+    const billingToggle = $root.querySelector('[data-dg-billing-toggle]');
+    const billingPanelEl = $root.querySelector('#dg-billing-panel');
+    billingToggle?.addEventListener('click', () => {
+      const open = billingPanelEl.hidden;
+      billingPanelEl.hidden = !open;
+      billingToggle.classList.toggle('on', open);
+      billingToggle.setAttribute('aria-expanded', String(open));
+      if (open) billingPanelEl.querySelector('[data-dg-billing-search]')?.focus();
+    });
+    const billingSearch = $root.querySelector('[data-dg-billing-search]');
+    if (billingSearch) {
+      const rows = [...$root.querySelectorAll('[data-dg-billing-row]')];
+      const noResults = $root.querySelector('.dg-billing-no-results');
+      billingSearch.addEventListener('input', () => {
+        const q = billingSearch.value.trim().toLowerCase();
+        let visible = 0;
+        rows.forEach(row => {
+          row.hidden = !!q && !(row.dataset.dgBillingSearch || '').includes(q);
+          if (!row.hidden) visible++;
+        });
+        if (noResults) noResults.hidden = visible > 0;
+      });
+    }
     /* one GS at a time: the others fade */
     let focus = null;
     const setFocus = i => {
@@ -261,5 +363,5 @@ const DstGrid = (() => {
     });
   }
 
-  return { html, start, stop, stats };
+  return { html, start, stop, stats, billingGroups };
 })();

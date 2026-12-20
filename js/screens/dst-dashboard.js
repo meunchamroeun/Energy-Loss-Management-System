@@ -98,14 +98,24 @@ const DstDashboard = (() => {
     const D = DstLbp.DP, trTotal = D.tr.reduce((t, x) => t + x[1], 0);
     const stat = (v, l) => `<div class="dsd-stat"><div class="dsd-stat-v">${UI.num(v)}</div><div class="dsd-stat-l">${l}</div></div>`;
     return `<div class="dsd-dp">
-      <div class="note-line" style="margin-top:0;margin-bottom:8px"><strong>${L('លំហូរបណ្តាញ៖', 'Network flow:')}</strong> ${L('អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន', 'Substation (GS) → Feeder 22 kV → Transformer → Cabin → Customer')}</div>
-      <div class="dsd-stats">${stat(D.gs.length, L('អនុស្ថានីយ GS', 'Substations (GS)'))}<div class="dsd-stat"><div class="dsd-stat-v" style="font-size:13px">${L('មិនទាន់មានទិន្នន័យ', 'Data unavailable')}</div><div class="dsd-stat-l">${L('ទ្វារចរន្ត 22 kV', 'Feeder 22 kV')}</div></div>${stat(D.lbs, 'LBS')}${stat(trTotal, L('ស្លាក MVA', 'MVA labels'))}${stat(D.codes, L('កូដប៉ុស្តិ៍/កាប៊ីន', 'Post / cabin codes'))}</div>
-      <div class="muted-sm" style="margin:6px 0 4px">${L(`ស្លាក MVA លើប្លង់ (${UI.khDigits(String(trTotal))})`, `MVA labels on the plan (${trTotal})`)}</div>
-      <div class="dsd-tr">${D.tr.map(([k, n]) => `<span class="badge badge-neutral">${esc(k)} × ${n}</span>`).join(' ')}</div>
-      <div class="dsd-gs">${D.gs.map(g => `<span class="dsd-chip"${(D.src || []).includes(g) ? ` title="${L('ប្រភពចូលពីក្រៅតំបន់ · មិនដាក់លើផែនទី', 'Source from outside the area · not placed on the map')}" style="opacity:.6;border-style:dashed"` : ''}>${esc(g)}${D.alias && D.alias[g] ? ` <span class="muted-sm">= ${esc(D.alias[g])}</span>` : ''}</span>`).join('')}</div>
-      <div class="note-line">${L('ចំនួនរាប់ពីស្លាកលើប្លង់ (ប្លង់គ្មានតារាងសរុប) · ប្លង់មិនមានបញ្ជីទ្វារចរន្ត និងត្រង់ស្វូពេញលេញ · ខ្សែដាច់ៗ = ប្រភពពីក្រៅតំបន់', 'Counts are of the labels on the plan (the plan has no totals) · the plan does not include a complete feeder and transformer list · dashed = source from outside the area')}</div>
-      <div class="note-line">${L('ប្លង់ប្រព័ន្ធចែកចាយ ភ្នំពេញ និងកណ្តាល · ធ្វើបច្ចុប្បន្នភាព', 'Phnom Penh and Kandal distribution diagram · updated')} ${i18n.L(UI.khDigits(D.updated.split('-').reverse().join('/')), D.updated.split('-').reverse().join('/'))} · ${esc(D.by)}
-        · <a href="${DP_URL()}" target="_blank" rel="noopener">${UI.icon('file-text')} ${L('បើកប្លង់ DP (PDF)', 'Open DP plan (PDF)')}</a></div>
+      <div class="dsd-section-label">${L('សង្ខេបបណ្តាញ', 'Network inventory')}</div>
+      <div class="dsd-stats">${stat(D.gs.length, L('អនុស្ថានីយ GS', 'Substations (GS)'))}<div class="dsd-stat"><div class="dsd-stat-v dsd-stat-v-long">${L('មិនទាន់មានទិន្នន័យ', 'Data unavailable')}</div><div class="dsd-stat-l">${L('ទ្វារចរន្ត 22 kV', 'Feeder 22 kV')}</div></div>${stat(D.lbs, 'LBS')}${stat(trTotal, L('ស្លាក MVA', 'MVA labels'))}${stat(D.codes, L('កូដប៉ុស្តិ៍/កាប៊ីន', 'Post / cabin codes'))}</div>
+      <details class="dsd-disclosure">
+        <summary><span class="dsd-disclosure-title">${L('ស្លាក MVA លើប្លង់', 'MVA labels on the plan')}</span><span class="dsd-disclosure-count">${UI.khDigits(String(trTotal))} ${L('ស្លាក', 'labels')}</span>${UI.icon('chevron-right')}</summary>
+        <div class="dsd-disclosure-body"><div class="dsd-tr">${D.tr.map(([k, n]) => `<span class="badge badge-neutral">${esc(k)} × ${n}</span>`).join(' ')}</div></div>
+      </details>
+      <details class="dsd-disclosure">
+        <summary><span class="dsd-disclosure-title">${L('បញ្ជីអនុស្ថានីយ GS', 'Substation (GS) list')}</span><span class="dsd-disclosure-count">${UI.khDigits(String(D.gs.length))} ${L('ទីតាំង', 'locations')}</span>${UI.icon('chevron-right')}</summary>
+        <div class="dsd-disclosure-body"><div class="dsd-gs">${D.gs.map(g => `<span class="dsd-chip"${(D.src || []).includes(g) ? ` title="${L('ប្រភពចូលពីក្រៅតំបន់ · មិនដាក់លើផែនទី', 'Source from outside the area · not placed on the map')}" style="opacity:.6;border-style:dashed"` : ''}>${esc(g)}${D.alias && D.alias[g] ? ` <span class="muted-sm">= ${esc(D.alias[g])}</span>` : ''}</span>`).join('')}</div></div>
+      </details>
+      <details class="dsd-disclosure dsd-notes">
+        <summary><span class="dsd-disclosure-title">${L('ប្រភព និងកំណត់សម្គាល់', 'Source and notes')}</span>${UI.icon('chevron-right')}</summary>
+        <div class="dsd-disclosure-body">
+          <div class="note-line">${L('ចំនួនរាប់ពីស្លាកលើប្លង់ (ប្លង់គ្មានតារាងសរុប) · ប្លង់មិនមានបញ្ជីទ្វារចរន្ត និងត្រង់ស្វូពេញលេញ · ខ្សែដាច់ៗ = ប្រភពពីក្រៅតំបន់', 'Counts are of the labels on the plan (the plan has no totals) · the plan does not include a complete feeder and transformer list · dashed = source from outside the area')}</div>
+          <div class="note-line">${L('ប្លង់ប្រព័ន្ធចែកចាយ ភ្នំពេញ និងកណ្តាល · ធ្វើបច្ចុប្បន្នភាព', 'Phnom Penh and Kandal distribution diagram · updated')} ${i18n.L(UI.khDigits(D.updated.split('-').reverse().join('/')), D.updated.split('-').reverse().join('/'))} · ${esc(D.by)}
+            · <a href="${DP_URL()}" target="_blank" rel="noopener">${UI.icon('file-text')} ${L('បើកប្លង់ DP (PDF)', 'Open DP plan (PDF)')}</a></div>
+        </div>
+      </details>
     </div>`;
   }
 
@@ -116,11 +126,18 @@ const DstDashboard = (() => {
     const st = by(list, x => x.status), kind = by(list, x => (DstMaster.cause(x.cause) || [, 'other'])[1]);
     const total = list.length || 1;
     const KIND = [['TL', L('បច្ចេកទេស (TL)', 'Technical (TL)'), '#2563EB'], ['NTL', L('មិនមែនបច្ចេកទេស (NTL)', 'Non-technical (NTL)'), '#DC2626'], ['other', L('ផ្សេងៗ', 'Other'), '#64748B']];
-    return `<div style="padding:4px 0;">
-      <div class="dsd-stats">${DstMaster.INSP_STATUS.map(([k, km, en]) => `<div class="dsd-stat"><div class="dsd-stat-v">${UI.num(st[k] || 0)}</div><div class="dsd-stat-l">${L(km, en)}</div></div>`).join('')}</div>
-      ${UI.rankRows(KIND.map(([k, l, c]) => ({ id: l, sub: '', bar: (kind[k] || 0) / total * 100, color: c, val: UI.num(kind[k] || 0) })))}
+    return `<div class="dsd-insp">
+      <section class="dsd-insp-section">
+        <h3 class="dsd-section-label">${L('ស្ថានភាពការចុះពិនិត្យ', 'Inspection status')}</h3>
+        <div class="dsd-stats dsd-insp-stats">${DstMaster.INSP_STATUS.map(([k, km, en]) => `<div class="dsd-stat"><div class="dsd-stat-v">${UI.num(st[k] || 0)}</div><div class="dsd-stat-l">${L(km, en)}</div></div>`).join('')}</div>
+      </section>
+      <section class="dsd-insp-section">
+        <h3 class="dsd-section-label">${L('ចែកតាមប្រភេទមូលហេតុ', 'By cause type')}</h3>
+        ${UI.rankRows(KIND.map(([k, l, c]) => ({ id: l, sub: '', bar: (kind[k] || 0) / total * 100, color: c, val: UI.num(kind[k] || 0) })))}
+      </section>
       <div class="note-line">${L('ពីលិខិត ១៤៤២ និងការចុះពិនិត្យក្នុង ELMS', 'From letter 1442 and the inspections recorded in ELMS')}
-        ${Access.canRoute('/report/dst-inspect') ? ` · <a href="#/report/dst-inspect">${L('ទម្រង់លិខិត', 'Letter form')}</a>` : ''}</div></div>`;
+        ${Access.canRoute('/report/dst-inspect') ? ` · <a href="#/report/dst-inspect">${L('ទម្រង់លិខិត', 'Letter form')}</a>` : ''}</div>
+    </div>`;
   }
 
   function page() {

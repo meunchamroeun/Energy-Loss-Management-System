@@ -8,7 +8,7 @@
 
 i18n.add({
   dst_title:      { en: 'Distribution',                          km: 'ចែកចាយ' },
-  dst_sub:        { en: 'Distribution loss: substation (GS) → 22 kV feeder → transformer → cabin → customers, with the data status. Alerts go to the provinces, ranked by kWh.', km: 'Loss ចែកចាយ៖ អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន ជាមួយស្ថានភាពទិន្នន័យ។ ការជូនដំណឹងផ្ញើទៅខេត្ត តម្រៀបតាម kWh។' },
+  dst_sub:        { en: 'Distribution loss data status. Alerts go to the provinces, ranked by kWh.', km: 'ស្ថានភាពទិន្នន័យ Loss ចែកចាយ។ ការជូនដំណឹងផ្ញើទៅខេត្ត និងតម្រៀបតាម kWh។' },
   dst_sub_trend:  { en: 'Loss by province against the 2026 plan, with the monthly trend', km: 'Loss តាមខេត្ត ធៀបផែនការ ២០២៦ ជាមួយនិន្នាការប្រចាំខែ' },
   hi_btn:         { en: 'Import history',                       km: 'នាំចូលប្រវត្តិ' },
   hi_title:       { en: 'Loss history files',                   km: 'ឯកសារប្រវត្តិ Loss' },
@@ -132,7 +132,7 @@ const DistributionScreen = (() => {
           ${UI.kpi({ label: 'EDC CHECK', value: T.check + ' <small>(22%)</small>', sub: L('គ្មាន EDC CHECK → មិនអាចគណនា Loss កាប៊ីន', 'no EDC CHECK → cabin loss cannot be computed'), badge: UI.studyBadge('') })}
           ${UI.kpi({ label: i18n.L('ទ្វារចរន្ត', 'Feeder'), value: T.feeders, sub: L('៤ គូទ្វារចរន្ត · Open point', '4 feeder pairs · Open point') })}
         </div>` +
-        UI.card({ title: i18n.t('pg_setup_network') + ' · ' + L('អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន', 'Substation (GS) → Feeder 22 kV → Transformer → Cabin → Customers'),
+        UI.card({ title: i18n.t('pg_setup_network'),
           sub: L('បញ្ចូលពីប្លង់ខ្សែតែមួយ (កាប៊ីន DP) ជាមួយកាលបរិច្ឆេទ · ' , 'Entered from the single line diagram (DP cabins) with dates · ') + UI.monthLabel(m),
           right: `<select class="filter-select" id="d-feeder">${feeders.map(f => `<option ${f === _feederSel ? 'selected' : ''}>${f}</option>`).join('')}</select>`,
           body: `<div class="net-tree">

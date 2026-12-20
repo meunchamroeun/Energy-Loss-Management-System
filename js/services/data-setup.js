@@ -122,14 +122,14 @@ const SetupData = (() => {
     /* Transmission reports mark a line or transformer above 1 % in yellow (Report Line Loss, Busbar and TR) */
     { key: 'trn_line', dept: 'trn', alert: 'al_line',     pct: 1, to: 'role_trn', ch: 'ch_inapp', since: '2026-01-01' },
     { key: 'trn_tr',   dept: 'trn', alert: 'al_tr',       pct: 1, to: 'role_trn', ch: 'ch_inapp', since: '2026-01-01' },
-    { key: 'dst_cab',  dept: 'dst', alert: 'al_cabin',    pct: 5, kwh: 1000, to: 'role_prov', ch: 'ch_inapp_mail', since: '2026-01-01' },
+    { key: 'dst_cab',  dept: 'dst', alert: 'al_cabin',    pct: 5, kwh: 1000, to: 'role_prov', ch: 'ch_inapp', since: '2026-01-01' },
     { key: 'dst_fd',   dept: 'dst', alert: 'al_feeder',   pct: 4, kwh: 20000, to: 'role_dst', ch: 'ch_inapp', since: '2026-01-01' },
     { key: 'dst_neg',  dept: 'dst', alert: 'al_negative', to: 'role_dst', ch: 'ch_inapp', since: '2026-01-01' },
     { key: 'dst_miss', dept: 'dst', alert: 'al_nocheck',  days: 3, to: 'role_dst', ch: 'ch_inapp', since: '2026-01-01' },
   ];
   function thresholds() {
     const ed = Storage.get('setup_thresh') || {};
-    return THRESH_BASE.map(t => { const x = ed[t.key] ? Object.assign({}, t, ed[t.key]) : t; if (x.key === 'gen_mb' && x.kwh !== undefined) { const y = Object.assign({}, x); delete y.kwh; return y; } return x; });
+    return THRESH_BASE.map(t => { const x = Object.assign({}, t, ed[t.key] || {}, { ch: 'ch_inapp' }); if (x.key === 'gen_mb' && x.kwh !== undefined) { const y = Object.assign({}, x); delete y.kwh; return y; } return x; });
   }
   function saveThreshold(key, v) {
     const ed = Storage.get('setup_thresh') || {};

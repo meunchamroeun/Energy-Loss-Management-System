@@ -216,9 +216,6 @@ const DstLossScreen = (() => {
       ];
       const activeModel = models.find(m => m[0] === level)?.[3] || model.overview;
       const levelModel = level === 'mv' || level === 'lv' ? model.levels[level] : null;
-      const tabStrip = !model.hasData ? '' : `<div class="view-switcher dlv-tabs mb-md" role="tablist" aria-label="${esc(L('កម្រិត Loss', 'Loss level'))}">${models.map(([key, name]) =>
-        `<button type="button" class="view-btn${key === level ? ' active' : ''}" role="tab" aria-selected="${key === level}" data-dlv-tab="/dst/loss/${key}">${esc(key === 'overview' ? L('ទិដ្ឋភាពទូទៅ', 'Overview') : name)}</button>`).join('')}</div>`;
-
       /* Colour by size of loss, same rule everywhere on this page: blue negative, red ≥ limit, amber ≥ 60% of limit, green below. */
       // Every tab compares CHECK − Billing at the cabin, so all use the cabin limit with the /dst/cabin bands:
       // blue negative, amber ≥ limit, red ≥ 2 × limit, green below.
@@ -284,28 +281,6 @@ const DstLossScreen = (() => {
               `Billing is <b style="color:#3B82F6">${UI.num(-lostPct, 1)}%</b> above EDC CHECK · check readings or cut-off dates`)}</p>`;
       const flowHtml = splitHtml + `<div class="dlv-wf">${flowRows}</div>`;
 
-      const issueTitles = {
-        period_mismatch: L('ម៉ោង ឬថ្ងៃអំណានខុសគ្នា (SIM 00:00 · ស្រង់ដោយដៃពេលថ្ងៃ)', 'Reading time or day differs (SIM 00:00 · manual in daytime)'),
-        non_smart_meter: L('នាឡិកាស្ទង់មិនមែន Smart / SIM', 'Meter not Smart / SIM'),
-        load_transfer: L('ផ្ទេរបន្ទុកពាក់កណ្ដាលខែ', 'Load transferred mid-month'),
-        meter_change: L('ប្តូរនាឡិកាស្ទង់ពាក់កណ្ដាលខែ', 'Meter changed mid-month'),
-        zero_billing: L('ការលក់សូន្យ (អគារថ្មី)', 'Zero sales (new building)'),
-        unconfirmed_mapping: L('Mapping ឬខាងវាស់មិនទាន់បញ្ជាក់', 'Mapping or meter side not confirmed'),
-      };
-      const noSrc = `<span class="muted-sm">${L('មិនទាន់មានទិន្នន័យ', 'No data yet')}</span>`;
-      const cnt = (v, unit) => v === null ? noSrc : `<b>${UI.num(v.length)}</b> ${unit}`;
-      const issueCard = UI.card({
-        title: L('បញ្ហាទិន្នន័យដែលប៉ះពាល់ Loss', 'Data problems that affect loss'),
-        sub: L('ពីកំណត់ហេតុប្រជុំ ១៩-១១-២០២៦ · រាប់ពីទិន្នន័យ Oone Billing · ', 'From the minutes of 19-11-2026 · counted from Oone Billing · ') + mLabel(month),
-        cls: 'mb-md',
-        body: model.issues.length
-          ? `<div class="dlv-issues">${model.issues.map((it, i) => `<div class="dlv-issue" data-dlv-issue="${i}">
-          <span>${issueTitles[it.key] || esc(it.key)}</span>
-          <div>Oone Billing · ${cnt(it.cabins, L('កាប៊ីន', 'cabins'))}</div>
-        </div>`).join('')}</div>`
-          : `<div class="empty-cell">${L('មិនមានទិន្នន័យ', 'No data')}</div>`,
-      });
-
       const scopeText = filters.cabin
         ? (allCabins.find(c => c.id === filters.cabin)?.demoCode || filters.cabin)
         : filters.branch
@@ -368,6 +343,44 @@ const DstLossScreen = (() => {
         color: sevColor(vDiffPct(r), rowLim),
         right: n(vDiff(r)) + ' kWh',
       })), L('គ្មានកាប៊ីនដែលមានទាំង EDC CHECK និង Billing', 'No cabin has both EDC CHECK and Billing'));
+      const overviewPct = isVerified(model.overview) ? model.overview.pct : model.overview.preliminaryPct;
+      const overviewLoss = isVerified(model.overview) ? model.overview.loss : model.overview.preliminaryDiff;
+      const hierarchyPct = level === 'mv'
+        ? (isVerified(model.mv) ? model.mv.pct : model.mv.preliminaryPct)
+        : level === 'lv'
+          ? (isVerified(model.lv) ? model.lv.pct : model.lv.preliminaryPct)
+          : overviewPct;
+      const hierarchyLoss = level === 'mv'
+        ? (isVerified(model.mv) ? model.mv.loss : model.mv.preliminaryDiff)
+        : level === 'lv'
+          ? (isVerified(model.lv) ? model.lv.loss : model.lv.preliminaryDiff)
+          : overviewLoss;
+      const hierarchySub = level === 'mv'
+        ? L('EDC CHECK (MV) − Billing អតិថិជន MV', 'EDC CHECK (MV) − MV customer billing')
+        : level === 'lv'
+          ? L('EDC CHECK (LV) − Billing អតិថិជន LV', 'EDC CHECK (LV) − LV customer billing')
+          : L('L1 + L2 · EDC CHECK − Billing', 'L1 + L2 · EDC CHECK − Billing');
+      const hierarchyRankHtml = rankable.length
+        ? `<details class="rank-disclosure dlv-edc-disclosure" open>
+            <summary class="fl-rank-row">
+              <span class="fl-rank-left">
+                <span class="fl-rank-id">${UI.icon('chevron-right', { cls: 'dlv-rank-chevron' })}<span>${esc(L('EDC អគ្គិសនីកម្ពុជា', 'EDC Électricité du Cambodge'))}</span></span>
+                <span class="fl-rank-sub">${esc(hierarchySub)}</span>
+              </span>
+              <span class="fl-rank-bar-col">
+                <span class="loss-bar-cell"><span class="loss-bar-track" style="max-width:none;"><span class="loss-bar-fill" style="display:block;width:${Number.isFinite(hierarchyPct) ? Math.abs(hierarchyPct) / 6 * 100 : 0}%;background:${Number.isFinite(hierarchyPct) ? sevColor(hierarchyPct, rowLim) : 'var(--c-muted)'};"></span></span></span>
+              </span>
+              <span class="fl-rank-right">
+                <span class="fl-rank-pct" style="color:${Number.isFinite(hierarchyPct) ? sevColor(hierarchyPct, rowLim) : 'var(--c-muted)'}">${Number.isFinite(hierarchyPct) ? UI.num(hierarchyPct, 2) + '%' : '—'}</span>
+                <span class="fl-rank-ntl">${Number.isFinite(hierarchyLoss) ? UI.num(hierarchyLoss / 1000, 2) + ' MWh' : '—'}</span>
+              </span>
+            </summary>
+            <div class="rank-disclosure-list">
+              <div class="rank-disclosure-head"><span>${esc(L('កាប៊ីន', 'Cabins'))} · ${UI.num(rankable.length)}</span></div>
+              ${rankHtml}
+            </div>
+          </details>`
+        : rankHtml;
       const attItems = [];
       sortedRows.forEach(r => {
         const key = String(detailIndex.get(r.cabin.id)), id = esc(r.cabin.demoCode || r.cabin.code), dp = vDiffPct(r);
@@ -432,7 +445,7 @@ const DstLossScreen = (() => {
         : level === 'lv'
           ? L('តុល្យភាពថាមពលខាង LV', 'LV energy balance')
           : L('លំហូរថាមពល Oone Billing', 'Oone Billing energy flow');
-      body.innerHTML = monthNotice + tabStrip +
+      body.innerHTML = monthNotice +
         `<div class="kpi-grid dlv-kpis">${kpiCards}</div>` +
         UI.card({
           title: balanceTitle + ' · ' + esc(scopeText),
@@ -440,24 +453,21 @@ const DstLossScreen = (() => {
             ? L('EDC CHECK → អតិថិជនតង់ស្យុងមធ្យម (U64/U65/U66) · Loss បណ្តាញ MV ពិតត្រូវការ Mapping កាប៊ីន → ទ្វារចរន្ត និងអំណាន GS', 'EDC CHECK → MV-tariff customers (U64/U65/U66) · real MV network loss needs cabin → feeder mapping and GS readings')
             : level === 'lv'
               ? L('EDC CHECK ខាង LV → អតិថិជនតង់ស្យុងទាប', 'LV-side EDC CHECK → LV-tariff customers')
-              : L('អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន', 'Substation (GS) → Feeder 22 kV → Transformer → Cabin → Customer') + ' · ' + L('មិនបញ្ចូលក្នុង P548, K022 ឬ LBP ទេ', 'Excluded from P548, K022 and LBP')),
+                : L('មិនបញ្ចូលក្នុង P548, K022 ឬ LBP ទេ', 'Excluded from P548, K022 and LBP')),
           cls: 'mb-md',
           right: isVerified(activeModel)
             ? flag(activeModel)
             : `<span class="badge badge-warning">${L('គម្លាតបឋម · មិនទាន់ផ្ទៀងផ្ទាត់', 'Preliminary · not verified')}</span>`,
-          body: `<div class="dlv-balance">${flowHtml}${isVerified(activeModel) || !(activeModel.flags || []).length ? '' : `<details class="dlv-why">
-              <summary>${L('ហេតុអ្វី Loss ផ្លូវការនៅ «—»?', 'Why is verified loss still «—»?')} (${(activeModel.flags || []).length})</summary>
-              ${flag(activeModel)}</details>`}</div>`,
+          body: `<div class="dlv-balance">${flowHtml}</div>`,
         }) +
         `<div class="fl-main-grid elms-main-row dlv-main mb-md">` +
           UI.card({
             title: UI.icon('trend-down') + ' ' + L('ចំណាត់ថ្នាក់កាប៊ីនតាម % បាត់បង់', 'Cabins ranked by loss %'),
             sub: L(`តែកាប៊ីនដែលមានទាំង EDC CHECK និង Billing · ក្រហម ≥ ${rowLim}%`, `Only cabins with both EDC CHECK and Billing · red ≥ ${rowLim}%`),
-            body: `<div class="dlv-rank">${rankHtml}</div>`,
+            body: `<div class="dlv-rank">${hierarchyRankHtml}</div>`,
           }) +
           `<div style="display:flex;flex-direction:column;gap:var(--space-md);min-width:0">${attHtml}</div>` +
         `</div>` +
-        (level === 'overview' ? issueCard : '') +
         UI.card({
           title: chartTitle,
           sub: chartSub,
@@ -477,9 +487,6 @@ const DstLossScreen = (() => {
         });
 
       if (typeof UI.drawRings === 'function') UI.drawRings(body);
-
-      const goLevel = to => { if (typeof Router !== 'undefined') Router.go(to); };
-      body.querySelectorAll('[data-dlv-tab]').forEach(b => { b.onclick = () => { if (b.dataset.dlvTab !== path) goLevel(b.dataset.dlvTab); }; });
 
       const jumpBtn = body.querySelector('[data-dlv-jump-month]');
       if (jumpBtn) {
@@ -599,21 +606,6 @@ const DstLossScreen = (() => {
             : !slot.comparable
               ? { level: 'warning', text: L('តម្លៃបង្ហាញជា «គម្លាតបឋម» ដោយសារ Mapping និងខាងវាស់មិនទាន់ផ្ទៀងផ្ទាត់។', 'Displayed value is preliminary variance because mapping and meter side are not yet verified.') }
               : null,
-        });
-      }));
-
-      body.querySelectorAll('[data-dlv-issue]').forEach(el => clickable(el, () => {
-        const it = model.issues[+el.dataset.dlvIssue];
-        if (!it) return;
-        const listText = it.cabins === null
-          ? L('មិនទាន់មានប្រភពទិន្នន័យក្នុង Oone Billing សម្រាប់រាប់', 'No data source in Oone Billing snapshot to count')
-          : it.cabins.length ? it.cabins.map(esc).join(', ') : L('គ្មាន', 'None');
-        UI.detailModal({
-          id: issueTitles[it.key] || esc(it.key),
-          sub: `${mLabel(month)} · ${esc(scopeText)} · ${L('កំណត់ហេតុប្រជុំ ១៩-១១-២០២៦', 'Minutes of 19-11-2026')}`,
-          trigger: el,
-          kpis: [{ label: L('កាប៊ីន Oone Billing', 'Oone Billing cabins'), value: listText }],
-          insight: { level: 'info', text: L('ចំណុចទាំងនេះត្រូវការផ្ទៀងផ្ទាត់ មុនពេលអាចបញ្ជាក់ជា Loss ផ្លូវការបាន។', 'These items must be resolved before loss can be verified.') },
         });
       }));
 

@@ -8,10 +8,9 @@
 i18n.add({
   nv_dst_tr:            { en: 'Transformers', km: 'ត្រង់ស្វូ' },
   pg_dst_tr:            { en: 'Transformers', km: 'ត្រង់ស្វូ' },
-  dtr_flow:             { en: 'Substation (GS) → Feeder 22 kV → Transformer → Cabin → Customer', km: 'អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន' },
+  dtr_flow:             { en: 'Transformers and linked cabins', km: 'ត្រង់ស្វូ និងកាប៊ីនដែលបានភ្ជាប់' },
   dtr_add:              { en: 'Add transformer', km: 'បង្កើតត្រង់ស្វូ' },
   dtr_edit:             { en: 'Edit transformer', km: 'កែប្រែត្រង់ស្វូ' },
-  dtr_create_link:      { en: 'Create & link transformer', km: 'បង្កើត & ភ្ជាប់ត្រង់ស្វូ' },
   dtr_tab_list:         { en: 'Transformers', km: 'បញ្ជីត្រង់ស្វូ' },
   dtr_tab_awaiting:     { en: 'Cabins awaiting link', km: 'កាប៊ីនរង់ចាំភ្ជាប់' },
   dtr_tab_loss:         { en: 'Transformer loss', km: 'Loss ត្រង់ស្វូ' },
@@ -44,7 +43,6 @@ i18n.add({
   dtr_empty_title:      { en: 'No transformers registered', km: 'មិនទាន់មានត្រង់ស្វូក្នុងបញ្ជី' },
   dtr_empty_desc:       { en: 'Add transformer records before linking cabins.', km: 'បង្កើតកំណត់ត្រាត្រង់ស្វូ មុនភ្ជាប់កាប៊ីន។' },
   dtr_view_oone:        { en: 'View Oone Billing cabins', km: 'មើលកាប៊ីន Oone Billing' },
-  dtr_readonly_badge:   { en: 'Read-only', km: 'សម្រាប់តែមើល' },
   dtr_inspect:          { en: 'Inspect', km: 'មើល' },
   dtr_delete:           { en: 'Delete', km: 'លុប' },
   dtr_del_confirm:      { en: 'Delete transformer', km: 'លុបត្រង់ស្វូ' },
@@ -227,7 +225,6 @@ const DstTransformerScreen = (() => {
 
     return UI.card({
       title: `${esc(i18n.t('dtr_tab_list'))} (${UI.num(filtered.length)} / ${UI.num(all.length)})`,
-      right: ed ? '' : `<span class="dbl-badge dbl-badge-ro">${UI.icon('lock')} ${esc(i18n.t('dtr_readonly_badge'))}</span>`,
       cls: 'pin-list dtr-list-card',
       body: UI.table(cols, rows, { empty: L('រកមិនឃើញត្រង់ស្វូត្រូវនឹងតម្រងទេ', 'No transformers match the current filters') }),
     });
@@ -325,7 +322,6 @@ const DstTransformerScreen = (() => {
 
   function renderAwaitingTable(bill) {
     const filtered = filterAwaitingCabins(bill.cabins || []).slice().sort((a, b) => priorityOf(b) - priorityOf(a));
-    const ed = canEdit();
     const cols = [
       'លេខកូដកាប៊ីន|Cabin code',
       'សាខា|Branch',
@@ -336,7 +332,6 @@ const DstTransformerScreen = (() => {
       'EDC CHECK (kWh)|EDC CHECK (kWh)|r',
       'Mapping Oone|Oone mapping',
       'ត្រង់ស្វូក្នុង ELMS|ELMS transformer',
-      '',
     ].map(c => { const [km, en, r] = c.split('|'); return { label: c ? L(km, en) : '', align: r ? 'r' : '' }; });
 
     const rows = filtered.map(c => {
@@ -351,10 +346,6 @@ const DstTransformerScreen = (() => {
         ? c.linkedTransformers.map(tr => `<button type="button" class="badge badge-success dtr-badge-btn" data-dtr-inspect="${esc(tr.id)}">${esc(tr.code)}</button>`).join(' ')
         : `<span class="muted-sm">${esc(L('មិនទាន់ភ្ជាប់', 'Not linked'))}</span>`;
 
-      const actionBtn = ed
-        ? `<button type="button" class="btn btn-ghost btn-sm dtr-link-btn" data-dtr-prefill="${esc(c.id)}" title="${esc(i18n.t('dtr_create_link'))}" aria-label="${esc(i18n.t('dtr_create_link'))}">${UI.icon('plus')} ${esc(L('ភ្ជាប់ត្រង់ស្វូ', 'Link'))}</button>`
-        : '<span class="muted-sm">—</span>';
-
       return {
         attrs: 'data-record-details',
         cells: [
@@ -367,7 +358,6 @@ const DstTransformerScreen = (() => {
           c.edcCheckKwh !== null ? UI.num(c.edcCheckKwh, 0) : '<span class="muted-sm">—</span>',
           `<div class="dtr-tag-wrap">${ooneTags.join(' ')}</div>`,
           linkedHtml,
-          actionBtn,
         ],
       };
     });
@@ -376,7 +366,6 @@ const DstTransformerScreen = (() => {
     return UI.card({
       title: `${esc(i18n.t('dtr_tab_awaiting'))} (${UI.num(filtered.length)} / ${UI.num(bill.totalCabins)})`,
       sub: 'Oone Billing' + mTxt,
-      right: `<span class="dbl-badge dbl-badge-ro">${UI.icon('lock')} ${esc(i18n.t('dtr_readonly_badge'))}</span>`,
       cls: 'pin-list dtr-await-card',
       body: UI.table(cols, rows, { empty: bill.hasData ? L('គ្មានកាប៊ីនត្រូវនឹងតម្រងទេ', 'No cabins match the current filter') : L('មិនមានទិន្នន័យ', 'No data') }),
     });
@@ -1103,20 +1092,6 @@ const DstTransformerScreen = (() => {
   function bindAwaitingEvents($c) {
     const resWrap = $c.querySelector('#dtr-awaiting-results');
     const bindRows = root => {
-      root.querySelectorAll('[data-dtr-prefill]').forEach(b => {
-        b.onclick = () => {
-          const bill = T().getBillingCabins({ awaitingOnly: false, month: selMonth() });
-          const cab = (bill.cabins || []).find(x => x.id === b.dataset.dtrPrefill);
-          if (!cab) return;
-          const placeKm = String(cab.placeKm || '');
-          const installType = placeKm.includes('បន្ទប់ភ្លើង') ? 'switch_room' : (placeKm.includes('បង្គោល') ? 'pole' : 'pole');
-          openFormModal(null, {
-            unit: cab.branchId || '',
-            linkedCabins: [cab.id],
-            installType,
-          });
-        };
-      });
       root.querySelectorAll('[data-dtr-inspect]').forEach(b => {
         b.onclick = e => { e.stopPropagation(); openInspectModal(b.dataset.dtrInspect, b); };
       });

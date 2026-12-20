@@ -398,7 +398,17 @@ const ModuleTop = (() => {
           right: Number.isFinite(r.difference) ? UI.num(r.difference) + ' kWh' : '—' };
       });
       const sub = 'Oone Billing · ' + UI.monthLabel(pv.month) + ' · EDC CHECK − Billing';
-      return row(card(UI.icon('activity') + ' ' + L('គម្លាតតាមកាប៊ីន', 'Variance by cabin'), sub, UI.rankRows(rows)), attCard(att, att.length, { scroll: true }));
+      const totalPct = pv.totals?.differencePct;
+      const parent = {
+        id: UI.esc(L('EDC អគ្គិសនីកម្ពុជា', 'EDC Électricité du Cambodge')),
+        sub: 'EDC CHECK − Billing',
+        val: pctTxt(totalPct),
+        bar: Number.isFinite(totalPct) ? Math.min(100, Math.abs(totalPct) * 10) : 0,
+        color: col(totalPct, 3, 5),
+        right: Number.isFinite(pv.totals?.difference) ? UI.num(pv.totals.difference) + ' kWh' : '—',
+      };
+      return row(card(UI.icon('activity') + ' ' + L('គម្លាតតាមកាប៊ីន', 'Variance by cabin'), sub,
+        rankGroup(parent, rows, L('សាខា និងកាប៊ីន', 'Branches and cabins'))), attCard(att, att.length, { scroll: true }));
     },
     detail: id => {
       const pv = DistributionScreen.cabinPreview();

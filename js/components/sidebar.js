@@ -138,7 +138,7 @@ const Sidebar = (() => {
   };
 
   /* ── Pages: every route, its label and its menu (for rights) ── */
-  i18n.add({ nv_dlv: { km: 'វិភាគ Loss តាមកម្រិត', en: 'Loss by level' } });
+  i18n.add({ nv_dlv: { km: 'ការវិភាគ Loss តាមកម្រិត', en: 'Loss analysis by level' } });
   const lossPages = [
     ['overview', 'ទិដ្ឋភាពទូទៅការបាត់បង់', 'Loss overview'],
     ['mv', 'ការបាត់បង់ខាងលើត្រង់ស្វូ', 'MV network'],

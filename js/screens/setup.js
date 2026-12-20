@@ -94,7 +94,6 @@ i18n.add({
   sc_ict:         { en: 'Setup, HES status, uploads and customer code links', km: 'ការកំណត់ ស្ថានភាព HES ការ Upload និងការភ្ជាប់កូដអតិថិជន' },
   role_prov:      { en: 'Provincial units',            km: 'អង្គភាពខេត្ត' },
   ch_inapp:       { en: 'In App',                      km: 'In App' },
-  ch_inapp_mail:  { en: 'In App + email',              km: 'In App + អ៊ីមែល' },
   th_saved:       { en: 'Threshold saved',             km: 'បានរក្សាទុកកម្រិត' },
   au_time:        { en: 'Time',                        km: 'ពេល' },
   au_user:        { en: 'User',                        km: 'អ្នកប្រើ' },
@@ -258,15 +257,7 @@ const SetupScreen = (() => {
       right: `<span class="badge badge-neutral">${UI.icon('lock')} ${L('តាមឯកសារ · មើលប៉ុណ្ណោះ', 'From the documents · read only')}</span>`,
       body: UI.table([{ label: i18n.t('formula') }, { label: L('កន្សោម', 'Expression') }, { label: L('កម្រិត', 'Level') }, { label: L('ប្រភព', 'Source') }, { label: L('ឧទាហរណ៍', 'Example') }], rows) +
         `<div class="note-line">${L('ការកែរូបមន្ត ស្នើតាមនាយកដ្ឋានអាជីវកម្មចែកចាយ និងការិយាល័យគ្រប់គ្រងការបាត់បង់ · មិនកែក្នុងប្រព័ន្ធ', 'A formula change is requested through the Distribution Business Dept and the Loss Office · not edited in ELMS')}</div>`, cls: 'mb-md' });
-    const scope = UI.card({ title: L('វិសាលភាពគណនា', 'What is counted'), sub: L('កំណត់ហេតុអង្គប្រជុំ ១៩-១១-២០២៦', 'Minutes 19-11-2026'),
-      body: `<ul class="muted-list" style="margin:0;padding-left:18px;line-height:1.8">
-        <li>${L('Loss ចែកចាយ រាប់ពីត្រង់ស្វូចុះមក (អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន)', 'Distribution loss is counted from the transformer down (Substation (GS) → Feeder 22 kV → Transformer → Cabin → Customer)')}</li>
-        <li>${L('ទិន្នន័យ៖ របាយការណ៍ Loss តាមកាប៊ីនប្រចាំខែ ដែល EDC-ICT ផ្ញើ (EDC Check ធៀបការលក់)', 'Data: the monthly loss-by-cabin report sent by EDC-ICT (EDC Check vs sales)')}</li>
-        <li>${L('សាខាមិនគណនា Loss ទេ មានតែចុះពិនិត្យ និងរាយការណ៍ · ការិយាល័យបាត់បង់ ពិនិត្យគ្រប់អង្គភាពពីប្រវត្តិចាប់ពីឆ្នាំ ២០២៤', 'Branches do not calculate loss; they inspect and report · the Loss Office checks every unit from the history since 2024')}</li>
-        <li>${L('Loss បច្ចេកទេស (TL) ឬមិនមែនបច្ចេកទេស (NTL) កំណត់ដោយការចុះពិនិត្យនៅទីតាំង', 'Technical (TL) or non-technical (NTL) loss is decided by a site inspection')}</li>
-        <li>${L('ការផ្ទេរបន្ទុកក្នុងខែ ដែលមិនទាន់កែក្នុងប្រព័ន្ធ ធ្វើឲ្យ Loss កាប៊ីនខុស (អាចអវិជ្ជមាន)', 'A load transfer during the month that is not yet updated makes the cabin loss wrong (it can be negative)')}</li>
-      </ul>` });
-    return { html: card + scope, bind() {} };
+    return { html: card, bind() {} };
   }
 
   /* ═══ Plans: Distribution loss plan and Generation energy-out plan, 2026 ═══ */
@@ -823,7 +814,7 @@ const SetupScreen = (() => {
         </div>` +
         `<div class="filter-bar"><div class="filter-controls">
           <select class="filter-select" id="lk-lv"><option value="all">${i18n.t('lk_level')}: ${i18n.t('all')}</option><option value="unlinked"${_lv === 'unlinked' ? ' selected' : ''}>${L('រោងចក្រមិនទាន់ភ្ជាប់', 'Plants not linked')} (${unl})</option>${LEVELS.map(l => `<option value="${l}" ${_lv === l ? 'selected' : ''}>${i18n.t('lv_' + l)} (${cnt(l)})</option>`).join('')}</select></div></div>` +
-        UI.card({ title: i18n.t('pg_setup_network') + ' · ' + L('រោងចក្រ → អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន', 'Plant → GS → 22 kV feeder → transformer → cabin → customers'),
+        UI.card({ title: i18n.t('pg_setup_network'),
           sub: L('ភ្ជាប់ម្តង ហើយកត់ត្រាការប្រែប្រួលនីមួយៗជាមួយកាលបរិច្ឆេទ', 'Entered once; each change is recorded with its date'),
           body: UI.table([{ label: i18n.t('lk_level') }, { label: i18n.t('lk_from') }, { label: '' }, { label: i18n.t('lk_to') }, { label: i18n.t('lk_via') }, { label: 'kV' }, { label: i18n.t('lk_since') }, { label: i18n.t('lk_until') }, { label: '' }], rows) + ElmsPager.foot('net', shown.length, list.length), cls: 'mb-md' }) +
         UI.card({ title: i18n.t('lk_changes'), sub: L('ពីម៉ឺនុយ បញ្ជូន › ការប្រែប្រួលបណ្តាញ និង ចែកចាយ › Open point', 'From Transmission › Network changes and Distribution › Open point'),
@@ -948,13 +939,11 @@ const SetupScreen = (() => {
       /* «Sent to» only when more than one department is shown: a department sees alerts sent to itself */
       const keep = [true, has('pct'), has('kwh'), has('days'), DS.length !== 1, true, true, true, true], pick = a => a.filter((_, i) => keep[i]);
       /* Distribution: the minutes (19-11-2026) ask for alerts «by the set % limit» but give no figure; the values here are proposals */
-      const dstNote = d !== 'dst' ? '' : `<div class="note-line">${L('កំណត់ហេតុ ១៩-១១-២០២៦៖ ជូនដំណឹងតាមកម្រិត % ដែលបានកំណត់ ប៉ុន្តែការជូនដំណឹងដោយដៃ មានការជូនដំណឹងខុសចំពោះអតិថិជនប្រើភ្លើងតិច ដូច្នេះច្បាប់នីមួយៗមាន kWh អប្បបរមាផង · ម៉ោងអាន SIM (00:00) និងអានដោយដៃ ខុសគ្នា ១–២ ថ្ងៃ ដូច្នេះ «គ្មាន EDC Check» រង់ចាំ ៣ ថ្ងៃ · ចំនួន «ខែនេះ» រាប់ពីលិខិត ១៤៤២ (កំពង់ចាម ខែសីហា ២០២៦)', 'Minutes 19-11-2026: alerts follow the set % limit, but manual alerts raised false alarms on low-use customers, so each rule also has a minimum kWh · SIM reads (00:00) and manual reads differ by 1–2 days, so «No EDC Check» waits 3 days · the «This month» counts come from letter 1442 (Kampong Cham, August 2026)')}</div>`;
       return UI.card({ title: DS.length === 1 ? i18n.t('pg_setup_thresh') + ' · ' + UI.deptLabel(d) : UI.deptLabel(d),
-      right: d === 'dst' ? `<span class="badge badge-warning" title="${L('មិនមានតួលេខក្នុងឯកសារ', 'No figure in the documents')}">${L('តម្លៃស្នើ · រង់ចាំនាយកដ្ឋានបញ្ជាក់', 'Proposed · awaiting the department')}</span>` : '',
       body: UI.table(pick([{ label: i18n.t('th_alert') }, { label: i18n.t('th_pct') }, { label: i18n.t('th_kwh') }, { label: i18n.t('th_days') }, { label: i18n.t('th_to') }, { label: i18n.t('th_ch') }, { label: i18n.t('lk_since') }, { label: i18n.t('th_now'), align: 'r' }, { label: '' }]),
         TT.map(t => pick([`<strong>${i18n.t(t.alert)}</strong>`, inp(t, 'pct', 76), inp(t, 'kwh', 100), inp(t, 'days', 64), i18n.t(t.to), `<span class="muted-sm">${i18n.t(t.ch)}</span>`,
           `<input class="form-input th-in" type="date" data-k="${t.key}" data-f="since" value="${t.since}" style="width:140px" data-need="thresh:${t.dept}">`,
-          (now[t.key] ? `<span class="badge badge-warning">${now[t.key]}</span>` : '<span class="muted-sm">0</span>') + (t.dept === 'dst' && t.key !== 'dst_fd' ? ` <span class="muted-sm">${L('លិខិត ១៤៤២', 'letter 1442')}</span>` : ''), `<button class="btn btn-ghost btn-sm" data-sv="${t.key}" data-need="thresh:${t.dept}">${i18n.t('save')}</button>`]))) + dstNote,
+          (now[t.key] ? `<span class="badge badge-warning">${now[t.key]}</span>` : '<span class="muted-sm">0</span>') + (t.dept === 'dst' && t.key !== 'dst_fd' ? ` <span class="muted-sm">${L('លិខិត ១៤៤២', 'letter 1442')}</span>` : ''), `<button class="btn btn-ghost btn-sm" data-sv="${t.key}" data-need="thresh:${t.dept}">${i18n.t('save')}</button>`]))),
       cls: 'mb-md' }); }).join('');
     /* Transmission: the reading days (minutes 18-11-2026: readings twice a month, on day 27 for billing and at month end for loss) */
     const showRead = (DS.length ? DS : ['gen', 'trn', 'dst']).includes('trn');

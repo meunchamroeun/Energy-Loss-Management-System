@@ -172,7 +172,7 @@ const KnowledgeScreen = (() => {
       return h3(L('ប្រភពទិន្នន័យ', 'Data sources')) +
         `<ul class="kb-list">
           <li>${L('លិខិត LBP ប្រចាំខែ៖ ថាមពលចែកចាយ ថាមពលលក់ និង % បាត់បង់តាមអង្គភាព ធៀបផែនការឆ្នាំ។', 'Monthly LBP letter: energy dispatched, sold and loss % by unit against the yearly plan.')}</li>
-          <li>${L('របាយការណ៍ Loss កាប៊ីនប្រចាំខែរបស់ EDC-ICT (Bill ធៀប EDC Check)។ លំហូរបណ្តាញគឺ អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន ហើយ Loss ចែកចាយគិតពីត្រង់ស្វូចុះក្រោម។', 'The monthly cabin-loss report of EDC-ICT (Bill vs EDC Check). The network flow is Substation (GS) → Feeder 22 kV → Transformer → Cabin → Customer, and distribution loss is counted from the transformer down.')}</li>
+          <li>${L('របាយការណ៍ Loss កាប៊ីនប្រចាំខែរបស់ EDC-ICT (Bill ធៀប EDC Check)។ Loss ចែកចាយគិតពីត្រង់ស្វូចុះក្រោម។', 'The monthly cabin-loss report of EDC-ICT (Bill vs EDC Check). Distribution loss is counted from the transformer down.')}</li>
           <li>${L('លិខិតស្នើពិនិត្យកាប៊ីន (ឧ. លិខិត ១៤៤២ កំពង់ចាម) និងប្រវត្តិអតិថិជនតាំងពីឆ្នាំ ២០២៤។', 'Cabin inspection letters (e.g. letter 1442, Kampong Cham) and customer history since 2024.')}</li>
         </ul>` +
         h3(L('Loss កាប៊ីន', 'Cabin loss')) +
@@ -278,7 +278,7 @@ const KnowledgeScreen = (() => {
       const adm = L('អ្នកគ្រប់គ្រង', 'administrators');
       return p(L('ការកែប្រែនីមួយៗមានកាលបរិច្ឆេទ មូលហេតុ និងកត់ក្នុង Audit log។', 'Every change has a date, a reason and an audit-log entry.')) +
         `<div class="kb-card-row kb-card-row-3">
-          ${c(i18n.t('pg_setup_network'), L('ការភ្ជាប់ រោងចក្រ → អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន ជាមួយថ្ងៃប្រែប្រួល។', 'Links plant → GS → 22 kV feeder → transformer → cabin → customers, with the date of each change.'), 'EDC‑ICT · ' + adm)}
+          ${c(i18n.t('pg_setup_network'), L('កត់ត្រាការភ្ជាប់បណ្តាញ និងថ្ងៃដែលមានការប្រែប្រួល។', 'Records network links and the date of each change.'), 'EDC‑ICT · ' + adm)}
           ${c(i18n.t('pg_setup_meters'), L('ចំណុចវាស់ មេគុណ និងប្រភេទ HES / Offline។', 'Metering points, multipliers and HES / Offline type.'), 'EDC‑ICT · ' + adm)}
           ${c(i18n.t('pg_setup_formulas'), L('រូបមន្តថាមពល និង Loss មានកំណែ និងថ្ងៃចាប់ផ្តើម។', 'Energy and loss formulas with versions and start dates.'), dept('gen') + ', ' + dept('trn') + ', ' + dept('dst') + ' (' + L('មើល', 'view') + ') · ' + adm)}
           ${c(i18n.t('pg_setup_plans'), L('ផែនការ Loss តាមខេត្ត និងផែនការថាមពលចេញប្រចាំខែ។', 'Loss plan by province and the monthly energy-out plan.'), dept('dst') + ', ' + dept('gen') + ' · ' + adm)}

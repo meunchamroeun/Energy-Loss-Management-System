@@ -1414,6 +1414,65 @@ async function main() {
   assertNoMisleadingCopy(reconModal.innerHTML, 'Cabin Detail Modal (en)');
   assert.equal(/demo/i.test(reconModal.textContent), false, 'Cabin Detail Modal (en) must contain zero user-facing Demo text');
 
+  const gridSrc = fs.readFileSync(require.resolve('../js/components/dst-grid.js'), 'utf8');
+  const gridContext = {
+    DstGridDoc: { cab: [], lbs: [], gs: [], paths: [], idle: [], fd: [] },
+    DstData: {},
+    DstLbp: { DP: { gs: [], src: [], updated: '2026-12-01', by: '' }, LAST: '2026-12', months: () => [], upTo: () => null },
+    i18n: { L: (km, en) => en },
+    UI: {
+      esc: s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])),
+      icon: () => '',
+      num: n => String(n),
+      monthLabel: m => m,
+    },
+    Access: { canRoute: () => false },
+    DstBilling: {
+      hasData: () => true,
+      latestMonth: () => '2026-12',
+      getCabins: ({ month }) => [{
+        cabin: { id: 'CAB-1', code: '003A', branchId: 'PP-WP' },
+        branch: { nameKm: 'សាខាវត្តភ្នំ', nameEn: 'Wat Phnom Branch' },
+        month,
+        billed: 600,
+      }],
+      getCustomers: () => [
+        { cabin: { id: 'CAB-1' }, customer: { id: 'C-1', nameKm: 'អតិថិជន ១', nameEn: 'Customer 1' }, kwh: 100 },
+        { cabin: { id: 'CAB-1' }, customer: { id: 'C-1', nameKm: 'អតិថិជន ១', nameEn: 'Customer 1' }, kwh: 50 },
+        { cabin: { id: 'CAB-1' }, customer: { id: 'C-2', nameKm: 'អតិថិជន ២', nameEn: 'Customer 2' }, kwh: 300 },
+        { cabin: { id: 'CAB-1' }, customer: { id: 'C-3', nameKm: 'អតិថិជន ៣', nameEn: '<img src=x onerror=alert(1)>' }, kwh: 150 },
+      ],
+    },
+  };
+  const gridMock = vm.runInNewContext(gridSrc + '\nDstGrid', gridContext);
+  const billingGroups = gridMock.billingGroups();
+  assert.equal(billingGroups.month, '2026-12', 'cabin/customer view must use the latest Billing month');
+  assert.equal(billingGroups.rows[0].customers.length, 3, 'customer installations must be grouped by unique customer');
+  assert.equal(billingGroups.rows[0].customers.find(c => c.id === 'C-1').kwh, 150, 'customer kWh must aggregate across installations');
+  assert.equal(billingGroups.rows[0].preview.length, 2, 'cabin preview must show at most two customer homes');
+  assert.equal(billingGroups.rows[0].moreCount, 1, 'cabin preview must signal additional customers');
+  const gridHtml = gridMock.html();
+  const stageStart = gridHtml.indexOf('<div class="gg-stage"');
+  const panelStart = gridHtml.indexOf('<section id="dg-billing-panel"');
+  assert.ok(panelStart >= 0 && stageStart > panelStart, 'Billing panel must stay outside the map stage so it does not cover the map');
+  assert.match(gridHtml, /<section id="dg-billing-panel" class="dg-billing-panel" hidden>/, 'Billing panel must be hidden until requested');
+  assert.match(gridHtml, /data-dg-billing-toggle aria-expanded="false"/, 'Billing toolbar toggle must initially report the hidden panel');
+  assert.match(gridHtml, /not mapped to DP plan locations or included in official Loss totals/, 'panel must disclose that Billing is neither geographically mapped nor part of official Loss totals');
+  const cabinMarkup = gridHtml.match(/<details class="dg-billing-cabin"[\s\S]*?<\/details>/)?.[0] || '';
+  const cabinSummary = cabinMarkup.match(/<summary>([\s\S]*?)<\/summary>/)?.[1] || '';
+  assert.equal((cabinSummary.match(/class="dg-billing-home"/g) || []).length, 2, 'cabin summary must render no more than two customer-home previews');
+  assert.equal((cabinMarkup.match(/class="dg-billing-customer"/g) || []).length, 3, 'expansion must include every unique customer');
+  assert.match(cabinMarkup, /ID C-1[\s\S]*?150 kWh/, 'expanded customers must show customer IDs and aggregated billed kWh');
+  assert.match(cabinMarkup, /ID C-2[\s\S]*?300 kWh/, 'expanded customers must retain each customer billed kWh');
+  assert.match(gridHtml, /&lt;img src=x onerror=alert\(1\)&gt;/, 'dynamic Billing names must be HTML-escaped');
+
+  gridContext.DstBilling.hasData = () => false;
+  const emptyGridHtml = gridMock.html();
+  assert.match(emptyGridHtml, /Billing has not been synced/, 'Billing panel must provide an unsynced empty state');
+  assert.doesNotMatch(emptyGridHtml, /href="#\/dst\/billing\/sync"/, 'sync link must be omitted when routing is not permitted');
+  gridContext.Access.canRoute = () => true;
+  assert.match(gridMock.html(), /href="#\/dst\/billing\/sync"/, 'sync link must appear when routing is permitted');
+
   console.log('Billing V10 real-data (500 customers) + kVar + ElmsPager + 3-level reconciliation checks passed');
 }
 

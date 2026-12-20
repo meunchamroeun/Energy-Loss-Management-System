@@ -63,7 +63,7 @@ const i18n = (() => {
     /* ── Menu (OMMD › Loss Management) ──────────────────── */
     exp_btn:            { en: 'Export',                              km: 'នាំចេញ' },
     exp_label:          { en: 'Export current view',                 km: 'នាំចេញទិដ្ឋភាពនេះ' },
-    cutoff_2400:        { en: 'cut-off 24:00',                       km: 'ថ្ងៃដាច់ខែ ម៉ោង ២៤:០០' },
+    cutoff_2400:        { en: 'data through month-end (24:00)',      km: 'ទិន្នន័យគិតត្រឹមចុងខែ ម៉ោង ២៤:០០' },
     back_config:        { en: 'Back to Configuration',               km: 'ត្រឡប់ទៅការកំណត់' },
     pr_month:           { en: 'Latest month',                        km: 'ខែចុងក្រោយ' },
     pr_last:            { en: 'Last month',                          km: 'ខែមុន' },
@@ -181,7 +181,7 @@ const i18n = (() => {
     dash_kpi_dst:       { en: 'Distribution loss',                   km: 'Loss ចែកចាយ' },
     dash_kpi_alerts:    { en: 'Open alerts',                         km: 'ការជូនដំណឹងនៅបើក' },
     dash_flow:          { en: 'Five-level flow',                     km: 'លំហូរ ៥ កម្រិត' },
-    dash_flow_sub:      { en: 'Plants → substations (GS) → 22 kV feeders → transformers → cabins → customers · monthly', km: 'រោងចក្រ → អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន · ប្រចាំខែ' },
+    dash_flow_sub:      { en: 'Monthly view of the five loss levels', km: 'Loss ៥ កម្រិតប្រចាំខែ' },
     dash_levels:        { en: 'Loss by level',                       km: 'Loss តាមកម្រិត' },
     dash_trend:         { en: 'Monthly loss, 2026',                  km: 'Loss ប្រចាំខែ ឆ្នាំ ២០២៦' },
     dash_trend_sub:     { en: 'Transmission and distribution · % of energy in', km: 'បញ្ជូន និងចែកចាយ · % នៃថាមពលចូល' },

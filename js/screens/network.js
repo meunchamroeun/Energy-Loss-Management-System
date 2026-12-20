@@ -7,7 +7,7 @@
    SetupData.customers (customer codes under EDC CHECK cabins).
    ═══════════════════════════════════════════════════════════ */
 i18n.add({
-  nt_sub:        { en: 'Substation (GS) → Feeder 22 kV → Transformer → Cabin → Customer', km: 'អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន' },
+  nt_sub:        { en: 'Network hierarchy', km: 'មែកធាងបណ្តាញ' },
   nt_expand:     { en: 'Expand all',            km: 'ពង្រីកទាំងអស់' },
   nt_collapse:   { en: 'Collapse all',          km: 'បង្រួមទាំងអស់' },
   nt_search:     { en: 'Search GS, feeder, cabin or customer code…', km: 'ស្វែងរក GS, ទ្វារចរន្ត, កាប៊ីន ឬកូដអតិថិជន…' },
