@@ -274,7 +274,7 @@ const DstLoss = (() => {
     };
 
     const rawRows = typeof billing.compareLoss === 'function' ? billing.compareLoss({ month: targetMonth }) : [];
-    const rows = scopeRows(rawRows).map(r => ({ ...r,
+    const rows = scopeRows(rawRows).map(r => ({ ...r, loss: null, pct: null,
       excluded: Number.isFinite(r.check) && r.check > 0 && Number.isFinite(r.billed) && incomplete(r) }));
     const filteredRows = statusFilter === 'verified'
       ? rows.filter(r => r.comparable === true)
@@ -283,22 +283,13 @@ const DstLoss = (() => {
         : rows.slice();
 
     const s = summarize(rows);
-    const overview = s.allComparable && Number.isFinite(s.preliminaryCheck) && Number.isFinite(s.totalBilled)
-      ? {
-          input: s.preliminaryCheck, output: s.totalBilled,
-          loss: s.preliminaryCheck - s.totalBilled,
-          pct: s.preliminaryCheck > 0 ? ((s.preliminaryCheck - s.totalBilled) / s.preliminaryCheck) * 100 : null,
-          status: 'verified', flags: [], preliminary: false,
-          preliminaryCheck: null, preliminaryBilled: null, preliminaryDiff: null, preliminaryPct: null,
-          totalBilled: s.totalBilled,
-        }
-      : {
-          input: s.totalCheck, output: s.totalBilled,
-          loss: null, pct: null, status: 'pending', flags: s.flags, preliminary: true,
-          preliminaryCheck: s.preliminaryCheck, preliminaryBilled: s.preliminaryBilled,
-          preliminaryDiff: s.preliminaryDiff, preliminaryPct: s.preliminaryPct,
-          totalBilled: s.totalBilled,
-        };
+    const overview = {
+      input: null, output: null, loss: null, pct: null, status: 'pending',
+      flags: uniqList([...s.flags, 'incomplete_boundary']), preliminary: true,
+      preliminaryCheck: s.preliminaryCheck, preliminaryBilled: s.preliminaryBilled,
+      preliminaryDiff: s.preliminaryDiff, preliminaryPct: s.preliminaryPct,
+      totalBilled: s.totalBilled,
+    };
 
     const statusOf = list => statusFilter === 'verified' ? list.filter(r => r.comparable === true)
       : statusFilter === 'pending' ? list.filter(r => r.comparable !== true) : list.slice();
@@ -309,51 +300,27 @@ const DstLoss = (() => {
       lv: { rows: lvRows, filteredRows: statusOf(lvRows) },
     };
 
-    // Verified MV network loss also needs the GS feeder input, which Oone Billing does not hold.
-    const mvReady = mvRows.length > 0 && mvRows.every(r =>
-      r.comparable === true && r.side === 'mv' &&
-      r.mapping && r.mapping.status === 'verified' && r.mapping.elmsFeeder &&
-      Number.isFinite(r.feederInput)
-    );
     const ms = summarizeLevel(mvRows);
-    const mv = mvReady
-      ? (() => {
-          const input = mvRows.reduce((acc, r) => acc + r.feederInput, 0);
-          const output = mvRows.reduce((acc, r) => acc + r.check, 0);
-          const loss = input - output;
-          return { input, output, loss, pct: input > 0 ? (loss / input) * 100 : null, status: 'verified', flags: [], preliminary: false,
-            ...ms, preliminaryCheck: null, preliminaryBilled: null, preliminaryDiff: null, preliminaryPct: null };
-        })()
-      : { input: ms.totalCheck, output: ms.totalBilled, loss: null, pct: null, status: 'pending', preliminary: true, ...ms,
-          flags: uniqList([
-            'incomplete_boundary',
-            ...(mvRows.some(r => r.side !== 'mv') || !mvRows.length ? ['unknown_side'] : []),
-            ...(mvRows.some(r => !r.mapping || r.mapping.status !== 'verified' || !r.mapping.elmsFeeder) || !mvRows.length ? ['needs_review'] : []),
-          ]) };
+    const mv = {
+      input: null, output: null, loss: null, pct: null, status: 'pending', preliminary: true, ...ms,
+      flags: uniqList([
+        'incomplete_boundary',
+        ...(mvRows.some(r => r.side !== 'mv') || !mvRows.length ? ['unknown_side'] : []),
+        ...(mvRows.some(r => !r.mapping || r.mapping.status !== 'verified' || !r.mapping.elmsFeeder) || !mvRows.length ? ['needs_review'] : []),
+      ]),
+    };
 
     const ls = summarizeLevel(lvRows);
-    const lvReady = lvRows.length > 0 && lvRows.every(r =>
-      r.comparable === true && r.side === 'lv' &&
-      r.mapping && r.mapping.status === 'verified' && r.mapping.elmsTransformerCode
-    );
-    const lv = lvReady
-      ? {
-          input: ls.preliminaryCheck, output: ls.totalBilled,
-          loss: ls.preliminaryDiff,
-          pct: ls.preliminaryPct,
-          status: 'verified', flags: [], preliminary: false,
-          ...ls, preliminaryCheck: null, preliminaryBilled: null, preliminaryDiff: null, preliminaryPct: null,
-        }
-      : {
-          input: ls.totalCheck, output: ls.totalBilled,
-          loss: null, pct: null, status: 'pending', preliminary: true, ...ls,
-          flags: uniqList([
-            ...(lvRows.some(r => r.side !== 'lv') ? ['unknown_side'] : []),
-            ...(lvRows.some(r => !r.mapping || !r.mapping.elmsTransformerCode) ? ['no_transformer'] : []),
-            ...(lvRows.some(r => !r.mapping || r.mapping.status !== 'verified') ? ['needs_review'] : []),
-            ...ls.flags,
-          ]),
-        };
+    const lv = {
+      input: null, output: null, loss: null, pct: null, status: 'pending', preliminary: true, ...ls,
+      flags: uniqList([
+        'incomplete_boundary',
+        ...(lvRows.some(r => r.side !== 'lv') ? ['unknown_side'] : []),
+        ...(lvRows.some(r => !r.mapping || !r.mapping.elmsTransformerCode) ? ['no_transformer'] : []),
+        ...(lvRows.some(r => !r.mapping || r.mapping.status !== 'verified') ? ['needs_review'] : []),
+        ...ls.flags,
+      ]),
+    };
 
     const [endYear, endMo] = String(targetMonth).split('-').map(Number);
     const hasRawData = Boolean(snap && snap.data);
@@ -377,13 +344,9 @@ const DstLoss = (() => {
           const mvSummary = summarizeLevel(levelRows(mRows, 'mv'));
           const lvLevel = levelRows(mRows, 'lv');
           const lvSummary = summarizeLevel(lvLevel);
-          const lvLoss = lvLevel.length && lvLevel.every(r => r.side === 'lv' && r.comparable === true)
-            ? lvSummary.preliminaryDiff
-            : null;
-          const loss = ms.allComparable ? ms.preliminaryDiff : null;
           return {
             month: hm,
-            loss,
+            loss: null,
             preliminaryDiff: ms.preliminaryDiff,
             preliminaryPct: ms.preliminaryPct,
             preliminaryCheck: ms.preliminaryCheck,
@@ -393,7 +356,7 @@ const DstLoss = (() => {
             mvPreliminaryPct: mvSummary.preliminaryPct,
             mvCheck: mvSummary.preliminaryCheck,
             mvBilled: mvSummary.totalBilled,
-            lvLoss,
+            lvLoss: null,
             lvPreliminaryDiff: lvSummary.preliminaryDiff,
             lvPreliminaryPct: lvSummary.preliminaryPct,
             lvCheck: lvSummary.preliminaryCheck,

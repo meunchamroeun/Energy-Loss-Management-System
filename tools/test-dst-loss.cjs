@@ -4,6 +4,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const service = require.resolve('../js/services/dst-loss.js');
 const billingSrc = fs.readFileSync(require.resolve('../js/services/data-dst-billing.js'), 'utf8');
+const lossCss = fs.readFileSync(require.resolve('../assets/css/elms.css'), 'utf8');
 const billingData = require('../assets/demo/oone-billing.json');
 const D = vm.runInNewContext(fs.readFileSync(service, 'utf8') + '\nDstLoss');
 const cases = D.demo();
@@ -117,8 +118,12 @@ function makeScreen(billing, monthVal, lang = 'km') {
     querySelector: () => null,
     querySelectorAll: sel => {
       if (sel === '[data-detail]') {
-        detailButtons = [...body.innerHTML.matchAll(/data-detail="(\d+)"/g)].map(m => ({
+        detailButtons = [...body.innerHTML.matchAll(/<button\b[^>]*\bdata-detail="(\d+)"[^>]*>([\s\S]*?)<\/button>/g)].map(m => ({
           dataset: { detail: m[1] },
+          className: (m[0].match(/\bclass="([^"]*)"/) || [])[1] || '',
+          ariaLabel: (m[0].match(/\baria-label="([^"]*)"/) || [])[1] || '',
+          title: (m[0].match(/\btitle="([^"]*)"/) || [])[1] || '',
+          textContent: visibleText(m[2]),
           onclick: null,
         }));
         return detailButtons;
@@ -129,9 +134,11 @@ function makeScreen(billing, monthVal, lang = 'km') {
   const form = { innerHTML: '', onchange: null };
   const fc = { insertAdjacentHTML: () => {} };
   const dlv = { insertAdjacentHTML: () => {} };
+  const filterBar = { classes: new Set(), classList: { add: (...names) => names.forEach(name => filterBar.classes.add(name)) } };
   const root = {
     innerHTML: '',
     querySelector: sel => {
+      if (sel === '.filter-bar') return filterBar;
       if (sel === '.filter-bar .filter-controls') return fc;
       if (sel === '.dlv') return dlv;
       if (sel === '.dlv-filters') return form;
@@ -191,7 +198,7 @@ function makeScreen(billing, monthVal, lang = 'km') {
     Sidebar: { findItem: path => ({ label: path.split('/').pop() }) },
   };
   const Screen = vm.runInNewContext(screenSrc + '\nDstLossScreen', ctx);
-  return { Screen, root, body, form, getDetailButtons: () => detailButtons, getModal: () => modalCapture };
+  return { Screen, root, body, form, filterBar, getDetailButtons: () => detailButtons, getModal: () => modalCapture };
 }
 
 async function runBillingAndScreenTests() {
@@ -224,12 +231,20 @@ async function runBillingAndScreenTests() {
   assert.equal(nov.overview.loss, null);
   assert.equal(nov.overview.pct, null);
   assert.equal(nov.overview.status, 'pending');
+  assert.equal(nov.overview.input, null);
+  assert.equal(nov.overview.output, null);
   assert.equal(nov.mv.status, 'pending');
   assert.equal(nov.mv.loss, null);
   assert.equal(nov.mv.pct, null);
+  assert.equal(nov.mv.input, null);
+  assert.equal(nov.mv.output, null);
   assert.equal(nov.lv.status, 'pending');
   assert.equal(nov.lv.loss, null);
   assert.equal(nov.lv.pct, null);
+  assert.equal(nov.lv.input, null);
+  assert.equal(nov.lv.output, null);
+  assert.ok(nov.history.every(slot => slot.loss === null && slot.mvLoss === null && slot.lvLoss === null),
+    'Billing comparability must never produce verified historical physical loss');
   // Each level reads its own slice of billing (MV tariffs U64/U65/U66 vs all other tariffs).
   assert.equal(nov.lv.preliminaryCheck, 134631);
   assert.equal(nov.lv.preliminaryBilled, 137313);
@@ -246,6 +261,38 @@ async function runBillingAndScreenTests() {
   assert.equal(nov.mv.preliminaryDiff + nov.lv.preliminaryDiff, nov.overview.preliminaryDiff, 'MV + LV variance must equal overview variance');
   assert.ok(nov.levels.mv.rows.every(r => r.levelInvoices > 0), 'MV tab lists only cabins with MV-tariff billing');
   assert.equal(nov.levels.mv.rows.find(r => r.levelBasis === 'mixed').levelCheck, null, 'mixed MV+LV cabin CHECK must not be attributed to one level');
+
+  // Even complete Billing comparability and seemingly complete mappings are not physical meter balances.
+  const comparableBilling = Object.create(billing);
+  comparableBilling.compareLoss = opts => billing.compareLoss(opts)
+    .filter(r => Number.isFinite(r.check) && r.check > 0 && Number.isFinite(r.billed))
+    .flatMap(r => ['mv', 'lv'].map(side => ({
+      ...r,
+      comparable: true,
+      flags: [],
+      side,
+      billedMv: r.billed,
+      billedLv: r.billed,
+      invoicesMv: 1,
+      invoicesLv: 1,
+      mapping: { status: 'verified', elmsFeeder: 'F-1', elmsTransformerCode: 'TR-1' },
+      feederInput: 500000,
+    })));
+  const fullyComparable = D.fromBilling(comparableBilling, '2026-11');
+  for (const [name, metric] of Object.entries({
+    overview: fullyComparable.overview,
+    mv: fullyComparable.mv,
+    lv: fullyComparable.lv,
+  })) {
+    assert.equal(metric.status, 'pending', `${name} Billing rows cannot verify physical loss`);
+    assert.equal(metric.loss, null, `${name} physical loss must remain null`);
+    assert.equal(metric.pct, null, `${name} physical loss percent must remain null`);
+    assert.equal(metric.input, null, `${name} must not use Billing CHECK as physical input`);
+    assert.equal(metric.output, null, `${name} must not use Billing totals as physical output`);
+  }
+  assert.ok(fullyComparable.rows.every(r => r.comparable), 'regression fixture must contain fully comparable Billing rows');
+  assert.ok(fullyComparable.rows.every(r => r.loss === null && r.pct === null),
+    'comparable Billing rows must not carry verified physical-loss values');
 
   // Status filter 'verified' filters only detail rows while keeping KPIs and 12-month history intact
   const novVerified = D.fromBilling(billing, '2026-11', { status: 'verified' });
@@ -288,35 +335,66 @@ async function runBillingAndScreenTests() {
   for (const route of ['/dst/loss/overview', '/dst/loss/mv', '/dst/loss/lv']) {
     const scr = makeScreen(billing, '2026-11', 'km');
     scr.Screen.mount({}, route);
+    assert.ok(scr.filterBar.classes.has('dlv-filter-bar'), `${route} must scope mobile filter layout to its own filter bar`);
+    assert.ok(lossCss.includes('@media (max-width: 480px) {\n  .dlv-filter-bar'), 'mobile filter layout must be scoped to narrow viewports and Loss only');
     const fullHtml = scr.root.innerHTML + scr.form.innerHTML + scr.body.innerHTML;
     const textKm = visibleText(fullHtml);
+    assert.equal(textKm.includes('រូបវន្ត'), false, `${route} km must not render the removed term`);
     assert.equal(/demo/i.test(textKm), false, `user-facing UI on ${route} must not contain "Demo"`);
     assert.equal(/ឈ្មោះជាឈ្មោះជំនួស|ជាតម្លៃជំនួស|ឈ្មោះជំនួស/.test(textKm), false, `user-facing UI on ${route} must not contain surrogate-name copy`);
     assert.equal(/កាប៊ីន\s*\/\s*ត្រង់ស្វូ|cabin\s*\/\s*transformer|កាប៊ីន\s*→\s*ត្រង់ស្វូ|Cabin\s*→\s*Transformer/i.test(textKm), false, `${route} km must not contain old cabin/transformer copy`);
     assert.equal((scr.body.innerHTML.match(/data-dlv-kpi="/g) || []).length, 3, `${route} must render all three level KPIs`);
     assert.equal((scr.body.innerHTML.match(/data-dlv-tab="/g) || []).length, 0, `${route} must not render the level tab strip`);
+    assert.ok(textKm.includes('គម្លាតបឋម kWh'), `${route} detail rows must label CHECK − Billing as preliminary variance`);
+    assert.equal(fullHtml.includes('Lost kWh'), false, `${route} must not label Billing differences as physical loss`);
     assert.equal(scr.body.innerHTML.includes('dlv-edc-disclosure'), true, `${route} must render the EDC hierarchy disclosure`);
     assert.equal(textKm.includes('ពេលប្រើ រូបមន្ត និងទិន្នន័យត្រូវការ'), false, `${route} km must not render the explanatory panel`);
     assert.equal(textKm.includes('សញ្ញា «—» សម្រាប់ Loss'), false, `${route} km must not render the dash explanation`);
     if (route === '/dst/loss/overview') {
       assert.equal(fullHtml.includes('អនុស្ថានីយ៍ (GS) → ទ្វារចរន្ត 22 kV → ត្រង់ស្វូ → កាប៊ីន → អតិថិជន'), false);
-      assert.ok(textKm.includes('គម្លាត EDC CHECK − Billing'), 'overview km title must name the actual boundary');
-      assert.ok(textKm.includes('គម្លាតបឋមមិនមែនជា Loss ផ្លូវការទេ'));
+      assert.ok(textKm.includes('គម្លាតបឋម EDC CHECK − Billing'), 'overview km title must name the preliminary boundary');
+      assert.ok(textKm.includes('សរុប៖ គម្លាត Oone Billing មិនមែនជា Loss បណ្តាញសរុបទេ'), 'overview must distinguish Oone variance from total network loss');
+      assert.ok(textKm.includes('GS → Feeder 22 kV → Transformer primary'));
+      assert.ok(textKm.includes('Transformer secondary → កាប៊ីន EDC CHECK → Billing អតិថិជន'));
+      assert.ok(textKm.includes('អំណាន Primary − អំណាន Secondary'));
       assert.equal(textKm.includes('បញ្ហាទិន្នន័យដែលប៉ះពាល់ Loss'), false);
       assert.ok(textKm.includes('-4,035'));
     } else if (route === '/dst/loss/mv') {
       assert.ok(textKm.includes('EDC CHECK (MV) − Billing អតិថិជន MV'), 'MV km must name its measured boundary');
       assert.ok(textKm.includes('តុល្យភាពថាមពលខាង MV'));
-      assert.ok(textKm.includes('407,221'), 'MV must show MV-tariff billing');
-      assert.ok(textKm.includes('-1,353'), 'MV must show its own preliminary variance');
+      assert.ok(textKm.includes('Loss MV = ថាមពលចូលតាម Feeder 22 kV + transfer-in − transfer-out − ថាមពលអតិថិជន MV ផ្ទាល់ − អំណានខាង Primary'));
+      assert.ok(textKm.includes('បាត់បង់ MV / លើត្រង់ស្វូ'));
+      assert.ok(textKm.includes('Loss រង់ចាំអំណាន meter'));
       assert.equal(textKm.includes('បញ្ហាទិន្នន័យដែលប៉ះពាល់ Loss'), false);
     } else {
       assert.ok(textKm.includes('EDC CHECK (LV) − Billing អតិថិជន LV'), 'LV km must name its measured boundary');
       assert.ok(textKm.includes('តុល្យភាពថាមពលខាង LV'));
-      assert.ok(textKm.includes('គម្លាតបឋមមិនមែនជា Loss ផ្លូវការទេ'));
-      assert.ok(textKm.includes('-2,682'), 'LV must show its own preliminary variance');
-      assert.ok(textKm.includes('190,582'), 'LV must show LV-tariff billing');
+      assert.ok(textKm.includes('Loss LV = អំណានថាមពលចេញពី Secondary − ថាមពលលក់ឲ្យអតិថិជន'));
+      assert.ok(textKm.includes('បាត់បង់ត្រង់ស្វូ (សមាសភាគដាច់ដោយឡែក)'), 'LV page must name transformer loss separately');
+      assert.ok(textKm.includes('អំណាន Primary − អំណាន Secondary'));
+      assert.ok(textKm.indexOf('បាត់បង់ត្រង់ស្វូ (សមាសភាគដាច់ដោយឡែក)') < textKm.indexOf('បាត់បង់ LV / ក្រោមត្រង់ស្វូ'));
+      assert.ok(textKm.includes('កាប៊ីន EDC CHECK'));
+      assert.match(scr.body.innerHTML, /<td><button[^>]*class="dlv-status-summary"/,
+        'LV Status table cell must contain a compact summary button');
       assert.equal(textKm.includes('បញ្ហាទិន្នន័យដែលប៉ះពាល់ Loss'), false);
+      assert.equal(/<td><span class="dlv-flags">/.test(scr.body.innerHTML), false,
+        'LV table status cells must use compact summaries instead of stacked badges');
+      const summaryButton = scr.getDetailButtons().find(button => button.className.includes('dlv-status-summary'));
+      assert.ok(summaryButton, 'LV table must render a keyboard-accessible status summary button');
+      assert.match(summaryButton.textContent, /^(?:ពិនិត្យ|Review) · \d+$/,
+        'LV table status summary must show a compact review label and count');
+      assert.ok(Number(summaryButton.textContent.match(/(\d+)$/)[1]) > 1,
+        'multi-status LV rows must retain a count of every underlying status');
+      assert.ok(summaryButton.title, 'LV status summary tooltip must list the full statuses');
+      assert.ok(summaryButton.ariaLabel.includes(summaryButton.title),
+        'LV status summary accessible name must include the full statuses');
+      summaryButton.onclick();
+      const modalStatus = visibleText(scr.getModal().badge);
+      const fullStatuses = summaryButton.title.split(' · ');
+      assert.equal((scr.getModal().badge.match(/badge-warning/g) || []).length, fullStatuses.length,
+        'opening the summary must retain every full status badge in the cabin modal');
+      assert.ok(fullStatuses.every(status => modalStatus.includes(status)),
+        'cabin modal must retain the full text of every status badge');
     }
     const cols = [...scr.body.innerHTML.matchAll(/<div class="dlv-col" title="(\d{4}-\d{2}) · ([^"]+) kWh">/g)];
     assert.equal(cols.length, 12, `${route} chart must always show 12 consecutive month slots`);
@@ -336,12 +414,16 @@ async function runBillingAndScreenTests() {
     if (route === '/dst/loss/overview') {
       const negativeRow = scr.body.innerHTML.split(/(?=<tr>)/).find(row => row.includes('គម្លាតអវិជ្ជមាន'));
       assert.ok(negativeRow, 'overview must render the negative-difference cabin row');
-      assert.match(negativeRow, /badge-warning/);
+      assert.match(negativeRow, /class="dlv-status-summary"/);
       assert.doesNotMatch(negativeRow, /badge-success/);
       assert.ok(negativeRow.includes('គម្លាតអវិជ្ជមាន'), 'negative difference must be labeled for review');
       const btnsKm = scr.getDetailButtons();
       assert.ok(btnsKm.length > 0, '/dst/loss/overview km must render detail triggers');
       btnsKm[0].onclick();
+      const cabinModalKm = scr.getModal();
+      assert.equal(cabinModalKm.kpis.find(k => k.label === 'Loss kWh').value, '—');
+      assert.notEqual(cabinModalKm.kpis.find(k => k.label === 'គម្លាតបឋម').value, '—');
+      assert.ok(cabinModalKm.sub.includes('គម្លាតបឋម'));
       const metersKm = scr.getModal()?.sections?.[0]?.html || '';
       const fIdxKm = metersKm.indexOf('ទ្វារចរន្ត ELMS');
       const trIdxKm = metersKm.indexOf('ត្រង់ស្វូ ELMS');
@@ -353,6 +435,8 @@ async function runBillingAndScreenTests() {
     scrEn.Screen.mount({}, route);
     const fullHtmlEn = scrEn.root.innerHTML + scrEn.form.innerHTML + scrEn.body.innerHTML;
     const textEn = visibleText(fullHtmlEn);
+    assert.equal(/\bphysical\b/i.test(textEn), false, `${route} en must not render the removed term`);
+    assert.ok(textEn.includes('Preliminary variance kWh'), `${route} en detail rows must label CHECK − Billing as preliminary variance`);
     assert.equal(/demo/i.test(textEn), false, `user-facing UI on ${route} en must not contain "Demo"`);
     assert.equal(/កាប៊ីន\s*\/\s*ត្រង់ស្វូ|cabin\s*\/\s*transformer|កាប៊ីន\s*→\s*ត្រង់ស្វូ|Cabin\s*→\s*Transformer/i.test(textEn), false, `${route} en must not contain old cabin/transformer copy`);
     assert.equal(textEn.includes('When to use, formula, and required data'), false, `${route} en must not render the explanatory panel`);
@@ -360,20 +444,25 @@ async function runBillingAndScreenTests() {
     assert.equal((scrEn.body.innerHTML.match(/data-dlv-kpi="/g) || []).length, 3, `${route} en must render all three level KPIs`);
     if (route === '/dst/loss/overview') {
       assert.equal(fullHtmlEn.includes('Substation (GS) → Feeder 22 kV → Transformer → Cabin → Customer'), false);
-      assert.ok(textEn.includes('EDC CHECK − Billing'), 'overview en title must name the actual boundary');
-      assert.ok(textEn.includes('preliminary variance is not verified loss'));
+      assert.ok(textEn.includes('Preliminary EDC CHECK − Billing'), 'overview en title must name the preliminary boundary');
+      assert.ok(textEn.includes('Oone Billing variance is not total network loss'));
+      assert.ok(textEn.includes('GS → Feeder 22 kV → transformer primary'));
+      assert.ok(textEn.includes('Transformer secondary → cabin EDC CHECK → customer billing'));
+      assert.ok(textEn.includes('Primary input − secondary output'));
       assert.equal(textEn.includes('Data problems that affect loss'), false);
       assert.ok(textEn.includes('-4,035'));
     } else if (route === '/dst/loss/mv') {
       assert.ok(textEn.includes('EDC CHECK (MV) − MV customer billing'), 'MV en must name its measured boundary');
       assert.ok(textEn.includes('MV energy balance'));
-      assert.ok(textEn.includes('full MV network loss needs GS readings'));
+      assert.ok(textEn.includes('feeder input + transfer-in − transfer-out − direct-MV delivery − transformer-primary input'));
+      assert.ok(textEn.includes('MV loss still awaits GS readings'));
       assert.equal(textEn.includes('Data problems that affect loss'), false);
     } else {
       assert.ok(textEn.includes('EDC CHECK (LV) − LV customer billing'), 'LV en must name its measured boundary');
       assert.ok(textEn.includes('LV energy balance'));
-      assert.ok(textEn.includes('preliminary variance is not verified loss'));
-      assert.ok(textEn.includes('-2,682'));
+      assert.ok(textEn.includes('transformer-secondary output − billed customer energy'));
+      assert.ok(textEn.includes('Transformer loss (separate component)'), 'LV en must name transformer loss separately');
+      assert.ok(textEn.includes('primary input − secondary output'));
       assert.equal(textEn.includes('Data problems that affect loss'), false);
     }
     if (route === '/dst/loss/overview') {
@@ -385,6 +474,10 @@ async function runBillingAndScreenTests() {
       const trIdxEn = metersEn.indexOf('ELMS TR');
       const cabIdxEn = metersEn.indexOf('ELMS cabin');
       assert.ok(fIdxEn >= 0 && trIdxEn > fIdxEn && cabIdxEn > trIdxEn, 'DstLossScreen en detail modal must order Feeder ELMS -> ELMS TR -> ELMS cabin');
+      const cabinModalEn = scrEn.getModal();
+      assert.equal(cabinModalEn.kpis.find(k => k.label === 'Loss kWh').value, '—');
+      assert.notEqual(cabinModalEn.kpis.find(k => k.label === 'Preliminary variance').value, '—');
+      assert.ok(cabinModalEn.sub.includes('Preliminary variance'));
     }
   }
 
@@ -396,7 +489,7 @@ async function runBillingAndScreenTests() {
   assert.equal((await gappedBilling.sync()).ok, true);
   const decScr = makeScreen(gappedBilling, '2026-12', 'km');
   decScr.Screen.mount({}, '/dst/loss/overview');
-  assert.ok(decScr.body.innerHTML.includes('data-dlv-jump-month="2026-11"'), '2026-12 must show switch-to-2026-11 notice');
+  assert.equal(decScr.body.innerHTML.includes('data-dlv-jump-month'), false, 'loss screen must not show the month notice');
   const cols = [...decScr.body.innerHTML.matchAll(/<div class="dlv-col" title="(\d{4}-\d{2}) · ([^"]+) kWh">/g)];
   assert.equal(cols.length, 12, 'chart must always show 12 consecutive month slots');
   assert.equal(cols[0][1], '2026-01');

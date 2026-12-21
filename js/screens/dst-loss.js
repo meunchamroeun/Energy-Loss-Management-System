@@ -4,15 +4,14 @@
 const DstLossScreen = (() => {
   const L = (km, en) => i18n.L(km, en);
   const n = v => Number.isFinite(v) ? UI.num(v, Number.isInteger(v) ? 0 : 2) : '—';
-  const isVerified = r => !!r && (r.comparable === true || r.status === 'verified') && !(r.flags || []).length;
-  const pct = r => isVerified(r) && Number.isFinite(r.pct) ? UI.num(r.pct, 2) + '%' : '—';
+  const isVerified = r => !!r && r.physicalVerified === true && r.status === 'verified' && !(r.flags || []).length;
   const esc = x => UI.esc(x === undefined || x === null ? '' : String(x));
   const uniq = values => [...new Set(values)];
   const mLabel = m => (typeof UI.monthLabel === 'function' ? UI.monthLabel(m) : m);
   const dmy = s => s ? String(s).slice(0, 10).split('-').reverse().join('/') : '—';
   const filters = { branch: '', cabin: '', status: '' };
   const statusLabel = key => key === 'verified'
-    ? L('ផ្ទៀងផ្ទាត់បាន', 'Verified')
+    ? L('Billing ផ្គូផ្គង · គម្លាតបឋម', 'Billing comparable · Preliminary variance')
     : L('រង់ចាំផ្ទៀងផ្ទាត់ · គម្លាតបឋម', 'Pending · Preliminary variance');
 
   const labels = {
@@ -41,15 +40,36 @@ const DstLossScreen = (() => {
     zero_sales: ['ការលក់សូន្យ', 'Zero sales'],
   };
 
+  const statusTexts = r => {
+    if (!r) return [L('រង់ចាំផ្ទៀងផ្ទាត់', 'Pending verification')];
+    if (isVerified(r)) return [L('ផ្ទៀងផ្ទាត់បាន', 'Verified')];
+    if (r.comparable === true) return [L('Billing ផ្គូផ្គង · គម្លាតបឋម', 'Billing matched · Preliminary variance')];
+    const items = (r.flags || []).map(k => labels[k] ? L(...labels[k]) : String(k));
+    return items.length ? items : [L('រង់ចាំផ្ទៀងផ្ទាត់', 'Pending verification')];
+  };
+
   function flag(r) {
     if (!r) return `<span class="badge badge-warning">${L('រង់ចាំផ្ទៀងផ្ទាត់', 'Pending verification')}</span>`;
     if (isVerified(r)) {
       return `<span class="badge badge-success">${L('ផ្ទៀងផ្ទាត់បាន', 'Verified')}</span>`;
     }
+    if (r.comparable === true) {
+      return `<span class="badge badge-warning">${L('Billing ផ្គូផ្គង · គម្លាតបឋម', 'Billing matched · Preliminary variance')}</span>`;
+    }
     const items = (r.flags || []).map(k => labels[k] ? L(...labels[k]) : esc(k));
     if (!items.length) return `<span class="badge badge-warning">${L('រង់ចាំផ្ទៀងផ្ទាត់', 'Pending verification')}</span>`;
     return `<span class="dlv-flags">${items.map(t => `<span class="badge badge-warning">${t}</span>`).join('')}</span>`;
   }
+
+  const statusSummary = (r, index) => {
+    const items = statusTexts(r);
+    const details = items.join(' · ');
+    const label = isVerified(r)
+      ? L('ផ្ទៀងផ្ទាត់បាន', 'Verified')
+      : `${L('ពិនិត្យ', 'Review')} · ${UI.num(items.length)}`;
+    const accessibleName = `${L('ស្ថានភាព', 'Status')}: ${details}`;
+    return `<button type="button" class="dlv-status-summary${isVerified(r) ? ' is-verified' : ''}" data-detail="${index}" aria-haspopup="dialog" aria-label="${esc(accessibleName)}" title="${esc(details)}">${esc(label)}</button>`;
+  };
 
   function table(cols, rows, emptyText) {
     return UI.table(
@@ -67,8 +87,6 @@ const DstLossScreen = (() => {
     const t = typeof SetupData !== 'undefined' ? SetupData.thresholds().find(x => x.key === key) : null;
     return t && Number.isFinite(t.kwh) ? t.kwh : 1000;
   };
-  const isOver = (r, lim) => isVerified(r) && Number.isFinite(r.pct) && r.pct >= lim;
-  const pctCell = (r, lim) => isOver(r, lim) ? `${pct(r)} <span class="badge badge-error">≥ ${esc(lim)}%</span>` : pct(r);
   const prelimText = (diff, diffPct) => Number.isFinite(diff)
     ? `${n(diff)} kWh` + (Number.isFinite(diffPct) ? ` (${UI.num(diffPct, 2)}%)` : '')
     : '—';
@@ -146,10 +164,11 @@ const DstLossScreen = (() => {
 
     root.innerHTML = UI.pageHeader({
       title,
-      sub: L('ទិន្នន័យ Oone Billing · គម្លាតបឋមដាច់ពីរបាយការណ៍ផ្លូវការ', 'Oone Billing data · preliminary variance excluded from official reporting'),
+      sub: L('ព្រំដែន Loss និងគម្លាត Oone Billing បឋម · Loss រង់ចាំអំណាន និង Mapping ផ្ទៀងផ្ទាត់', 'Loss boundaries and preliminary Oone Billing variance · loss remains pending until readings and mappings are verified'),
       actions: '',
     }) + '<div class="dlv"><div class="dlv-body" aria-live="polite"></div></div>';
 
+    root.querySelector('.filter-bar')?.classList.add('dlv-filter-bar');
     const fc = root.querySelector('.filter-bar .filter-controls');
     if (fc && typeof fc.insertAdjacentHTML === 'function') {
       fc.insertAdjacentHTML('afterbegin', '<div class="dlv-filters" style="display:contents"></div>');
@@ -202,35 +221,22 @@ const DstLossScreen = (() => {
         status: filters.status,
       });
 
-      const monthNotice = model.lossMonth && month > model.lossMonth
-        ? `<div class="dbl-note dbl-note-box mb-md" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-            <span>${L('ខែ ', 'Month ')}${esc(mLabel(month))} ${L('មិនទាន់មានទិន្នន័យ EDC CHECK គ្រប់គ្រាន់ទេ · ខែចុងក្រោយសម្រាប់ផ្ទៀងផ្ទាត់គឺ ', 'does not have complete EDC CHECK readings yet · latest reconciliation month is ')}<strong>${esc(mLabel(model.lossMonth))}</strong></span>
-            <button type="button" class="btn btn-ghost btn-sm" data-dlv-jump-month="${esc(model.lossMonth)}">${L('ប្តូរទៅ ', 'Switch to ')}${esc(mLabel(model.lossMonth))}</button>
-          </div>`
-        : '';
-
       const models = [
-        ['overview', L('គម្លាត EDC CHECK − Billing', 'EDC CHECK − Billing'), 'Σ EDC CHECK − Σ Billing', model.overview],
-        ['mv', L('អតិថិជន MV (CHECK − Billing)', 'MV customers (CHECK − Billing)'), L('EDC CHECK (MV) − Billing អតិថិជន MV', 'EDC CHECK (MV) − MV customer billing'), model.mv],
-        ['lv', L('Loss កាប៊ីន · អតិថិជន LV', 'Cabin loss · LV customers'), L('EDC CHECK (LV) − Billing អតិថិជន LV', 'EDC CHECK (LV) − LV customer billing'), model.lv],
+        ['overview', L('គម្លាតបឋម EDC CHECK − Billing', 'Preliminary EDC CHECK − Billing'), 'Σ EDC CHECK − Σ Billing', model.overview],
+        ['mv', L('MV CHECK − Billing បឋម', 'MV preliminary CHECK − Billing'), L('EDC CHECK (MV) − Billing អតិថិជន MV · កម្រិតរង់ចាំផ្ទៀងផ្ទាត់', 'EDC CHECK (MV) − MV customer billing · verification pending'), model.mv],
+        ['lv', L('LV CHECK − Billing បឋម', 'LV preliminary CHECK − Billing'), L('EDC CHECK (LV) − Billing អតិថិជន LV · កម្រិតរង់ចាំផ្ទៀងផ្ទាត់', 'EDC CHECK (LV) − LV customer billing · verification pending'), model.lv],
       ];
       const activeModel = models.find(m => m[0] === level)?.[3] || model.overview;
       const levelModel = level === 'mv' || level === 'lv' ? model.levels[level] : null;
-      /* Colour by size of loss, same rule everywhere on this page: blue negative, red ≥ limit, amber ≥ 60% of limit, green below. */
-      // Every tab compares CHECK − Billing at the cabin, so all use the cabin limit with the /dst/cabin bands:
-      // blue negative, amber ≥ limit, red ≥ 2 × limit, green below.
+      /* Colour by preliminary variance using the /dst/cabin bands. */
       const sevColor = (v, lim) => !Number.isFinite(v) ? 'var(--c-muted)' : v < 0 ? '#3B82F6' : v >= lim * 2 ? '#EF4444' : v >= lim ? '#F59E0B' : '#10B981';
-      const levelLimit = () => limit('dst_cab');
       const kpiCards = models.map(([key, name, formula, r]) => {
-        const lim = levelLimit(key);
-        const verified = isVerified(r);
-        const shown = verified ? r.pct : r.preliminaryPct;
+        const lim = limit('dst_cab');
+        const shown = r.preliminaryPct;
         const value = Number.isFinite(shown)
-          ? `<span style="color:${sevColor(shown, lim)}">${UI.num(shown, 2)}%</span>${verified ? '' : ` <span class="dlv-tag">${L('បឋម', 'Prelim.')}</span>`}`
+          ? `<span style="color:${sevColor(shown, lim)}">${UI.num(shown, 2)}%</span> <span class="dlv-tag">${L('បឋម', 'Prelim.')}</span>`
           : '—';
-        const sub = verified
-          ? `${n(r.loss)} kWh · ${L('កម្រិត', 'Limit')} ${esc(lim)}%`
-          : `${L('គម្លាត', 'Variance')} ${prelimText(r.preliminaryDiff, null)} · ${L('Loss ផ្លូវការ', 'Verified loss')}: —`;
+        const sub = `${L('គម្លាតបឋម', 'Preliminary variance')} ${prelimText(r.preliminaryDiff, null)} · ${L('Loss', 'Loss')}: —`;
         return UI.kpi({
           icon: key === 'overview' ? 'activity' : 'layers',
           label: name,
@@ -251,9 +257,9 @@ const DstLossScreen = (() => {
           `${UI.num(matchedCount)} ${L('កាប៊ីនមានទាំង CHECK និង Billing', 'cabins with both CHECK and Billing')}`],
         [L('ថាមពលលក់ឲ្យអតិថិជន (Billing)', 'Energy sold to customers (Billing)'), cur.preliminaryBilled ?? (isVerified(cur) ? cur.output : null),
           Number.isFinite(cur.totalBilled) ? `${L('Billing សរុបទាំងអស់ (រួមកាប៊ីនគ្មាន CHECK)', 'All billing incl. cabins without CHECK')}: ${n(cur.totalBilled)} kWh` : ''],
-        [isVerified(cur) ? L('ថាមពលបាត់បង់ (Loss)', 'Energy lost (loss)') : L('ថាមពលបាត់បង់ (គម្លាតបឋម)', 'Energy lost (preliminary variance)'),
-          isVerified(cur) ? cur.loss : cur.preliminaryDiff,
-          Number.isFinite(isVerified(cur) ? cur.pct : cur.preliminaryPct) ? `${UI.num(isVerified(cur) ? cur.pct : cur.preliminaryPct, 2)}% ${L('នៃថាមពលចូល', 'of energy in')}` : ''],
+        [L('គម្លាតបឋម CHECK − Billing', 'Preliminary CHECK − Billing variance'),
+          cur.preliminaryDiff,
+          Number.isFinite(cur.preliminaryPct) ? `${UI.num(cur.preliminaryPct, 2)}% ${L('នៃថាមពលចូល', 'of energy in')}` : ''],
       ];
       const ceiling = Math.max(1, ...stages.map(([, v]) => Math.abs(v || 0)));
       const lastStage = stages.length - 1;
@@ -275,11 +281,48 @@ const DstLossScreen = (() => {
           ${lostPct > 0 ? `<span class="dlv-split-lost" style="width:${lostPct}%"></span>` : ''}
         </div>
         <p class="dlv-read">${lostPct >= 0
-          ? L(`ថាមពល 100 kWh ចូលកាប៊ីន → លក់បាន <b>${UI.num(soldPct, 1)} kWh</b> · បាត់បង់ <b style="color:${sevColor(lostPct, levelLimit(level))}">${UI.num(lostPct, 1)} kWh</b>`,
-              `For every 100 kWh into the cabins → <b>${UI.num(soldPct, 1)} kWh</b> sold · <b style="color:${sevColor(lostPct, levelLimit(level))}">${UI.num(lostPct, 1)} kWh</b> lost`)
-          : L(`Billing លើស EDC CHECK <b style="color:#3B82F6">${UI.num(-lostPct, 1)}%</b> · ពិនិត្យអំណាន ឬថ្ងៃស្រង់`,
-              `Billing is <b style="color:#3B82F6">${UI.num(-lostPct, 1)}%</b> above EDC CHECK · check readings or cut-off dates`)}</p>`;
-      const flowHtml = splitHtml + `<div class="dlv-wf">${flowRows}</div>`;
+          ? L(`កម្រិតបឋមសម្រាប់ 100 kWh ចូលកាប៊ីន → Billing <b>${UI.num(soldPct, 1)} kWh</b> · គម្លាត <b>${UI.num(lostPct, 1)} kWh</b> · មិនមែន Loss ដែលបានផ្ទៀងផ្ទាត់`,
+              `Preliminary basis for 100 kWh into cabins → Billing <b>${UI.num(soldPct, 1)} kWh</b> · variance <b>${UI.num(lostPct, 1)} kWh</b> · not verified loss`)
+          : L(`Billing លើស EDC CHECK <b style="color:#3B82F6">${UI.num(-lostPct, 1)}%</b> · គម្លាតបឋមមិនមែន Loss`,
+              `Billing is <b style="color:#3B82F6">${UI.num(-lostPct, 1)}%</b> above EDC CHECK · preliminary variance is not loss`)}</p>`;
+      const physicalFlowHtml = level === 'mv'
+        ? `<div class="dlv-physical-boundary">
+             <div><span class="dlv-physical-name">${L('បាត់បង់ MV / លើត្រង់ស្វូ', 'MV loss / above transformer')}</span><strong>— kWh</strong></div>
+             <p>${L('GS → Feeder 22 kV → Transformer primary', 'GS → Feeder 22 kV → transformer primary')}</p>
+             <code>${L('Loss MV = ថាមពលចូលតាម Feeder 22 kV + transfer-in − transfer-out − ថាមពលអតិថិជន MV ផ្ទាល់ − អំណានខាង Primary', 'MV loss = feeder input + transfer-in − transfer-out − direct-MV delivery − transformer-primary input')}</code>
+           </div>`
+        : level === 'lv'
+          ? `<div class="dlv-physical-boundary dlv-physical-transformer">
+               <div><span class="dlv-physical-name">${L('បាត់បង់ត្រង់ស្វូ (សមាសភាគដាច់ដោយឡែក)', 'Transformer loss (separate component)')}</span><strong>— kWh</strong></div>
+               <code>${L('Loss ត្រង់ស្វូ = អំណាន Primary − អំណាន Secondary', 'Transformer loss = primary input − secondary output')}</code>
+             </div>`
+             + `<div class="dlv-physical-boundary">
+               <div><span class="dlv-physical-name">${L('បាត់បង់ LV / ក្រោមត្រង់ស្វូ', 'LV loss / below transformer')}</span><strong>— kWh</strong></div>
+               <p>${L('Transformer secondary → កាប៊ីន EDC CHECK → Billing អតិថិជន', 'Transformer secondary → cabin EDC CHECK → customer billing')}</p>
+               <p>${L('EDC CHECK ជាចំណុចផ្គូផ្គងកម្រិតកាប៊ីន មិនមែនអំណាន Secondary ទេ', 'Cabin EDC CHECK is an intermediate reconciliation point, not the transformer-secondary reading')}</p>
+               <code>${L('Loss LV = អំណានថាមពលចេញពី Secondary − ថាមពលលក់ឲ្យអតិថិជន', 'LV loss = transformer-secondary output − billed customer energy')}</code>
+             </div>`
+          : `<div class="dlv-physical-boundaries">
+               <div class="dlv-physical-boundary">
+                 <div><span class="dlv-physical-name">${L('បាត់បង់ MV / លើត្រង់ស្វូ', 'MV loss / above transformer')}</span><strong>— kWh</strong></div>
+                 <p>${L('GS → Feeder 22 kV → Transformer primary', 'GS → Feeder 22 kV → transformer primary')}</p>
+                 <code>${L('Loss MV = ថាមពលចូលតាម Feeder 22 kV + transfer-in − transfer-out − ថាមពលអតិថិជន MV ផ្ទាល់ − អំណានខាង Primary', 'MV loss = feeder input + transfer-in − transfer-out − direct-MV delivery − transformer-primary input')}</code>
+               </div>
+               <div class="dlv-physical-boundary dlv-physical-transformer">
+                 <div><span class="dlv-physical-name">${L('បាត់បង់ត្រង់ស្វូ', 'Transformer loss')}</span><strong>— kWh</strong></div>
+                 <code>${L('អំណាន Primary − អំណាន Secondary', 'Primary input − secondary output')}</code>
+               </div>
+               <div class="dlv-physical-boundary">
+                 <div><span class="dlv-physical-name">${L('បាត់បង់ LV / ក្រោមត្រង់ស្វូ', 'LV loss / below transformer')}</span><strong>— kWh</strong></div>
+                 <p>${L('Transformer secondary → កាប៊ីន EDC CHECK → Billing អតិថិជន', 'Transformer secondary → cabin EDC CHECK → customer billing')}</p>
+                 <p>${L('EDC CHECK ជាចំណុចផ្គូផ្គងកម្រិតកាប៊ីន មិនមែនអំណាន Secondary ទេ', 'Cabin EDC CHECK is an intermediate reconciliation point, not the transformer-secondary reading')}</p>
+                 <code>${L('Loss LV = អំណាន Secondary − ថាមពលលក់ឲ្យអតិថិជន', 'LV loss = transformer-secondary output − billed customer energy')}</code>
+               </div>
+             </div>`;
+      const flowHtml = splitHtml + `<div class="dlv-wf">${flowRows}</div>` +
+        physicalFlowHtml +
+        `<p class="dlv-physical-pending">${L('Loss រង់ចាំអំណាន meter ដែលបានអនុម័ត, Mapping ដែលបានផ្ទៀងផ្ទាត់ និងទិន្នន័យគ្រប់គ្រាន់ក្នុងវគ្គដូចគ្នា។ គ្មានការជំនួសដោយ synthetic totals ទេ។',
+          'Loss is pending approved meter readings, verified mappings, and same-period coverage. No synthetic totals are substituted.')}</p>`;
 
       const scopeText = filters.cabin
         ? (allCabins.find(c => c.id === filters.cabin)?.demoCode || filters.cabin)
@@ -309,8 +352,7 @@ const DstLossScreen = (() => {
       const buildDetailRow = r => {
         const idx = detailIndex.get(r.cabin.id);
         const btn = `<button type="button" class="record-title-link" data-detail="${idx}" aria-haspopup="dialog">${esc(r.cabin.demoCode || r.cabin.code)}</button>`;
-        const verified = !levelModel && r.comparable;
-        const d = verified ? r.loss : vDiff(r), dp = verified ? r.pct : vDiffPct(r);
+        const dp = vDiffPct(r);
         return [
           btn,
           esc(branchText(r.cabin.branchId)),
@@ -318,18 +360,18 @@ const DstLossScreen = (() => {
           periodCell(r),
           n(vCheck(r)),
           n(vBilled(r)),
-          n(d),
+          n(vDiff(r)),
           !Number.isFinite(dp) ? '—'
             : r.excluded ? `<span class="muted-sm">${UI.num(dp, 2)}%</span> <span class="dlv-tag">${L('មិនរាប់', 'Not counted')}</span>`
-            : `<b style="color:${sevColor(dp, rowLim)}">${UI.num(dp, 2)}%</b>${verified ? '' : ` <span class="dlv-tag">${L('បឋម', 'Prelim.')}</span>`}`,
-          flag(r),
+            : `<b style="color:${sevColor(dp, rowLim)}">${UI.num(dp, 2)}%</b> <span class="dlv-tag">${L('បឋម', 'Prelim.')}</span>`,
+          statusSummary(r, idx),
         ];
       };
 
       const detailHeaders = [L('កាប៊ីន', 'Cabin'), L('សាខា', 'Branch'), L('ទីតាំងវាស់', 'Meter side'), L('វគ្គអំណាន', 'Reading period'),
            levelModel ? `EDC CHECK (${level.toUpperCase()}) kWh` : 'EDC CHECK kWh',
            levelModel ? `Billing (${level.toUpperCase()}) kWh` : 'Billing kWh',
-           L('បាត់បង់ kWh', 'Lost kWh'), L('បាត់បង់ %', 'Lost %'), L('ស្ថានភាព', 'Status')];
+           L('គម្លាតបឋម kWh', 'Preliminary variance kWh'), L('គម្លាតបឋម %', 'Preliminary variance %'), L('ស្ថានភាព', 'Status')];
 
       /* Ranking (left) and "requires attention" (right), as in the sample loss pages. */
       const rankable = sortedRows.filter(r => Number.isFinite(vDiffPct(r)) && !r.excluded);
@@ -346,20 +388,20 @@ const DstLossScreen = (() => {
       const overviewPct = isVerified(model.overview) ? model.overview.pct : model.overview.preliminaryPct;
       const overviewLoss = isVerified(model.overview) ? model.overview.loss : model.overview.preliminaryDiff;
       const hierarchyPct = level === 'mv'
-        ? (isVerified(model.mv) ? model.mv.pct : model.mv.preliminaryPct)
+        ? model.mv.preliminaryPct
         : level === 'lv'
-          ? (isVerified(model.lv) ? model.lv.pct : model.lv.preliminaryPct)
+          ? model.lv.preliminaryPct
           : overviewPct;
       const hierarchyLoss = level === 'mv'
-        ? (isVerified(model.mv) ? model.mv.loss : model.mv.preliminaryDiff)
+        ? model.mv.preliminaryDiff
         : level === 'lv'
-          ? (isVerified(model.lv) ? model.lv.loss : model.lv.preliminaryDiff)
+          ? model.lv.preliminaryDiff
           : overviewLoss;
       const hierarchySub = level === 'mv'
-        ? L('EDC CHECK (MV) − Billing អតិថិជន MV', 'EDC CHECK (MV) − MV customer billing')
+        ? L('គម្លាតបឋម EDC CHECK (MV) − Billing អតិថិជន MV', 'Preliminary EDC CHECK (MV) − MV customer billing')
         : level === 'lv'
-          ? L('EDC CHECK (LV) − Billing អតិថិជន LV', 'EDC CHECK (LV) − LV customer billing')
-          : L('L1 + L2 · EDC CHECK − Billing', 'L1 + L2 · EDC CHECK − Billing');
+          ? L('គម្លាតបឋម EDC CHECK (LV) − Billing អតិថិជន LV', 'Preliminary EDC CHECK (LV) − LV customer billing')
+          : L('L1 + L2 · គម្លាតបឋម EDC CHECK − Billing', 'L1 + L2 · Preliminary EDC CHECK − Billing');
       const hierarchyRankHtml = rankable.length
         ? `<details class="rank-disclosure dlv-edc-disclosure" open>
             <summary class="fl-rank-row">
@@ -387,7 +429,7 @@ const DstLossScreen = (() => {
         if (r.excluded) attItems.push({ key, id, sev: 'warning', val: L('មិនរាប់', 'Not counted'),
           sub: L(`Billing មិនគ្រប់ · គម្លាត ${prelimText(vDiff(r), dp)} មិនរាប់ក្នុងសរុប`, `Billing incomplete · gap ${prelimText(vDiff(r), dp)} left out of totals`) });
         else if (Number.isFinite(dp) && dp >= rowLim && vDiff(r) >= rowKwh) attItems.push({ key, id, sev: dp >= rowLim * 2 ? 'error' : 'warning', val: UI.num(dp, 2) + '%',
-          sub: L(`បាត់បង់ ≥ ${rowLim}% និង ≥ ${UI.num(rowKwh)} kWh`, `Loss ≥ ${rowLim}% and ≥ ${UI.num(rowKwh)} kWh`) });
+          sub: L(`គម្លាតបឋម ≥ ${rowLim}% និង ≥ ${UI.num(rowKwh)} kWh`, `Preliminary variance ≥ ${rowLim}% and ≥ ${UI.num(rowKwh)} kWh`) });
         else if (Number.isFinite(dp) && dp < 0) attItems.push({ key, id, sev: 'info', val: UI.num(dp, 2) + '%',
           sub: L('Billing លើស EDC CHECK · ពិនិត្យអំណាន ឬថ្ងៃស្រង់', 'Billing above EDC CHECK · check readings or cut-off') });
         if (r.levelBasis === 'mixed') attItems.push({ key, id, sev: 'warning', val: 'MV + LV',
@@ -397,7 +439,7 @@ const DstLossScreen = (() => {
       });
       const noCheck = sortedRows.filter(r => !(vCheck(r) > 0) && Number.isFinite(vBilled(r)) && vBilled(r) > 0).length;
       if (noCheck) attItems.push({ plain: true, id: L(`${UI.num(noCheck)} កាប៊ីន`, `${UI.num(noCheck)} cabins`), sev: 'neutral', val: L('គ្មាន CHECK', 'No CHECK'),
-        sub: L('មាន Billing តែគ្មាននាឡិកាស្ទង់ EDC CHECK · មិនអាចគណនាបាត់បង់បាន', 'Billed but no EDC CHECK meter · loss cannot be calculated') });
+        sub: L('មាន Billing តែគ្មាននាឡិកាស្ទង់ EDC CHECK · គម្លាតបឋមមិនអាចគណនាបាន', 'Billed but no EDC CHECK meter · preliminary variance cannot be calculated') });
       const attCount = attItems.filter(a => !a.plain).length;
       const attHtml = `<div class="card"><div class="card-header"><div><div class="card-title">${UI.icon('alert-triangle')} ${L('ត្រូវយកចិត្តទុកដាក់', 'Requires attention')}</div>
           <div class="card-subtitle">${L('ចុចកាប៊ីន ដើម្បីមើលលម្អិត', 'Click a cabin for details')}</div></div>
@@ -410,7 +452,7 @@ const DstLossScreen = (() => {
       const emptyDetailMsg = !B
         ? L('មិនមានទិន្នន័យ', 'No data')
         : filters.status === 'verified'
-          ? L('គ្មានកាប៊ីនផ្ទៀងផ្ទាត់បានទេ · Mapping និងខាងវាស់កំពុងរង់ចាំផ្ទៀងផ្ទាត់', 'No verified cabins yet · mapping and meter side are pending verification')
+          ? L('គ្មានកាប៊ីនដែលមាន Billing ផ្គូផ្គងទេ · Mapping និងខាងវាស់នៅរង់ចាំផ្ទៀងផ្ទាត់', 'No Billing-comparable cabins · mapping and meter side remain pending verification')
           : level === 'mv'
             ? L('មិនមានអតិថិជន MV ក្នុងវិសាលភាពនេះ', 'No MV customers in this scope')
             : level === 'lv'
@@ -424,11 +466,11 @@ const DstLossScreen = (() => {
 
       const curLevel = activeModel;
       const chartValue = slot => level === 'mv'
-        ? slot.mvLoss ?? slot.mvPreliminaryDiff
+        ? slot.mvPreliminaryDiff
         : level === 'lv'
-          ? slot.lvLoss ?? slot.lvPreliminaryDiff
-          : slot.loss ?? slot.preliminaryDiff;
-      const isChartVerified = isVerified(curLevel);
+          ? slot.lvPreliminaryDiff
+          : slot.preliminaryDiff;
+      const isChartVerified = level === 'overview' ? isVerified(curLevel) : false;
       const chartTitle = level === 'mv'
         ? `${title} · ${scopeText} · ${isChartVerified ? 'kWh' : L('គម្លាតបឋមខាង MV (kWh)', 'Preliminary MV variance (kWh)')}`
         : level === 'lv'
@@ -437,33 +479,30 @@ const DstLossScreen = (() => {
           ? `${title} · ${scopeText} · kWh`
           : `${title} · ${L('គម្លាតបឋម (kWh)', 'Preliminary variance (kWh)')} · ${scopeText}`;
       const chartSub = level === 'mv'
-        ? L('១២ ខែចុងក្រោយ · គម្លាតបឋមមិនមែនជា Loss ផ្លូវការទេ · Loss បណ្តាញ MV ពេញលេញត្រូវការអំណាន GS', 'Last 12 months · preliminary variance is not verified loss · full MV network loss needs GS readings')
-        : L('១២ ខែចុងក្រោយ · ខែគ្មានទិន្នន័យបង្ហាញ «—» · គម្លាតបឋមមិនមែនជា Loss ផ្លូវការទេ', 'Last 12 months · missing months show «—» · preliminary variance is not verified loss');
+        ? L('១២ ខែចុងក្រោយ · គម្លាត MV CHECK − Billing បឋម · Loss MV រង់ចាំអំណាន GS', 'Last 12 months · preliminary MV CHECK − Billing variance · MV loss still awaits GS readings')
+        : L('១២ ខែចុងក្រោយ · ខែគ្មានទិន្នន័យបង្ហាញ «—» · គម្លាត CHECK − Billing បឋមមិនមែនជា Loss ដែលបានផ្ទៀងផ្ទាត់', 'Last 12 months · missing months show «—» · CHECK − Billing variance is not verified loss');
 
       const balanceTitle = level === 'mv'
         ? L('តុល្យភាពថាមពលខាង MV', 'MV energy balance')
         : level === 'lv'
           ? L('តុល្យភាពថាមពលខាង LV', 'LV energy balance')
           : L('លំហូរថាមពល Oone Billing', 'Oone Billing energy flow');
-      body.innerHTML = monthNotice +
-        `<div class="kpi-grid dlv-kpis">${kpiCards}</div>` +
+      body.innerHTML = `<div class="kpi-grid dlv-kpis">${kpiCards}</div>` +
         UI.card({
           title: balanceTitle + ' · ' + esc(scopeText),
           sub: mLabel(month) + ' · ' + (level === 'mv'
-            ? L('EDC CHECK → អតិថិជនតង់ស្យុងមធ្យម (U64/U65/U66) · Loss បណ្តាញ MV ពិតត្រូវការ Mapping កាប៊ីន → ទ្វារចរន្ត និងអំណាន GS', 'EDC CHECK → MV-tariff customers (U64/U65/U66) · real MV network loss needs cabin → feeder mapping and GS readings')
+            ? L('ការបែងចែកបឋម MV CHECK − Billing · ព្រំដែនបាត់បង់ MV និងព្រំដែនត្រង់ស្វូបង្ហាញដាច់ដោយឡែក', 'MV preliminary CHECK − Billing split · MV and transformer boundaries are shown separately')
             : level === 'lv'
-              ? L('EDC CHECK ខាង LV → អតិថិជនតង់ស្យុងទាប', 'LV-side EDC CHECK → LV-tariff customers')
-                : L('មិនបញ្ចូលក្នុង P548, K022 ឬ LBP ទេ', 'Excluded from P548, K022 and LBP')),
+              ? L('ការបែងចែកបឋម LV CHECK − Billing · Cabin EDC CHECK គឺជាចំណុចផ្គូផ្គងមួយ', 'LV preliminary CHECK − Billing split · cabin EDC CHECK is the reconciliation point')
+                : L('សរុប៖ គម្លាត Oone Billing មិនមែនជា Loss បណ្តាញសរុបទេ', 'Overview: Oone Billing variance is not total network loss')),
           cls: 'mb-md',
-          right: isVerified(activeModel)
-            ? flag(activeModel)
-            : `<span class="badge badge-warning">${L('គម្លាតបឋម · មិនទាន់ផ្ទៀងផ្ទាត់', 'Preliminary · not verified')}</span>`,
+          right: `<span class="badge badge-warning">${L('Loss រង់ចាំអំណានផ្ទៀងផ្ទាត់', 'Loss awaits verified readings')}</span>`,
           body: `<div class="dlv-balance">${flowHtml}</div>`,
         }) +
         `<div class="fl-main-grid elms-main-row dlv-main mb-md">` +
           UI.card({
-            title: UI.icon('trend-down') + ' ' + L('ចំណាត់ថ្នាក់កាប៊ីនតាម % បាត់បង់', 'Cabins ranked by loss %'),
-            sub: L(`តែកាប៊ីនដែលមានទាំង EDC CHECK និង Billing · ក្រហម ≥ ${rowLim}%`, `Only cabins with both EDC CHECK and Billing · red ≥ ${rowLim}%`),
+            title: UI.icon('trend-down') + ' ' + L('ចំណាត់ថ្នាក់កាប៊ីនតាម % គម្លាតបឋម', 'Cabins ranked by preliminary variance %'),
+            sub: L(`តែកាប៊ីនដែលមានទាំង EDC CHECK និង Billing · គម្លាតបឋម ≥ ${rowLim}%`, `Only cabins with both EDC CHECK and Billing · preliminary variance ≥ ${rowLim}%`),
             body: `<div class="dlv-rank">${hierarchyRankHtml}</div>`,
           }) +
           `<div style="display:flex;flex-direction:column;gap:var(--space-md);min-width:0">${attHtml}</div>` +
@@ -488,15 +527,6 @@ const DstLossScreen = (() => {
 
       if (typeof UI.drawRings === 'function') UI.drawRings(body);
 
-      const jumpBtn = body.querySelector('[data-dlv-jump-month]');
-      if (jumpBtn) {
-        jumpBtn.onclick = () => {
-          if (typeof DataService !== 'undefined') DataService.setMonth(jumpBtn.dataset.dlvJumpMonth);
-          if (typeof Router !== 'undefined') Router.reload();
-          else render();
-        };
-      }
-
       const clickable = (el, fn) => {
         el.classList.add('kpi-click', 'dlv-click');
         el.setAttribute('role', 'button');
@@ -516,7 +546,7 @@ const DstLossScreen = (() => {
       });
 
       const levelRowsTable = key => table(
-        [L('កាប៊ីន', 'Cabin'), L('សាខា', 'Branch'), 'EDC CHECK kWh', 'Billing kWh', L('គម្លាតបឋម kWh', 'Preliminary diff kWh'), 'Loss kWh', 'Loss %', L('ស្ថានភាព', 'Status')],
+        [L('កាប៊ីន', 'Cabin'), L('សាខា', 'Branch'), 'EDC CHECK kWh', 'Billing kWh', L('គម្លាតបឋម kWh', 'Preliminary variance kWh'), L('គម្លាតបឋម %', 'Preliminary variance %'), L('ស្ថានភាព', 'Status')],
         (() => {
           const list = key === 'overview' ? model.rows : model.levels[key].rows;
           const lvl = key !== 'overview';
@@ -526,10 +556,9 @@ const DstLossScreen = (() => {
             esc(branchText(r.cabin.branchId)),
             n(lvl ? r.levelCheck : r.check),
             n(lvl ? r.levelBilled : r.billed),
-            r.comparable && !lvl ? '—' : colored(prelimText(lvl ? r.levelDiff : r.difference, lvl ? r.levelDiffPct : r.differencePct), lvl ? r.levelDiffPct : r.differencePct),
-            lvl ? '—' : colored(n(r.loss), r.pct),
-            lvl ? '—' : colored(pct(r), r.pct),
-            flag(r),
+            colored(prelimText(lvl ? r.levelDiff : r.difference, lvl ? r.levelDiffPct : r.differencePct), lvl ? r.levelDiffPct : r.differencePct),
+            colored(Number.isFinite(lvl ? r.levelDiffPct : r.differencePct) ? UI.num(lvl ? r.levelDiffPct : r.differencePct, 2) + '%' : '—', lvl ? r.levelDiffPct : r.differencePct),
+            statusSummary(r, detailIndex.get(r.cabin.id)),
           ]);
         })()
       );
@@ -540,14 +569,14 @@ const DstLossScreen = (() => {
         const [, name, formula, r] = models.find(m => m[0] === key);
         bindOpen(UI.detailModal({
           id: esc(name),
-          badge: flag(r),
+          badge: `<span class="badge badge-warning">${L('Loss រង់ចាំផ្ទៀងផ្ទាត់', 'Loss pending verification')}</span>`,
           trigger: c,
           sub: `${mLabel(month)} · ${esc(scopeText)} · Oone Billing`,
           kpis: [
-            { label: 'Loss %', value: pct(r), color: lossTone(r.pct) },
-            kwhRow(L('Loss ផ្លូវការ', 'Verified loss'), r.loss, r.pct),
+            { label: L('Loss %', 'Loss %'), value: '—', color: '' },
+            kwhRow(L('Loss kWh', 'Loss kWh'), null, null),
             { label: L('គម្លាតបឋម', 'Preliminary variance'), value: prelimText(r.preliminaryDiff, r.preliminaryPct), color: lossTone(r.preliminaryPct) },
-            kwhRow('EDC CHECK', key === 'overview' ? r.input : r.preliminaryCheck),
+            kwhRow('EDC CHECK', r.preliminaryCheck),
             kwhRow(L('Billing សរុប', 'Total billing'), r.totalBilled),
             { label: L('រូបមន្ត', 'Formula'), value: esc(formula) },
           ],
@@ -555,9 +584,7 @@ const DstLossScreen = (() => {
             { title: L('តាមកាប៊ីនក្នុងវិសាលភាព', 'By cabin in scope'), html: levelRowsTable(key) },
             ...(openBtn(key) ? [{ title: '', html: openBtn(key) }] : []),
           ],
-          insight: r.status !== 'verified'
-            ? { level: 'warning', text: L('Mapping ទៅ ELMS និងខាងវាស់ (MV/LV) មិនទាន់ផ្ទៀងផ្ទាត់ · ដូច្នេះ Loss ផ្លូវការរក្សាជា «—» ហើយបង្ហាញតែ «គម្លាតបឋម»។', 'ELMS mapping and meter side (MV/LV) are not yet verified · official loss stays «—» and only preliminary variance is shown.') }
-            : null,
+          insight: { level: 'warning', text: L('Mapping ទៅ ELMS និងអំណាន meter មិនទាន់ផ្ទៀងផ្ទាត់សម្រាប់គណនា Loss · ដូច្នេះ Loss រក្សាជា «—» ហើយបង្ហាញតែ «គម្លាតបឋម»។', 'ELMS mappings and meter readings are not yet verified for loss calculation · loss stays «—» and only preliminary variance is shown.') },
         }));
       }));
 
@@ -566,7 +593,7 @@ const DstLossScreen = (() => {
       const stageMeta = [
         L('ផលបូក EDC CHECK នៃកាប៊ីនដែលមានទាំង CHECK និង Billing' + who, 'Sum of EDC CHECK of cabins that have both CHECK and Billing' + who),
         L('ថាមពលលក់ឲ្យ' + (who || ' អតិថិជន') + ' ក្នុងកាប៊ីនដូចគ្នា · Billing សរុបរួមកាប៊ីនគ្មាន CHECK បង្ហាញខាងក្រោម', 'Energy sold to' + (who || ' customers') + ' in the same cabins · all billing incl. cabins without CHECK shown below'),
-        L('ថាមពលបាត់បង់ = EDC CHECK − Billing · ភាគរយ = បាត់បង់ ÷ EDC CHECK', 'Energy lost = EDC CHECK − Billing · % = lost ÷ EDC CHECK'),
+        L('គម្លាតបឋម = EDC CHECK − Billing · មិនមែន Loss ដែលបានផ្ទៀងផ្ទាត់', 'Preliminary variance = EDC CHECK − Billing · not verified loss'),
       ];
       const stageBilledIdx = stages.length - 2;
       body.querySelectorAll('[data-dlv-stage]').forEach(el => clickable(el, () => {
@@ -593,7 +620,7 @@ const DstLossScreen = (() => {
           sub: `${esc(scopeText)} · Oone Billing`,
           trigger: el,
           kpis: [
-            kwhRow(L('Loss ផ្លូវការ', 'Verified loss'), level === 'mv' ? slot.mvLoss : level === 'lv' ? slot.lvLoss : slot.loss, variancePct),
+            kwhRow(L('Loss', 'Loss'), null, null),
             { label: L('គម្លាតបឋម', 'Preliminary variance'), color: lossTone(variancePct), value: level === 'mv'
               ? prelimText(slot.mvPreliminaryDiff, slot.mvPreliminaryPct)
               : level === 'lv' ? prelimText(slot.lvPreliminaryDiff, slot.lvPreliminaryPct) : prelimText(slot.preliminaryDiff, slot.preliminaryPct) },
@@ -642,7 +669,6 @@ const DstLossScreen = (() => {
           const registers = chkRec && Array.isArray(chkRec.registers) ? chkRec.registers : [];
           const checkMeters = Array.isArray(mp.checkMeters) ? mp.checkMeters : [];
           const custMeters = metersAll.filter(mt => cabInstIds.has(mt.installationId));
-          const lim = level === 'mv' ? limit('dst_fd') : limit('dst_cab');
 
           const mappingRows = [
             ...checkMeters.map(cm => [
@@ -722,12 +748,12 @@ const DstLossScreen = (() => {
           UI.detailModal({
             id: esc(r.cabin.demoCode || r.cabin.code),
             badge: flag(r),
-            sub: `Oone Billing · ${mLabel(month)} · ${esc(branchText(r.cabin.branchId))} · ${r.comparable ? n(r.loss) + ' kWh' : L('គម្លាតបឋម', 'Preliminary variance') + ': ' + prelimText(r.difference, r.differencePct)}`,
+            sub: `Oone Billing · ${mLabel(month)} · ${esc(branchText(r.cabin.branchId))} · ${L('គម្លាតបឋម', 'Preliminary variance')}: ${prelimText(vDiff(r), vDiffPct(r))}`,
             trigger: b,
             kpis: [
-              { label: 'Loss %', value: pctCell(r, lim), color: lossTone(r.pct) },
-              kwhRow(L('Loss ផ្លូវការ', 'Verified loss'), r.loss, r.pct),
-              { label: L('គម្លាតបឋម', 'Preliminary variance'), value: r.comparable && !levelModel ? '—' : prelimText(vDiff(r), vDiffPct(r)), color: r.comparable && !levelModel ? '' : lossTone(vDiffPct(r)) },
+              { label: L('Loss %', 'Loss %'), value: '—', color: '' },
+              kwhRow(L('Loss kWh', 'Loss kWh'), null, null),
+              { label: L('គម្លាតបឋម', 'Preliminary variance'), value: prelimText(vDiff(r), vDiffPct(r)), color: lossTone(vDiffPct(r)) },
               kwhRow('EDC CHECK', vCheck(r)),
               kwhRow(levelModel ? `Billing ${level.toUpperCase()}` : 'Billing', vBilled(r)),
               { label: L('ទីតាំងវាស់', 'Meter side'), value: esc(basisLabel(r, level)) },
