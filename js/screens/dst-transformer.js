@@ -626,7 +626,7 @@ const DstTransformerScreen = (() => {
               </select>
             </div>
             <div class="form-group" data-dtr-fg="feeder">
-              <label class="form-label" for="dtr-f-feeder">${esc(L('ទ្វារចរន្ត 22 kV', 'Feeder 22 kV'))} <span class="muted-sm">${esc(L('ស្រេចចិត្ត', 'Optional'))}</span></label>
+              <label class="form-label" for="dtr-f-feeder">${esc(L('ទ្វារចរន្ត 22 kV', 'Feeder 22 kV'))}</label>
               <select class="form-input" id="dtr-f-feeder" aria-describedby="dtr-feeder-hint">
                 <option value="">—</option>
                 ${[...feederSet].sort().map(fc => `<option value="${esc(fc)}"${fc === seed.feeder ? ' selected' : ''}>${esc(fc)}</option>`).join('')}
@@ -694,11 +694,11 @@ const DstTransformerScreen = (() => {
           </div>
           <div class="form-row">
             <div class="form-group" data-dtr-fg="noLoadW">
-              <label class="form-label" for="dtr-f-p0">${esc(L('ការបាត់បង់គ្មានបន្ទុក P0 (W)', 'No-load loss P0 (W)'))} <span class="muted-sm">${esc(L('ស្រេចចិត្ត', 'Optional'))}</span></label>
+              <label class="form-label" for="dtr-f-p0">${esc(L('ការបាត់បង់គ្មានបន្ទុក P0 (W)', 'No-load loss P0 (W)'))}</label>
               <input class="form-input" id="dtr-f-p0" type="number" step="any" min="0" value="${esc(seed.noLoadW === null || seed.noLoadW === undefined ? '' : seed.noLoadW)}" placeholder="610">
             </div>
             <div class="form-group" data-dtr-fg="ratedLoadW">
-              <label class="form-label" for="dtr-f-pk">${esc(L('ការបាត់បង់មានបន្ទុក Pk (W)', 'Full-load loss Pk (W)'))} <span class="muted-sm">${esc(L('ស្រេចចិត្ត', 'Optional'))}</span></label>
+              <label class="form-label" for="dtr-f-pk">${esc(L('ការបាត់បង់មានបន្ទុក Pk (W)', 'Full-load loss Pk (W)'))}</label>
               <input class="form-input" id="dtr-f-pk" type="number" step="any" min="0" value="${esc(seed.ratedLoadW === null || seed.ratedLoadW === undefined ? '' : seed.ratedLoadW)}" placeholder="4600">
             </div>
           </div>

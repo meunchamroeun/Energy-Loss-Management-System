@@ -1452,7 +1452,7 @@ async function run() {
       const pkLabel = modal642.querySelector('label[for="dtr-f-pk"]');
       const optionalText = lang === 'km' ? 'ស្រេចចិត្ត' : 'Optional';
       for (const [field, label] of [['feeder', feederLabel], ['P0', p0Label], ['Pk', pkLabel]]) {
-        assert.ok(label && label.textContent.includes(optionalText), `${lang} ${field} must be labeled optional`);
+        assert.ok(label && !label.textContent.includes(optionalText), `${lang} ${field} must not show an optional label`);
         assert.equal(label.querySelector('.req'), null, `${lang} ${field} must not appear required`);
       }
       assert.match(modal642.querySelector('#dtr-feeder-hint').textContent,
