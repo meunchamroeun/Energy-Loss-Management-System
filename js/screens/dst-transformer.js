@@ -21,7 +21,6 @@ i18n.add({
   dtr_loss_calculated:  { en: 'Estimated', km: 'ប៉ាន់ស្មាន' },
   dtr_loss_source_check:{ en: 'EDC CHECK', km: 'EDC CHECK' },
   dtr_loss_source_bill: { en: 'Billing', km: 'Billing' },
-  dtr_loss_explainer:   { en: 'These are estimates using transformer P0 (no-load) and Pk (load) with average monthly load derived from monthly energy and hours. Monthly energy comes from EDC CHECK when available, otherwise Billing. This is not measured Primary-to-Secondary loss and must not be subtracted from a metered residual. A dash means the value could not be estimated; each incomplete row shows what is missing.', km: 'លទ្ធផលទាំងនេះជាការប៉ាន់ស្មានដោយប្រើ P0 (គ្មានបន្ទុក) និង Pk (ក្រោមបន្ទុក) របស់ត្រង់ស្វូ ជាមួយបន្ទុកមធ្យមប្រចាំខែដែលបានគណនាពីថាមពលប្រចាំខែ និងម៉ោងដំណើរការ។ ថាមពលប្រចាំខែយកពី EDC CHECK ប្រសិនបើមាន បើមិនដូច្នោះទេប្រើ Billing។ នេះមិនមែនជាការវាស់ Loss ពី Primary ទៅ Secondary ទេ ហើយមិនត្រូវដកចេញពី residual ដែលបានវាស់ដោយម៉ែត្រឡើយ។ សញ្ញា — មានន័យថាមិនអាចប៉ាន់ស្មានតម្លៃបាន ហើយជួរដែលមិនទាន់គ្រប់បង្ហាញអ្វីដែលខ្វះ។' },
   dtr_loss_empty:      { en: 'No data', km: 'មិនមានទិន្នន័យ' },
   dtr_loss_no_matches: { en: 'No loss rows match the current search or filter', km: 'គ្មានទិន្នន័យ Loss ត្រូវនឹងការស្វែងរក ឬតម្រងនេះទេ' },
   dtr_loss_month:      { en: 'Estimated monthly transformer loss', km: 'ការប៉ាន់ស្មាន Loss ត្រង់ស្វូប្រចាំខែ' },
@@ -517,7 +516,6 @@ const DstTransformerScreen = (() => {
     const body = rows.length
       ? `${renderLossSummary(rows, bill)}
         <div class="dtr-loss-divider" role="presentation"></div>
-        <p class="dtr-loss-note">${esc(i18n.t('dtr_loss_explainer'))}</p>
         <div class="dtr-loss-table">${UI.table(cols, tableRows, { empty: i18n.t('dtr_loss_no_matches'), cls: 'dtr-loss-data-table' })}</div>`
       : `<div class="dtr-loss-empty" role="status">${esc(i18n.t('dtr_loss_empty'))}</div>`;
     const title = rows.length
